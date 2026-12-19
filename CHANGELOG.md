@@ -10,6 +10,12 @@ All notable changes to Codetta. Versions follow [Semantic Versioning](https://se
 
 ## Unreleased
 
+- **Every artist behind a collaboration.** Tapping the artist on an album, in Home or in the Library, lists everyone it names: "Jeezy & Metro Boomin" filed in a folder of their own offers that folder, and Jeezy and Metro Boomin on their own too (with their pictures), where you have them. Home's album pages couldn't be tapped there at all before.
+
+## 0.22.2 (2026-12-19)
+
+A fix for people who look after the music with you.
+
 - **Fix: library managers couldn't use Fill a tag.** Someone you trust with the music (a library manager) got "not allowed" from Fill a tag, though Find & replace and the other tag tools worked for them. Now it does too.
 
 ## 0.22.1 (2026-12-19)

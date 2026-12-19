@@ -3531,6 +3531,7 @@
   "Every song in this folder with its tags, as a spreadsheet (CSV)": "Todas las canciones de esta carpeta con sus etiquetas, como hoja de cálculo (CSV)",
   "Couldn't export the tags ({status}).": "No se pudieron exportar las etiquetas ({status}).",
   "Tags downloaded": "Etiquetas descargadas",
-  "Codetta is still reading your library. Try again when it's done.": "Codetta aún está leyendo tu biblioteca. Vuelve a intentarlo cuando termine."
+  "Codetta is still reading your library. Try again when it's done.": "Codetta aún está leyendo tu biblioteca. Vuelve a intentarlo cuando termine.",
+  "Their folder together": "Su carpeta en común"
  }
 }
