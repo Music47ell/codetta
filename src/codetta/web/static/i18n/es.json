@@ -3552,6 +3552,8 @@
   "On an artist's page, the albums MusicBrainz lists for them that aren't in your library. Needs the MusicBrainz connection.": "En la página de un artista, los álbumes que MusicBrainz tiene de él y que no están en tu biblioteca. Necesita la conexión con MusicBrainz.",
   "Artist pages": "Páginas de artistas",
   "Albums not in your library": "Álbumes que no están en tu biblioteca",
-  "Show all {n}": "Ver los {n}"
+  "Show all {n}": "Ver los {n}",
+  "Their folder together": "Su carpeta en común",
+  "About the album": "Sobre el álbum"
  }
 }
