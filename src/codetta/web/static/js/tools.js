@@ -23,6 +23,7 @@ import { openFillTag } from "./filltag.js";
 import { openTracklist } from "./tracklist.js";
 import { openCoverExport } from "./coverexport.js";
 import { albumBio, albumCredits, artistButton, artistHead } from "./artists.js";
+import { albumBackdrop } from "./albumbg.js";
 import { qualityBadge, scrobbleItem, yoursLink, renderYoursBody, renderYoursFavourites, renderYoursGenre, renderYoursLibrary, reorderGrip, yoursHead, yoursView } from "./yours.js";
 import { renderYoursStats } from "./stats.js";
 import { heartButton } from "./hearts.js";
@@ -583,6 +584,8 @@ export function renderFolders() {
   els.foldersHead.hidden = true;
   if (state.folder && isArtistFolder(state.folder) && !isListener()) showMissing(state.folder.path);
   else clearMissing();
+  const album = state.folder?.yours?.view === "album" ? state.folder.yours.album : null;
+  albumBackdrop(album?.cover ? `/api/art?path=${encodeURIComponent(album.cover.path)}${album.cover.hash ? `&v=${album.cover.hash}` : ""}&size=600` : null);
   els.folders.classList.toggle("mbx-host", !!state.folder?.mb);
   if (state.folder?.mb) { renderMbBody(state.folder); return; }
   const yv = state.folder?.yours?.view;
