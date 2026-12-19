@@ -740,6 +740,12 @@ Activity that **Undo** reverses. On phones they're in the **…** menu.
   pattern comes out empty keeps its tag. A pattern that uses the tag it fills
   (`title` = `$caps2({title})`) works on each value, so a song with two artists
   keeps both.
+- **Export your library** (Settings → Backup → Export your library, or a
+  folder's **Download tags**): every song with its tags as CSV (one column
+  per tag, several values as "Rock; Pop") or JSON (each value apart). It comes
+  from the search index, so no file is opened. A tag that starts like a
+  spreadsheet formula (`=`, `+`, `-`, `@`) is written as text in the CSV, so
+  opening it can never run anything.
 - **Rules after every match** (Settings → Library → After every match) are
   Fill a tag rules that run on their own every time an album is matched: Match
   on MusicBrainz, the Inbox and Auto-match (Picard's tagger scripts, beets'

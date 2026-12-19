@@ -15,6 +15,7 @@ import { refreshActivity } from "./activity.js";
 import { openApply } from "./presets.js";
 import { skReady } from "./inbox.js";
 import { openOrganize, updateHealthSlot } from "./library.js";
+import { saveDownload } from "./backup.js";
 import { openReplayGain, replayGainReady } from "./replaygain.js";
 import { openFromNames } from "./fromnames.js";
 import { openFillTag } from "./filltag.js";
@@ -92,6 +93,9 @@ function folderTools(f) {
     f.tracks.length && !f.mb ? { icon: "trash", label: "Wipe all tags", group: "Danger", danger: true, run: () => wipeTags(target),
       title: "Remove every tag from these songs (asks twice; Activity can undo it)" } : null,
     state.path && !(f.search || f.yours) && !f.mb ? { icon: "rename", label: "Rename folder", group: "Folder", run: renameFolder, title: "Rename this folder" } : null,
+    (f.tracks.length || f.folders.length) && !(f.search || f.yours) && !f.mb
+      ? { icon: "download", label: "Download tags", group: "Folder", run: () => exportFolder(state.path),
+        title: "Every song in this folder with its tags, as a spreadsheet (CSV)" } : null,
     !(f.search || f.yours) && !f.mb ? { icon: "plus", label: "New folder", group: "Folder", run: newFolderHere, title: "Make a new folder in here" } : null,
     state.path && !(f.search || f.yours) && !f.mb && !isSpecialPath(state.path) && (f.tracks.length || f.folders.length)
       ? { icon: "download", label: "Download as .zip", group: "Folder", run: () => downloadZip(state.path), title: "Download this folder as a .zip file" } : null,
@@ -829,4 +833,11 @@ function trackRow(t, { oneAlbum, albumArtist, disc }) {
   );
   state.rows.set(t.path, { row, checkbox, track: t });
   return row;
+}
+
+
+function exportFolder(path) {
+  const q = path ? `&folder=${encodeURIComponent(path)}` : "";
+  saveDownload(`/api/export?format=csv${q}`, null,
+    { fallback: "codetta-tags.csv", failed: "Couldn't export the tags ({status}).", done: "Tags downloaded" });
 }

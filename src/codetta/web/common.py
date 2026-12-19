@@ -222,7 +222,7 @@ MANAGER_ROUTES = LISTENER_ROUTES | frozenset({
     ("GET", "/api/mb/search"), ("GET", "/api/mb/artist/{mbid}"), ("GET", "/api/mb/release-group/{mbid}"),
     ("POST", "/api/harmony"), ("GET", "/api/harmony/open"),
     # Files and folders
-    ("GET", "/api/files/info"), ("GET", "/api/files/download"), ("POST", "/api/files/rename"), ("POST", "/api/files/move"),
+    ("GET", "/api/files/info"), ("GET", "/api/files/download"), ("GET", "/api/export"), ("POST", "/api/files/rename"), ("POST", "/api/files/move"),
     ("POST", "/api/files/delete"), ("POST", "/api/files/zip"), ("GET", "/api/files/zip/{token}"),
     ("POST", "/api/folders/new"), ("POST", "/api/folders/rename"), ("GET", "/api/folders/zip"),
     ("PUT", "/api/import"), ("POST", "/api/import/done"), ("GET", "/api/cue"), ("POST", "/api/cue/split"),

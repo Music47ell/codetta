@@ -9,28 +9,46 @@ import { currentLanguage, t as tr } from "./i18n.js";
 
 const day = (seconds) => new Date(seconds * 1000).toLocaleDateString(currentLanguage(), { day: "numeric", month: "long", year: "numeric" });
 
-async function download(btn) {
+/** Fetch a file from Codetta and save it; the server's own message when it can't. */
+export async function saveDownload(url, btn, { fallback, failed, done }) {
   await working(btn, async () => {
     let res;
-    try { res = await fetch("/api/backup/download"); } catch {
+    try { res = await fetch(url); } catch {
       toast("Can't reach the Codetta server. Check your connection and try again.", "error");
       return;
     }
     if (!res.ok) {
-      let msg = tr("Couldn't make the backup ({status}).", { status: res.status });
+      let msg = tr(failed, { status: res.status });
       try { msg = (await res.json()).detail || msg; } catch { /* not JSON */ }
       toast(msg, "error");
       return;
     }
-    const name = /filename="([^"]+)"/.exec(res.headers.get("content-disposition") || "")?.[1] || "codetta-backup.zip";
-    const url = URL.createObjectURL(await res.blob());
-    const a = h("a", { href: url, download: name, hidden: true });
+    const cd = res.headers.get("content-disposition") || "";
+    const utf8 = /filename\*=UTF-8''([^;]+)/i.exec(cd)?.[1];
+    const name = utf8 ? decodeURIComponent(utf8) : /filename="([^"]+)"/.exec(cd)?.[1];
+    const href = URL.createObjectURL(await res.blob());
+    const a = h("a", { href, download: name || fallback, hidden: true });
     document.body.append(a);
     a.click();
     a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 60_000);
-    toast("Backup downloaded", "success");
+    setTimeout(() => URL.revokeObjectURL(href), 60_000);
+    toast(done, "success");
   });
+}
+
+const download = (btn) => saveDownload("/api/backup/download", btn,
+  { fallback: "codetta-backup.zip", failed: "Couldn't make the backup ({status}).", done: "Backup downloaded" });
+
+/** Settings → Backup → Export: every song's tags as a spreadsheet or JSON (routes/files.py). */
+export function exportSettings() {
+  const get = (format) => (e) => saveDownload(`/api/export?format=${format}`, e.currentTarget,
+    { fallback: `codetta-library.${format}`, failed: "Couldn't export the library ({status}).", done: "Library exported" });
+  return h("div", { class: "set-pad set-backup" },
+    h("p", {}, "A list of every song with its tags: a CSV opens in Excel, Numbers or Google Sheets, JSON is for scripts. Nothing in your music changes."),
+    h("p", { class: "hint" }, "The CSV has one column per tag, with several values in one cell (“Rock; Pop”). The JSON keeps each value apart. Lyrics and covers aren't included."),
+    h("div", { class: "set-inline set-backup-actions" },
+      h("button", { class: "btn primary", type: "button", onclick: get("csv") }, icon("download"), "Download CSV"),
+      h("button", { class: "btn", type: "button", onclick: get("json") }, icon("download"), "Download JSON")));
 }
 
 function pickFile() {

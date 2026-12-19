@@ -945,7 +945,7 @@ def test_library_managers_reach_the_library_and_nothing_of_the_owners(music, tmp
         ("DELETE", "/api/motion"), ("PUT", "/api/motion"),
         ("GET", "/api/catalog/search"), ("POST", "/api/covers/export"), ("GET", "/api/cue"),
         ("POST", "/api/cue/split"), ("GET", "/api/deleted"), ("POST", "/api/deleted/erase"),
-        ("POST", "/api/deleted/restore"), ("GET", "/api/editions"), ("POST", "/api/files/delete"),
+        ("POST", "/api/deleted/restore"), ("GET", "/api/editions"), ("GET", "/api/export"), ("POST", "/api/files/delete"),
         ("GET", "/api/files/download"), ("GET", "/api/files/info"), ("POST", "/api/files/move"),
         ("POST", "/api/files/rename"), ("POST", "/api/files/zip"), ("GET", "/api/files/zip/{token}"),
         ("POST", "/api/folder-covers"), ("POST", "/api/folders/new"), ("POST", "/api/folders/rename"),
@@ -1027,3 +1027,19 @@ def test_the_pages_own_files_are_kept_by_the_browser_under_a_stamp(client):
     # Nothing outside the page's folder, stamped or not.
     for bad in ("../../../pyproject.toml", "..%2f..%2f..%2fpyproject.toml", "%2e%2e/%2e%2e/core/auth.py", "/etc/passwd", "nope.js"):
         assert client.get(f"/static/v-{stamp}/{bad}").status_code in (400, 404), bad
+
+
+def test_an_exported_csv_never_runs_a_tag_as_a_spreadsheet_formula():
+    """A title like =HYPERLINK("http://evil") would run when the export is opened in Excel or
+    Sheets (CSV injection): every cell starting like a formula is written as text."""
+    import csv
+    import io
+
+    from codetta.core.export import csv_rows
+
+    songs = [("a.flac", {"format": "flac", "tags": {"title": ['=HYPERLINK("http://evil","x")'], "artist": ["+cmd|' /C calc'!A0"],
+                                                     "album": ["@SUM(1)"], "comment": ["-2+3"]}})]
+    text = "".join(csv_rows(lambda: iter(songs)))
+    row = list(csv.DictReader(io.StringIO(text.lstrip("﻿"))))[0]
+    for key in ("title", "artist", "album", "comment"):
+        assert row[key].startswith("'"), key

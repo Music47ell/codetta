@@ -3519,6 +3519,18 @@
   "1 rule after every match, from Settings": "1 regla después de cada coincidencia, de Ajustes",
   "1 of those is from your rules after every match.": "1 de ellas viene de tus reglas después de cada coincidencia.",
   "{n} rules after every match, from Settings": "{n} reglas después de cada coincidencia, de Ajustes",
-  "{n} of those are from your rules after every match.": "{n} de ellas vienen de tus reglas después de cada coincidencia."
+  "{n} of those are from your rules after every match.": "{n} de ellas vienen de tus reglas después de cada coincidencia.",
+  "Export your library": "Exportar tu biblioteca",
+  "A list of every song with its tags: a CSV opens in Excel, Numbers or Google Sheets, JSON is for scripts. Nothing in your music changes.": "Una lista de todas las canciones con sus etiquetas: un CSV se abre en Excel, Numbers o Google Sheets, JSON es para scripts. No cambia nada en tu música.",
+  "The CSV has one column per tag, with several values in one cell (“Rock; Pop”). The JSON keeps each value apart. Lyrics and covers aren't included.": "El CSV tiene una columna por etiqueta, con varios valores en una celda (“Rock; Pop”). El JSON mantiene cada valor por separado. No incluye letras ni portadas.",
+  "Download CSV": "Descargar CSV",
+  "Download JSON": "Descargar JSON",
+  "Library exported": "Biblioteca exportada",
+  "Couldn't export the library ({status}).": "No se pudo exportar la biblioteca ({status}).",
+  "Download tags": "Descargar etiquetas",
+  "Every song in this folder with its tags, as a spreadsheet (CSV)": "Todas las canciones de esta carpeta con sus etiquetas, como hoja de cálculo (CSV)",
+  "Couldn't export the tags ({status}).": "No se pudieron exportar las etiquetas ({status}).",
+  "Tags downloaded": "Etiquetas descargadas",
+  "Codetta is still reading your library. Try again when it's done.": "Codetta aún está leyendo tu biblioteca. Vuelve a intentarlo cuando termine."
  }
 }

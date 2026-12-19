@@ -23,7 +23,7 @@ import { matchRulesSettings } from "./matchrules.js";
 import { inboxSettings } from "./inbox.js";
 import { playlistFileSettings } from "./playlistfiles.js";
 import { navidromeSettings } from "./navidrome.js";
-import { backupSettings } from "./backup.js";
+import { backupSettings, exportSettings } from "./backup.js";
 import { myMusicApps, peopleSettings } from "./people.js";
 import { bellChanged, pushSettings } from "./push.js";
 import { festiveOn, setFestive, setSnow, snowOn } from "./festive.js";
@@ -278,7 +278,7 @@ const DRAW = {
   listening: drawListening,
   people: () => fill("#set-people", peopleSettings),
   apps: () => (isPerson() ? myMusicApps() : null),
-  backup: () => fill("#set-backup", backupSettings),
+  backup: () => Promise.all([fill("#set-backup", backupSettings), fill("#set-export", exportSettings)]),
   about: drawFestiveEgg,
 };
 

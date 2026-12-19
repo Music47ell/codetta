@@ -6,6 +6,7 @@ import os
 import time
 from collections.abc import Iterable
 from pathlib import Path
+from typing import Literal
 
 from urllib.parse import quote
 
@@ -13,7 +14,7 @@ from fastapi import HTTPException, Query, Request
 from fastapi.responses import FileResponse, StreamingResponse
 
 from codetta.core.library import is_special
-from codetta.core import importer, trash
+from codetta.core import export, importer, trash
 from codetta.core.archive import Prepared, folder_files, selection_files, zip_size, zip_stream
 from codetta.core.fileinfo import file_info, folder_info
 from codetta.core.library import DELETED, LibraryPathError
@@ -206,6 +207,35 @@ def register(app, shared) -> None:
         files, name = found
         return StreamingResponse(zip_stream(files), media_type="application/zip",
                                  headers={"Content-Disposition": attachment(name), "Cache-Control": "no-store"})
+
+    @app.get("/api/export")
+    def export_library(format: Literal["csv", "json"] = "csv",
+                       folder: str = Query("", max_length=MAX_PATH_CHARS, description="Only this folder (and inside it)")):
+        """Every song's tags as a CSV for a spreadsheet or JSON for scripts, from the search index
+        (no file is opened), streamed a song at a time."""
+        require_library()
+        if not lib_index.status().ready:
+            raise HTTPException(409, "Codetta is still reading your library. Try again when it's done.")
+        prefix = folder.strip().strip("/")
+        if prefix:
+            try:
+                if not library.resolve(prefix).is_dir():
+                    raise HTTPException(404, "That folder isn't there any more.")
+            except LibraryPathError as exc:
+                raise HTTPException(400, str(exc)) from exc
+
+        def tracks():
+            for path, t in lib_index.iter_tracks():
+                if not is_special(path) and (not prefix or path.startswith(prefix + "/")):
+                    yield path, t
+
+        stem = f"{safe_name(prefix.rsplit('/', 1)[-1]) if prefix else 'Codetta library'} {time.strftime('%Y-%m-%d')}"
+        if format == "json":
+            body, media = export.json_rows(tracks()), "application/json; charset=utf-8"
+        else:
+            body, media = export.csv_rows(tracks), "text/csv; charset=utf-8"
+        return StreamingResponse(body, media_type=media,
+                                 headers={"Content-Disposition": attachment(f"{stem}.{format}"), "Cache-Control": "no-store"})
 
     @app.get("/api/folders/zip")
     def zip_folder(path: str = Query(..., max_length=MAX_PATH_CHARS, description="Folder, relative to the music folder")):
