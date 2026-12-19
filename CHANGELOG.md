@@ -6,6 +6,10 @@ All notable changes to Codetta. Versions follow [Semantic Versioning](https://se
 
 - **Rules after every match.** Fill tags your way every time an album is matched, on Match on MusicBrainz, in the Inbox and by Auto-match: `albumartistsort` = `$swapprefix({albumartist})` for proper sort names, `date` = `$left({date},4)` for only the year, or anything else Fill a tag can do. Set them up in Settings → Library → After every match. The match's review shows what your rules change before anything is written, a switch skips them for one album, and one Undo takes back the match and the rules together.
 
+## Unreleased
+
+- **Fix: library managers couldn't use Fill a tag.** Someone you trust with the music (a library manager) got "not allowed" from Fill a tag, though Find & replace and the other tag tools worked for them. Now it does too.
+
 ## 0.22.1 (2026-12-19)
 
 Same-named artists and albums stay apart, and guests move to the title, with thanks to Eric-sson.
