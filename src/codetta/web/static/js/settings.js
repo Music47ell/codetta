@@ -19,6 +19,7 @@ import { syncAccountSettings, syncAccountTiles } from "./account.js";
 import { confidenceChooser, connectionOn, loadConnections, renderConnections } from "./setup.js";
 import { careSettings, healthSettings, patternSettings } from "./library.js";
 import { editionSettings } from "./musicbrainz.js";
+import { matchRulesSettings } from "./matchrules.js";
 import { inboxSettings } from "./inbox.js";
 import { playlistFileSettings } from "./playlistfiles.js";
 import { navidromeSettings } from "./navidrome.js";
@@ -138,6 +139,7 @@ function drawLibrary() {
     fill("#set-pattern", patternSettings),
     fill("#set-care", careSettings),
     fill("#set-confidence", () => h("div", { class: "set-pad" }, confidenceChooser("settings"))),
+    fill("#set-rules", matchRulesSettings),
     fill("#set-editions", editionSettings),
     fill("#set-health", healthSettings),
   ]);

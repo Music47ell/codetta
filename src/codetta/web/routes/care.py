@@ -115,7 +115,7 @@ def register(app, shared) -> None:
             files = [f for f in proposal["files"] if not f["error"]]
             if files and all(f["track"] and f["confidence"] == "high" for f in files):
                 # Only the album's name (and its artist): the year and the rest stay as they are.
-                res = mb_apply(MBProposalIn(paths=paths, release=rid, fields=["album", "albumartist"], cover="none"))
+                res = mb_apply(MBProposalIn(paths=paths, release=rid, fields=["album", "albumartist"], cover="none", rules=False))
                 status = care_mod.TAGGED if not res["failed"] else care_mod.ERROR
                 title = f"{proposal['release']['title']} · {proposal['release']['artist']}" if proposal.get("release") else ""
             else:

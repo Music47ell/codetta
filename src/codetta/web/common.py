@@ -796,6 +796,17 @@ class MBProposalIn(MBTarget):
     refresh: bool = False
     replace_hand: bool = False
     fresh: bool = False  # refresh: ask MusicBrainz again rather than reuse its answer from a moment ago
+    rules: bool = True  # run the rules after every match (Settings); off for narrow fixes
+
+
+class MatchRuleIn(BaseModel):
+    tag: str = Field(min_length=1, max_length=64)
+    pattern: str = Field(min_length=1, max_length=300)
+    on: bool = True
+
+
+class MatchRulesIn(BaseModel):
+    rules: list[MatchRuleIn] = Field(default=[], max_length=20)
 
 
 # --- App ----------------------------------------------------------------------------

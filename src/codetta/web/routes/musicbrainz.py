@@ -22,6 +22,9 @@ from codetta.core.engine import MetadataError, TrackMetadata
 from codetta.core.library import LibraryPathError
 from codetta.core.health import MB_RELEASE_KEYS
 from codetta.core.library import is_special
+from codetta.core import matchrules
+from codetta.core.matchrules import RuleStore
+from codetta.core.patterns import PatternError
 from codetta.core.mbrefresh import RefreshChecker, RefreshStore, changed_keys, fingerprint, hand_edits
 from codetta.core.musicbrainz import (
     ALL_FIELDS as MB_FIELDS,
@@ -64,6 +67,7 @@ from codetta.web.common import (
     MAX_PATH_CHARS,
     MAX_PATHS_PER_REQUEST,
     EditionPrefsIn,
+    MatchRulesIn,
     MBProposalIn,
     MBSearchIn,
     MBTarget,
@@ -93,6 +97,8 @@ def register(app, shared) -> None:
     require_connection = shared.require_connection
     require_library = shared.require_library
     refresh_store = RefreshStore(shared.settings.config_dir / "musicbrainz-refresh.sqlite3")
+    rule_store = RuleStore(shared.settings.config_dir / "match-rules.json")
+    shared.match_rules = rule_store
 
     def mb_targets(body: MBTarget) -> list[str]:
         if body.folder is not None:
@@ -509,6 +515,8 @@ def register(app, shared) -> None:
             now = fingerprint((t.id, track_tags(release, t, album)) for t in tracks)
             since = changed_keys(seen, now) if seen is not None else None
             hand = hand_edits(*activity.history(), rels)
+        rules = rule_store.active() if body.rules else []
+        multi_disc = any(t.disc > 1 for t in tracks)
         files = []
         for rel in rels:
             if rel in errors:
@@ -532,6 +540,21 @@ def register(app, shared) -> None:
                         held[key] = {"old": old, "new": new}  # changed by hand since: kept unless asked
                         continue
                     changes[key] = {"old": old, "new": new}
+            ruled = []
+            # Your rules, after the release's tags (a refresh only where it changes something, so
+            # the background check never offers an update that's only the rules).
+            if rules and pairing.track and (changes or not body.refresh):
+                now = {**meta.tags, **{k: c["new"] for k, c in changes.items()}}
+                for key, new in matchrules.run(rules, rel, now, meta.format or "", multi_disc).items():
+                    old = meta.tags.get(key, [])
+                    if not is_tag_supported(meta.format or "", key) or key in held \
+                            or (body.mode == "fill" and any(v.strip() for v in old)):
+                        continue
+                    if new == old:
+                        changes.pop(key, None)  # the rule keeps what the file already had
+                    else:
+                        changes[key] = {"old": old, "new": new}
+                        ruled.append(key)
             held_total += len(held)
             target = library.resolve(rel)
             try:
@@ -545,6 +568,7 @@ def register(app, shared) -> None:
                 "confidence": pairing.confidence, "notes": pairing.notes,
                 "duration": meta.duration, "title": (meta.tags.get("title") or [""])[0],
                 "changes": changes, "held": held, "unsupported": unsupported, "has_art": has_art,
+                "rules": ruled,
                 "cover": bool(pairing.track) and summary["has_cover"] is not False
                          and (body.cover == "all" or (body.cover == "missing" and not has_art)),
             })
@@ -561,11 +585,25 @@ def register(app, shared) -> None:
             "groups": groups,
             "fields": sorted(wanted),
             "mode": body.mode, "cover": body.cover,
+            "rules": {"on": len(rule_store.active()), "used": body.rules},
             # Refresh: seen (Codetta wrote this release before), what changed on MusicBrainz since
             # (None: never seen, so every difference shows) and how many hand-made changes are kept.
             "refresh": {"seen": since is not None, "changed": sorted(since & wanted) if since is not None else None,
                         "held": held_total} if body.refresh else None,
         }, release
+
+    @app.get("/api/match-rules")
+    def get_match_rules() -> dict:
+        """The rules that run after every match, in order."""
+        return {"rules": [asdict(r) for r in rule_store.rules], "max": matchrules.MAX_RULES}
+
+    @app.put("/api/match-rules")
+    def put_match_rules(body: MatchRulesIn) -> dict:
+        try:
+            rule_store.set([r.model_dump() for r in body.rules])
+        except (ValueError, PatternError) as exc:
+            raise HTTPException(422, str(exc)) from exc
+        return get_match_rules()
 
     @app.post("/api/musicbrainz/preview")
     def mb_preview(body: MBProposalIn) -> dict:

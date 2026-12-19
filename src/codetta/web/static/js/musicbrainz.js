@@ -58,7 +58,7 @@ export function openMusicBrainzFor(target, { release = null, recordings = {}, on
     target, source, query: { album: "", artist: "", link: "" }, results: null, error: null,
     release: null, proposal: null, pairs: {}, fields: null, mode: "overwrite", cover: refresh ? "none" : "missing",
     openGroups: new Set(), openFiles: new Set(), recordings: recordings || {}, sound: null, onWritten,
-    refresh, replaceHand: false,
+    refresh, replaceHand: false, rules: true,
   });
   $("#mb-title").textContent = refresh ? "Updates from MusicBrainz" : source !== "auto" ? `Match on ${SOURCE_NAMES[source]}`
     : connectionOn("musicbrainz") ? "Match on MusicBrainz" : "Match album";
@@ -341,7 +341,7 @@ function mbBody(extra = {}) {
     pairs: Object.fromEntries(Object.entries(mb.pairs).map(([p, t]) => [p, t || null])),
     recordings: mb.recordings,
     fields: mb.fields ? [...mb.fields] : null,
-    refresh: mb.refresh, replace_hand: mb.replaceHand,
+    refresh: mb.refresh, replace_hand: mb.replaceHand, rules: mb.rules,
     ...extra,
   };
 }
@@ -446,7 +446,8 @@ function renderMbReview() {
       h("summary", {}, [keys.length ? plural(keys.length, "tag") : "", f.cover ? "cover" : ""].filter(Boolean).join(" + ")),
       h("div", { class: "mb-diff-list" },
         keys.map((k) => h("div", { class: "mb-diff-row" },
-          h("span", { class: "mb-diff-key" }, labels.get(k) || k),
+          h("span", { class: "mb-diff-key" }, labels.get(k) || k,
+            f.rules?.includes(k) ? h("span", { class: "mb-rule-tag", title: "Set by your rules after every match (Settings)" }, "Your rule") : null),
           h("span", { class: "mb-diff-val", dir: "auto" },
             f.changes[k].old.length ? [h("span", { class: "mb-old" }, mbValue(f.changes[k].old)), " → "] : null,
             h("span", { class: "mb-new" }, mbValue(f.changes[k].new))))),
@@ -477,6 +478,8 @@ function renderMbReview() {
   else if (!fresh) summary.push("Nothing to change with these settings.");
   else if (fresh.held) summary.push("Only tags you changed by hand differ, and they're kept.");
   else if (!fresh.seen || fresh.changed.length) summary.push("Nothing to update.");
+  const ruled = changing.reduce((n, f) => n + (f.rules?.length || 0), 0);
+  if (ruled) summary.push(ruled === 1 ? "1 of those is from your rules after every match." : `${ruled} of those are from your rules after every match.`);
   if (check) summary.push(`${plural(check, "file")} to check.`);
   if (spare) summary.push(spare === 1 ? "1 song on this release has no file here." : `${plural(spare, "song")} on this release have no file here.`);
 
@@ -504,6 +507,7 @@ function renderMbReview() {
           [["missing", "Where missing"], ["all", "Replace all"], ["none", "Leave"]], (v) => { mb.cover = v; }, r.has_cover === false),
         r.has_cover === false ? h("p", { class: "hint" }, "This release has no cover art on the Cover Art Archive.") : null,
         r.source === "musicbrainz" && r.has_cover !== false && mb.cover !== "none" ? coverChooser(r.id) : null)),
+    p.rules?.on ? rulesChoice(p.rules.on) : null,
     canFile() ? fileChoice() : null,
     h("p", { class: "preview-summary", "aria-live": "polite" }, sentences(summary)),
     h("div", { class: "mb-files" }, files));
@@ -556,6 +560,15 @@ async function fileWritten() {
 }
 
 /** A refresh keeps tags changed by hand since the album was tagged; this lets them be replaced too. */
+function rulesChoice(n) {
+  const box = h("input", { type: "checkbox", role: "switch", checked: mb.rules });
+  box.addEventListener("change", () => { mb.rules = box.checked; mbPreview(0); });
+  return h("label", { class: "switch-row" },
+    h("span", { class: "switch-text" }, h("span", { class: "switch-title" }, "Run your rules"),
+      h("span", { class: "switch-sub" }, n === 1 ? "1 rule after every match, from Settings" : `${n} rules after every match, from Settings`)),
+    box);
+}
+
 function handChoice(held) {
   const box = h("input", { type: "checkbox", role: "switch", checked: mb.replaceHand });
   box.addEventListener("change", () => { mb.replaceHand = box.checked; mbPreview(0); });

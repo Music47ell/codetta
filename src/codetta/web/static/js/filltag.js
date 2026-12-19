@@ -14,11 +14,11 @@ import { t as tr } from "./i18n.js";
 
 const ft = { target: null, label: "", timer: null, token: 0, el: {}, functions: null };
 // Tags people fill from others most; any tag name can be typed.
-const TAGS = ["albumartistsort", "artistsort", "albumsort", "titlesort", "title", "artist", "album", "albumartist",
+export const TAGS = ["albumartistsort", "artistsort", "albumsort", "titlesort", "title", "artist", "album", "albumartist",
   "date", "genre", "comment", "grouping", "composer", "label", "catalognumber"];
 const CHIPS = ["{albumartist}", "{artist}", "{album}", "{title}", "{year}", "{track}", "{genre}", "{label}", "{catalognumber}"];
 // Ready-made ideas: [what it does, tag, pattern].
-const IDEAS = [
+export const IDEAS = [
   ["Sort names: The Beatles → Beatles, The", "albumartistsort", "$swapprefix({albumartist})"],
   ["Artist sort names the same way", "artistsort", "$swapprefix({artist})"],
   ["Only the year in the date", "date", "$left({date},4)"],

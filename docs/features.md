@@ -740,6 +740,14 @@ Activity that **Undo** reverses. On phones they're in the **…** menu.
   pattern comes out empty keeps its tag. A pattern that uses the tag it fills
   (`title` = `$caps2({title})`) works on each value, so a song with two artists
   keeps both.
+- **Rules after every match** (Settings → Library → After every match) are
+  Fill a tag rules that run on their own every time an album is matched: Match
+  on MusicBrainz, the Inbox and Auto-match (Picard's tagger scripts, beets'
+  import plugins). They run in order, so a later rule sees what an earlier one
+  wrote. The match's review marks each change a rule made ("Your rule"), a
+  switch skips them for one match, and they're part of the same write, so one
+  Undo takes back the match and the rules together. With "Only fill empty",
+  a rule only fills tags that were empty.
 - **Actions**: one-tap tidy-ups. Built in: **Clean up titles** (removes
   "(Official Video)", "[Explicit]", "(Lyrics)"…), **Write features as
   "feat."**, **Move "feat." to the title** ("Song" by "Artist feat. Guest"

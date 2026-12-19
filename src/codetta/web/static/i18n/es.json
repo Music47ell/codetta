@@ -3508,6 +3508,17 @@
   "Album version": "Versión del álbum",
   "Album artist disambiguation": "Aclaración del artista del álbum",
   "Move “feat.” to the title": "Pasar “feat.” al título",
-  "“Song” by “Artist feat. Guest” becomes “Song (feat. Guest)” by “Artist”, so the song files under its main artist.": "“Canción” de “Artista feat. Invitado” pasa a ser “Canción (feat. Invitado)” de “Artista”, así la canción se archiva con su artista principal."
+  "“Song” by “Artist feat. Guest” becomes “Song (feat. Guest)” by “Artist”, so the song files under its main artist.": "“Canción” de “Artista feat. Invitado” pasa a ser “Canción (feat. Invitado)” de “Artista”, así la canción se archiva con su artista principal.",
+  "After every match": "Después de cada coincidencia",
+  "Fill tags your way every time an album is matched: on Match on MusicBrainz, in the Inbox and by Auto-match. Each rule fills one tag from the others, in order, with the same tags and functions as Organize. You see what they change before anything is written, and one Undo takes back the match and the rules together.": "Rellena etiquetas a tu manera cada vez que se identifica un álbum: en Buscar en MusicBrainz, en la Bandeja de entrada y con la identificación automática. Cada regla rellena una etiqueta a partir de las demás, en orden, con las mismas etiquetas y funciones que Organizar. Ves lo que cambian antes de que se escriba nada, y un solo Deshacer revierte juntas la identificación y las reglas.",
+  "No rules yet. Try one from Ideas…, like sort names that put “The” at the end.": "Aún no hay reglas. Prueba una de Ideas…, como nombres de orden que ponen “The” al final.",
+  "Add a rule": "Añadir una regla",
+  "Your rule": "Tu regla",
+  "Set by your rules after every match (Settings)": "Puesto por tus reglas después de cada coincidencia (Ajustes)",
+  "Run your rules": "Aplicar tus reglas",
+  "1 rule after every match, from Settings": "1 regla después de cada coincidencia, de Ajustes",
+  "1 of those is from your rules after every match.": "1 de ellas viene de tus reglas después de cada coincidencia.",
+  "{n} rules after every match, from Settings": "{n} reglas después de cada coincidencia, de Ajustes",
+  "{n} of those are from your rules after every match.": "{n} de ellas vienen de tus reglas después de cada coincidencia."
  }
 }
