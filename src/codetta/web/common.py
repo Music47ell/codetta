@@ -197,6 +197,7 @@ LISTENER_ROUTES = frozenset({
     ("POST", "/api/navidrome/import"), ("DELETE", "/api/navidrome"),
     # Their own account
     ("GET", "/api/account/avatar"), ("PUT", "/api/account/avatar"), ("DELETE", "/api/account/avatar"),
+    ("GET", "/api/account/prefs"), ("PUT", "/api/account/prefs"),
     ("GET", "/api/me/music-apps"), ("POST", "/api/me/music-apps/password"),
 })
 
@@ -544,6 +545,10 @@ class CoverExportIn(BaseModel):
 class MissingIn(BaseModel):
     id: str = Field(..., pattern=r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
     folder: str | None = Field(None, max_length=MAX_PATH_CHARS)  # "I have it": where
+
+
+class PrefsIn(BaseModel):
+    prefs: dict[str, str | None] = Field(max_length=40)  # name -> value (None: back to the default)
 
 
 class GenreNoteIn(BaseModel):
