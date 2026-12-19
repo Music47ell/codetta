@@ -740,6 +740,18 @@ Activity that **Undo** reverses. On phones they're in the **…** menu.
   pattern comes out empty keeps its tag. A pattern that uses the tag it fills
   (`title` = `$caps2({title})`) works on each value, so a song with two artists
   keeps both.
+- **Albums you don't have** (an artist's folder page, with the MusicBrainz
+  connection on): the albums MusicBrainz lists for them that aren't in your
+  library, newest first. Studio albums by default; the menu beside it adds EPs,
+  or everything (live, compilations, mixtapes, soundtracks). The artist is
+  found by the MusicBrainz ID their albums are tagged with, or by name when
+  only one MusicBrainz artist has it; when it isn't sure, nothing shows. An
+  album counts as yours when any song has its release group, or the artist has
+  an album with its title (without "(Deluxe Edition)", or a part of it like
+  "Thug Motivation 101"), collaborations included. Tap one for Find in slskd,
+  View on MusicBrainz, "I have it under another name" or "Don't show this one
+  again". Asked once a week per artist. Turn it off, or bring hidden albums
+  back, in Settings → Library → Artist pages.
 - **Export your library** (Settings → Backup → Export your library, or a
   folder's **Download tags**): every song with its tags as CSV (one column
   per tag, several values as "Rock; Pop") or JSON (each value apart). It comes

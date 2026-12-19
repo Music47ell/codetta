@@ -4,6 +4,8 @@ All notable changes to Codetta. Versions follow [Semantic Versioning](https://se
 
 ## 1.0.0 (unreleased)
 
+- **Albums you don't have.** An artist's page now ends with the albums MusicBrainz lists for them that aren't in your library, with their covers: studio albums, or albums and EPs, or everything (live, compilations, mixtapes) from the menu beside it. Tap one to find it in slskd, open it on MusicBrainz, say you have it under another name, or never see it again. An album counts as yours when it's the same release, or one of the artist's albums has its name (also "Abominable (Deluxe)", or "Thug Motivation 101" for "Let's Get It: Thug Motivation 101"), and collaborations count for everyone in them. It needs the MusicBrainz connection, asks once a week per artist, and shows nothing at all when it isn't sure who the artist is. Settings → Library turns it off.
+
 - **Export your library.** Every song with its tags as a spreadsheet (CSV, for Excel, Numbers or Google Sheets) or as JSON for scripts, from Settings → Backup, or one folder at a time from its menu with **Download tags**. It's read from Codetta's search index, so even a big library comes out in seconds without touching a file.
 
 - **Rules after every match.** Fill tags your way every time an album is matched, on Match on MusicBrainz, in the Inbox and by Auto-match: `albumartistsort` = `$swapprefix({albumartist})` for proper sort names, `date` = `$left({date},4)` for only the year, or anything else Fill a tag can do. Set them up in Settings → Library → After every match. The match's review shows what your rules change before anything is written, a switch skips them for one album, and one Undo takes back the match and the rules together.

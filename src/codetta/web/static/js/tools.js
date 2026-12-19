@@ -16,6 +16,7 @@ import { openApply } from "./presets.js";
 import { skReady } from "./inbox.js";
 import { openOrganize, updateHealthSlot } from "./library.js";
 import { saveDownload } from "./backup.js";
+import { clearMissing, showMissing } from "./missing.js";
 import { openReplayGain, replayGainReady } from "./replaygain.js";
 import { openFromNames } from "./fromnames.js";
 import { openFillTag } from "./filltag.js";
@@ -580,6 +581,8 @@ function folderSummary(f) {
 
 export function renderFolders() {
   els.foldersHead.hidden = true;
+  if (state.folder && isArtistFolder(state.folder) && !isListener()) showMissing(state.folder.path);
+  else clearMissing();
   els.folders.classList.toggle("mbx-host", !!state.folder?.mb);
   if (state.folder?.mb) { renderMbBody(state.folder); return; }
   const yv = state.folder?.yours?.view;

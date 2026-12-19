@@ -222,7 +222,9 @@ MANAGER_ROUTES = LISTENER_ROUTES | frozenset({
     ("GET", "/api/mb/search"), ("GET", "/api/mb/artist/{mbid}"), ("GET", "/api/mb/release-group/{mbid}"),
     ("POST", "/api/harmony"), ("GET", "/api/harmony/open"),
     # Files and folders
-    ("GET", "/api/files/info"), ("GET", "/api/files/download"), ("GET", "/api/export"), ("POST", "/api/files/rename"), ("POST", "/api/files/move"),
+    ("GET", "/api/files/info"), ("GET", "/api/files/download"), ("GET", "/api/export"),
+    ("GET", "/api/artists/missing"), ("POST", "/api/artists/missing/dismiss"), ("POST", "/api/artists/missing/have"),
+    ("POST", "/api/artists/missing/restore"), ("POST", "/api/files/rename"), ("POST", "/api/files/move"),
     ("POST", "/api/files/delete"), ("POST", "/api/files/zip"), ("GET", "/api/files/zip/{token}"),
     ("POST", "/api/folders/new"), ("POST", "/api/folders/rename"), ("GET", "/api/folders/zip"),
     ("PUT", "/api/import"), ("POST", "/api/import/done"), ("GET", "/api/cue"), ("POST", "/api/cue/split"),
@@ -537,6 +539,11 @@ class CoverExportIn(BaseModel):
     replace: bool = False  # replace an image file of that name that's already there
     strip: bool = False  # then take the cover out of each song that shows the saved file (smaller files)
     dry_run: bool = True
+
+
+class MissingIn(BaseModel):
+    id: str = Field(..., pattern=r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
+    folder: str | None = Field(None, max_length=MAX_PATH_CHARS)  # "I have it": where
 
 
 class GenreNoteIn(BaseModel):

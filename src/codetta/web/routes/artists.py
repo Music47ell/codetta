@@ -4,6 +4,7 @@ the one open (in the library, then ones it doesn't have)."""
 from __future__ import annotations
 
 import re
+import time
 from collections import Counter
 from collections.abc import Iterable
 from difflib import SequenceMatcher
@@ -18,7 +19,10 @@ from codetta.core.genrenotes import GenreNotes
 from codetta.core.health import EDITION_RE
 from codetta.core.index import sfold
 from codetta.core.library import LibraryPathError
-from codetta.web.common import GenreNoteIn
+from codetta.core import missing as missing_mod
+from codetta.core.musicbrainz import group_summary
+from codetta.core.providers import ProviderError
+from codetta.web.common import GenreNoteIn, MissingIn
 
 # Best-ofs and the like aren't albums to look for (Deezer lists them as albums).
 COMPILATION_RE = re.compile(r"\b(?:best of|greatest hits|the essential|anthology|collection|hits|live (?:at|in|from)|remixe[sd])\b",
@@ -272,6 +276,73 @@ def register(app, shared) -> None:
         except OSError as exc:
             raise HTTPException(500, f"Could not save to the config folder: {exc}") from exc
         return {"own": note["text"], "wiki": note["wiki"]}
+
+    # --- Missing albums: what MusicBrainz lists for an artist that the library doesn't have ---
+
+    missing_store = missing_mod.MissingStore(settings.config_dir / "missing-albums.json")
+    owned_cache: dict = {"version": None, "owned": None}
+
+    def owned() -> missing_mod.Owned:
+        if owned_cache["version"] != lib_index.version:
+            owned_cache.update(version=lib_index.version, owned=missing_mod.Owned(lib_index.iter_tracks()))
+        return owned_cache["owned"]
+
+    def artist_mbid(folder: str, name: str, now: float) -> str | None:
+        found = owned().artist_id(folder)
+        if found:
+            return found
+        known, mbid = missing_store.cached_name(name, now)
+        if known:
+            return mbid
+        mbid = missing_mod.pick_artist(name, shared.mb.search_artists(name, limit=10))
+        missing_store.keep_name(name, mbid, now)
+        return mbid
+
+    @app.get("/api/artists/missing")
+    def artist_missing(folder: str = Query(..., max_length=300),
+                       show: str = Query("album", pattern="^(album|ep|all)$")) -> dict:
+        """Albums MusicBrainz lists for the artist of this folder that the library doesn't have.
+        ``available`` false: MusicBrainz is off, or it isn't sure who the artist is (then nothing shows)."""
+        if folder not in top_folders(settings.music_dir).values():
+            raise HTTPException(404, "Not an artist folder")
+        if not connections.enabled("musicbrainz") or not lib_index.status().ready:
+            return {"available": False, "albums": []}
+        name = folder.rsplit("/", 1)[-1]
+        now = time.time()
+        try:
+            mbid = artist_mbid(folder, name, now)
+            if not mbid:
+                return {"available": False, "albums": []}
+            groups = missing_store.cached_groups(mbid, now)
+            if groups is None:
+                groups = [group_summary(g) for g in shared.mb.artist_release_groups(mbid)]
+                missing_store.keep_groups(mbid, groups, now)
+        except ProviderError:
+            return {"available": False, "albums": []}  # busy or offline: just nothing, no error
+        albums = missing_mod.missing(groups, owned(), name, show, missing_mod.today(),
+                                     missing_store.dismissed, missing_store.have)
+        return {"available": True, "artist": {"name": name, "id": mbid}, "show": show, "albums": albums,
+                "hidden": len(missing_store.dismissed) + len(missing_store.have)}
+
+    @app.post("/api/artists/missing/dismiss")
+    def artist_missing_dismiss(body: MissingIn) -> dict:
+        missing_store.dismiss(body.id)
+        return {"ok": True}
+
+    @app.post("/api/artists/missing/have")
+    def artist_missing_have(body: MissingIn) -> dict:
+        folder = (body.folder or "").strip("/")
+        try:
+            if not folder or not library.resolve(folder).is_dir():
+                raise HTTPException(422, "Choose the folder that has this album.")
+        except LibraryPathError as exc:
+            raise HTTPException(400, str(exc)) from exc
+        missing_store.mark_have(body.id, folder)
+        return {"ok": True}
+
+    @app.post("/api/artists/missing/restore")
+    def artist_missing_restore() -> dict:
+        return {"restored": missing_store.restore()}
 
     @app.get("/api/artists/info")
     def artist_info(folder: str = Query(..., max_length=300), lang: str = Query("en", max_length=5)) -> dict:

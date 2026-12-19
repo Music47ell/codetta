@@ -150,6 +150,7 @@
         <div class="filter-chips" id="filter-chips" hidden></div>
         <div id="folders-head" class="sec-head" hidden></div>
         <section id="folders" class="folders" aria-label="Folders"></section>
+        <section id="missing-albums" class="missing-albums" aria-label="Albums not in your library" hidden></section>
         <div id="tracks-head" class="sec-head" hidden></div>
         <section id="tracks" class="tracks" aria-label="Tracks"></section>
         <section id="album-more" class="album-more" aria-label="More albums" hidden></section>
@@ -427,6 +428,8 @@
             <h3 class="set-group">Auto-match</h3>
             <div class="set-card" id="set-care" data-keys="auto-match auto match automatic matching tidy up library care fix tags automatically"></div>
             <div class="set-card" id="set-confidence" data-keys="confidence match sure strict balanced relaxed percent automatic filing"></div>
+            <h3 class="set-group">Artist pages</h3>
+            <div class="set-card" id="set-missing" data-keys="missing albums discography not in your library artist musicbrainz hidden"></div>
             <h3 class="set-group">After every match</h3>
             <div class="set-card" id="set-rules" data-keys="rules after every match fill tag pattern script sort name swapprefix automatic tagger"></div>
             <h3 class="set-group">Album editions</h3>
@@ -807,6 +810,7 @@
   <link rel="modulepreload" href="/static/js/fromnames.js">
   <link rel="modulepreload" href="/static/js/filltag.js">
   <link rel="modulepreload" href="/static/js/matchrules.js">
+  <link rel="modulepreload" href="/static/js/missing.js">
   <link rel="modulepreload" href="/static/js/tracklist.js">
   <link rel="modulepreload" href="/static/js/coverexport.js">
   <link rel="modulepreload" href="/static/js/cue.js">

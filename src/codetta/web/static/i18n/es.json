@@ -3532,6 +3532,26 @@
   "Couldn't export the tags ({status}).": "No se pudieron exportar las etiquetas ({status}).",
   "Tags downloaded": "Etiquetas descargadas",
   "Codetta is still reading your library. Try again when it's done.": "Codetta aún está leyendo tu biblioteca. Vuelve a intentarlo cuando termine.",
-  "Their folder together": "Su carpeta en común"
+  "Their folder together": "Su carpeta en común",
+  "Studio albums": "Álbumes de estudio",
+  "Albums and EPs": "Álbumes y EP",
+  "Which albums": "Qué álbumes",
+  "Hide this on every artist (Settings → Library brings it back)": "Ocultarlo en todos los artistas (Ajustes → Biblioteca lo vuelve a mostrar)",
+  "Hidden on every artist. Settings → Library brings it back.": "Oculto en todos los artistas. Ajustes → Biblioteca lo vuelve a mostrar.",
+  "You have every studio album MusicBrainz lists for them.": "Tienes todos los álbumes de estudio que MusicBrainz tiene de este artista.",
+  "You have everything MusicBrainz lists for them here.": "Tienes todo lo que MusicBrainz tiene de este artista aquí.",
+  "Live, compilation or mixtape": "En directo, recopilatorio o mixtape",
+  "I have it under another name…": "Lo tengo con otro nombre…",
+  "Don't show this one again": "No volver a mostrar este",
+  "Which album is it?": "¿Cuál es?",
+  "Show hidden albums again": "Volver a mostrar los álbumes ocultos",
+  "Nothing was hidden": "No había nada oculto",
+  "{n} albums back": "{n} álbumes de vuelta",
+  "1 album back": "1 álbum de vuelta",
+  "Albums you don't have": "Álbumes que no tienes",
+  "On an artist's page, the albums MusicBrainz lists for them that aren't in your library. Needs the MusicBrainz connection.": "En la página de un artista, los álbumes que MusicBrainz tiene de él y que no están en tu biblioteca. Necesita la conexión con MusicBrainz.",
+  "Artist pages": "Páginas de artistas",
+  "Albums not in your library": "Álbumes que no están en tu biblioteca",
+  "Show all {n}": "Ver los {n}"
  }
 }
