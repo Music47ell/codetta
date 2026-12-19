@@ -12,6 +12,11 @@ All notable changes to Codetta. Versions follow [Semantic Versioning](https://se
 
 ## Unreleased
 
+- **Read-only libraries stay as they are.** A library folder mounted inside your music folder can't be moved, renamed or deleted by accident, and one mounted read-only (`:ro`) is never written to: Organize, Auto-match, the Inbox and the file tools leave it alone and say why. Organize also offers `{library}` when you have more than one. Thanks to [jpjpjunior](https://github.com/jpjpjunior) ([#36](https://github.com/gavndev/codetta/pull/36)).
+- **Faster with big libraries and music apps.** Fewer trips to the disk for covers and library folders, and music apps (Symfonium, Feishin and the rest) get compressed answers, quick replies to their quick questions, and one catalogue build even when they ask many things at once. Thanks to [jpjpjunior](https://github.com/jpjpjunior) ([#37](https://github.com/gavndev/codetta/pull/37), [#38](https://github.com/gavndev/codetta/pull/38)).
+
+- **Fix: going back to a long list lost your place.** Open an artist far down a big library (past the first hundred or so), go back, and you landed somewhere near the top instead of where you were. You're now right back at that artist.
+
 - **Picked up from another device: one small pill.** When Codetta picks up what was playing on another device (Narjo, your computer), a slim "Resume playing from Narjo" pill now waits above the tab bar, instead of a message and the whole player stacked on top of each other. Tap it and the player takes its place, playing.
 
 - **Your settings, the same everywhere.** Theme, album colours, language, layout, autoplay and the rest of your choices are now kept with your account instead of in each browser, so Safari, Codetta on your Home Screen and your computer all match (an iPhone gives a Home Screen app storage of its own, so they used to differ). Each person in your household keeps their own. Where you left off on a device, like the volume, stays on that device.
