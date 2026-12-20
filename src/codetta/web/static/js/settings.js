@@ -24,6 +24,7 @@ import { matchRulesSettings } from "./matchrules.js";
 import { missingSettings } from "./missing.js";
 import { inboxSettings } from "./inbox.js";
 import { playlistFileSettings } from "./playlistfiles.js";
+import { smartSettings } from "./smartlists.js";
 import { navidromeSettings } from "./navidrome.js";
 import { backupSettings, exportSettings } from "./backup.js";
 import { myMusicApps, peopleSettings } from "./people.js";
@@ -168,6 +169,7 @@ function drawListening() {
     h("div", { id: "set-mixes", "data-keys": "mixes mix playlists automatic morning afternoon evening night rediscover on repeat essentials new gems genre artist covers discovery daily weekly monthly yearly make a mix custom own length songs hours" }));
   return Promise.all([fill("#set-mixes", mixSettings),
     isPerson() ? null : fill("#set-playlist-files", playlistFileSettings), // the owner's playlists, as files
+    fill("#set-smart", smartSettings), // everyone's own, and the library's .nsp files
     fill("#set-navidrome", navidromeSettings)]); // everyone's own, from Navidrome
 }
 
