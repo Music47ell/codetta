@@ -13,7 +13,7 @@ import { layoutChoice, setLayout } from "./appmode.js";
 import { setYoursMenu, yoursMenu } from "./files.js";
 import { isPhone, folderView, setFolderView } from "./tools.js";
 import { setAdvanced, stopLogPolling } from "./editor.js";
-import { badgesOn, setBadgesOn } from "./yours.js";
+import { MARK_PLACES, badgesOn, markPlace, setBadgesOn, setMarkPlace } from "./yours.js";
 import { folderCache } from "./browse.js";
 import { AUTOPLAY_MODES, autoplayMode, autoplayModes, autoplayOn, setAutoplay, setAutoplayMode } from "./player.js";
 import { MOTION_MODES, motionMode, motionModes, setMotionMode } from "./motion.js";
@@ -178,6 +178,16 @@ function drawListening() {
     isListener() ? null : row("Save lyrics", "In the song (its lyrics tag), as a file beside it named like the song (.lrc, which Navidrome and most players read, or .txt), or both. Word-by-word timings (enhanced LRC) are kept as they are.",
       segmented("Save lyrics", LYRICS_SAVE, lyricsSave(), setLyricsSave),
       { keys: "lyrics lrc txt elrc enhanced sidecar file embed tag save" }),
+    // Each mark on its own: beside the title (Apple Music's way) or lined up on the right by the time.
+    row("Hearts in song lists", "Beside the title, or lined up on the right by the time.",
+      segmented("Hearts in song lists", MARK_PLACES, markPlace("heart"), (v) => setMarkPlace("heart", v)),
+      { keys: "heart favourite song row position right column title align" }),
+    row("Popular stars", "On an album's page in Home: beside the title, or lined up on the right.",
+      segmented("Popular stars", MARK_PLACES, markPlace("star"), (v) => setMarkPlace("star", v)),
+      { keys: "popular star song row position right column title align" }),
+    row("Quality badges in song lists", "On an album's page in Home: beside the title, or lined up on the right.",
+      segmented("Quality badges in song lists", MARK_PLACES, markPlace("badge"), (v) => setMarkPlace("badge", v)),
+      { keys: "quality badge lossless hi-res song row position right column title align" }),
     h("div", { id: "set-mixes", "data-keys": "mixes mix playlists automatic morning afternoon evening night rediscover on repeat essentials new gems genre artist covers discovery daily weekly monthly yearly make a mix custom own length songs hours" }));
   return Promise.all([fill("#set-mixes", mixSettings),
     isPerson() ? null : fill("#set-playlist-files", playlistFileSettings), // the owner's playlists, as files
