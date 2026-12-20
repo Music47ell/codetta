@@ -30,14 +30,6 @@ codetta tag organize Album/ --pattern '%albumartist%/%album%/$num(%tracknumber%,
 codetta tag undo                                 # put back the last change made with codetta tag (again for the one before)
 ```
 
-## Shorter to type
-
-Make your own alias (it's yours, so it can't clash with anything Codetta installs):
-
-```sh
-alias ct="codetta tag"        # add to ~/.bashrc or ~/.zshrc; then: ct show Album/
-```
-
 ## Where it looks
 
 - **Presets and your Organize pattern:** Codetta's config folder (`$CODETTA_CONFIG_DIR`, or the app's
