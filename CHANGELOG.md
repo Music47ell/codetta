@@ -26,7 +26,9 @@ All notable changes to Codetta. Versions follow [Semantic Versioning](https://se
 
 - **Rules after every match.** Fill tags your way every time an album is matched, on Match on MusicBrainz, in the Inbox and by Auto-match: `albumartistsort` = `$swapprefix({albumartist})` for proper sort names, `date` = `$left({date},4)` for only the year, or anything else Fill a tag can do. Set them up in Settings → Library → After every match. The match's review shows what your rules change before anything is written, a switch skips them for one album, and one Undo takes back the match and the rules together.
 
-## Unreleased
+## 0.23.1 (2026-12-20)
+
+Picard's tagger scripts, Actions that run on every match, hearts and stars where you like them, and a handful of fixes.
 
 - **Actions that run by themselves.** Settings → Library → After every match: tick an Action (Move “feat.” to the title, Clean up titles, Title Case…) and it runs every time an album is matched, by Match on MusicBrainz, the Inbox (Import and match too) and Auto-match. What it changes shows in the match's review, marked with the Action's name, and one Undo takes back the match and the Action together. Thanks to Eric-sson for asking (#31).
 - **A–Z letters on Home's Albums and Genres** too, by the artist's sort name as the albums are ordered ("The Beatles" under B). Thanks to [jpjpjunior](https://github.com/jpjpjunior) ([#43](https://github.com/gavndev/codetta/pull/43)).
