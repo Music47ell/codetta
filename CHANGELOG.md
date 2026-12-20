@@ -25,6 +25,9 @@ All notable changes to Codetta. Versions follow [Semantic Versioning](https://se
 - **Export your library.** Every song with its tags as a spreadsheet (CSV, for Excel, Numbers or Google Sheets) or as JSON for scripts, from Settings → Backup, or one folder at a time from its menu with **Download tags**. It's read from Codetta's search index, so even a big library comes out in seconds without touching a file.
 
 - **Rules after every match.** Fill tags your way every time an album is matched, on Match on MusicBrainz, in the Inbox and by Auto-match: `albumartistsort` = `$swapprefix({albumartist})` for proper sort names, `date` = `$left({date},4)` for only the year, or anything else Fill a tag can do. Set them up in Settings → Library → After every match. The match's review shows what your rules change before anything is written, a switch skips them for one album, and one Undo takes back the match and the rules together.
+## Unreleased
+
+- **Fix: a paused song could start again by itself.** After a dropped connection the player tries the song again a few seconds later; if you pressed pause meanwhile, that try played it anyway. It now stays paused, ready where it was.
 
 ## 0.23.1 (2026-12-20)
 
