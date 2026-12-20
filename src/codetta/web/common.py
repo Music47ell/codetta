@@ -184,7 +184,7 @@ LISTENER_ROUTES = frozenset({
     ("GET", "/api/yours"), ("GET", "/api/yours/album-of"), ("GET", "/api/yours/scrobble"), ("PUT", "/api/yours/scrobble"), ("GET", "/api/yours/scrobble/history"), ("DELETE", "/api/yours/scrobble/history"), ("GET", "/api/yours/starred"), ("POST", "/api/yours/star"),
     ("POST", "/api/yours/favourite"), ("POST", "/api/yours/hearts"), ("POST", "/api/played"),
     ("GET", "/api/queue"), ("PUT", "/api/queue"),
-    ("POST", "/api/autoplay/next"), ("GET", "/api/mixes/settings"), ("PUT", "/api/mixes/settings"), ("GET", "/api/mixes/{mix_id}/cover"),
+    ("POST", "/api/autoplay/next"), ("GET", "/api/mixes/settings"), ("PUT", "/api/mixes/settings"), ("GET", "/api/mixes/{mix_id}/cover"), ("POST", "/api/mixes/{mix_id}/fresh"), ("PUT", "/api/mixes/{mix_id}/recreate"), ("DELETE", "/api/mixes/{mix_id}/recreate"),
     ("GET", "/api/mixes/custom"), ("GET", "/api/mixes/options"), ("POST", "/api/mixes/preview"),
     ("PUT", "/api/mixes/custom/{slot}"), ("PUT", "/api/mixes/custom/{slot}/on"), ("DELETE", "/api/mixes/custom/{slot}"),
     ("GET", "/api/wrapped"), ("POST", "/api/wrapped/playlist"), ("PUT", "/api/wrapped/hidden"),
@@ -392,6 +392,13 @@ class OrganizeIn(BaseModel):
     folder: str | None = Field(default=None, max_length=MAX_PATH_CHARS)  # ...or the audio files in this folder
     recursive: bool = False  # ...and its subfolders
     pattern: str | None = Field(default=None, max_length=10_000)  # None: the saved pattern (a whole Picard script fits)
+
+
+class MixRecreateIn(BaseModel):
+    length: dict | None = None  # {"songs": 25} or {"minutes": 60}; None: the length in Settings
+    favour: Literal["standard", "more", "fewer"] = "standard"
+    lean: Literal["week", "recent", "all"] = "recent"
+    keep: Literal["always", "today"] = "always"
 
 
 class AutoActionsIn(BaseModel):

@@ -29,7 +29,7 @@ import { albumBackdrop } from "./albumbg.js";
 import { pickImport, quickImportFolder } from "./files.js";
 import { scrubber } from "./scrubber.js";
 import { loadPopular, popularStar } from "./popular.js";
-import { badgesOn, markPlace, qualityBadge, scrobbleItem, yoursLink, renderYoursBody, renderYoursFavourites, renderYoursGenre, renderYoursLibrary, reorderGrip, yoursHead, yoursView } from "./yours.js";
+import { badgesOn, markPlace, openRecreateMenu, qualityBadge, scrobbleItem, yoursLink, renderYoursBody, renderYoursFavourites, renderYoursGenre, renderYoursLibrary, reorderGrip, yoursHead, yoursView } from "./yours.js";
 import { renderYoursStats } from "./stats.js";
 import { heartButton } from "./hearts.js";
 import { copySelected, pasteSelected } from "./selection.js";
@@ -452,6 +452,9 @@ export function renderFolderHead() {
       tools.some((t) => !t.primary) ? iconButton("more", "More", (e) => openToolsMenu(e.currentTarget, [...tools.filter((t) => !t.primary), ...motionTools(f)]),
         { title: "More for these songs", cls: "tool-desktop tool-labelled" }) : null,
       tools.length ? iconButton("more", "More", (e) => openToolsMenu(e.currentTarget, [...tools, ...motionTools(f)]), { cls: "tool-more" }) : null,
+      // A mix's page: draw it again, or give it its own length and leanings.
+      f.yours.view === "mix" && f.yours.mix?.recreate ? iconButton("refresh", "Recreate", (e) => openRecreateMenu(e.currentTarget, f.yours.mix),
+        { title: "Fresh picks now, or this mix's own length and leanings", cls: "tool-labelled" }) : null,
       selectButtons(f),
       f.yours.view === "album" && f.yours.album?.folder != null
         ? h("a", { class: "btn phone-only show-in-lib", href: hashFor(f.yours.album.folder), title: "Open the album's folder, to edit its tags" }, icon("folder"), "Show in Library") : null)]);

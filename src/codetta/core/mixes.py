@@ -143,6 +143,24 @@ class Length:
         return self.songs if self.minutes else max(5, round(self.songs * base / SIZE))
 
 
+# Recreate a mix (its page's ⟳): per mix, for one person. Fresh picks draw again today; the rest are
+# choices kept from now on or just for today. Each mix uses the ones that mean something for it.
+LEANS = {"week": 4 * DAY, "recent": 14 * DAY, "all": 5 * 365 * DAY}  # how fast an old play counts less (time of day)
+FAVOUR_SHARES = {"standard": (0.6, 0.25), "more": (0.8, 0.15), "fewer": (0.35, 0.35)}  # the Daily Mix: loved, played once or twice
+FAVOUR_BONUS = {"standard": 5, "more": 15, "fewer": 0}  # genre and artist mixes: what a favourite adds
+CAN_FRESH = {"time", "daily", "rediscover", "gems", "genre", "artist"}  # mixes with a random part to draw again
+CAN_FAVOUR = {"daily", "genre", "artist"}
+CAN_LEAN = {"time"}
+
+
+@dataclass
+class Tweak:
+    length: Length | None = None  # None: the length in Settings
+    spin: int = 0  # how many times fresh picks were asked for today
+    favour: str = "standard"
+    lean: str = "recent"
+
+
 @dataclass
 class Recipe:
     """A custom mix: what goes in (every choice must match; within one, any of its values) and how it's ranked."""
@@ -282,12 +300,14 @@ def _mix(mix_id: str, family: str, name: str, note: str, updated: str, paths: li
 
 def build(songs: list[SongInfo], marks: dict[str, Mark], history: list[tuple[str, float]], now: float,
           offset_minutes=0, off: Iterable[str] = (), length: Length | None = None,
-          recipes: Iterable[Recipe] = ()) -> list[Mix]:
+          recipes: Iterable[Recipe] = (), tweaks: dict[str, Tweak] | None = None) -> list[Mix]:
     """Every mix with something in it, in the order they're shown. ``history``: (path, when) plays,
     oldest first (``history_since`` is far enough back). ``offset_minutes``: the listener's clock (see
     ``zone``). ``off``: families switched off. ``length``: how long Codetta's own mixes are.
-    ``recipes``: their custom mixes."""
+    ``recipes``: their custom mixes. ``tweaks``: what Recreate changed, by mix id."""
     off = set(off)
+    tweaks = tweaks or {}
+    tw = lambda mid: tweaks.get(mid) or Tweak()  # noqa: E731
     if "time" in off:
         off |= set(TIME_KEYS)
     tz = zone(offset_minutes)
@@ -298,24 +318,35 @@ def build(songs: list[SongInfo], marks: dict[str, Mark], history: list[tuple[str
     marks = {p: m for p, m in marks.items() if p in by_path}
     history = [(p, at) for p, at in history if p in by_path]
     day, week = day_key(now, tz), week_key(now, tz)
-    rng = lambda key: random.Random(f"{key}:{day}")  # noqa: E731 - daily, the same all day
-    weekly = lambda key: random.Random(f"{key}:{week}")  # noqa: E731
+    # Daily (or weekly), the same all day, unless fresh picks were asked for: then a new draw each time.
+    spun = lambda key: f":{tw(key).spin}" if tw(key).spin else ""  # noqa: E731
+    rng = lambda key: random.Random(f"{key}:{day}{spun(key)}")  # noqa: E731
+    weekly = lambda key: random.Random(f"{key}:{week}{spun(key)}")  # noqa: E731
+
+    def size_of(mid: str, base: int | None = None) -> int:
+        """How many songs mix ``mid`` takes: its own length from Recreate, or Settings' (``base`` of 50)."""
+        own = tw(mid).length
+        if own is not None:
+            return own.songs
+        return length.scaled(base) if base else length.songs
     most_played = sorted((p for p, m in marks.items() if m.plays > 0), key=lambda p: (-marks[p].plays, p))
     size = length.songs
     out: list[Mix] = []
 
     if not off.issuperset(TIME_KEYS):
-        out += [m for m in _time_of_day(history, most_played, album_of, by_path, tz, rng, now, length.scaled(40)) if m.id not in off]
+        out += [m for m in _time_of_day(history, most_played, album_of, by_path, tz, rng, now,
+                                        lambda k: size_of(k, 40), lambda k: LEANS.get(tw(k).lean, HALF_LIFE),
+                                        lambda k: tw(k).spin > 0) if m.id not in off]
 
     if "onrepeat" not in off:
         recent = Counter(p for p, at in history if at >= now - 30 * DAY)
         repeat = [p for p, n in sorted(recent.items(), key=lambda kv: (-kv[1], kv[0])) if n >= 2]
         if history and history[0][1] <= now - 7 * DAY and repeat:
-            out.append(_mix("onrepeat", "onrepeat", "On Repeat", NOTES["onrepeat"], "daily", repeat[:size]))
+            out.append(_mix("onrepeat", "onrepeat", "On Repeat", NOTES["onrepeat"], "daily", repeat[:size_of("onrepeat")]))
         else:  # not a week of history yet: what you've been playing lately, by all-time plays
             lately = [p for p in most_played if (marks[p].last_played or 0) >= now - 30 * DAY]
             if lately:
-                out.append(_mix("onrepeat", "onrepeat", "On Repeat", NOTES["onrepeat-learning"], "daily", lately[:size]))
+                out.append(_mix("onrepeat", "onrepeat", "On Repeat", NOTES["onrepeat-learning"], "daily", lately[:size_of("onrepeat")]))
 
     if "rediscover" not in off:
         # Discovery (it was called Rediscover, and keeps that id so app playlists and settings carry on).
@@ -324,11 +355,15 @@ def build(songs: list[SongInfo], marks: dict[str, Mark], history: list[tuple[str
         since = lambda m: m.last_played or m.starred or 0  # noqa: E731
         loved = [p for p, m in marks.items() if (m.starred or m.plays >= 3) and 0 < since(m) < now - 90 * DAY]
         loved.sort(key=lambda p: (since(marks[p]), p))  # left alone longest first
+        if tw("rediscover").spin:  # fresh picks: another draw from the longest forgotten, not the same few first
+            head = loved[:size_of("rediscover") * 3]
+            rng("rediscover").shuffle(head)
+            loved = head + loved[len(head):]
         if loved:
-            out.append(_mix("rediscover", "rediscover", "Discovery", NOTES["rediscover"], "daily", _spread(loved, album_of, size)))
+            out.append(_mix("rediscover", "rediscover", "Discovery", NOTES["rediscover"], "daily", _spread(loved, album_of, size_of("rediscover"))))
 
     if "essentials" not in off and most_played:
-        out.append(_mix("essentials", "essentials", "Essentials", NOTES["essentials"], "daily", most_played[:size]))
+        out.append(_mix("essentials", "essentials", "Essentials", NOTES["essentials"], "daily", most_played[:size_of("essentials")]))
 
     if "new" not in off:
         out += new_mix(songs, length)
@@ -338,7 +373,7 @@ def build(songs: list[SongInfo], marks: dict[str, Mark], history: list[tuple[str
         if gems:
             gems.sort()
             weekly("gems").shuffle(gems)
-            out.append(_mix("gems", "gems", "Forgotten Gems", NOTES["gems"], "weekly", _spread(gems, album_of, length.scaled(40))))
+            out.append(_mix("gems", "gems", "Forgotten Gems", NOTES["gems"], "weekly", _spread(gems, album_of, size_of("gems", 40))))
 
     plays_of = {p: m.plays for p, m in marks.items()}
     starred = {p for p, m in marks.items() if m.starred}
@@ -354,22 +389,24 @@ def build(songs: list[SongInfo], marks: dict[str, Mark], history: list[tuple[str
         new = [p for p in by_path if p not in starred and not plays_of.get(p, 0)]
         r.shuffle(few)
         r.shuffle(new)
-        want = {"loved": round(size * 0.6), "few": round(size * 0.25)}
-        want["new"] = size - want["loved"] - want["few"]
-        parts = {"loved": _spread(loved, album_of, size, 2), "few": _spread(few, album_of, size, 2), "new": _spread(new, album_of, size, 2)}
+        dsize = size_of("daily")
+        loved_share, few_share = FAVOUR_SHARES.get(tw("daily").favour, FAVOUR_SHARES["standard"])
+        want = {"loved": round(dsize * loved_share), "few": round(dsize * few_share)}
+        want["new"] = dsize - want["loved"] - want["few"]
+        parts = {"loved": _spread(loved, album_of, dsize, 2), "few": _spread(few, album_of, dsize, 2), "new": _spread(new, album_of, dsize, 2)}
         picked, seen = [], set()
         for key in ("loved", "few", "new"):
             took = [p for p in parts[key] if p not in seen][:want[key]]
             picked += took
             seen.update(took)
         for key in ("loved", "few", "new"):  # a part with too few songs: the others fill its places
-            picked += [p for p in parts[key] if p not in seen][:size - len(picked)]
+            picked += [p for p in parts[key] if p not in seen][:dsize - len(picked)]
             seen.update(picked)
-        picked = _spread(picked, album_of, size, 2)
+        picked = _spread(picked, album_of, dsize, 2)
         r.shuffle(picked)
         if len(picked) >= 10:
             out.append(_mix("daily", "daily", "Daily Mix", NOTES["daily"], "daily", _no_neighbours(picked, {s.path: s.artist_key for s in songs})))
-    out += _tops(history, by_path, album_of, now, tz, off, size)
+    out += _tops(history, by_path, album_of, now, tz, off, size_of)
 
     def strength(key_of) -> list[str]:
         """Subjects (genres, artists) strongest first: by plays, then by how much music you have."""
@@ -399,9 +436,11 @@ def build(songs: list[SongInfo], marks: dict[str, Mark], history: list[tuple[str
     def subject_mix(kind: str, i: int, label: str, members: list[str]) -> Mix | None:
         if len(members) < ENOUGH[kind]:
             return None
-        r = weekly(f"{kind}-{i}")
-        ranked = sorted(members, key=lambda p: -(plays_of.get(p, 0) + (5 if p in starred else 0) + r.random() * 4))
-        picked = _spread(ranked, album_of, size, ALBUM_LIMIT[kind])
+        mid = f"{kind}-{i}"
+        r = weekly(mid)
+        bonus = FAVOUR_BONUS.get(tw(mid).favour, 5)
+        ranked = sorted(members, key=lambda p: -(plays_of.get(p, 0) + (bonus if p in starred else 0) + r.random() * 4))
+        picked = _spread(ranked, album_of, size_of(mid), ALBUM_LIMIT[kind])
         r.shuffle(picked)
         name = {"genre": "Genre Mix", "artist": "Artist Mix"}[kind]
         return _mix(f"{kind}-{i}", kind, f"{name} {i}", ABOUT[kind], "weekly", picked, subject=label)
@@ -442,10 +481,10 @@ def build(songs: list[SongInfo], marks: dict[str, Mark], history: list[tuple[str
                 out.append(made)
         out.sort(key=lambda m: (m.family != "custom", m.id if m.family == "custom" else ""))  # their own first
 
-    if length.minutes:  # by time: each mix as close to it as its songs come
-        for m in out:
-            if m.family != "custom":
-                m.paths = _fit(m.paths, length, secs_of)
+    for m in out:  # by time: each mix as close to it as its songs come
+        own = tw(m.id).length or length
+        if own.minutes and m.family != "custom":
+            m.paths = _fit(m.paths, own, secs_of)
     return out
 
 
@@ -460,7 +499,7 @@ def new_mix(songs: list[SongInfo], length: Length | None = None) -> list[Mix]:
     return [_mix("new", "new", "New in Your Library", NOTES["new"], "library", paths)]
 
 
-def _tops(history, by_path, album_of, now, tz, off, size) -> list[Mix]:
+def _tops(history, by_path, album_of, now, tz, off, size_of) -> list[Mix]:
     """The Weekly, Monthly and Yearly Mixes: what you played most last week, last month and this year
     (last year's, until this one has enough)."""
     today = _local(now, tz).date()
@@ -485,11 +524,11 @@ def _tops(history, by_path, album_of, now, tz, off, size) -> list[Mix]:
             continue
         ranked = sorted(counts, key=lambda p: (-counts[p], p))
         name = {"weekly": "Weekly Mix", "monthly": "Monthly Mix", "yearly": "Yearly Mix"}[key]
-        out.append(_mix(key, key, name, note, updated, _spread(ranked, album_of, size), subject=subject))
+        out.append(_mix(key, key, name, note, updated, _spread(ranked, album_of, size_of(key)), subject=subject))
     return out
 
 
-def _time_of_day(history, most_played, album_of, by_path, tz, rng, now, size=40) -> list[Mix]:
+def _time_of_day(history, most_played, album_of, by_path, tz, rng, now, size_of, lean_of, fresh_of=lambda key: False) -> list[Mix]:
     """What you play at each time of day, lately: every play counts, a recent one much more than an
     old one (``HALF_LIFE``). So a long history, such as one brought in from ListenBrainz, fills the
     quiet hours without drowning out the last few weeks. A time of day you rarely listen at says so,
@@ -508,17 +547,22 @@ def _time_of_day(history, most_played, album_of, by_path, tz, rng, now, size=40)
     if not learning:
         for p, at in history:
             b = bucket(at)
-            counts[b][p] += 0.5 ** (max(0.0, now - at) / HALF_LIFE)
+            counts[b][p] += 0.5 ** (max(0.0, now - at) / lean_of(b))
             plays[b] += 1
     pool = list(most_played[:200])
     rng("time").shuffle(pool)  # each part of the day takes its own slice of your most played (while learning)
     for i, (key, name, _start_h, _end_h) in enumerate(TIMES):
+        size = size_of(key)
         if learning or plays[key] < QUIET_PLAYS:
             paths = _spread(pool[i::4], album_of, size)
             desc = LEARNING if learning else QUIET[key]
         else:
             r = rng(key)
             ranked = sorted(counts[key], key=lambda p: -(counts[key][p] + r.random() * 0.25))  # a little daily variety
+            if fresh_of(key):  # fresh picks: a real new draw, from your top songs at this time (not the same few)
+                head = ranked[:size * 3]
+                r.shuffle(head)
+                ranked = head + ranked[len(head):]
             paths = _spread(ranked, album_of, size)
             desc = KNOWN[key]
             if len(paths) < min(20, size):  # a quiet part of the day: more by the artists you play then

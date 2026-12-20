@@ -176,6 +176,39 @@ def test_the_daily_mix_is_what_it_says():
     assert "haven't played yet" in daily.description
 
 
+def test_recreate_a_mix_with_its_own_length_a_fresh_draw_and_leanings():
+    from codetta.core.mixes import Tweak
+
+    songs = library(n_albums=60)
+    p = [s.path for s in songs]
+    marks = {x: Mark(plays=20 + i, starred=NOW - 100 * DAY, last_played=NOW - DAY) for i, x in enumerate(p[:300])}
+    marks.update({x: Mark(plays=1 + i % 2, last_played=NOW - 30 * DAY) for i, x in enumerate(p[300:400])})
+    base = {m.id: m for m in build(songs, marks, [], NOW, off=())}
+    longer = {m.id: m for m in build(songs, marks, [], NOW, off=(), tweaks={"daily": Tweak(length=Length(100))})}
+    assert len(base["daily"].paths) == 50 and len(longer["daily"].paths) >= 95  # (two an album at most: a few short)
+    assert len(longer["essentials"].paths) == len(base["essentials"].paths)  # only that mix
+    fresh = {m.id: m for m in build(songs, marks, [], NOW, off=(), tweaks={"daily": Tweak(spin=1)})}
+    assert fresh["daily"].paths != base["daily"].paths and len(fresh["daily"].paths) == 50  # a new draw, same recipe
+    more = {m.id: m for m in build(songs, marks, [], NOW, off=(), tweaks={"daily": Tweak(favour="more")})}
+    starred = lambda m: sum(1 for x in m.paths if x in marks and marks[x].starred)  # noqa: E731
+    assert starred(more["daily"]) > starred(base["daily"])
+
+
+def test_recreate_through_the_page(client):  # noqa: F811
+    over = client.get("/api/yours").json()
+    mixes = {m["id"]: m for m in over.get("mixes", [])}
+    if "new" not in mixes:
+        import pytest
+        pytest.skip("no mix in this library")
+    m = mixes["new"]
+    assert m["recreate"]["fresh"] is False and m["recreate"]["changed"] is False
+    assert client.post("/api/mixes/new/fresh").status_code == 422  # newest music: a list, nothing to draw again
+    r = client.put("/api/mixes/new/recreate", json={"length": {"songs": 5}, "keep": "today"}).json()
+    assert r["count"] <= 5 and r["recreate"]["length"] == {"songs": 5} and r["recreate"]["keep"] == "today"
+    assert client.delete("/api/mixes/new/recreate").json()["recreate"]["changed"] is False
+    assert client.post("/api/mixes/nope/fresh").status_code == 404
+
+
 def test_mixes_count_plays_brought_in_from_elsewhere(client):  # noqa: F811
     """Plays imported into the history (Last.fm, ListenBrainz) leave the songs' own counts alone, but
     the mixes count them: "most played of all time" means all of it."""

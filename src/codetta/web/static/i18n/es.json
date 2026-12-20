@@ -3710,6 +3710,22 @@
   "Actions that run by themselves every time an album is matched: Match on MusicBrainz, the Inbox (Import and match too) and Auto-match. What they change shows in the match's review and is undone with it.": "Acciones que se ejecutan solas cada vez que se busca la coincidencia de un álbum: Buscar en MusicBrainz, la Bandeja de entrada (también Importar y buscar) y la búsqueda automática. Lo que cambian aparece en la revisión y se deshace con ella.",
   "Still playing {songs} through for damaged audio, gently, so this list may grow. ": "Todavía comprobando {songs} por si el audio está dañado, con calma, así que esta lista puede crecer. ",
   "Damaged audio": "Audio dañado",
-  "Songs whose sound is broken: cut short (the sound stops before the song's length) or with a damaged spot you'd hear as a click, a skip or silence. Codetta plays each song through once in the background, gently, and again only when the file changes. Replace the damaged ones.": "Canciones con el sonido roto: cortadas (el sonido se para antes de lo que dura la canción) o con un punto dañado que oirías como un chasquido, un salto o silencio. Codetta reproduce cada canción una vez en segundo plano, con calma, y otra vez solo si el archivo cambia. Sustituye las dañadas."
+  "Songs whose sound is broken: cut short (the sound stops before the song's length) or with a damaged spot you'd hear as a click, a skip or silence. Codetta plays each song through once in the background, gently, and again only when the file changes. Replace the damaged ones.": "Canciones con el sonido roto: cortadas (el sonido se para antes de lo que dura la canción) o con un punto dañado que oirías como un chasquido, un salto o silencio. Codetta reproduce cada canción una vez en segundo plano, con calma, y otra vez solo si el archivo cambia. Sustituye las dañadas.",
+  "As in Settings": "Como en Ajustes",
+  "Fresh picks now": "Elegir de nuevo ahora",
+  "Draw this mix again today, from the same recipe": "Vuelve a elegir esta mezcla hoy, con la misma receta",
+  "Recreate…": "Rehacer…",
+  "Back to how Codetta makes it": "Como la hace Codetta",
+  "Recreate {mix}": "Rehacer {mix}",
+  "Made again from your listening with these choices. Its name stays, so music apps keep it pinned.": "Hecha de nuevo con lo que escuchas y estas opciones. Mantiene el nombre, así que las apps de música la siguen teniendo fijada.",
+  "Recreate": "Rehacer",
+  "Leans on": "Se basa en",
+  "Keep these choices": "Mantener estas opciones",
+  "Fewer": "Menos",
+  "This week": "Esta semana",
+  "Recent weeks": "Últimas semanas",
+  "From now on": "A partir de ahora",
+  "Just today": "Solo hoy",
+  "Fresh picks now, or this mix's own length and leanings": "Elegir de nuevo ahora, o la duración y preferencias propias de esta mezcla"
  }
 }

@@ -22,7 +22,7 @@ from codetta.core.albumfacts import album_facts
 from codetta.core import mixes as mixes_mod
 from codetta.core import smartplaylists as smart
 from codetta.core.quality import album_quality, quality
-from codetta.web.common import MAX_PATH_CHARS, VERSION, FavouriteIn, MixesIn, CustomMixIn, GenreRenameIn, QuietIn, HeartsIn, LastfmAppIn, ListenBrainzIn, PlayedIn, PlaylistChangeIn, QueueIn, MAX_PATHS_PER_REQUEST, PlaylistIn, SmartIn, StarIn
+from codetta.web.common import MAX_PATH_CHARS, VERSION, FavouriteIn, MixesIn, MixRecreateIn, CustomMixIn, GenreRenameIn, QuietIn, HeartsIn, LastfmAppIn, ListenBrainzIn, PlayedIn, PlaylistChangeIn, QueueIn, MAX_PATHS_PER_REQUEST, PlaylistIn, SmartIn, StarIn
 
 LIST_SIZE = 100  # most played / recently played
 SONGS_MAX = 10_000  # Your music → Songs lists this many at most (search finds the rest)
@@ -589,6 +589,23 @@ def register(app, shared) -> None:
                 "off": [f for f in dict.fromkeys(off) if f in mixes_mod.FAMILIES], "tz": int(d.get("tz", 0) or 0),
                 "zone": str(d.get("zone") or ""), "length": {"minutes": length.minutes} if length.minutes else {"songs": length.songs}}
 
+    def mix_tweaks(day: str) -> dict:
+        """What Recreate changed for this person, by mix id, as still in force on ``day``: choices kept from
+        now on, or just for today; fresh picks only on the day they were asked for."""
+        out = {}
+        for mid, d in (listening.pref("mix_tweaks", {}) or {}).items():
+            if not isinstance(d, dict):
+                continue
+            kept = d.get("keep") != "today" or d.get("day") == day
+            t = mixes_mod.Tweak(
+                length=mixes_mod.Length.read(d["length"]) if kept and d.get("length") else None,
+                spin=int(d.get("spin") or 0) if d.get("spin_day") == day else 0,
+                favour=d.get("favour") if kept and d.get("favour") in mixes_mod.FAVOUR_BONUS else "standard",
+                lean=d.get("lean") if kept and d.get("lean") in mixes_mod.LEANS else "recent")
+            if t != mixes_mod.Tweak():
+                out[mid] = t
+        return out
+
     def recipes() -> list:
         """This person's custom mixes (Make a mix), by slot."""
         out = []
@@ -811,7 +828,9 @@ def register(app, shared) -> None:
         day = mixes_mod.day_key(now, tz)
         mine = recipes()
         length = mixes_mod.Length.read(cfg["length"])
-        sig = (tz, tuple(sorted(cfg["off"])), repr(cfg["length"]), repr([r.dump() for r in mine]))
+        day_now = mixes_mod.day_key(now, tz)
+        tweaks = mix_tweaks(day_now)
+        sig = (tz, tuple(sorted(cfg["off"])), repr(cfg["length"]), repr([r.dump() for r in mine]), repr(sorted(tweaks.items())))
         hit = mix_cache.get(who)
         if hit is None or hit[0] != day or hit[1] != sig:
             if not build:
@@ -819,7 +838,8 @@ def register(app, shared) -> None:
             songs = mix_songs(cat)
             marks = mix_marks()
             history = [(p, at) for p, at, _c in listening.play_history(since=mixes_mod.history_since(now, tz))]
-            built = mixes_mod.build(songs, marks, history, now, tz, off=set(cfg["off"]) | {"new"}, length=length, recipes=mine)
+            built = mixes_mod.build(songs, marks, history, now, tz, off=set(cfg["off"]) | {"new"}, length=length, recipes=mine,
+                                    tweaks=tweaks)
             hit = mix_cache[who] = (day, sig, None, built, None)
             prewarm_covers(built, cat)
         out = list(hit[3])
@@ -900,6 +920,12 @@ def register(app, shared) -> None:
                "cover": mix_cover_key(m, cat)}
         if m.family == "custom":  # what it's made of, so the page can say it in the listener's language
             out["recipe"] = next((r.dump() for r in recipes() if f"custom-{r.slot}" == m.id), None)
+        else:  # Recreate: what this mix can change, and what's chosen now
+            saved = (listening.pref("mix_tweaks", {}) or {}).get(m.id) or {}
+            out["recreate"] = {"fresh": m.family in mixes_mod.CAN_FRESH, "favour": m.family in mixes_mod.CAN_FAVOUR,
+                               "lean": m.family in mixes_mod.CAN_LEAN, "length": saved.get("length"),
+                               "chosen_favour": saved.get("favour", "standard"), "chosen_lean": saved.get("lean", "recent"),
+                               "keep": saved.get("keep", "always"), "changed": bool(saved)}
         return out
 
     def mixes_for_page() -> list[dict]:
@@ -920,6 +946,57 @@ def register(app, shared) -> None:
         return next((m for m in current_mixes() if m.id == mix_id), None)
 
     shared.share(mixes=current_mixes, mix_by_id=mix_by_id, mix_settings=mix_settings, mix_cover=mix_cover, mix_cover_key=mix_cover_key)
+
+    def today() -> str:
+        return mixes_mod.day_key(time.time(), clock(mix_settings()))
+
+    def own_mix(mix_id: str):
+        m = mix_by_id(mix_id) if len(mix_id) <= 40 else None
+        if m is None or m.family == "custom":
+            raise HTTPException(404, "No such mix today")
+        return m
+
+    @app.post("/api/mixes/{mix_id}/fresh")
+    def fresh_picks(mix_id: str) -> dict:
+        """Draw this mix again today (its random part: which of your songs, in what order); tomorrow it
+        goes back to the daily draw."""
+        m = own_mix(mix_id)
+        if m.family not in mixes_mod.CAN_FRESH:
+            raise HTTPException(422, "This mix is a ranking, so a new draw would give the same songs.")
+        all_ = dict(listening.pref("mix_tweaks", {}) or {})
+        d, day = dict(all_.get(mix_id) or {}), today()
+        d["spin"] = (int(d.get("spin") or 0) if d.get("spin_day") == day else 0) + 1
+        d["spin_day"] = day
+        all_[mix_id] = d
+        listening.set_pref("mix_tweaks", all_)
+        return mix_summary(own_mix(mix_id), shared.music_catalog.get())
+
+    @app.put("/api/mixes/{mix_id}/recreate")
+    def recreate_mix(mix_id: str, body: MixRecreateIn) -> dict:
+        """This mix's own length and leanings, from now on or just for today."""
+        own_mix(mix_id)
+        all_ = dict(listening.pref("mix_tweaks", {}) or {})
+        d = {k: v for k, v in (all_.get(mix_id) or {}).items() if k in ("spin", "spin_day")}  # fresh picks carry on
+        if body.length:
+            ln = mixes_mod.Length.read(body.length)
+            d["length"] = {"minutes": ln.minutes} if ln.minutes else {"songs": ln.songs}
+        if body.favour in mixes_mod.FAVOUR_BONUS and body.favour != "standard":
+            d["favour"] = body.favour
+        if body.lean in mixes_mod.LEANS and body.lean != "recent":
+            d["lean"] = body.lean
+        if body.keep == "today":
+            d["keep"], d["day"] = "today", today()
+        all_[mix_id] = d
+        listening.set_pref("mix_tweaks", all_)
+        return mix_summary(own_mix(mix_id), shared.music_catalog.get())
+
+    @app.delete("/api/mixes/{mix_id}/recreate")
+    def reset_mix(mix_id: str) -> dict:
+        """Back to how Codetta makes it (the length in Settings, the daily draw)."""
+        all_ = dict(listening.pref("mix_tweaks", {}) or {})
+        all_.pop(mix_id, None)
+        listening.set_pref("mix_tweaks", all_)
+        return mix_summary(own_mix(mix_id), shared.music_catalog.get())
 
     @app.get("/api/mixes/{mix_id}/cover")
     def get_mix_cover(mix_id: str, size: int = Query(600, ge=16, le=2000), lang: str = Query("en", max_length=10),

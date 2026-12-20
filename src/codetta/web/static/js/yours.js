@@ -433,6 +433,57 @@ function mixHead(f) {
         m.family === "custom" && m.recipe ? h("button", { class: "btn", type: "button", onclick: () => openMixMaker(m.recipe) }, icon("pencil"), "Edit") : null)));
 }
 
+// ---- Recreate a mix (its page's ⟳): fresh picks now, or its own length and leanings ---------------------
+
+const LENGTHS = [["", "As in Settings"], ["s25", "25 songs"], ["s50", "50 songs"], ["s100", "100 songs"], ["s200", "200 songs"],
+  ["m60", "About 1 hour"], ["m120", "About 2 hours"]];
+const lengthKey = (l) => (!l ? "" : l.minutes ? `m${l.minutes}` : `s${l.songs}`);
+const lengthOf = (k) => (!k ? null : k[0] === "m" ? { minutes: +k.slice(1) } : { songs: +k.slice(1) });
+
+async function mixAgain(path, fn) {
+  try { await fn(); } catch (err) { toast(err.message, "error"); return; }
+  for (const key of [...folderCache.keys()]) if (key.startsWith(YOURS)) folderCache.delete(key); // Home's cards follow
+  await loadFolder(path);
+}
+
+/** One choice as a row of buttons (radio), for the Recreate sheet. */
+function choice(name, options, now) {
+  return h("div", { class: "segmented recreate-seg", role: "radiogroup", "aria-label": name }, options.map(([v, label]) =>
+    h("label", {}, h("input", { type: "radio", name, value: v, checked: v === now }), h("span", {}, label))));
+}
+
+export function openRecreateMenu(anchor, m) {
+  const r = m.recreate || {};
+  const path = state.path;
+  openToolsMenu(anchor, [
+    r.fresh ? { group: m.name, icon: "refresh", label: "Fresh picks now", title: "Draw this mix again today, from the same recipe",
+      run: () => mixAgain(path, () => api("POST", `/api/mixes/${encodeURIComponent(m.id)}/fresh`)) } : null,
+    { group: r.fresh ? undefined : m.name, icon: "wand", label: "Recreate…", run: () => openRecreate(m) },
+    r.changed ? { icon: "undo", label: "Back to how Codetta makes it",
+      run: () => mixAgain(path, () => api("DELETE", `/api/mixes/${encodeURIComponent(m.id)}/recreate`)) } : null,
+  ].filter(Boolean));
+}
+
+async function openRecreate(m) {
+  const r = m.recreate || {};
+  const len = h("select", { "aria-label": "Length" }, LENGTHS.map(([v, label]) => h("option", { value: v, selected: v === lengthKey(r.length) }, label)));
+  const favour = r.favour ? choice("recreate-favour", [["standard", "Standard"], ["more", "More"], ["fewer", "Fewer"]], r.chosen_favour || "standard") : null;
+  const lean = r.lean ? choice("recreate-lean", [["week", "This week"], ["recent", "Recent weeks"], ["all", "All time"]], r.chosen_lean || "recent") : null;
+  const keep = choice("recreate-keep", [["always", "From now on"], ["today", "Just today"]], r.keep || "always");
+  const field = (label, control) => h("div", { class: "recreate-field" }, h("span", { class: "field-label" }, label), control);
+  const ok = await ask({
+    title: tr("Recreate {mix}", { mix: m.subject || m.name }), message: "Made again from your listening with these choices. Its name stays, so music apps keep it pinned.",
+    details: h("div", { class: "recreate-form" }, field("Length", len), favour ? field("Favourites", favour) : null,
+      lean ? field("Leans on", lean) : null, field("Keep these choices", keep)),
+    confirmLabel: "Recreate",
+  });
+  if (!ok) return;
+  const pick = (name) => document.querySelector(`input[name="${name}"]:checked`)?.value;
+  await mixAgain(state.path, () => api("PUT", `/api/mixes/${encodeURIComponent(m.id)}/recreate`, {
+    length: lengthOf(len.value), favour: pick("recreate-favour") || "standard", lean: pick("recreate-lean") || "recent",
+    keep: pick("recreate-keep") || "always" }));
+}
+
 export function yoursHead(f) {
   const y = f.yours;
   if (y.view === "mix") return mixHead(f);

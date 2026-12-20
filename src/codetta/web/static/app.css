@@ -5669,3 +5669,9 @@ html.st-scrubber .browser { padding-right: max(36px, env(safe-area-inset-right))
 .auto-action input { margin-top: 3px; flex: none; }
 .auto-action-text { display: grid; gap: 2px; }
 .auto-action-text .hint { margin: 0; }
+/* Recreate a mix: its own length and leanings, in the confirm sheet. */
+.recreate-form { display: grid; gap: 14px; margin-top: 4px; }
+.recreate-field { display: grid; gap: 6px; }
+.recreate-field select { width: 100%; }
+.recreate-seg { display: flex; }
+.recreate-seg label { flex: 1; }
