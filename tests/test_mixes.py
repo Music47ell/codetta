@@ -160,6 +160,33 @@ def test_every_mix_says_when_it_is_updated():
     assert genre.description.startswith(f"{genre.subject}: ") and genre.updated == "weekly"
 
 
+def test_the_daily_mix_is_what_it_says():
+    """"Mostly your favourites and most played, some you've played only once or twice, and a few you
+    haven't played yet": all three, in about that proportion, even for someone with hundreds of
+    favourites (one score used to let the favourites take every place)."""
+    songs = library(n_albums=60)
+    p = [s.path for s in songs]
+    marks = {x: Mark(plays=20 + i, starred=NOW - 100 * DAY, last_played=NOW - DAY) for i, x in enumerate(p[:300])}
+    marks.update({x: Mark(plays=1 + i % 2, last_played=NOW - 30 * DAY) for i, x in enumerate(p[300:400])})
+    daily = next(m for m in build(songs, marks, [], NOW, off=()) if m.id == "daily")
+    loved = sum(1 for x in daily.paths if x in marks and marks[x].starred)
+    few = sum(1 for x in daily.paths if x in marks and not marks[x].starred)
+    new = sum(1 for x in daily.paths if x not in marks)
+    assert len(daily.paths) == 50 and (loved, few, new) == (30, 12, 8), (loved, few, new)
+    assert "haven't played yet" in daily.description
+
+
+def test_mixes_count_plays_brought_in_from_elsewhere(client):  # noqa: F811
+    """Plays imported into the history (Last.fm, ListenBrainz) leave the songs' own counts alone, but
+    the mixes count them: "most played of all time" means all of it."""
+    songs = client.get("/api/yours", params={"view": "songs"}).json()["tracks"]
+    a, b = songs[0]["path"], songs[1]["path"]
+    client.post("/api/played", json={"path": b})  # one play here
+    client.app.state.listening.add_history([(a, NOW - i * 3600) for i in range(30)], client="Last.fm")  # 30 from an import
+    ess = client.get("/api/yours", params={"view": "mix", "album": "essentials"}).json()
+    assert ess["tracks"][0]["path"] == a
+
+
 def test_a_favourite_starred_today_isnt_forgotten():
     songs = library()
     p = [s.path for s in songs]

@@ -149,6 +149,7 @@ def register(app, shared) -> None:
                               lambda pid: Scrobbler(people.data_dir(pid), lambda: not settings.offline, version=VERSION, **post),
                               lambda: [p.id for p in people.list()])
     listening = ForPerson(listening_hub)
+    app.state.listening = listening  # tests bring in history directly
     scrobbler = ForPerson(scrobbler_hub)
     # Last.fm: the owner's API key for everyone, and each person's own account. A listener's isn't
     # behind the owner's switch either (only offline mode, or no key, stops it).
@@ -798,7 +799,7 @@ def register(app, shared) -> None:
             if not build:
                 return []
             songs = mix_songs(cat)
-            marks = {p: mixes_mod.Mark(m.plays, m.starred, m.last_played) for p, m in listening.marks().get("s", {}).items()}
+            marks = mix_marks()
             history = [(p, at) for p, at, _c in listening.play_history(since=mixes_mod.history_since(now, tz))]
             built = mixes_mod.build(songs, marks, history, now, tz, off=set(cfg["off"]) | {"new"}, length=length, recipes=mine)
             hit = mix_cache[who] = (day, sig, None, built, None)
@@ -1014,6 +1015,18 @@ def register(app, shared) -> None:
         return {"total": len(songs), "decades": [[d, n] for d, n in sorted(decades.items())], "genres": genres[:500],
                 "bpm": sum(1 for s in songs if s.bpm), "slots": mixes_mod.CUSTOM_SLOTS}
 
+    def mix_marks() -> dict:
+        """What the mixes know about each song: favourite or not, and its plays and last play from the
+        whole history too, so plays brought in from Last.fm or ListenBrainz count (the songs' own
+        counts, which music apps see, leave those out). The higher of the two, never both added up."""
+        own = listening.marks().get("s", {})
+        out = {p: mixes_mod.Mark(m.plays, m.starred, m.last_played) for p, m in own.items()}
+        for p, (n, last) in listening.play_totals().items():
+            m = out.get(p)
+            out[p] = mixes_mod.Mark(max(n, m.plays if m else 0), m.starred if m else None,
+                                    max(last, (m.last_played or 0) if m else 0) or None)
+        return out
+
     @app.post("/api/mixes/preview")
     def preview_custom_mix(body: CustomMixIn) -> dict:
         """The mix these choices make today, before it's saved: how many songs match, and the first 100."""
@@ -1021,7 +1034,7 @@ def register(app, shared) -> None:
         from codetta.core.subsonic import make_id
         cat = shared.music_catalog.get()
         songs = mix_songs(cat)
-        marks = {p: mixes_mod.Mark(m.plays, m.starred, m.last_played) for p, m in listening.marks().get("s", {}).items()}
+        marks = mix_marks()
         recipe = recipe_of(body, body.slot or 1)
         m = mixes_mod.custom_mix(recipe, songs, marks, time.time(), clock(mix_settings()))
         secs = {s.path: s.secs for s in songs}

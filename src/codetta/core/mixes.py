@@ -73,7 +73,7 @@ NOTES = {
     "essentials": "Your most played songs of all time.",
     "new": "The newest music in your library, newest first.",
     "gems": "Songs you played once or twice, then left alone for months.",
-    "daily": "A bit of everything: your favourites and most played, with some you haven't played yet.",
+    "daily": "A bit of everything: mostly your favourites and most played, some you've played only once or twice, and a few you haven't played yet.",
     "weekly": "Your most played songs last week.",
     "monthly": "Your most played songs last month.",
     "yearly": "Your most played songs this year so far.",
@@ -344,9 +344,29 @@ def build(songs: list[SongInfo], marks: dict[str, Mark], history: list[tuple[str
     starred = {p for p, m in marks.items() if m.starred}
 
     if "daily" not in off:
+        # What it says: mostly favourites and your most played, some you've played only once or twice,
+        # and a few you haven't played yet, in that proportion (a single score let the favourites take
+        # every place). Each part is drawn fresh every day; a short part's places go to the others.
         r = rng("daily")
-        ranked = sorted(by_path, key=lambda p: -(math.log1p(plays_of.get(p, 0)) * 2 + (2.5 if p in starred else 0) + r.random() * 6))
-        picked = _spread(ranked, album_of, size, 2)
+        loved = [p for p in by_path if p in starred or plays_of.get(p, 0) >= 3]
+        loved.sort(key=lambda p: -(math.log1p(plays_of.get(p, 0)) + (1 if p in starred else 0) + r.random() * 2))
+        few = [p for p in by_path if p not in starred and 1 <= plays_of.get(p, 0) <= 2]
+        new = [p for p in by_path if p not in starred and not plays_of.get(p, 0)]
+        r.shuffle(few)
+        r.shuffle(new)
+        want = {"loved": round(size * 0.6), "few": round(size * 0.25)}
+        want["new"] = size - want["loved"] - want["few"]
+        parts = {"loved": _spread(loved, album_of, size, 2), "few": _spread(few, album_of, size, 2), "new": _spread(new, album_of, size, 2)}
+        picked, seen = [], set()
+        for key in ("loved", "few", "new"):
+            took = [p for p in parts[key] if p not in seen][:want[key]]
+            picked += took
+            seen.update(took)
+        for key in ("loved", "few", "new"):  # a part with too few songs: the others fill its places
+            picked += [p for p in parts[key] if p not in seen][:size - len(picked)]
+            seen.update(picked)
+        picked = _spread(picked, album_of, size, 2)
+        r.shuffle(picked)
         if len(picked) >= 10:
             out.append(_mix("daily", "daily", "Daily Mix", NOTES["daily"], "daily", _no_neighbours(picked, {s.path: s.artist_key for s in songs})))
     out += _tops(history, by_path, album_of, now, tz, off, size)

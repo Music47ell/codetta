@@ -4,6 +4,8 @@ All notable changes to Codetta. Versions follow [Semantic Versioning](https://se
 
 ## 1.0.0 (unreleased)
 
+- **Mixes that do what they say.** Plays brought in from Last.fm or ListenBrainz now count in every mix: Essentials, "your most played songs of all time", went by Codetta's own play counts only, so for a long imported history it missed most of your real top songs; Discovery and Forgotten Gems could come up empty for the same reason. And the Daily Mix is now what its description says: mostly favourites and most played, some you've played once or twice, and a few you haven't played yet (it used to be all favourites for anyone with a lot of them).
+
 - **Genres as you type.** In the editor's Genre field, genres already in your library come up as you type ("R" offers Rap, R&B, Rock…, a word inside counts too: "hop" finds Hip Hop). Tap one and it goes in with "; " after it, ready for the next; the ones already in the field aren't offered again.
 - **A tidier Genres header in Home.** One line: the title, a chip that says how they're sorted ("Most songs ↓") and See all. The chip's menu sorts, turns the order round and switches between grid and list.
 

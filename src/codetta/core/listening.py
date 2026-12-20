@@ -183,6 +183,12 @@ class Listening:
             return self.db.execute("SELECT path, at, client FROM plays WHERE at >= ? AND at <= ? ORDER BY at",
                                    (since, until if until is not None else time.time() + 86400)).fetchall()
 
+    def play_totals(self) -> dict[str, tuple[int, float]]:
+        """Every song's plays in the history, all time: {path: (how many, the last)}. The history holds
+        plays brought in from elsewhere (Last.fm, ListenBrainz) that the songs' own counts leave out."""
+        with self._lock:
+            return {p: (n, last) for p, n, last in self.db.execute("SELECT path, COUNT(*), MAX(at) FROM plays GROUP BY path")}
+
     def add_history(self, plays: Iterable[tuple[str, float]], client: str, same: float = 900) -> int:
         """Past plays from elsewhere (an import), into the history only: the all-time counts stay as
         they are. A play within ``same`` seconds of one already there for that song is that play, and
