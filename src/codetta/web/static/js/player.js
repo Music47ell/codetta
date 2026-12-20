@@ -915,27 +915,34 @@ function stopPlayer() {
 }
 
 /** Reflect what's playing on the rows (button, progress line, spinning disc). */
+let litRows = []; // the row lit up as playing ({row, track}), to put back when another song plays
+
+function lightRow(row, track, current, on) {
+  row.classList.toggle("is-current", current);
+  row.classList.toggle("playing", current && on);
+  const btn = $(".play-btn", row);
+  const shown = current && on ? "pause" : "play";
+  if (!btn || btn.dataset.shows === shown) return;
+  btn.dataset.shows = shown;
+  btn.replaceChildren(icon(current && on ? "pause" : "play"), h("span", { class: "play-label" }, current && on ? "Pause" : "Play"));
+  btn.setAttribute("aria-label", `${current && on ? "Pause" : "Play"} ${first(track, "title") || track.name}`);
+}
+
 export function syncPlayer() {
   const playing = player.audio && !player.audio.paused && !player.audio.ended;
   if ("mediaSession" in navigator) { // the lock screen's play/pause button shows the right one
     try { navigator.mediaSession.playbackState = !player.track ? "none" : playing ? "playing" : "paused"; } catch { /* older browsers */ }
   }
+  // Only two rows ever change: the one that was playing and the one that is. Every play, pause and
+  // new song used to look over every row on the page (5,000 in Songs: over a second on a phone).
+  const cur = player.path ? state.rows.get(player.path) : null;
+  for (const lit of litRows) if (lit.row !== cur?.row && lit.row.isConnected) lightRow(lit.row, lit.track, false, false);
+  litRows = [];
   let disc = null;
-  for (const [path, { row, track }] of state.rows) {
-    const current = path === player.path;
-    row.classList.toggle("is-current", current);
-    row.classList.toggle("playing", current && !!playing);
-    if (current) disc = discInfo()?.discOf(track) ?? null;
-    const btn = $(".play-btn", row);
-    if (!btn) continue;
-    const on = current && playing;
-    // Only the row whose button changes is redrawn: a folder of a thousand songs has a thousand of these,
-    // and this runs on every play and pause.
-    const shown = on ? "pause" : "play";
-    if (btn.dataset.shows === shown) continue;
-    btn.dataset.shows = shown;
-    btn.replaceChildren(icon(on ? "pause" : "play"), h("span", { class: "play-label" }, on ? "Pause" : "Play"));
-    btn.setAttribute("aria-label", `${on ? "Pause" : "Play"} ${first(track, "title") || track.name}`);
+  if (cur) {
+    lightRow(cur.row, cur.track, true, !!playing);
+    litRows.push(cur);
+    disc = discInfo()?.discOf(cur.track) ?? null;
   }
   for (const head of els.tracks.querySelectorAll(".disc-head")) {
     head.classList.toggle("spinning", !!playing && head.dataset.disc === String(disc) && player.folder === state.path);

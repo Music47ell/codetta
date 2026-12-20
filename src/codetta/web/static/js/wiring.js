@@ -123,6 +123,7 @@ export function bindEvents() {
 
   setupContextMenu();
   setupDropImport();
+  watchLayoutState();
   // Rows in Settings that open their own window (on top of Settings).
   $("#report-toggle").addEventListener("click", openReport);
   $("#trash-toggle").addEventListener("click", openTrash);
@@ -221,4 +222,25 @@ export function bindEvents() {
       els.filter.focus();
     }
   });
+}
+
+
+/** What's on screen, as classes on <html> (st-editor, st-selection, st-player, st-scrubber), for the CSS
+ *  that makes room for it. "body:has(.now-playing:not([hidden])) …" said the same, but a selector that
+ *  looks down from <body> makes the browser check the whole page's styles again on every change
+ *  anywhere (the player's clock, a row lighting up): on a phone that was most of each tap's work. */
+function watchLayoutState() {
+  const root = document.documentElement;
+  const fixed = { "st-editor": $("#editor"), "st-selection": $("#selection-bar"), "st-player": $("#now-playing") };
+  let az = null;
+  const sync = () => {
+    for (const [cls, el] of Object.entries(fixed)) root.classList.toggle(cls, !!el && !el.hidden);
+    const found = document.querySelector(".az-scrubber");
+    if (found && found !== az) { az = found; watch.observe(az, { attributes: true, attributeFilter: ["hidden", "class"] }); }
+    root.classList.toggle("st-scrubber", !!az && az.isConnected && !az.hidden && !az.classList.contains("az-off"));
+  };
+  const watch = new MutationObserver(sync); // runs before the next paint: the room is made in the same frame
+  for (const el of Object.values(fixed)) if (el) watch.observe(el, { attributes: true, attributeFilter: ["hidden"] });
+  watch.observe(document.body, { childList: true }); // the A–Z letters are added later
+  sync();
 }

@@ -29,6 +29,20 @@ function set(kind, key, on) {
   for (const b of buttons(kind, key)) show(b, on);
 }
 
+/** Many at once (the server's answer for a page of hearts): the page is looked through once, not once
+ *  per heart (a list of 5,000 songs made that 25 million look-ups). */
+function setMany(kind, entries) {
+  const byKey = new Map();
+  for (const b of document.querySelectorAll(`.heart-btn[data-kind="${kind}"]`)) {
+    const list = byKey.get(b.dataset.key);
+    if (list) list.push(b); else byKey.set(b.dataset.key, [b]);
+  }
+  for (const [key, on] of entries) {
+    known[kind].set(key, on);
+    for (const b of byKey.get(key) || []) show(b, on);
+  }
+}
+
 /** Ask the server about every heart drawn since the last time, in one go. */
 function ask(kind, key) {
   if (known[kind].has(key)) return;
@@ -45,9 +59,9 @@ async function flush() {
     try {
       const d = await api("POST", "/api/yours/hearts", { artists, folders, songs });
       const onArtist = new Set(d.artists), onSong = new Set(d.songs);
-      for (const a of artists) set("artist", a, onArtist.has(a));
-      for (const [f, v] of Object.entries(d.albums)) set("album", f, v);
-      for (const p of songs) set("song", p, onSong.has(p));
+      setMany("artist", artists.map((a) => [a, onArtist.has(a)]));
+      setMany("album", Object.entries(d.albums));
+      setMany("song", songs.map((p) => [p, onSong.has(p)]));
     } catch { break; } // hearts stay empty; a tap still works
   }
   asking = null;

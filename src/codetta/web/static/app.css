@@ -1604,9 +1604,9 @@ dialog.sheet.closing::backdrop { animation: fade-out 150ms ease forwards; }
   .editor-close { order: 0; }
   /* With the editor open, centre the selection bar and toasts over the track list,
      so they never cover the editor (e.g. the activity log's Undo buttons). */
-  body:has(.editor:not([hidden])) .selection-bar,
-  body:has(.editor:not([hidden])) .toasts { left: calc((100% - 500px) / 2); }
-  body:has(.editor:not([hidden])) .selection-bar { max-width: calc(100vw - 500px - 24px); }
+  html.st-editor .selection-bar,
+  html.st-editor .toasts { left: calc((100% - 500px) / 2); }
+  html.st-editor .selection-bar { max-width: calc(100vw - 500px - 24px); }
 }
 
 /* Lyrics: a comfortable box for long (and synced) text. */
@@ -2051,14 +2051,14 @@ textarea.org-pattern { display: block; width: 100%; min-height: 40px; resize: ve
 }
 /* Make room: lift it above the selection bar, and lift toasts above it. */
 /* Not on the desktop layout: there the bar stays at the bottom, and the selection bar sits above it (#21). */
-html:not(.desk) body:has(.selection-bar:not([hidden])) .now-playing { bottom: calc(max(18px, env(safe-area-inset-bottom)) + 72px); }
-body:has(.now-playing:not([hidden])) .toasts { bottom: calc(max(16px, env(safe-area-inset-bottom)) + 150px); }
+html:not(.desk).st-selection .now-playing { bottom: calc(max(18px, env(safe-area-inset-bottom)) + 72px); }
+html.st-player .toasts { bottom: calc(max(16px, env(safe-area-inset-bottom)) + 150px); }
 /* Phones with the editor open: messages drop in just under the editor's buttons, not over the
    activity log at the bottom (where they covered the newest entry and its Undo after every save). */
 @media (max-width: 760px) {
-  body:has(.editor:not([hidden])) .toasts { top: calc(env(safe-area-inset-top) + 142px); bottom: auto; }
+  html.st-editor .toasts { top: calc(env(safe-area-inset-top) + 142px); bottom: auto; }
 }
-body:has(.now-playing:not([hidden])) .browser { padding-bottom: 120px; }
+html.st-player .browser { padding-bottom: 120px; }
 @media (max-width: 760px) {
   .np-time { display: none; }
   .np-inner { gap: 10px; }
@@ -2973,7 +2973,7 @@ html.desk .rpanel .ps-qhead:not(.selecting) .ps-qtitle { visibility: hidden; } /
 }
 
 /* Selection bar and playing bar both showing: keep the last rows clear of them. */
-body:has(.selection-bar:not([hidden])):has(.now-playing:not([hidden])) .browser { padding-bottom: 190px; }
+html.st-selection.st-player .browser { padding-bottom: 190px; }
 
 /* ---- Grid view: covers ---------------------------------------------------------------- */
 .folders:not(.as-list) { grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); gap: 24px 22px; }
@@ -4260,7 +4260,7 @@ html.abg-paused dialog.player-sheet.ps-app::before { animation-play-state: pause
 
 @media (min-width: 1100px) {
   html.desk .app { display: grid; grid-template-columns: 236px minmax(0, 1fr) auto; grid-template-rows: auto minmax(0, 1fr); }
-  html.desk body:has(.now-playing:not([hidden])) .app { height: calc(100dvh - 76px); } /* the player bar has the strip below */
+  html.desk.st-player .app { height: calc(100dvh - 76px); } /* the player bar has the strip below */
   html.desk .topbar { grid-column: 2; grid-row: 1; }
   html.desk .topbar .brand, html.desk #yours-btn, html.desk #inbox-btn { display: none; } /* they're in the sidebar, by name */
   html.desk .layout { grid-column: 2; grid-row: 2; min-width: 0; }
@@ -4367,10 +4367,10 @@ html.abg-paused dialog.player-sheet.ps-app::before { animation-play-state: pause
   html.desk .np-seek::-webkit-slider-runnable-track { margin-top: 4px; }
   html.desk .np-seek::-webkit-slider-thumb { opacity: 1; }
   /* The bar is part of the page now, not floating over it: nothing needs lifting out of its way. */
-  html.desk body:has(.now-playing:not([hidden])) .browser { padding-bottom: 32px; }
-  html.desk body:has(.now-playing:not([hidden])) .toasts { bottom: 100px; }
+  html.desk.st-player .browser { padding-bottom: 32px; }
+  html.desk.st-player .toasts { bottom: 100px; }
   html.desk .selection-bar { bottom: 100px; }
-  html.desk body:has(.selection-bar:not([hidden])) .toasts { bottom: 164px; }
+  html.desk.st-selection .toasts { bottom: 164px; }
 }
 @media (min-width: 1100px) and (max-width: 1279px) { html.desk .rpanel:not([hidden]) { width: 280px; } html.desk .np-fmt { display: none; } }
 
@@ -4421,10 +4421,10 @@ html.app-mode .search-wrap.active { animation: search-out 180ms var(--ease-out);
   .tabbar button.active { color: var(--spot); background: var(--accent-soft); }
   .tabbar .badge-count { position: absolute; top: 2px; right: 14px; }
   /* Selecting, editing or a window open: the pill steps aside (the selection bar takes its place). */
-  body:has(.selection-bar:not([hidden])) .tabbar, body:has(.editor:not([hidden])) .tabbar { display: none; }
-  body:has(.tabbar):not(:has(.selection-bar:not([hidden]))) .now-playing { bottom: calc(max(14px, env(safe-area-inset-bottom)) + 70px); }
+  html.st-selection .tabbar, html.st-editor .tabbar { display: none; }
+  html:not(.st-selection) body .now-playing { bottom: calc(max(14px, env(safe-area-inset-bottom)) + 70px); }
   .browser { padding-bottom: 110px; }
-  body:has(.now-playing:not([hidden])) .browser { padding-bottom: 190px; }
+  html.st-player .browser { padding-bottom: 190px; }
   .yours-head h1 { font-size: 32px; }
   .yours-tiles { grid-template-columns: 1fr; gap: 8px; }
   .yours-playlists { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 14px; }
@@ -4486,9 +4486,9 @@ html.app-mode .search-wrap.active { animation: search-out 180ms var(--ease-out);
 .empty .empty-back { margin-top: 12px; text-decoration: none; display: inline-flex; }
 /* The editor open beside the list: the selection bar has half the room, so its tools show only their picture. */
 @media (min-width: 761px) {
-  body:has(.editor:not([hidden])) .selection-actions .btn:not(#sel-edit):not(#sel-clear) .lbl { display: none; }
-  body:has(.editor:not([hidden])) .selection-bar { gap: 10px; }
-  body:has(.editor:not([hidden])) .selection-actions { gap: 4px; }
+  html.st-editor .selection-actions .btn:not(#sel-edit):not(#sel-clear) .lbl { display: none; }
+  html.st-editor .selection-bar { gap: 10px; }
+  html.st-editor .selection-actions { gap: 4px; }
 }
 #yours-btn[aria-pressed="true"] { color: var(--spot); background: var(--accent-soft); }
 /* Under an album: albums like it. Covers in a row that scrolls sideways (snaps a card at a time);
@@ -5584,8 +5584,8 @@ html.album-bg .spot-chip { background: color-mix(in oklab, var(--text) 9%, trans
 .resume-pill[hidden] { display: none; }
 .resume-pill:active { transform: translateX(-50%) scale(0.97); }
 .resume-pill:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
-body:has(.tabbar):not(:has(.selection-bar:not([hidden]))) .resume-pill { bottom: calc(max(14px, env(safe-area-inset-bottom)) + 70px); }
-@media (min-width: 761px) { body:has(.tabbar) .resume-pill { bottom: max(18px, env(safe-area-inset-bottom)); } }
+html:not(.st-selection) body .resume-pill { bottom: calc(max(14px, env(safe-area-inset-bottom)) + 70px); }
+@media (min-width: 761px) { html body .resume-pill { bottom: max(18px, env(safe-area-inset-bottom)); } }
 .resume-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .resume-from { color: var(--text); font-weight: 700; }
 .resume-dot { position: relative; flex: none; width: 9px; height: 9px; border-radius: 50%; background: #3ddc84; box-shadow: 0 0 6px 1px rgb(61 220 132 / 0.55); }
@@ -5634,4 +5634,4 @@ body:has(.tabbar):not(:has(.selection-bar:not([hidden]))) .resume-pill { bottom:
 }
 .az-bubble[hidden] { display: none; }
 /* Room for it: the list's right edge doesn't run under the letters. */
-body:has(.az-scrubber:not([hidden]):not(.az-off)) .browser { padding-right: max(36px, env(safe-area-inset-right)); }
+html.st-scrubber .browser { padding-right: max(36px, env(safe-area-inset-right)); }

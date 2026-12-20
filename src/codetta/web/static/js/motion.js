@@ -219,6 +219,7 @@ let settleTimer = 0;
 function settleSoon() {
   clearTimeout(settleTimer);
   settleTimer = setTimeout(() => {
+    swiping = false;
     if (motionMode() !== "settle" || reduced.matches || document.hidden) return;
     let n = 0;
     for (const box of document.querySelectorAll("[data-motion]:not([data-motion-main])")) {
@@ -228,8 +229,11 @@ function settleSoon() {
     }
   }, SETTLE);
 }
+let swiping = false; // a scroll is under way: its first event stilled the covers, the rest only wait
 document.addEventListener("scroll", () => {
+  if (swiping) { settleSoon(); return; } // dozens of these a second while a finger moves: nothing to look for
   if (motionMode() !== "settle") return;
+  swiping = true;
   for (const v of document.querySelectorAll("video.motion.ready")) {
     const box = v.parentElement;
     if (box && !box.dataset.motionMain) still(box);

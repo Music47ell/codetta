@@ -4,8 +4,10 @@ player), ListenBrainz scrobbling, and plays reported by Codetta's player."""
 from __future__ import annotations
 
 import heapq
+import re
 import threading
 import time
+from pathlib import Path
 from collections import Counter
 
 from fastapi import HTTPException, Query, Response
@@ -114,8 +116,17 @@ def _genres(albums: list[dict], songs: list) -> dict:
     return {"genres": genres, "genre_songs": songs_of, "genre_albums": albums_of}
 
 
+# Tags the page never shows in a list of songs: IDs, sort names and credits, levels, checksums. Left out
+# of Home's lists (5,000 songs were 10 MB); the editor reads a song's every tag when it opens it ("partial").
+_LIST_SKIP = re.compile(r"^(musicbrainz_|acoustid|replaygain_|itunes|encod|isrc$|barcode$|asin$|script$)|(sort|_sort|_credit)$")
+
+
 def song_out(s) -> dict:
-    return {**s.track, "path": s.path}
+    tags = s.track.get("tags") or {}
+    out = {k: v for k, v in s.track.items() if k != "audio_md5"}
+    out["tags"] = {k: v for k, v in tags.items() if not _LIST_SKIP.search(k)}
+    out["path"], out["partial"] = s.path, True
+    return out
 
 
 def song_meta(tags: dict, duration: float | None) -> dict:
@@ -405,6 +416,9 @@ def register(app, shared) -> None:
 
     # --- Pick up where you left off: the queue Codetta's player (or a music app) last saved ----------
 
+    QUEUE_TAGS = frozenset({"title", "artist", "artists", "album", "albumartist", "albumartists", "tracknumber",
+                            "discnumber", "discsubtitle", "date", "genre"})
+
     @app.get("/api/queue")
     def saved_queue() -> dict:
         """The queue this person last saved, from Codetta's own player on any device or from a music app
@@ -417,7 +431,10 @@ def register(app, shared) -> None:
         paths, current, position, changed, client = q
         playing = paths[current] if current is not None and 0 <= current < len(paths) else None
         kept = existing(paths)[:MAX_PATHS_PER_REQUEST]  # songs deleted or moved since just drop out
-        tracks = [t.model_dump() for t in shared.tracks_out(kept) if not t.error]
+        # The player shows a song's name, artists, album and numbers; the rest of its tags (IDs, sort names,
+        # labels…) made a thousand-song queue 1.9 MB, fetched on every launch of the app.
+        tracks = [{**d, "tags": {k: v for k, v in d["tags"].items() if k in QUEUE_TAGS}}
+                  for d in (t.model_dump() for t in shared.tracks_out(kept) if not t.error)]
         at = next((i for i, t in enumerate(tracks) if t["path"] == playing), 0)
         return {"tracks": tracks, "current": at, "position": (position / 1000 if playing and tracks and tracks[at]["path"] == playing else 0),
                 "changed": changed, "device": client}
@@ -803,6 +820,7 @@ def register(app, shared) -> None:
             history = [(p, at) for p, at, _c in listening.play_history(since=mixes_mod.history_since(now, tz))]
             built = mixes_mod.build(songs, marks, history, now, tz, off=set(cfg["off"]) | {"new"}, length=length, recipes=mine)
             hit = mix_cache[who] = (day, sig, None, built, None)
+            prewarm_covers(built, cat)
         out = list(hit[3])
         if "new" not in cfg["off"]:
             if hit[2] is not cat and build:  # the library changed: the newest music again
@@ -857,6 +875,23 @@ def register(app, shared) -> None:
             return mixcovers.render(m.id, m.family, m.subject, text, images)
 
         return cover_store.get(key, size, draw)
+
+    cover_langs = ["en", *sorted(p.stem for p in (Path(__file__).parent.parent / "static" / "i18n").glob("*.json"))]
+
+    def prewarm_covers(mixes, cat) -> None:
+        """Draw the new day's mix covers in the background, as soon as the mixes are made: Home asks for
+        them all at once, and drawn on demand they queued behind each other (several seconds each on
+        the first visit of the day)."""
+        def run() -> None:
+            # Home's cards first (in English, then the translations), the mixes' own pages after.
+            for size in (300, 600):
+                for lang in cover_langs:
+                    for m in mixes:
+                        try:
+                            mix_cover(m, cat, size, lang)
+                        except Exception:  # noqa: BLE001 - drawn on demand instead, as before
+                            continue
+        threading.Thread(target=run, name="mix-covers", daemon=True).start()
 
     def mix_summary(m, cat) -> dict:
         out = {"id": m.id, "family": m.family, "name": m.name, "subject": m.subject, "description": m.description,

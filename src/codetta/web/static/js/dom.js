@@ -311,8 +311,10 @@ export function drawInBatches(container, items, build, { head = [], first = 120,
     for (const it of items.slice(i, i + batch)) frag.append(build(it));
     container.append(frag);
     i += batch;
-    done?.();
+    // ``done`` once, at the end: it looks over every row drawn (the playing one, the selection), so
+    // after every batch it was a pass over the whole list each time: 5,000 songs took a minute on a phone.
     if (i < items.length) setTimeout(step, 0);
+    else done?.();
   };
   setTimeout(step, 0);
 }
