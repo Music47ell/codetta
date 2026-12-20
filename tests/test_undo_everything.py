@@ -48,6 +48,13 @@ def _index_ready(c):
         time.sleep(0.05)
 
 
+def _tagger_scripts(c):
+    """Picard tagger scripts that change, add and remove tags (issue #40)."""
+    c.put("/api/tagger-scripts", json={"scripts": [
+        {"name": "Source", "script": "$set_a(_source,SLSK)$set(source,$if2(%source%,$get_a(_source)))"},
+        {"name": "Tidy", "script": "$delete(comment)$set(title,$upper(%title%))$setmulti(mood,Calm; Late)"}]})
+
+
 # (name, how to set the stage first or None, the request: method, url or a function of the client, body)
 def _cue_album(c):
     """The FLAC as one "album" of two tracks, with its cue sheet."""
@@ -90,6 +97,7 @@ STEPS = [
     ("save lyrics in the file and as .lrc", None, ("POST", "/api/lyrics/save", lambda c: {
         "path": _files(c)[0], "lyrics": "[00:01.00]First line\n[00:04.00]Second line", "where": "both"})),
     ("save lyrics as .txt", None, ("POST", "/api/lyrics/save", lambda c: {"path": _files(c)[0], "lyrics": "Plain words", "where": "txt"})),
+    ("run tagger scripts", _tagger_scripts, ("POST", "/api/tagger-scripts/run", {"folder": F, "dry_run": False})),
     ("add a cover", None, ("ART", None, None)),
     ("remove the cover", _put_art, ("DELETE", lambda c: f"/api/art?{_art_query(c)}", None)),
     ("find & replace", None, ("POST", "/api/tracks/replace", {"folder": F, "find": "song", "replace": "tune", "dry_run": False})),

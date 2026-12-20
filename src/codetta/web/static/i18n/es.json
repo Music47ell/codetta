@@ -3686,6 +3686,18 @@
   "as a .txt file": "como archivo .txt",
   "in the song and as a .lrc file": "en la canción y como archivo .lrc",
   "Genres in your library": "Géneros de tu biblioteca",
-  "Sort genres: {order}": "Ordenar géneros: {order}"
+  "Sort genres: {order}": "Ordenar géneros: {order}",
+  "Tagger scripts": "Scripts de etiquetado",
+  "Picard's tagger scripts, pasted as they are. The ones that are on run on each song before your naming pattern, so their %_name% values and $set_a/$get_a work in it. To write what they change into the files, use Run tagger scripts in a folder's ⋯ menu (you see every change first).": "Los scripts de etiquetado de Picard, pegados tal cual. Los que están activos se ejecutan en cada canción antes de tu patrón de nombres, así que sus valores %_nombre% y $set_a/$get_a funcionan en él. Para escribir en los archivos lo que cambian, usa Ejecutar scripts de etiquetado en el menú ⋯ de una carpeta (ves cada cambio antes).",
+  "Run tagger scripts": "Ejecutar scripts de etiquetado",
+  "Add a script": "Añadir un script",
+  "None yet.": "Ninguno todavía.",
+  "Remove this script": "Quitar este script",
+  "Script name": "Nombre del script",
+  "Script": "Script",
+  "{songs} in {where} will change.": "Cambiarán {songs} en {where}.",
+  "Write to {songs}": "Escribir en {songs}",
+  "The tagger scripts change nothing here.": "Los scripts de etiquetado no cambian nada aquí.",
+  "Picard's tagger scripts from Settings → Library, on these songs (you see every change first)": "Los scripts de etiquetado de Picard de Ajustes → Biblioteca, en estas canciones (ves cada cambio antes)"
  }
 }
