@@ -7,7 +7,7 @@ import { api } from "./api.js";
 import { plural, state, toast, isPerson } from "./state.js";
 import { t as tr } from "./i18n.js";
 import { getTheme, setTheme } from "./theme.js";
-import { ALBUM_BG, albumBgChoice, setAlbumBg } from "./albumbg.js";
+import { ALBUM_BG, PLAYER_BG, albumBgChoice, playerBgChoice, setAlbumBg, setPlayerBg } from "./albumbg.js";
 import { layoutChoice, setLayout } from "./appmode.js";
 import { setYoursMenu, yoursMenu } from "./files.js";
 import { isPhone, folderView, setFolderView } from "./tools.js";
@@ -91,6 +91,9 @@ function drawGeneral() {
         setAlbumBg(v);
         if (v === "fluid") toast("Fluid moves while an album is open: it uses a little more battery. Reduce Motion turns the movement off.");
       }), { keys: "album colours colors background gradient fluid cover adaptive" }),
+    row("Player colours", "The full player in the colours of the song's cover. Solid is one colour, Gradient blends a few, Fluid moves them slowly (a little more battery). Off is plain dark grey.",
+      segmented("Player colours", PLAYER_BG, playerBgChoice(), setPlayerBg),
+      { keys: "player colours colors now playing background gradient fluid cover" }),
     row("Folders", "How folders are shown when you browse your library.",
       segmented("Folders", [["list", "List"], ["grid", "Grid"]], folderView(), setFolderView),
       { keys: "view list grid folders layout" }),

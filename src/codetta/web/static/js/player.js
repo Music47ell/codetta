@@ -10,6 +10,7 @@ import { artistButton } from "./artists.js";
 import { heartButton } from "./hearts.js";
 import { lineAt, parseLrc, wordAt } from "./lyrics.js";
 import { coverColour, coverTone } from "./theme.js";
+import { coverPalette, onPlayerBgChange, playerBgChoice } from "./albumbg.js";
 import { openCoverView } from "./coverview.js";
 import { animate } from "./motion.js";
 import { openAddTo } from "./yours.js";
@@ -397,6 +398,35 @@ function bigCover(t) {
     img.decode().then(show, show);
   }
   return img;
+}
+
+/** The full player in the playing song's colours (the song's own, not the page behind's), as chosen
+ *  in Settings → General → Player colours: Solid is the cover's colour, darkened so white text reads
+ *  on any cover; Gradient and Fluid blend up to four of its colours; Off is a plain dark grey. */
+function colourSheet(d, t) {
+  const choice = playerBgChoice();
+  d.style.removeProperty("--ps-wash");
+  for (const k of ["--ps-c1", "--ps-c2", "--ps-c3"]) d.style.removeProperty(k);
+  d.classList.remove("ps-gradient", "ps-fluid");
+  if (!t?.art || choice === "off") return;
+  const url = artUrlFor(t, THUMB); // 32 pixels are read from it: the small copy does
+  coverColour(url).then((rgb) => rgb || coverTone(url)).then((rgb) => {
+    if (ps.washFor !== t.path || !rgb) return;
+    // A dark cover would give a black screen: lift its colour so the wash still shows it.
+    const lift = Math.max(1, 150 / Math.max(1, ...rgb));
+    d.style.setProperty("--ps-wash", `rgb(${rgb.map((v) => Math.min(255, Math.round(v * lift))).join(" ")})`);
+  });
+  if (choice !== "gradient" && choice !== "fluid") return;
+  coverPalette(url).then((p) => {
+    if (ps.washFor !== t.path || !p?.colours?.length) return;
+    // The most colourful first: a grey or cream in the cover is no colour to blend.
+    const sat = ([r, g, b]) => { const mx = Math.max(r, g, b); return mx ? (mx - Math.min(r, g, b)) / mx : 0; };
+    const [c1, c2 = c1, c3 = c2] = [...p.colours].sort((x, y) => sat(y) - sat(x));
+    // No brighter than white text can sit on: a cream or pale cover is toned down to its colour's shade.
+    const tone = (c) => c.map((v) => Math.round(v * Math.min(1, 130 / Math.max(1, ...c))));
+    [c1, c2, c3].forEach((c, i) => d.style.setProperty(`--ps-c${i + 1}`, `rgb(${tone(c).join(" ")})`));
+    d.classList.add(choice === "fluid" && !reducedMotion() ? "ps-fluid" : "ps-gradient");
+  });
 }
 
 /** The next song's covers, fetched with its sound, so they're there the moment it starts. */
@@ -1454,18 +1484,8 @@ function renderPlayerSheet() {
   setKids(e.fmt, facts.length ? [h("span", { class: "ps-fmt-ico", title: "Streaming from your server" }, icon("wifi")), ...facts.flatMap((f) => [" \u00b7 ", f])] : null);
   loadLyrics(); // the line being sung shows under the title
   if (ps.washFor !== t.path) {
-    // The screen takes the cover's colour (the song's own, not the page behind's).
     ps.washFor = t.path;
-    d.style.removeProperty("--ps-wash");
-    if (t.art) {
-      const url = artUrlFor(t, THUMB); // 32 pixels are read from it: the small copy does
-      coverColour(url).then((rgb) => rgb || coverTone(url)).then((rgb) => {
-        if (ps.washFor !== t.path || !rgb) return;
-        // A dark cover would give a black screen: lift its colour so the wash still shows it.
-        const lift = Math.max(1, 150 / Math.max(1, ...rgb));
-        d.style.setProperty("--ps-wash", `rgb(${rgb.map((v) => Math.min(255, Math.round(v * lift))).join(" ")})`);
-      });
-    }
+    colourSheet(d, t);
   }
   e.queue.hidden = ps.tab !== "queue";
   e.lyrics.hidden = ps.tab !== "lyrics";
@@ -1653,3 +1673,6 @@ export function openTrack(track) {
   if (listening && state.folder?.yours && window.matchMedia("(max-width: 760px)").matches && canPlay(track.format)) { togglePlay(track); return; }
   openEditor([track.path]);
 }
+
+// Settings → General → Player colours: the open player changes at once.
+onPlayerBgChange(() => { ps.washFor = null; renderPlayerSheet(); });

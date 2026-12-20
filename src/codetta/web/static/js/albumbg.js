@@ -18,6 +18,33 @@ export function albumBgChoice() {
   try { return localStorage.getItem(KEY) || "off"; } catch { return "off"; }
 }
 
+// The full player has the same four choices, its own: Solid (the cover's colour, darkened) is how it
+// has always looked; Off is a plain dark grey; Gradient and Fluid blend the cover's colours.
+const PLAYER_KEY = "codetta-player-bg";
+export const PLAYER_BG = ALBUM_BG;
+
+export function playerBgChoice() {
+  try { return localStorage.getItem(PLAYER_KEY) || "solid"; } catch { return "solid"; }
+}
+
+const playerWatchers = [];
+export const onPlayerBgChange = (fn) => playerWatchers.push(fn);
+
+export function setPlayerBg(choice) {
+  try { choice === "solid" ? localStorage.removeItem(PLAYER_KEY) : localStorage.setItem(PLAYER_KEY, choice); } catch { /* private mode */ }
+  for (const fn of playerWatchers) fn(choice);
+}
+
+/** A cover's colours (up to four) and whether white text reads on them; null when it can't be read. */
+export async function coverPalette(url) {
+  if (!cache.has(url)) {
+    const p = await palette(url);
+    if (cache.size > 200) cache.delete(cache.keys().next().value);
+    cache.set(url, p);
+  }
+  return cache.get(url);
+}
+
 export function setAlbumBg(choice) {
   try { choice === "off" ? localStorage.removeItem(KEY) : localStorage.setItem(KEY, choice); } catch { /* private mode */ }
   const was = shown;
@@ -110,13 +137,8 @@ export async function albumBackdrop(cover) {
   if (!cover || choice === "off") { clear(); return; }
   if (cover === shown) return;
   shown = cover;
-  if (!cache.has(cover)) {
-    const p = await palette(cover);
-    if (cache.size > 200) cache.delete(cache.keys().next().value);
-    cache.set(cover, p);
-  }
+  const p = await coverPalette(cover);
   if (shown !== cover) return; // moved on while the cover was read
-  const p = cache.get(cover);
   if (!p) { clear(); return; }
   const root = document.documentElement;
   const [base, c1 = base, c2 = c1, c3 = c2] = p.colours;
