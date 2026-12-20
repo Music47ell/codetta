@@ -10,6 +10,10 @@ All notable changes to Codetta. Versions follow [Semantic Versioning](https://se
 
 - **Rules after every match.** Fill tags your way every time an album is matched, on Match on MusicBrainz, in the Inbox and by Auto-match: `albumartistsort` = `$swapprefix({albumartist})` for proper sort names, `date` = `$left({date},4)` for only the year, or anything else Fill a tag can do. Set them up in Settings → Library → After every match. The match's review shows what your rules change before anything is written, a switch skips them for one album, and one Undo takes back the match and the rules together.
 
+## Unreleased
+
+- **Fix: back went round in circles.** Open an album straight away (from a link, or Home's "Show in Library") and its back link took you to the artist, whose back link took you to the album again, forever. Going up now keeps going up: album, artist, Library.
+
 ## 0.23.0 (2026-12-20)
 
 A big one: Navidrome's smart playlists, your Picard naming scripts, stars beside an album's popular songs, letters down the side of long lists, and songs that start sooner and never sit silent.
