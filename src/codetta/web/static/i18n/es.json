@@ -3660,6 +3660,8 @@
   "The MusicBrainz recording IDs of the songs on an album you open in Home, once a month at most (to Deezer: the album and artist names instead).": "Los ID de grabación de MusicBrainz de las canciones de un álbum que abres en Inicio, como mucho una vez al mes (a Deezer: los nombres del álbum y del artista).",
   "Fill in this folder's tags from a Tag Preset, or make and edit presets": "Rellenar las etiquetas de esta carpeta con una plantilla, o crear y editar plantillas",
   "Player colours": "Colores del reproductor",
-  "The full player in the colours of the song's cover. Solid is one colour, Gradient blends a few, Fluid moves them slowly (a little more battery). Off is plain dark grey.": "El reproductor completo con los colores de la portada de la canción. Sólido es un color, Degradado mezcla varios, Fluido los mueve despacio (gasta algo más de batería). Desactivado es un gris oscuro liso."
+  "The full player in the colours of the song's cover. Solid is one colour, Gradient blends a few, Fluid moves them slowly (a little more battery). Off is plain dark grey.": "El reproductor completo con los colores de la portada de la canción. Sólido es un color, Degradado mezcla varios, Fluido los mueve despacio (gasta algo más de batería). Desactivado es un gris oscuro liso.",
+  "Quick import": "Importación rápida",
+  "Add music to the top of your library as it is: no matching, nothing moved": "Añadir música a la raíz de tu biblioteca tal cual: sin buscar coincidencias, sin mover nada"
  }
 }

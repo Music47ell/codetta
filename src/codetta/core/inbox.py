@@ -19,7 +19,7 @@ import json
 import re
 import threading
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
@@ -154,9 +154,11 @@ class InboxStore:
             data = {"settings": asdict(self.settings), "groups": {k: asdict(g) for k, g in self.groups.items()}}
             atomic_write(self.file, json.dumps(data, ensure_ascii=False))
 
-    def sync(self, library: Library) -> list[Group]:
+    def sync(self, library: Library, complete: Iterable[str] = ()) -> list[Group]:
         """Re-read the inbox folder: new albums appear, changed ones are looked
-        up again, albums that left the inbox are forgotten (unless filed)."""
+        up again, albums that left the inbox are forgotten (unless filed). ``complete``: files known to
+        be whole (an import Codetta just received itself), so their album needn't wait to settle."""
+        complete = set(complete)
         with self.lock:
             inbox = self.settings.folder
             if not inbox or not library.resolve(inbox).is_dir():
@@ -173,6 +175,8 @@ class InboxStore:
                 # (whatever the clocks say), or the downloader says every file is complete.
                 settled = (now - newest >= self.settle_seconds
                            or (unchanged and g.status == DOWNLOADING and now - g.updated >= self.settle_seconds))
+                if not settled and complete and set(paths) <= complete:
+                    settled = True  # every file came through Codetta's own import: nothing more is coming
                 if not settled and (g is None or g.status == DOWNLOADING or not unchanged):
                     settled = self._arrived(paths)  # only asked about albums that look unfinished
                 # A filed album that was moved out (dest) and is back under the same folder name is a

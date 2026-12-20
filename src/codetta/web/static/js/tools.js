@@ -106,8 +106,8 @@ function folderTools(f) {
     (f.tracks.length || f.folders.length) && !(f.search || f.yours) && !f.mb
       ? { icon: "download", label: "Download tags", group: "Folder", run: () => exportFolder(state.path),
         title: "Every song in this folder with its tags, as a spreadsheet (CSV)" } : null,
-    quickImportFolder() ? { icon: "upload", label: "Quick import here", group: "Folder", run: () => pickImport({ quick: true }),
-      title: "Add music to this folder as it is: no matching, nothing moved" } : null,
+    !(f.search || f.yours || f.mb) && !isSpecialPath(f.path) ? { icon: "upload", label: "Quick import here", group: "Folder", run: () => pickImport({ quick: true }),
+      title: quickImportFolder() ? "Add music to this folder as it is: no matching, nothing moved" : "Add music to the top of your library as it is: no matching, nothing moved" } : null,
     !f.mb ? { icon: "inbox", label: "Import and match", group: "Folder", run: () => pickImport(),
       title: "Add music to your inbox (or Imported), matched and placed like new music" } : null,
     !f.mb ? { icon: "refresh", label: "Refresh library", group: "Folder", run: () => refreshLibrary(),

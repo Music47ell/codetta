@@ -204,10 +204,24 @@ def test_a_quick_import_goes_straight_into_the_open_folder(setup):
     # Nothing overwritten: the same name again gets a name of its own.
     again = c.put("/api/import", params={"batch": "test-0004", "path": "why always me v2.flac", "to": "Gavin Squared/GS1"}, content=data).json()
     assert again["path"] != r["path"] and again["path"].startswith("Gavin Squared/GS1/")
-    # Not into the library's top, Codetta's own folders, or somewhere that isn't there.
-    for bad, code in (("", 422), ("@deleted", 404), ("Nope", 404), ("../x", 404)):
+    # Not into Codetta's own folders, or somewhere that isn't there.
+    for bad, code in (("@deleted", 404), ("Nope", 404), ("../x", 404)):
         assert c.put("/api/import", params={"batch": "test-0005", "path": "x.flac", "to": bad}, content=data).status_code in (code, 400), bad
     undo_latest(c)
+
+
+def test_a_quick_import_from_nowhere_in_particular_goes_to_the_top_of_the_library(setup):
+    """Not in a folder (Home, say): a quick import goes where the artist folders are, folders and all."""
+    c, music, config = setup
+    data = (FIXTURES_DIR / "sample.flac").read_bytes()
+    r = c.put("/api/import", params={"batch": "test-0006", "path": "New Artist/New Album/01.flac", "to": ""}, content=data).json()
+    assert r["path"] == "New Artist/New Album/01.flac"
+    done = c.post("/api/import/done", json={"batch": "test-0006", "paths": [r["path"]], "to": ""}).json()
+    assert done["where"] == "here" and (music / "New Artist" / "New Album" / "01.flac").is_file()
+    entry = next(e for e in c.get("/api/activity").json() if e["kind"] == "import")
+    assert "into your library" in entry["message"] and entry["can_undo"]
+    undo_latest(c)
+    assert not (music / "New Artist" / "New Album" / "01.flac").exists()
 
 
 def test_import_lands_in_the_inbox_when_there_is_one(setup):

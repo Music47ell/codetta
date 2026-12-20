@@ -28,7 +28,7 @@ import { setupSettings } from "./settings.js";
 import { openAddTo, setupYours } from "./yours.js";
 import { compareSelected, copySelected, matchSelected, pasteSelected, setupSelectionTools, syncSelectionTools } from "./selection.js";
 import { placeAccount, setPasswordOpen, syncAccountTiles } from "./account.js";
-import { openReport, openTrash, pickImport, quickImportFolder, setupContextMenu, setupDropImport } from "./files.js";
+import { openReport, openTrash, pickImport, quickImportFolder, quickImportName, setupContextMenu, setupDropImport } from "./files.js";
 import { applyFestive } from "./festive.js";
 
 // ---- Wiring -------------------------------------------------------------------------------------------------------
@@ -163,10 +163,9 @@ export function bindEvents() {
   // Import from the account sheet: into the open Library folder as it is, or matched like new music.
   $("#cc-import").addEventListener("click", async () => {
     closeDialog($("#account-dialog"));
-    const here = quickImportFolder();
-    if (!here) { pickImport(); return; }
-    const quick = await ask({ title: "Import music", message: tr("Into “{folder}” as it is, or to your inbox to be matched and placed?", { folder: here.split("/").pop() }),
-      confirmLabel: "Quick import here", cancelLabel: "Import and match" });
+    const here = quickImportFolder(); // the open folder, or the top of the library
+    const quick = await ask({ title: "Import music", message: tr("Into “{folder}” as it is, or to your inbox to be matched and placed?", { folder: quickImportName(here) }),
+      confirmLabel: "Quick import", cancelLabel: "Import and match" });
     pickImport({ quick });
   });
   $("#pw-toggle").addEventListener("click", () => setPasswordOpen($("#password-form").hidden));

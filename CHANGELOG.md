@@ -4,6 +4,8 @@ All notable changes to Codetta. Versions follow [Semantic Versioning](https://se
 
 ## 1.0.0 (unreleased)
 
+- **Importing is quicker.** Music you import is looked up straight away (it used to wait two minutes, in case it was a download still arriving), three files go up at once instead of one by one, and **Quick import** (as it is: no matching, nothing moved) is offered everywhere: into the folder you're in, or from Home and anywhere else, into the top of your library where the artist folders are.
+
 - **Player colours.** The full player gets the same choices as Home's album pages, in Settings → General: Solid (the cover's colour, as it has been), Gradient (a few of its colours blended), Fluid (the same, drifting slowly) or Off (plain dark grey). They stay dark enough for white text on any cover.
 
 - **Albums you don't have.** An artist's page now ends with the albums MusicBrainz lists for them that aren't in your library, with their covers: studio albums, or albums and EPs, or everything (live, compilations, mixtapes) from the menu beside it. Tap one to find it in slskd, open it on MusicBrainz, say you have it under another name, or never see it again. An album counts as yours when it's the same release, or one of the artist's albums has its name (also "Abominable (Deluxe)", or "Thug Motivation 101" for "Let's Get It: Thug Motivation 101"), and collaborations count for everyone in them. It needs the MusicBrainz connection, asks once a week per artist, and shows nothing at all when it isn't sure who the artist is. Settings → Library turns it off.

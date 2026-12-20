@@ -8,7 +8,7 @@ from fastapi.testclient import TestClient
 
 from codetta.core import changelog
 from codetta.core.engine import MetadataEngine
-from codetta.core.inbox import find_groups
+from codetta.core.inbox import InboxStore, find_groups
 from codetta.core.library import Library
 from codetta.web.app import Settings, create_app
 from tests.conftest import FIXTURES_DIR
@@ -70,6 +70,19 @@ def test_groups_join_disc_folders(tmp_path):
     groups = dict(find_groups(Library(root), "in"))
     assert groups == {"in/Single.mp3": ["in/Single.mp3"], "in/Album": ["in/Album/CD1/a.flac", "in/Album/CD2/b.flac"],
                       "in/Other": ["in/Other/x.flac"]}
+
+
+def test_an_import_is_looked_up_at_once_but_a_download_waits_to_settle(tmp_path):
+    """Files that just appeared may still be downloading, so their album waits a couple of minutes. An
+    import Codetta received itself is known to be whole: it's looked up straight away."""
+    root = tmp_path / "m"
+    for rel in ("in/Import 1/a.flac", "in/Import 1/cover.jpg", "in/Download/b.flac"):
+        (root / rel).parent.mkdir(parents=True, exist_ok=True)
+        (root / rel).write_bytes(b"x")
+    store = InboxStore(tmp_path / "inbox.json")
+    store.settings.folder = "in"
+    groups = {g.key: g.status for g in store.sync(Library(root), complete=["in/Import 1/a.flac", "in/Import 1/cover.jpg"])}
+    assert groups == {"in/Import 1": "waiting", "in/Download": "downloading"}
 
 
 def test_an_album_moved_away_while_looking_is_skipped(tmp_path):

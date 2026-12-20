@@ -284,9 +284,7 @@ def register(app, shared) -> None:
         if not importer.BATCH_RE.match(batch):
             raise HTTPException(422, "That import isn't valid.")
         if to is not None:
-            folder = to.strip().strip("/")
-            if not folder:
-                raise HTTPException(422, "Open the folder to put the music in first (an artist's or an album's).")
+            folder = to.strip().strip("/")  # "": the top of the library, where the artist folders are
             try:
                 ok = not is_special(folder) and library.resolve(folder).is_dir()
             except LibraryPathError:
@@ -328,7 +326,7 @@ def register(app, shared) -> None:
         rels = []
         for p in _unique(body.paths):
             try:
-                if p.startswith(root + "/") and library.resolve(p).is_file():
+                if p.startswith(f"{root}/" if root else "") and library.resolve(p).is_file():
                     rels.append(p)
             except LibraryPathError:
                 continue
@@ -336,7 +334,7 @@ def register(app, shared) -> None:
             raise HTTPException(422, "Nothing from this import arrived.")
         stamp = time.strftime("%Y%m%d-%H%M%S")
         audio = [r for r in rels if importer.is_audio(r)]
-        what = f"Imported {len(rels)} file{'s' if len(rels) != 1 else ''}" + (f" into {root.rsplit('/', 1)[-1]}" if body.to is not None else "")
+        what = f"Imported {len(rels)} file{'s' if len(rels) != 1 else ''}" + (f" into {root.rsplit('/', 1)[-1] or 'your library'}" if body.to is not None else "")
         activity.add("import", what, files=rels,
                      changes=[{"key": "location", "old": "", "new": root}],
                      undo={"type": "moves", "moves": [[f"{DELETED}/{stamp}/{r}", r] for r in rels]})
@@ -344,7 +342,7 @@ def register(app, shared) -> None:
             lib_index.mark_dirty(rels)
             return {"files": len(rels), "audio": len(audio), "where": "here", "folder": root}
         if root.startswith(inbox.settings.folder + "/") and inbox.settings.folder:
-            inbox.sync(library)
+            inbox.sync(library, complete=rels)  # received whole: looked up now, not after the 2-minute wait for downloads
             inbox_start()
             return {"files": len(rels), "audio": len(audio), "where": "inbox", "folder": root}
         lib_index.mark_dirty(rels)
