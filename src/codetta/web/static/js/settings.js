@@ -19,7 +19,7 @@ import { AUTOPLAY_MODES, autoplayMode, autoplayModes, autoplayOn, setAutoplay, s
 import { MOTION_MODES, motionMode, motionModes, setMotionMode } from "./motion.js";
 import { syncAccountSettings, syncAccountTiles } from "./account.js";
 import { confidenceChooser, connectionOn, loadConnections, renderConnections } from "./setup.js";
-import { careSettings, healthSettings, patternSettings, taggerSettings } from "./library.js";
+import { autoActionSettings, careSettings, healthSettings, patternSettings, taggerSettings } from "./library.js";
 import { editionSettings } from "./musicbrainz.js";
 import { matchRulesSettings } from "./matchrules.js";
 import { missingSettings } from "./missing.js";
@@ -148,6 +148,7 @@ function drawLibrary() {
     fill("#set-folders", foldersSettings),
     fill("#set-pattern", patternSettings),
     isPerson() ? null : fill("#set-tagger", taggerSettings),
+    isPerson() ? null : fill("#set-auto-actions", autoActionSettings),
     fill("#set-care", careSettings),
     fill("#set-confidence", () => h("div", { class: "set-pad" }, confidenceChooser("settings"))),
     fill("#set-missing", missingSettings),

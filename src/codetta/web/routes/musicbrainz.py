@@ -555,6 +555,19 @@ def register(app, shared) -> None:
                     else:
                         changes[key] = {"old": old, "new": new}
                         ruled.append(key)
+            # Settings → Library → After every match: Actions that run by themselves (Move "feat." to
+            # the title…), on the song as the match and your rules leave it, in the same write and undo.
+            auto = getattr(shared, "auto_changes", None)
+            if auto and pairing.track and (changes or not body.refresh):  # a refresh: never an update that is only the actions
+                after = {**meta.tags, **{k: c["new"] for k, c in changes.items()}}
+                for key, (new, label) in auto(after).items():
+                    if not is_tag_supported(meta.format or "", key):
+                        continue
+                    old = meta.tags.get(key, [])
+                    if (new or []) == old:
+                        changes.pop(key, None)  # the action put it back as it was
+                        continue
+                    changes[key] = {"old": old, "new": new or [], "by": label}
             held_total += len(held)
             target = library.resolve(rel)
             try:
