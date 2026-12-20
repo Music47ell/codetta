@@ -78,3 +78,31 @@ def test_library_health_lists_the_album(tmp_path):
         issues = [i for i in c.get("/api/library-health").json()["issues"] if i["check"] == "damaged_audio"]
         assert len(issues) == 1 and issues[0]["album"] == "Record" and issues[0]["message"] == "1 song with damaged audio"
         assert issues[0]["detail"][0].startswith("Song 2: ends early, at 0:0") and "slskd" in issues[0]["actions"]
+
+
+def test_a_padding_quirk_at_the_very_end_isnt_damage(tmp_path, monkeypatch):
+    """Some FLAC encoders pad the last frame, and ffmpeg says "overread" there: the song plays to its end."""
+    import codetta.core.damage as damage
+
+    class Done:
+        returncode = 0
+        stderr = "[flac @ 0x1] overread: 1\n[aist#0:0/flac @ 0x2] [dec:flac @ 0x3] Decoding error: Invalid data found when processing input\nsize=N/A time=00:02:14.06 bitrate=N/A\n"
+    monkeypatch.setattr(damage.subprocess, "run", lambda *a, **k: Done())
+    assert check(tmp_path / "x.flac", 134.14) is None
+    Done.stderr = Done.stderr.replace("time=00:02:14.06", "time=00:01:10.00")  # stopped half-way: that's damage
+    assert check(tmp_path / "x.flac", 134.14)[0] == "ends"
+    Done.stderr = "[flac @ 0x1] invalid sync code\n[flac @ 0x1] decode_frame() failed\nsize=N/A time=00:02:14.06 bitrate=N/A\n"
+    assert check(tmp_path / "x.flac", 134.14) == ("glitch", "[flac] invalid sync code")
+
+
+def test_a_better_judge_checks_every_song_again(tmp_path):
+    import sqlite3
+
+    import codetta.core.damage as damage
+    store = DamageStore(tmp_path / "d.sqlite3")
+    store.record("a.flac", 1, 1, ("glitch", "x"))
+    db = sqlite3.connect(tmp_path / "d.sqlite3")
+    db.execute(f"PRAGMA user_version={damage.DETECTOR - 1}")
+    db.commit()
+    db.close()
+    assert DamageStore(tmp_path / "d.sqlite3").damaged() == []

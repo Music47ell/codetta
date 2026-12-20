@@ -28,6 +28,7 @@ from pathlib import Path
 
 log = logging.getLogger("codetta")
 
+DETECTOR = 2  # how songs are judged: a new one checks every song again (2: FLAC's end-of-file padding quirk isn't damage)
 TIMEOUT = 600  # seconds for one song: a very long mix on a slow machine
 SHORT_BY = 2.0  # seconds: the sound stopping this much before the stated length is "ends early"
 REST = 1.0  # rest as long as the last song took (at least this long): never more than half the processor
@@ -36,6 +37,7 @@ START = 120  # seconds after startup before the first song, so starting up stays
 _TIME = re.compile(r"time=(\d+):(\d+):(\d+(?:\.\d+)?)")
 _NOT_AUDIO = re.compile(r"picture|mimetype|cover|image|mjpeg|png|jpeg|metadata|tag|id3|Last message repeated", re.I)
 _ADDR = re.compile(r"\s*@ 0x[0-9a-f]+")
+_WRAPPER = re.compile(r"Decoding error:|Error submitting packet|Error while decoding stream|Invalid data found when processing input$", re.I)
 
 
 def ffmpeg() -> str | None:
@@ -57,9 +59,13 @@ def check(path: Path, duration: float | None, binary: str = "ffmpeg") -> tuple[s
     decoded = int(times[-1][0]) * 3600 + int(times[-1][1]) * 60 + float(times[-1][2]) if times else 0.0
     if duration and decoded and decoded < duration - SHORT_BY:
         return "ends", f"{_clock(decoded)} of {_clock(duration)}"
-    if errors or (p.returncode and not decoded):
-        said = next((e for e in errors if "error" in e.lower() or "invalid" in e.lower()), errors[0] if errors else "")
-        return "glitch", said[:200]
+    # ffmpeg's own wrapper line ("Decoding error: Invalid data…") comes with every problem and says nothing
+    # of its own. "overread" on the last frame, with the song played to its end, is a padding quirk of some
+    # FLAC encoders (whole releases have it), not damage: the sound is all there.
+    whole = not duration or decoded >= duration - 0.5
+    specific = [e for e in errors if not _WRAPPER.search(e) and not (whole and "overread" in e.lower())]
+    if specific or (p.returncode and not decoded):
+        return "glitch", (specific[0] if specific else "the sound couldn't be read")[:200]
     return None
 
 
@@ -74,6 +80,9 @@ class DamageStore:
     def __init__(self, file: Path | None) -> None:
         self.lock = threading.Lock()
         self.db = sqlite3.connect(str(file) if file else ":memory:", check_same_thread=False)
+        if self.db.execute("PRAGMA user_version").fetchone()[0] != DETECTOR:  # judged another way since: again
+            self.db.execute("DROP TABLE IF EXISTS songs")
+            self.db.execute(f"PRAGMA user_version={DETECTOR}")
         self.db.execute("CREATE TABLE IF NOT EXISTS songs (path TEXT PRIMARY KEY, size INTEGER, mtime INTEGER, "
                         "problem TEXT, detail TEXT, checked REAL)")
         self.db.commit()
