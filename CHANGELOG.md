@@ -12,6 +12,21 @@ All notable changes to Codetta. Versions follow [Semantic Versioning](https://se
 
 ## Unreleased
 
+- **Quick import.** Drop music onto a folder in the Library and choose **Quick import into “GS1”** to put it right there, as it is (no matching, nothing moved), or **Import and match** for the inbox as before. Both are also in a folder's menu, and **Import music** is in your account sheet on every screen. Activity can undo either.
+
+- **Add an animated album cover.** Tap an album's cover in the Library and, under it, "+ Add an animated album cover": **Choose a video** puts your own (MP4, MOV or WebM) in the album folder as cover.mp4, and **Find on Apple Music** looks for Apple's now, with your own video as the fallback. Activity can undo it.
+
+- **The album's cover, suggested.** Open a song with no cover (one added later, say) and the editor puts in the cover the album's other songs share, the way it suggests their tags. It isn't written until you press Save; Revert says no thanks, and moving on just lets it go.
+
+- **Refresh library.** A new button (in your account sheet, and in a folder's menu) looks at your music folder straight away, so songs added, moved or changed outside Codetta (a file manager, a sync) show up without waiting, and says what it found.
+- **Fix: pasting tags onto a WAV or MP3 did nothing.** Tags copied from a FLAC can include ones a WAV or MP3 can't hold (like "encoder"), and one of those stopped the whole paste. Codetta now pastes the rest and says which it left out.
+- **Fix: songs kept their old order after you renumbered them.** Change track or disc numbers and the list puts them in order straight away (1, 2, 3, not 1, 3, 2).
+- **Rows that scroll sideways work with a mouse.** An album's tags, Home's shelves and similar artists can be dragged, or scrolled with the wheel, on a computer too.
+- **Fix: an invisible heart next to every song in the Library**, there to be tapped by accident on a phone. Hearts beside songs are in Home now, where you listen; the player and album pages keep theirs.
+- **Fix: an album's label read "[no label]"**, which is how MusicBrainz says it has none. It's not shown any more.
+
+- **Picard naming scripts, as you have them.** Paste your MusicBrainz Picard file-naming script into Organize and it works: `%tag%` with every value, `$set` and kept values, `\(` for a bracket, scripts laid out on many lines, Picard's file details (`%_bits_per_sample%`, `%_sample_rate%`, `%_bitrate%`, `%_extension%`…) and 27 more functions: `$gt`, `$lt`, `$add`, `$sub`, `$len`, `$in`, `$inmulti`, `$rsearch`, `$rreplace`, `$pad`, `$truncate` and the rest. `{totaldiscs}` and `{totaltracks}` are new too, so `[$if($gt({totaldiscs},1),Disc {disc}/)]` puts discs in folders only when an album has more than one. The pattern box grows to fit a long script. Every pattern you have names files exactly as before. Thanks to jpfieber, meltapple and Eric-sson for asking (#31, #39).
+
 - **Read-only libraries stay as they are.** A library folder mounted inside your music folder can't be moved, renamed or deleted by accident, and one mounted read-only (`:ro`) is never written to: Organize, Auto-match, the Inbox and the file tools leave it alone and say why. Organize also offers `{library}` when you have more than one. Thanks to [jpjpjunior](https://github.com/jpjpjunior) ([#36](https://github.com/gavndev/codetta/pull/36)).
 - **Faster with big libraries and music apps.** Fewer trips to the disk for covers and library folders, and music apps (Symfonium, Feishin and the rest) get compressed answers, quick replies to their quick questions, and one catalogue build even when they ask many things at once. Thanks to [jpjpjunior](https://github.com/jpjpjunior) ([#37](https://github.com/gavndev/codetta/pull/37), [#38](https://github.com/gavndev/codetta/pull/38)).
 

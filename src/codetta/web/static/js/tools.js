@@ -3,6 +3,8 @@
 
 import { $, ask, closeDialog, coverRatio, drawInBatches, fitCover, floatMenu, h, icon, openDialog, replay, setKids } from "./dom.js";
 import { api } from "./api.js";
+import { connectionOn } from "./setup.js";
+import { t as tr } from "./i18n.js";
 import { THUMB, TILE, changeLine, els, first, fmtDuration, fmtLabel, isListener, isSpecialPath, plural, runtime, state, toast, trackNo } from "./state.js";
 import {
   discInfo, fold, folderCache, hashFor, loadFolder, mbFindButton, navigate, renderSearchHead,
@@ -29,7 +31,7 @@ import { renderYoursStats } from "./stats.js";
 import { heartButton } from "./hearts.js";
 import { copySelected, pasteSelected } from "./selection.js";
 import { openCoverView } from "./coverview.js";
-import { animate, animateLater, motionKnown, setAppleMotion } from "./motion.js";
+import { animate, animateLater, forgetMotion, motionKnown, setAppleMotion } from "./motion.js";
 
 /** The album's cover at its own shape: square, taller (an obi, a cassette J-card) or wider (a long sleeve).
  *  A tap shows it full size. */
@@ -45,7 +47,9 @@ function albumCover(t, title = "") {
     }, { once: true });
   }
   const btn = h("button", { class: "album-cover-btn", type: "button", "aria-label": "Show the cover full size", title: "Show full size",
-    onclick: () => openCoverView(src, { title, caption: size }) }, img);
+    onclick: () => openCoverView(src, { title, caption: size,
+      // The Library: where an album's files are looked after, so where you add an animated cover.
+      extra: !isListener() && !motionKnown(t.path)?.src ? motionAdder(t.path) : null }) }, img);
   animate(btn, t.path, { main: true }); // the album's animated cover, if it has one
   return btn;
 }
@@ -98,6 +102,12 @@ function folderTools(f) {
     (f.tracks.length || f.folders.length) && !(f.search || f.yours) && !f.mb
       ? { icon: "download", label: "Download tags", group: "Folder", run: () => exportFolder(state.path),
         title: "Every song in this folder with its tags, as a spreadsheet (CSV)" } : null,
+    quickImportFolder() ? { icon: "upload", label: "Quick import here", group: "Folder", run: () => pickImport({ quick: true }),
+      title: "Add music to this folder as it is: no matching, nothing moved" } : null,
+    !f.mb ? { icon: "inbox", label: "Import and match", group: "Folder", run: () => pickImport(),
+      title: "Add music to your inbox (or Imported), matched and placed like new music" } : null,
+    !f.mb ? { icon: "refresh", label: "Refresh library", group: "Folder", run: () => refreshLibrary(),
+      title: "Show music added, moved or changed outside Codetta (a file manager, a sync)" } : null,
     !(f.search || f.yours) && !f.mb ? { icon: "plus", label: "New folder", group: "Folder", run: newFolderHere, title: "Make a new folder in here" } : null,
     state.path && !(f.search || f.yours) && !f.mb && !isSpecialPath(state.path) && (f.tracks.length || f.folders.length)
       ? { icon: "download", label: "Download as .zip", group: "Folder", run: () => downloadZip(state.path), title: "Download this folder as a .zip file" } : null,
@@ -825,7 +835,9 @@ function trackRow(t, { oneAlbum, albumArtist, disc }) {
     h("div", { class: "col-title" },
       h("span", { class: "main", translate: "no" }, h("span", { class: "main-text" }, title || h("span", { class: "untitled" }, t.name)),
         state.folder?.yours?.view === "album" ? rowBadge(t) : null, // right after the title
-        t.error ? null : heartButton("song", t.path, title || t.name, { cls: "in-row" })),
+        // Hearts beside songs are for Home, where you listen; the Library's rows are for the files
+        // (favourite from the player, an album's page, or Home).
+        t.error || !state.folder?.yours ? null : heartButton("song", t.path, title || t.name, { cls: "in-row" })),
       subLine(t, { artist, album, title, oneAlbum, albumArtist }),
       title ? h("span", { class: "fname", translate: "no", dir: "auto" }, t.name) : null), // the file itself, at a glance
     h("div", { class: "col-artist", translate: t.error ? null : "no" }, t.error ? t.error : artist ? artistButton(artist, t.tags.artist || []) : ""),
@@ -846,4 +858,76 @@ function exportFolder(path) {
   const q = path ? `&folder=${encodeURIComponent(path)}` : "";
   saveDownload(`/api/export?format=csv${q}`, null,
     { fallback: "codetta-tags.csv", failed: "Couldn't export the tags ({status}).", done: "Tags downloaded" });
+}
+
+/** Look at the music folder again: what a file manager or a sync changed shows everywhere. */
+export async function refreshLibrary(btn = null) {
+  const sub = $("#cc-refresh-sub");
+  const was = sub?.textContent;
+  if (sub) sub.textContent = tr("Looking at your music folder…");
+  if (btn) btn.disabled = true;
+  try {
+    const d = await api("POST", "/api/library/refresh");
+    folderCache.clear();
+    folderCovers.clear();
+    loadFolder(state.path, { keepScroll: true });
+    const news = [d.added ? tr("{n} new", { n: d.added }) : "", d.removed ? tr("{n} gone", { n: d.removed }) : ""].filter(Boolean).join(", ");
+    toast(!d.done ? "Still looking: a big library takes a moment, and shows up as it's found."
+      : news ? tr("Library refreshed: {what}", { what: news }) : d.changed ? "Library refreshed" : "Library refreshed: nothing new", "success");
+  } catch (err) {
+    toast(err.message, "error");
+  } finally {
+    if (sub) sub.textContent = was;
+    if (btn) btn.disabled = false;
+  }
+}
+
+
+/** "+ Add an animated album cover", under the cover shown full size: your own video as it is, or
+ *  Apple Music's for this album (asked for now), with your own video if Apple has none. */
+function motionAdder(songPath) {
+  const box = h("div", { class: "cover-view-motion" });
+  const file = h("input", { type: "file", accept: "video/mp4,video/quicktime,video/webm,.mp4,.m4v,.mov,.webm", hidden: true });
+  const done = (d) => {
+    forgetMotion(songPath);
+    const open = box.closest("dialog");
+    if (open) closeDialog(open);
+    loadFolder(state.path, { keepScroll: true });
+    toast(d?.source === "apple" ? "Added Apple Music's animated cover" : "Added the animated cover. Activity can undo it.", "success");
+  };
+  file.addEventListener("change", async () => {
+    const f = file.files[0];
+    file.value = "";
+    if (!f) return;
+    setKids(box, h("p", { class: "hint mbx-wait" }, h("span", { class: "spinner", "aria-hidden": "true" }), "Adding the video…"));
+    let res, d = null;
+    try {
+      res = await fetch(`/api/motion/file?path=${encodeURIComponent(songPath)}`, { method: "POST", body: f,
+        headers: { "Content-Type": f.type || "video/mp4" } });
+      d = await res.json().catch(() => null);
+    } catch { toast("Can't reach the Codetta server. Check your connection and try again.", "error"); setKids(box, choices()); return; }
+    if (!res.ok) { toast(typeof d?.detail === "string" ? d.detail : tr("Couldn't add it ({status}).", { status: res.status }), "error"); setKids(box, choices()); return; }
+    done(d);
+  });
+  const apple = async () => {
+    setKids(box, h("p", { class: "hint mbx-wait" }, h("span", { class: "spinner", "aria-hidden": "true" }), "Looking on Apple Music…"));
+    let d = null;
+    try {
+      await api("PUT", `/api/motion?path=${encodeURIComponent(songPath)}`); // even one removed before: look again
+      d = await api("GET", `/api/motion?path=${encodeURIComponent(songPath)}&fetch=true`);
+    } catch { /* no answer: your own instead */ }
+    if (d?.src) { done(d); return; }
+    toast(connectionOn("applemotion") ? "Apple Music has no animated cover for this album. Choose a video instead."
+      : "Apple Music's animated covers are off (Settings → Connections). Choose a video instead.");
+    setKids(box, choices());
+    file.click();
+  };
+  const choices = () => [
+    h("button", { class: "btn small", type: "button", onclick: () => file.click() }, icon("upload"), "Choose a video"),
+    h("button", { class: "btn small", type: "button", onclick: apple }, icon("search"), "Find on Apple Music"),
+    file,
+  ];
+  setKids(box, h("button", { class: "link-btn cover-view-add", type: "button", onclick: () => setKids(box, choices()) },
+    icon("plus"), "Add an animated album cover"), file);
+  return box;
 }

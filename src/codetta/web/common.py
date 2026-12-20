@@ -212,7 +212,7 @@ MANAGER_ROUTES = LISTENER_ROUTES | frozenset({
     ("POST", "/api/actions/{action_id}/run"), ("POST", "/api/replaygain"),
     ("GET", "/api/presets"), ("POST", "/api/presets"), ("POST", "/api/presets/apply"), ("DELETE", "/api/presets/{name}"),
     ("PUT", "/api/art"), ("DELETE", "/api/art"), ("GET", "/api/art/file"), ("GET", "/api/art/folder"),
-    ("DELETE", "/api/motion"), ("PUT", "/api/motion"),
+    ("DELETE", "/api/motion"), ("PUT", "/api/motion"), ("POST", "/api/motion/file"),
     ("POST", "/api/folder-covers"), ("POST", "/api/covers/export"),
     ("PUT", "/api/genres/info"), ("POST", "/api/genres/rename"),
     # Matching
@@ -225,7 +225,7 @@ MANAGER_ROUTES = LISTENER_ROUTES | frozenset({
     # Files and folders
     ("GET", "/api/files/info"), ("GET", "/api/files/download"), ("GET", "/api/export"),
     ("GET", "/api/artists/missing"), ("POST", "/api/artists/missing/dismiss"), ("POST", "/api/artists/missing/have"),
-    ("POST", "/api/artists/missing/restore"), ("POST", "/api/files/rename"), ("POST", "/api/files/move"),
+    ("POST", "/api/artists/missing/restore"), ("POST", "/api/library/refresh"), ("POST", "/api/files/rename"), ("POST", "/api/files/move"),
     ("POST", "/api/files/delete"), ("POST", "/api/files/zip"), ("GET", "/api/files/zip/{token}"),
     ("POST", "/api/folders/new"), ("POST", "/api/folders/rename"), ("GET", "/api/folders/zip"),
     ("PUT", "/api/import"), ("POST", "/api/import/done"), ("GET", "/api/cue"), ("POST", "/api/cue/split"),
@@ -341,6 +341,9 @@ class UpdateIn(BaseModel):
     paths: list[str] = Field(min_length=1, max_length=MAX_PATHS_PER_REQUEST)
     # Tag name -> new value(s). null, "" or [] removes the tag.
     changes: dict[str, TagValueIn] = Field(max_length=200)
+    # Pasting copied tags: tags this song's format can't store (an MP3 or WAV has no "encoder" tag) are
+    # left out and listed in ``skipped``, instead of failing the whole song.
+    skip_unsupported: bool = False
 
 
 class UpdateResult(BaseModel):
@@ -348,6 +351,7 @@ class UpdateResult(BaseModel):
     ok: bool
     error: str | None = None
     track: TrackOut | None = None
+    skipped: list[str] = []  # with skip_unsupported: tags this file's format can't store
 
 
 class PresetOut(BaseModel):
@@ -386,7 +390,7 @@ class OrganizeIn(BaseModel):
     paths: list[str] = Field(default=[], max_length=MAX_PATHS_PER_REQUEST)  # these files...
     folder: str | None = Field(default=None, max_length=MAX_PATH_CHARS)  # ...or the audio files in this folder
     recursive: bool = False  # ...and its subfolders
-    pattern: str | None = Field(default=None, max_length=400)  # None: the saved pattern
+    pattern: str | None = Field(default=None, max_length=10_000)  # None: the saved pattern (a whole Picard script fits)
 
 
 class MatchingIn(BaseModel):
@@ -585,7 +589,7 @@ class FormatIn(BaseModel):
     paths: list[str] = Field(default=[], max_length=MAX_PATHS_PER_REQUEST)  # these files...
     folder: str | None = Field(default=None, max_length=MAX_PATH_CHARS)  # ...or the audio files in this folder
     tag: str = Field(min_length=1, max_length=64)
-    pattern: str = Field(min_length=1, max_length=300)
+    pattern: str = Field(min_length=1, max_length=2000)
     dry_run: bool = True
 
 
@@ -701,6 +705,7 @@ class LibraryCareFolderIn(BaseModel):
 class ImportDoneIn(BaseModel):
     batch: str = Field(max_length=40)
     paths: list[Annotated[str, Field(max_length=MAX_PATH_CHARS)]] = Field(max_length=10_000)
+    to: str | None = Field(None, max_length=MAX_PATH_CHARS)  # a quick import: the folder it went into
 
 
 class EditionPrefsIn(BaseModel):
@@ -765,7 +770,7 @@ class SlskdPickIn(BaseModel):
 
 
 class PatternIn(BaseModel):
-    pattern: str = Field(max_length=400)
+    pattern: str = Field(max_length=10_000)
 
 
 class ConnectionsIn(BaseModel):

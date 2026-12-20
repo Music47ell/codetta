@@ -18,7 +18,7 @@ from codetta.core.library import LibraryPathError, audio_files
 from codetta.core.matchtags import TRACK_KEYS, album_tags, changes_for, shared_album_tags
 from codetta.core import matchrules
 from codetta.core import patterns as patlang
-from codetta.core.organize import Move, Source, apply_moves, multi_disc_albums, safe_name
+from codetta.core.organize import Move, Source, apply_moves, multi_disc_albums, safe_name, sound_of
 from codetta.core.organize import album_key as organize_album_key
 from codetta.core.plugins import ActionError, PluginManager
 from codetta.web.common import (
@@ -441,7 +441,7 @@ def register(app, shared) -> None:
         for rel in targets:
             try:
                 meta = engine.load_metadata(library.resolve(rel))
-                sources.append(Source(rel, meta.tags, meta.format or ""))
+                sources.append(Source(rel, meta.tags, meta.format or "", info=sound_of(meta)))
             except (MetadataError, LibraryPathError, OSError):
                 unreadable += 1
         multi = multi_disc_albums(sources)

@@ -38,14 +38,15 @@ def fill(parts: list, key: str, src: Source, multi_disc: bool) -> list[str]:
     the tag it fills and the song has several values (two artists), each is worked out on its own,
     so none of them is lost."""
     def one(s: Source) -> str:
-        v = patterns.evaluate(parts, lambda expr: next((x for x in (s.value(a, multi_disc) for a in expr.split("|")) if x), ""))
+        v = patterns.evaluate(parts, lambda expr: next((x for x in (s.value(a, multi_disc) for a in expr.split("|")) if x), ""),
+                              None, lambda expr: next((x for x in (s.every(a, multi_disc) for a in expr.split("|")) if x), ""))
         return v if v.strip() else ""
 
     old = src.tags.get(key) or []
     per_value = key in {ALIASES.get(a.strip().lower(), a.strip().lower())
                         for expr in patterns.tags_in(parts) for a in expr.split("|")}
     if per_value and len(old) > 1:
-        return [v for v in (one(Source(src.rel, {**src.tags, key: [x]}, src.format, src.library)) for x in old) if v]
+        return [v for v in (one(Source(src.rel, {**src.tags, key: [x]}, src.format, src.library, src.info)) for x in old) if v]
     v = one(src)
     return [v] if v else []
 
