@@ -21,6 +21,10 @@ from codetta.core.auth import AccountStore, AuthError, SessionStore
 
 
 def main(argv: list[str] | None = None) -> int:
+    argv = list(sys.argv[1:] if argv is None else argv)
+    if argv[:1] == ["tag"]:  # in Docker: docker exec -it codetta codetta-admin tag … (as you, so files stay yours)
+        from codetta.cli.tag import main as tag
+        return tag(argv[1:])
     parser = argparse.ArgumentParser(prog="python -m codetta.cli", description="Codetta admin commands")
     parser.add_argument("--config", default=os.environ.get("CODETTA_CONFIG_DIR") or os.environ.get("CODA_CONFIG_DIR") or "config",
                         help="config folder (default: $CODETTA_CONFIG_DIR or ./config)")

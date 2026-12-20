@@ -5,6 +5,7 @@
     codetta --host 0.0.0.0       # also reachable from your phone on the same network
     codetta set-password         # create the account, or reset its password
     codetta sign-out-all         # sign out every browser
+    codetta tag …                # tag editing, presets and Organize in the terminal (codetta tag --help)
 
 Installed with pipx, uv, Homebrew, snap, winget... Docker doesn't use this (see Dockerfile).
 """
@@ -76,6 +77,9 @@ def main(argv: list[str] | None = None) -> int:
         from codetta.core.describe import _worker_main
         _worker_main()
         return 0
+    if argv[:1] == ["tag"]:  # Codetta's tag editing in the terminal (codetta/cli/tag.py)
+        from codetta.cli.tag import main as tag
+        return tag(argv[1:])
     if argv[:1] and argv[0] in ("set-password", "sign-out-all"):
         from codetta.cli.__main__ import main as admin
         config = os.environ.get("CODETTA_CONFIG_DIR") or str(default_config_dir())
@@ -84,7 +88,8 @@ def main(argv: list[str] | None = None) -> int:
     from codetta import __version__
     parser = argparse.ArgumentParser(
         prog="codetta", description="Codetta: a private, self-hosted music library manager. "
-        "Runs on this computer and opens in your browser. Admin: codetta set-password | sign-out-all")
+        "Runs on this computer and opens in your browser. Tags in the terminal: codetta tag --help. "
+        "Admin: codetta set-password | sign-out-all")
     parser.add_argument("music", nargs="?", help="your music folder (default: $CODETTA_MUSIC_DIR or ~/Music)")
     parser.add_argument("--port", type=int, help=f"port (default: {DEFAULT_PORT}, or the next free one)")
     parser.add_argument("--host", default=os.environ.get("CODETTA_HOST", "127.0.0.1"),

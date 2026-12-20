@@ -4,6 +4,8 @@ All notable changes to Codetta. Versions follow [Semantic Versioning](https://se
 
 ## 1.0.0 (unreleased)
 
+- **Codetta in the terminal: `codetta tag`.** Quick tag edits without opening the app: show and set tags, fill them from your presets, and rename and move files with your Organize pattern (or a Picard naming script), with `--dry-run` to see first and `codetta tag undo` to take a change back. It's the app's own code, so it does exactly what the app does. [How to use it](docs/cli.md).
+
 - **Mixes that do what they say.** Plays brought in from Last.fm or ListenBrainz now count in every mix: Essentials, "your most played songs of all time", went by Codetta's own play counts only, so for a long imported history it missed most of your real top songs; Discovery and Forgotten Gems could come up empty for the same reason. And the Daily Mix is now what its description says: mostly favourites and most played, some you've played once or twice, and a few you haven't played yet (it used to be all favourites for anyone with a lot of them).
 
 - **Genres as you type.** In the editor's Genre field, genres already in your library come up as you type ("R" offers Rap, R&B, Rock…, a word inside counts too: "hop" finds Hip Hop). Tap one and it goes in with "; " after it, ready for the next; the ones already in the field aren't offered again.

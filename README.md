@@ -279,7 +279,7 @@ playlists along. [More →](docs/features.md#sharing-with-your-household)
 ## Documentation
 
 **[Install & update](docs/install.md)** · **[Configuration](docs/configuration.md)** · **[Features](docs/features.md)** ·
-**[FAQ](docs/faq.md)** · **[Architecture](ARCHITECTURE.md)** · **[Privacy](PRIVACY.md)** · **[Security](SECURITY.md)**
+**[In the terminal](docs/cli.md)** · **[FAQ](docs/faq.md)** · **[Architecture](ARCHITECTURE.md)** · **[Privacy](PRIVACY.md)** · **[Security](SECURITY.md)**
 
 ## What's new
 
