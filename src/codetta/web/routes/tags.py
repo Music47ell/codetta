@@ -91,6 +91,30 @@ def register(app, shared) -> None:
             return sorted(paths, key=lambda p: (-score[p][0], -score[p][1]))  # stable: library order breaks ties
         return order
 
+    genre_cache: dict = {"cat": None, "names": []}
+
+    @app.get("/api/tags/genres")
+    def library_genres() -> dict:
+        """Every genre in the library, as it's written most often, the most used first: what the
+        editor's Genre field suggests as you type. ("Hip Hop" and "hip-hop" are one genre.)"""
+        require_library()
+        from collections import Counter
+
+        from codetta.core.genres import genre_key
+        try:
+            cat = shared.music_catalog.get()
+        except Exception:  # noqa: BLE001 - no catalogue yet
+            return {"genres": []}
+        if genre_cache["cat"] is not cat:
+            spellings: dict[str, Counter] = {}
+            for a in cat.albums.values():
+                for g in a.genres:
+                    if g.strip():
+                        spellings.setdefault(genre_key(g), Counter())[g.strip()] += 1
+            ranked = sorted(spellings.values(), key=lambda c: -sum(c.values()))
+            genre_cache.update(cat=cat, names=[c.most_common(1)[0][0] for c in ranked])
+        return {"genres": genre_cache["names"]}
+
     @app.get("/api/search/lyrics")
     def search_lyrics(q: str = Query(..., max_length=200, description="Words from a song's lyrics")) -> dict:
         """Songs whose lyrics (the lyrics tag, or the .lrc or .txt beside the song) hold these words, each

@@ -3684,6 +3684,8 @@
   "in the song": "en la canción",
   "as a .lrc file": "como archivo .lrc",
   "as a .txt file": "como archivo .txt",
-  "in the song and as a .lrc file": "en la canción y como archivo .lrc"
+  "in the song and as a .lrc file": "en la canción y como archivo .lrc",
+  "Genres in your library": "Géneros de tu biblioteca",
+  "Sort genres: {order}": "Ordenar géneros: {order}"
  }
 }

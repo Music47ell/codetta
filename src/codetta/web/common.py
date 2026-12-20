@@ -209,7 +209,7 @@ LISTENER_ROUTES = frozenset({
 MANAGER_ROUTES = LISTENER_ROUTES | frozenset({
     # Tags, covers and lyrics
     ("PATCH", "/api/tracks"), ("POST", "/api/tracks/replace"), ("POST", "/api/tracks/format"), ("GET", "/api/track/raw"),
-    ("POST", "/api/lyrics/save"), ("POST", "/api/tags/from-names"), ("POST", "/api/tags/match"), ("POST", "/api/tags/tracklist"), ("POST", "/api/tags/wipe"),
+    ("POST", "/api/lyrics/save"), ("GET", "/api/tags/genres"), ("POST", "/api/tags/from-names"), ("POST", "/api/tags/match"), ("POST", "/api/tags/tracklist"), ("POST", "/api/tags/wipe"),
     ("POST", "/api/actions/{action_id}/run"), ("POST", "/api/replaygain"),
     ("GET", "/api/presets"), ("POST", "/api/presets"), ("POST", "/api/presets/apply"), ("DELETE", "/api/presets/{name}"),
     ("PUT", "/api/art"), ("DELETE", "/api/art"), ("GET", "/api/art/file"), ("GET", "/api/art/folder"),

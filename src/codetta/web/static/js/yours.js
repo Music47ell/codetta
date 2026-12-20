@@ -435,7 +435,7 @@ export function yoursHead(f) {
     const n = y.genres.length;
     return h("div", { class: "yours-head" },
       h("div", { class: "yours-title-row" }, h("h1", {}, f.name), n ? genreSortControls() : null),
-      h("p", {}, n ? `${plural(n, "genre")} · ${genreOrderLine()}` : NO_GENRES));
+      h("p", {}, n ? plural(n, "genre") : NO_GENRES)); // the chip says how they're sorted
   }
   if (y.view === "genre") {
     const n = f.tracks.length;
@@ -793,27 +793,29 @@ function sortGenres(genres) {
 /** Each sort's own mark: # for Most songs, "A–Z", and a list with a play button for Most played. */
 const sortMark = (by) => (by === "az" ? h("span", { class: "sort-az", "aria-hidden": "true" }, "A–Z") : icon(by === "songs" ? "hash" : "plays"));
 
-/** "Sort by" (the menu: … until a sort is picked, then that sort's mark) and the button that reverses it. */
-function genreSortControls() {
+/** One small chip that says how genres are sorted ("Most songs ↓"). Its menu picks the sort, turns the
+ *  order round, and (on Home) shows them as a grid or a list: one control instead of five. */
+function genreSortControls({ view = false } = {}) {
   const s = genreSort();
   const now = GENRE_SORTS[s.by];
-  const pick = (e) => {
-    const menu = h("div", { class: "tools-menu sort-menu", role: "menu" },
-      h("div", { class: "tools-head", role: "presentation" }, "Sort genres by"),
-      Object.entries(GENRE_SORTS).map(([by, o]) => h("button", {
-        class: `tools-item${s.by === by ? " on" : ""}`, type: "button", role: "menuitemradio", "aria-checked": String(s.by === by),
-        onclick: () => { menu.remove(); setGenreSort(by, by === s.by ? s.reversed : false); },
-      }, sortMark(by), h("span", { class: "sort-label" }, o.label), s.by === by ? icon("check") : null)));
+  const item = (label, on, run, mark, role = "menuitemradio") => h("button", {
+    class: `tools-item${on ? " on" : ""}`, type: "button", role, "aria-checked": role === "menuitem" ? null : String(on),
+    onclick: () => { menu.remove(); run(); } }, mark, h("span", { class: "sort-label" }, label), on ? icon("check") : null);
+  let menu;
+  const open = (e) => {
+    menu = h("div", { class: "tools-menu sort-menu", role: "menu" },
+      h("div", { class: "tools-head", role: "presentation" }, "Sort by"),
+      Object.entries(GENRE_SORTS).map(([by, o]) => item(o.label, s.by === by, () => setGenreSort(by, by === s.by ? s.reversed : false), sortMark(by))),
+      item(tr(s.reversed ? now.order : now.reversed), false, () => setGenreSort(s.by, !s.reversed), icon("swap"), "menuitem"),
+      view ? h("div", { class: "tools-head", role: "presentation" }, "Show as") : null,
+      view ? ["grid", "list"].map((v) => item(v === "grid" ? "Grid" : "List", yoursView("genres") === v,
+        () => setYoursView("genres", v), icon(v === "grid" ? "grid" : "rows"))) : null);
     popMenu(e.currentTarget, menu);
   };
-  return h("div", { class: "sort-controls", role: "group", "aria-label": "Sort genres" },
-    h("button", { class: "btn small sort-by", type: "button", "aria-haspopup": "menu", title: tr(s.reversed ? now.reversed : now.order),
-      onclick: pick }, s.chosen ? sortMark(s.by) : icon("more"), "Sort by"),
-    h("button", { class: "icon-btn sort-flip", type: "button", "aria-pressed": String(s.reversed), "aria-label": "Reverse the order",
-      title: tr(s.reversed ? now.order : now.reversed), onclick: () => setGenreSort(s.by, !s.reversed) }, icon("swap")));
+  return h("button", { class: "sort-chip", type: "button", "aria-haspopup": "menu",
+    "aria-label": tr("Sort genres: {order}", { order: tr(s.reversed ? now.reversed : now.order) }), onclick: open },
+  h("span", {}, now.label), h("span", { class: "sort-dir", "aria-hidden": "true" }, s.reversed ? "↑" : "↓"));
 }
-
-const genreOrderLine = () => { const s = genreSort(); return GENRE_SORTS[s.by][s.reversed ? "reversed" : "order"]; };
 
 /** The overview's Genres: the first few in the chosen order (the biggest first unless you pick another), See all for every one. */
 function genreSection(count, items) {
@@ -822,9 +824,8 @@ function genreSection(count, items) {
       h("h2", {}, "Genres"),
       count ? h("span", { class: "yours-sec-count" }, plural(count, "genre")) : null,
       h("span", { class: "spacer" }),
-      count ? h("a", { class: "yours-all", href: hashFor(yoursKey("genres")) }, "See all") : null,
-      count ? viewToggle("genres") : null),
-    count ? h("div", { class: "yours-sec-subrow" }, h("p", { class: "yours-sec-sub" }, genreOrderLine()), genreSortControls()) : null,
+      count ? genreSortControls({ view: true }) : null,
+      count ? h("a", { class: "yours-all", href: hashFor(yoursKey("genres")) }, "See all") : null),
     count ? shelfOf("genres", sortGenres(items).slice(0, 12), genreCard, genreRow, { rows: 6 }) : h("p", { class: "hint yours-empty" }, NO_GENRES));
 }
 

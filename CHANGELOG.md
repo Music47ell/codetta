@@ -4,6 +4,9 @@ All notable changes to Codetta. Versions follow [Semantic Versioning](https://se
 
 ## 1.0.0 (unreleased)
 
+- **Genres as you type.** In the editor's Genre field, genres already in your library come up as you type ("R" offers Rap, R&B, Rock…, a word inside counts too: "hop" finds Hip Hop). Tap one and it goes in with "; " after it, ready for the next; the ones already in the field aren't offered again.
+- **A tidier Genres header in Home.** One line: the title, a chip that says how they're sorted ("Most songs ↓") and See all. The chip's menu sorts, turns the order round and switches between grid and list.
+
 - **Lyrics, kept your way.** Settings → Listening has two new choices. **Lyrics found online**: Ask (as before), Save them (only when it's surely the same recording, by artist, title and length; anything less certain still asks) or Just show them. **Save lyrics**: in the song, as a .lrc or .txt file beside it, or the song and a .lrc. The note over found lyrics has a ⋯ to save them anywhere else just this once, word-by-word timings are kept as they are, and Activity can undo every save.
 - **Search your lyrics.** A search's last section shows songs whose lyrics hold the words, with the line they're in (from the lyrics in the song, or the .lrc or .txt beside it). Tap one to play it. The library is read again once after the update to find the lyrics you already have.
 

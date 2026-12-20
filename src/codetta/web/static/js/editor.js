@@ -456,26 +456,68 @@ function folderSuggestions(key) {
     .map(([value, n]) => ({ value, note: `${plural(n, "song")} in folder` }));
 }
 
-/** Attach a suggestion dropdown to an input. Picking one fills the field (doesn't save). */
+// ---- Genres from the whole library, as you type --------------------------------------------------------
+
+let libraryGenres = null; // [names], most used first; asked once per visit, again after a save
+const foldText = (t) => t.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+async function loadLibraryGenres() {
+  if (libraryGenres) return libraryGenres;
+  try { libraryGenres = (await api("GET", "/api/tags/genres")).genres || []; } catch { libraryGenres = []; }
+  return libraryGenres;
+}
+export function forgetLibraryGenres() { libraryGenres = null; }
+
+/** The genre being typed: the text after the last ";" or "," (the ones before it are done). */
+function typingPart(text) {
+  const at = Math.max(text.lastIndexOf(";"), text.lastIndexOf(","));
+  return { before: text.slice(0, at + 1), part: text.slice(at + 1).trim() };
+}
+
+/** Genres in the library that start with what's being typed (any word of them, accents and case
+ *  aside: "hop" finds "Hip Hop"), leaving out the ones already in the field. */
+function genreSuggestions(text) {
+  const { before, part } = typingPart(text);
+  if (!part || !libraryGenres?.length) return [];
+  const want = foldText(part);
+  const have = new Set(before.split(/[;,]/).map((x) => foldText(x.trim())).filter(Boolean));
+  const starts = [], inside = [];
+  for (const g of libraryGenres) {
+    const f = foldText(g);
+    if (have.has(f) || f === want) continue;
+    if (f.startsWith(want)) starts.push(g);
+    else if (f.split(/[\s\-/&]+/).some((w) => w.startsWith(want))) inside.push(g);
+    if (starts.length >= 8) break;
+  }
+  return [...starts, ...inside].slice(0, 8).map((value) => ({ value, genre: true, note: "" }));
+}
+
+/** Attach a suggestion dropdown to an input. Picking one fills the field (doesn't save). In Genre, a
+ *  genre from the library goes in where you're typing, with "; " after it for the next one. */
 function attachSuggestions(input, key, box) {
   let items = [];
   let active = -1;
+  const genres = key === "genre";
+  if (genres) loadLibraryGenres();
 
   const hide = () => { box.hidden = true; active = -1; };
-  const apply = (value) => {
-    input.value = value;
+  const apply = (s) => {
+    if (s.genre) {
+      const done = typingPart(input.value).before.trim(); // "Rap;" — the genres before the one being typed
+      input.value = `${done ? `${done} ` : ""}${s.value}; `;
+    } else input.value = s.value;
     input.dispatchEvent(new Event("input"));
-    hide();
+    if (s.genre) { input.focus(); input.setSelectionRange(input.value.length, input.value.length); render(); } else hide();
   };
   const render = () => {
-    items = folderSuggestions(key).filter((s) => s.value !== input.value);
+    const typed = genres ? genreSuggestions(input.value) : [];
+    items = typed.length ? typed : folderSuggestions(key).filter((s) => s.value !== input.value);
     if (!items.length || document.activeElement !== input) { hide(); return; }
     setKids(box,
-      h("div", { class: "suggest-head" }, icon("spark"), "From this folder"),
+      h("div", { class: "suggest-head" }, icon("spark"), typed.length ? "Genres in your library" : "From this folder"),
       items.map((s, i) => h("button", {
         type: "button", class: `suggest-item${i === active ? " active" : ""}`, role: "option", tabindex: "-1",
         onpointerdown: (e) => e.preventDefault(), // keep focus in the input
-        onclick: () => apply(s.value),
+        onclick: () => apply(s),
       }, h("span", { class: "suggest-value" }, s.value), h("span", { class: "suggest-note" }, s.note))));
     const wasHidden = box.hidden;
     box.hidden = false;
@@ -492,9 +534,9 @@ function attachSuggestions(input, key, box) {
       e.preventDefault();
       active = (active + (e.key === "ArrowDown" ? 1 : -1) + items.length) % items.length;
       render();
-    } else if (e.key === "Enter" && active >= 0) {
+    } else if ((e.key === "Enter" || (e.key === "Tab" && genres && items[0]?.genre)) && (active >= 0 || e.key === "Tab")) {
       e.preventDefault();
-      apply(items[active].value);
+      apply(items[Math.max(active, 0)]);
     } else if (e.key === "Escape") {
       e.stopPropagation(); // close the dropdown, not the editor
       hide();
@@ -837,7 +879,9 @@ async function saveEditorNow(ed, targetPaths) {
   const paths = targetPaths || ed.paths;
   const changes = {};
   for (const [key, c] of ed.changes) {
-    const value = c.value.trim();
+    // A genre picked from the suggestions leaves "; " for the next: nothing came after it.
+    const value = COMMA_LIST_KEYS.has(key) ? c.value.trim().replace(/[\s;,]+$/, "") : c.value.trim();
+    if (key === "genre") forgetLibraryGenres(); // a new genre is suggested next time
     if (c.remove || !value) { changes[key] = null; continue; }
     const parts = splitValue(key, value); // lyrics often contain ";": never split them
     changes[key] = state.fieldMap.get(key)?.multi || ed.model.get(key)?.multiValued ? parts : value;
