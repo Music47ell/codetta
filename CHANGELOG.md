@@ -4,6 +4,8 @@ All notable changes to Codetta. Versions follow [Semantic Versioning](https://se
 
 ## 1.0.0 (unreleased)
 
+- **Damaged audio, found for you.** Library health has a new check: Codetta plays every song through once in the background (gently, about a thousand times faster than real time) and lists the ones whose sound is broken: cut short, or with a damaged spot you'd hear as a click or a skip. Each is checked again only when the file changes, so replacing a damaged song clears it. Open the album or look for a better copy on Soulseek from the list.
+
 - **Faster, above all on a phone.** Long lists: the Songs page of a 5,000-song library drew its rows ten times faster (each batch used to look over every heart and every row on the page again), and tapping a song there now answers in a fifth of a second instead of one and a half. Every tap does less: the parts of the page that make room for the player, the selection bar and the editor no longer make the browser look over the whole page again whenever anything changes. Home's lists carry only the tags they show (the editor still reads every tag when it opens a song), so Songs downloads 40% less and the saved queue two-thirds less; and the day's mix covers are drawn in the background as soon as the mixes are made, instead of all at once when Home first opens.
 
 - **Codetta in the terminal: `codetta tag`.** Quick tag edits without opening the app: show and set tags, fill them from your presets, and rename and move files with your Organize pattern (or a Picard naming script), with `--dry-run` to see first and `codetta tag undo` to take a change back. It's the app's own code, so it does exactly what the app does. [How to use it](docs/cli.md).

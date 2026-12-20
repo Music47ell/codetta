@@ -3707,6 +3707,9 @@
   "On an album's page in Home: beside the title, or lined up on the right.": "En la página de un álbum en Inicio: junto al título, o alineadas a la derecha.",
   "Quality badges in song lists": "Insignias de calidad en las listas de canciones",
   "After every match": "Después de cada coincidencia",
-  "Actions that run by themselves every time an album is matched: Match on MusicBrainz, the Inbox (Import and match too) and Auto-match. What they change shows in the match's review and is undone with it.": "Acciones que se ejecutan solas cada vez que se busca la coincidencia de un álbum: Buscar en MusicBrainz, la Bandeja de entrada (también Importar y buscar) y la búsqueda automática. Lo que cambian aparece en la revisión y se deshace con ella."
+  "Actions that run by themselves every time an album is matched: Match on MusicBrainz, the Inbox (Import and match too) and Auto-match. What they change shows in the match's review and is undone with it.": "Acciones que se ejecutan solas cada vez que se busca la coincidencia de un álbum: Buscar en MusicBrainz, la Bandeja de entrada (también Importar y buscar) y la búsqueda automática. Lo que cambian aparece en la revisión y se deshace con ella.",
+  "Still playing {songs} through for damaged audio, gently, so this list may grow. ": "Todavía comprobando {songs} por si el audio está dañado, con calma, así que esta lista puede crecer. ",
+  "Damaged audio": "Audio dañado",
+  "Songs whose sound is broken: cut short (the sound stops before the song's length) or with a damaged spot you'd hear as a click, a skip or silence. Codetta plays each song through once in the background, gently, and again only when the file changes. Replace the damaged ones.": "Canciones con el sonido roto: cortadas (el sonido se para antes de lo que dura la canción) o con un punto dañado que oirías como un chasquido, un salto o silencio. Codetta reproduce cada canción una vez en segundo plano, con calma, y otra vez solo si el archivo cambia. Sustituye las dañadas."
  }
 }

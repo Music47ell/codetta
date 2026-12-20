@@ -10,6 +10,7 @@ from fastapi import HTTPException, Query
 
 from codetta.core.engine import SUPPORTED_EXTENSIONS as AUDIO_EXTENSIONS
 from codetta.core.library import is_special
+from codetta.core.damage import DamageChecker, DamageStore
 from codetta.core.health import (
     CATEGORIES as HEALTH_CATEGORIES,
 )
@@ -54,6 +55,52 @@ def register(app, shared) -> None:
     shared.share(health_store=health_store)
     refresh_store = shared.refresh_store  # Updates on MusicBrainz (routes/musicbrainz.py)
     field_labels = {f.key: f.label for f in FIELDS} | MB_ID_LABELS
+
+    # ---- Damaged audio (core/damage.py): songs played through once in the background ----------------
+    damage_store = DamageStore(settings.config_dir / "damage.sqlite3")
+    damage_songs: dict = {"version": None, "songs": []}
+
+    def songs_for_damage() -> list[tuple[str, int, int, float]]:
+        """(path, size, mtime, length) of every song, worked out again only when the library changes."""
+        v = lib_index.version
+        if damage_songs["version"] != v:
+            damage_songs["songs"] = lib_index.song_stats()
+            damage_songs["version"] = v
+        return damage_songs["songs"]
+
+    damage_checker = DamageChecker(
+        damage_store, songs_for_damage, library.resolve,
+        lambda: health_store.enabled and "damaged_audio" not in health_store.disabled and lib_index.status().ready)
+    app.state.damage_start, app.state.damage_stop = damage_checker.start, damage_checker.stop  # with the app (web/app.py)
+    shared.share(damage_checker=damage_checker)
+    app.state.damage_checker = damage_checker  # tests check a song directly
+
+    def damage_issues() -> list[dict]:
+        """One issue per album folder with damaged songs: which ones, and what's wrong with each."""
+        found = damage_store.damaged()
+        if not found:
+            return []
+        stored = lib_index.stored([p for p, _, _ in found])
+        by_folder: dict[str, list] = {}
+        for path, problem, detail in found:
+            if path in stored:
+                by_folder.setdefault(path.rsplit("/", 1)[0] if "/" in path else "", []).append((path, problem, detail, stored[path][2]))
+        out = []
+        for folder, songs in by_folder.items():
+            tags = [t.get("tags") or {} for *_, t in songs]
+            first_of = lambda key: next((v[0] for t in tags if (v := t.get(key))), "")  # noqa: E731
+            lines = [f"{(t.get('tags') or {}).get('title', [path.rsplit('/', 1)[-1]])[0]}: "
+                     + (f"ends early, at {detail}" if problem == "ends" else "a damaged spot")
+                     for path, problem, detail, t in songs]
+            n = len(songs)
+            out.append({
+                "id": issue_id("damaged_audio", folder + "|" + ",".join(p for p, *_ in songs)), "check": "damaged_audio",
+                "category": "tags", "folder": folder, "album": first_of("album") or folder.rsplit("/", 1)[-1],
+                "artist": first_of("albumartist") or first_of("artist"), "tracks": n,
+                "message": "1 song with damaged audio" if n == 1 else f"{n} songs with damaged audio",
+                "detail": lines[:MAX_DETAIL], "more": max(0, n - MAX_DETAIL), "fix": None, "actions": ["open", "slskd"],
+            })
+        return out
 
     def update_issues() -> list[dict]:
         """Albums the background check found updates for on MusicBrainz."""
@@ -136,7 +183,7 @@ def register(app, shared) -> None:
         fixed = {i for i, v in health_cache["fixed"].items() if (health_cache["key"] or 0) <= v}
         shown, ignored = [], []
         order = list(HEALTH_CATEGORIES)
-        issues = sorted(data["issues"] + update_issues(),
+        issues = sorted(data["issues"] + update_issues() + damage_issues(),
                         key=lambda i: (order.index(i["category"]), i["folder"].casefold(), i["check"]))
         here = {c.id for c in checks_here()}
         for issue in issues:
@@ -165,6 +212,8 @@ def register(app, shared) -> None:
         return {
             "enabled": True,
             "indexing": not lib_index.status().ready,
+            # Songs still to be played through for damaged audio (the first time, a while on a big library).
+            "audio_left": damage_checker.left if damage_checker.binary and "damaged_audio" not in health_store.disabled else 0,
             "albums": data["albums"], "tracks": data["tracks"],
             "unmatched": data["unmatched"] if connections.enabled("musicbrainz") else None,
             "count": len(shown),

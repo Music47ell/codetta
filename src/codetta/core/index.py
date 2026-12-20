@@ -750,6 +750,19 @@ class LibraryIndex:
             return tuple(self.db.execute("SELECT COUNT(*), COALESCE(MAX(id), 0), COALESCE(SUM(mtime % 1000000007), 0), "
                                          "COALESCE(SUM(size % 1000000007), 0) FROM files").fetchone())
 
+    def song_stats(self) -> list[tuple[str, int, int, float]]:
+        """(path, size, mtime_ns, length in seconds) of every readable song, for checks that look at the
+        files themselves (Library health's damaged audio)."""
+        self._flush_dirty()
+        with self._lock:
+            rows = self.db.execute("SELECT path, size, mtime, track FROM files").fetchall()
+        out = []
+        for path, size, mtime, blob in rows:
+            t = _unpack(blob)
+            if not t.get("error"):
+                out.append((path, int(size or 0), int(mtime or 0), float(t.get("duration") or 0)))
+        return out
+
     def stored(self, rels: list[str]) -> dict[str, tuple[int, int, dict]]:
         """What the index has for these files: path -> (mtime_ns, size, details)."""
         out: dict[str, tuple[int, int, dict]] = {}

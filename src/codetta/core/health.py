@@ -82,6 +82,11 @@ CHECKS: tuple[Check, ...] = (
           "a name, like a remix with a different guest, don't count."),
     Check("unreadable", "tags", "Unreadable files",
           "Audio files Codetta couldn't read (damaged, or not what their name says)."),
+    # Not from the index: found by core/damage.py, which plays each song through once in the background.
+    Check("damaged_audio", "tags", "Damaged audio",
+          "Songs whose sound is broken: cut short (the sound stops before the song's length) or with a damaged "
+          "spot you'd hear as a click, a skip or silence. Codetta plays each song through once in the "
+          "background, gently, and again only when the file changes. Replace the damaged ones."),
     Check("mixed_quality", "tags", "Mixed quality",
           "An album that mixes lossless files (FLAC, ALAC...) with lossy ones (MP3, AAC...)."),
     # Not from the index: found by core/mbrefresh.py's background check (needs MusicBrainz on).
