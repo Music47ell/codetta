@@ -2881,6 +2881,8 @@ html.desk .rpanel .ps-qhead:not(.selecting) .ps-qtitle { visibility: hidden; } /
   font-weight: 650; cursor: pointer; }
 .ps-found-btn.primary { background: var(--text); color: var(--bg); }
 .ps-found-btn:disabled { opacity: 0.5; cursor: default; }
+.ps-found-btn.ps-found-more { width: 36px; padding: 0; display: inline-grid; place-items: center; } /* Save as: the other places */
+.ps-found-more svg { width: 18px; height: 18px; }
 .ps-found-from { margin: 8px 0 0; font-size: 12.5px; color: var(--faint); }
 .ps-app .ps-found { top: 44px; margin-top: 44px; background: #2a2b30; border-color: rgba(255, 255, 255, 0.14); color: #fff; } /* below the fade at the panel's top */
 .ps-app .ps-found-btn { background: rgba(255, 255, 255, 0.14); color: #fff; }
@@ -3221,6 +3223,19 @@ dialog:focus { outline: none; }
 .search-best { flex-basis: 100%; display: grid; gap: 8px; margin-top: 4px; }
 .search-best .sg-top { max-width: 520px; }
 .search-best-more { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 2px 8px; }
+/* Search's last section: lines from lyrics, under the songs. */
+.lyric-hits { margin: 28px 0 8px; }
+.lyric-hits[hidden] { display: none; }
+.lyric-hits-head { font-size: 20px; font-weight: 700; margin: 0 0 8px; }
+.lyric-hit { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; padding: 8px 10px; border: 0; border-radius: 12px;
+  background: none; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.lyric-hit:hover, .lyric-hit:focus-visible { background: var(--hover); outline: none; }
+.lyric-hit-cover { flex: none; width: 44px; height: 44px; border-radius: 8px; object-fit: cover; display: grid; place-items: center; background: var(--surface); }
+.lyric-hit-cover svg { width: 20px; height: 20px; color: var(--faint); }
+.lyric-hit-text { display: grid; gap: 2px; min-width: 0; }
+.lyric-hit-line { font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lyric-hit-line mark { background: none; color: inherit; font-weight: 700; }
+.lyric-hit-song { font-size: 13px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @media (max-width: 760px) {
   .sg-all kbd { display: none; }
   .search-best-more { grid-template-columns: minmax(0, 1fr); }

@@ -44,7 +44,7 @@ from dataclasses import dataclass, field
 from pathlib import Path, PurePosixPath
 
 from codetta.core.added import AddedDates
-from codetta.core.library import is_skipped
+from codetta.core.library import is_skipped, read_lrc
 from codetta.core.engine import SUPPORTED_EXTENSIONS
 from codetta.core.foldercovers import FolderCovers
 from codetta.core.library import _is_valid_text, _sort_text
@@ -52,7 +52,7 @@ from codetta.core.tagmap import FIELDS
 
 log = logging.getLogger("codetta.index")
 
-SCHEMA_VERSION = 9  # 9: indexed art_hash column; 8: bit depth and codec (audio quality badges); 4: a stored natural sort key per file; 5: keeps musicbrainz_albumid (Library health); 6: FLAC audio checksum, artist/recording MBIDs (Autoplay); 7: ReplayGain values (music apps)
+SCHEMA_VERSION = 10  # 10: lyrics (searched apart: Search's Lyrics section); 9: indexed art_hash column; 8: bit depth and codec (audio quality badges); 4: a stored natural sort key per file; 5: keeps musicbrainz_albumid (Library health); 6: FLAC audio checksum, artist/recording MBIDs (Autoplay); 7: ReplayGain values (music apps)
 RESCAN_SECONDS = 15 * 60  # a search re-checks the library if the last scan is older than this
 BATCH = 200  # files per database transaction while scanning
 PAR_CHUNK = 128  # files per job when worker processes help with a big scan
@@ -131,6 +131,25 @@ def sfold(text: str) -> str:
         text = "".join(ch for ch in text if not unicodedata.combining(ch))
     text = _APOS.sub("", text.casefold())
     return " ".join(_NON_ALNUM.split(text)).strip()
+
+
+_LRC_META = re.compile(r"^\s*\[(ar|ti|al|au|by|length|offset|re|ve|#)\s*:.*\]\s*$", re.I)
+_LRC_TIME = re.compile(r"\[\d{1,3}:\d{1,2}(?:[.:]\d{1,3})?\]")
+_WORD_TIME = re.compile(r"<\d{1,3}:\d{1,2}(?:[.:]\d{1,3})?>")  # enhanced LRC: before each word
+MAX_LYRIC_CHARS = 20_000  # an essay pasted in the lyrics tag isn't kept whole
+
+
+def lyric_lines(text: str) -> list[str]:
+    """Lyrics as lines of words: LRC's times (line and word) and its header lines (artist, title…)
+    taken out, empty lines dropped."""
+    out = []
+    for line in (text or "")[:MAX_LYRIC_CHARS].splitlines():
+        if _LRC_META.match(line):
+            continue
+        words = " ".join(_WORD_TIME.sub("", _LRC_TIME.sub(" ", line)).split())
+        if words:
+            out.append(words)
+    return out
 
 
 def natural_sort_text(path: str) -> str:
@@ -365,6 +384,7 @@ class LibraryIndex:
         self._scanning = False
         self._seen = 0
         self._unsure: list[str] = []  # what the current scan couldn't read
+        self._sidecars: set[str] = set()  # .lrc and .txt files the walk has seen (lyrics beside songs)
         self._ready = False
         self._last_scan = 0.0  # monotonic time the last full scan finished
         self._scan_requested = True  # scan once at startup
@@ -386,7 +406,8 @@ class LibraryIndex:
                     db.executescript(
                         "DROP TRIGGER IF EXISTS files_ai; DROP TRIGGER IF EXISTS files_ad; "
                         "DROP TRIGGER IF EXISTS files_au; DROP TABLE IF EXISTS files_fts; "
-                        "DROP TABLE IF EXISTS files; DROP TABLE IF EXISTS tags; DROP TABLE IF EXISTS keys; VACUUM;"
+                        "DROP TABLE IF EXISTS files; DROP TABLE IF EXISTS tags; DROP TABLE IF EXISTS keys; "
+                        "DROP TABLE IF EXISTS lyrics; DROP TABLE IF EXISTS lyrics_words; VACUUM;"
                     )
             except (OSError, sqlite3.Error) as exc:
                 log.warning("Library index can't be saved in the config folder (%s); keeping it in memory.", exc)
@@ -407,6 +428,12 @@ class LibraryIndex:
                 PRIMARY KEY (key, file)) WITHOUT ROWID;
             CREATE INDEX IF NOT EXISTS tags_file ON tags(file);
             CREATE INDEX IF NOT EXISTS files_path_art ON files(path, art_hash) WHERE art_hash IS NOT NULL;
+            -- Each song's lyrics (the tag, or the .lrc / .txt beside it), kept apart from the tags, which
+            -- skip long text: their words in a full-text index that keeps no text of its own (small, and
+            -- accents and case aside), and the lines themselves compressed, to show the one that matched.
+            CREATE TABLE IF NOT EXISTS lyrics (file INTEGER PRIMARY KEY, lines BLOB NOT NULL);
+            CREATE VIRTUAL TABLE IF NOT EXISTS lyrics_words USING fts5(
+                words, content='', contentless_delete=1, tokenize='unicode61 remove_diacritics 2');
             """
         )
         db.execute(f"PRAGMA user_version={SCHEMA_VERSION}")
@@ -421,7 +448,22 @@ class LibraryIndex:
             self._key_ids[name] = cur.execute("SELECT id FROM keys WHERE name=?", (name,)).fetchone()[0]
         return self._key_ids[name]
 
-    def _store(self, rows: list[tuple[str, int, int, dict]]) -> None:
+    def _lyrics_of(self, rel: str, tags: dict, check_disk: bool) -> str:
+        """A song's lyrics for the index: the lyrics tag, else the .lrc or .txt beside it (seen by the
+        scan's walk, or looked for on disk for a song Codetta just changed)."""
+        text = "\n".join(tags.get("lyrics") or tags.get("unsyncedlyrics") or []).strip()
+        if text:
+            return text
+        stem = rel.rsplit(".", 1)[0]
+        for ext in (".lrc", ".txt"):
+            if stem + ext in self._sidecars or (check_disk and (self.root / (stem + ext)).is_file()):
+                try:
+                    return read_lrc(self.root / rel, suffix=ext)
+                except OSError:
+                    return ""
+        return ""
+
+    def _store(self, rows: list[tuple[str, int, int, dict]], check_disk: bool = False) -> None:
         if not rows:
             return
         # Run Unicode folding, sort keys, JSON and zlib outside the SQLite lock so searches never stall.
@@ -439,10 +481,12 @@ class LibraryIndex:
                     merged.setdefault(kl, []).extend(kept)
             art = track.get("art") or {}
             art_hash = art.get("hash") if not art.get("file") else None
-            prepared.append((rel, mtime, size, text, _pack(track), natural_sort_text(rel), art_hash, merged))
+            words = lyric_lines(self._lyrics_of(rel, tags, check_disk))
+            lyr = ("\n".join(words), zlib.compress("\n".join(words).encode(), 6)) if words else None
+            prepared.append((rel, mtime, size, text, _pack(track), natural_sort_text(rel), art_hash, merged, lyr))
         with self._lock:
             cur = self.db.cursor()
-            for rel, mtime, size, text, blob, nkey, art_hash, merged in prepared:
+            for rel, mtime, size, text, blob, nkey, art_hash, merged, lyr in prepared:
                 row = cur.execute("SELECT id FROM files WHERE path=?", (rel,)).fetchone()
                 if row:
                     file_id = row[0]
@@ -456,6 +500,12 @@ class LibraryIndex:
                 if merged:
                     cur.executemany("INSERT INTO tags(key, file, value) VALUES (?,?,?)",
                                     [(self._key_id(cur, k), file_id, "\x1f".join(v)) for k, v in merged.items()])
+                cur.execute("DELETE FROM lyrics_words WHERE rowid=?", (file_id,))
+                if lyr:
+                    cur.execute("INSERT OR REPLACE INTO lyrics(file, lines) VALUES (?,?)", (file_id, lyr[1]))
+                    cur.execute("INSERT INTO lyrics_words(rowid, words) VALUES (?,?)", (file_id, lyr[0]))
+                else:
+                    cur.execute("DELETE FROM lyrics WHERE file=?", (file_id,))
             self.db.commit()
             self.version += 1
         if self.added is not None:  # new files get a date; known ones keep theirs (a tag save)
@@ -470,6 +520,8 @@ class LibraryIndex:
                 row = self.db.execute("SELECT id FROM files WHERE path=?", (r,)).fetchone()
                 if row:
                     self.db.execute("DELETE FROM tags WHERE file=?", (row[0],))
+                    self.db.execute("DELETE FROM lyrics WHERE file=?", (row[0],))
+                    self.db.execute("DELETE FROM lyrics_words WHERE rowid=?", (row[0],))
                     self.db.execute("DELETE FROM files WHERE id=?", (row[0],))
             self.db.commit()
             self.version += 1
@@ -511,6 +563,9 @@ class LibraryIndex:
             except OSError:
                 self._unsure.append(rel_dir)  # no permission, a share that dropped out for a moment
                 continue
+            for entry in items:  # lyrics beside the songs, noted before the songs are read
+                if entry.name.lower().endswith((".lrc", ".txt")) and not is_skipped(entry.name):
+                    self._sidecars.add(f"{rel_dir}/{entry.name}" if rel_dir else entry.name)
             for entry in items:
                 if is_skipped(entry.name) or not _is_valid_text(entry.name):
                     continue
@@ -626,7 +681,7 @@ class LibraryIndex:
                 continue
             rows.append(self._read(rel, st))
         if rows:
-            self._store(rows)
+            self._store(rows, check_disk=True)  # a lyrics file Codetta just wrote beside a song counts
         self._remove(gone)
 
     # -- background thread -------------------------------------------------------------------------
@@ -828,6 +883,32 @@ class LibraryIndex:
     def has_key(self, key: str) -> bool:
         with self._lock:
             return key in self._key_ids
+
+    def search_lyrics(self, text: str, limit: int = 20) -> list[dict]:
+        """Songs whose lyrics hold ``text`` (case and accents aside), each with the line it's in, as
+        written: [{"track": ..., "line": "..."}]."""
+        self._flush_dirty()
+        needle = sfold(text)
+        tokens = re.findall(r"\w+", needle)
+        if len(needle) < 3 or not tokens:
+            return []
+        phrase = '"' + " ".join(tokens) + '"*'  # the words in a row, the last one maybe still being typed
+        with self._lock:
+            rows = self.db.execute(
+                "SELECT f.track, l.lines FROM lyrics_words w JOIN lyrics l ON l.file = w.rowid "
+                "JOIN files f ON f.id = w.rowid WHERE lyrics_words MATCH ? ORDER BY f.nkey LIMIT ?",
+                (phrase, limit * 4)).fetchall()
+        flat = " ".join(tokens)
+        out = []
+        for blob, packed in rows:
+            lines = zlib.decompress(packed).decode().split("\n")
+            at = next((i for i, line in enumerate(lines) if flat in " ".join(re.findall(r"\w+", sfold(line)))), None)
+            if at is None:
+                continue  # the words run across two lines: no one line to show
+            out.append({"track": _unpack(blob), "line": lines[at]})
+            if len(out) >= limit:
+                break
+        return out
 
     def search(self, query: Query, limit: int = 500, order=None) -> tuple[list[dict], int]:
         """Tracks matching ``query``, in library order (first ``limit``), and the total count.

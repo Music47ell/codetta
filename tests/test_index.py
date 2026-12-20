@@ -304,9 +304,11 @@ def test_index_stays_small(library, tmp_path):
     idx = make_index(root, tmp_path, engine)
     idx.scan()
     idx.db.execute("PRAGMA wal_checkpoint(TRUNCATE)")
-    # 44 files with ~9 KB of tags each: the index keeps well under 1 KB per file.
+    # 44 files with ~9 KB of tags each: the tags take well under 1 KB per file. Lyrics are searchable
+    # (Search's Lyrics section): their words go in a full-text index that keeps each word's place so
+    # phrases match, and the lines go in compressed, which adds about 1-2 KB for a song with lyrics.
     per_file = db.stat().st_size / idx.status().files
-    assert per_file < 2500, per_file
+    assert per_file < 3200, per_file
 
 
 def test_no_timer_rescans_only_when_asked(library, tmp_path):

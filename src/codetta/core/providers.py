@@ -12,7 +12,9 @@ only send what the lookup needs (artist, title, album, duration).
 from __future__ import annotations
 
 import json
+import re
 import threading
+import unicodedata
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -65,6 +67,9 @@ class LyricsResult:
     synced: str  # LRC text, or "" if the provider only has plain lyrics
     plain: str
     instrumental: bool = False
+    # Certainly this recording: the provider matched artist, title and length exactly, or a search found
+    # the same artist and title within 2 seconds. Only these are saved without asking.
+    exact: bool = False
 
     def to_dict(self) -> dict:
         return asdict(self)
@@ -252,7 +257,7 @@ class LRCLib:
             params["duration"] = str(round(q.duration))
         exact = self.fetch(f"{self.base}/get?{urllib.parse.urlencode(params)}")
         if isinstance(exact, dict) and (exact.get("syncedLyrics") or exact.get("plainLyrics") or exact.get("instrumental")):
-            return self._result(exact)
+            return self._result(exact, exact=bool(q.duration))
         # No exact match (e.g. album or duration differ slightly): search, and
         # take the closest by duration among same-title results.
         found = self.fetch(f"{self.base}/search?{urllib.parse.urlencode({'artist_name': q.artist, 'track_name': q.title})}")
@@ -268,9 +273,12 @@ class LRCLib:
             if not candidates:
                 return None
         candidates.sort(key=lambda r: not r.get("syncedLyrics"))  # stable: closest synced, else closest
-        return self._result(candidates[0])
+        best = candidates[0]
+        same = (_fold(best.get("artistName")) == _fold(q.artist) and _fold(best.get("trackName")) == _fold(q.title)
+                and bool(q.duration) and abs((best.get("duration") or 0) - (q.duration or 0)) <= 2)
+        return self._result(best, exact=same)
 
-    def _result(self, r: dict) -> LyricsResult:
+    def _result(self, r: dict, exact: bool = False) -> LyricsResult:
         def text(key: str) -> str:
             value = r.get(key) or ""
             return value[:MAX_LYRICS_CHARS] if isinstance(value, str) else ""
@@ -281,5 +289,11 @@ class LRCLib:
             artist=text("artistName"), title=text("trackName"), album=text("albumName"),
             duration=float(duration) if isinstance(duration, (int, float)) else None,
             synced=text("syncedLyrics").strip(), plain=text("plainLyrics").strip(),
-            instrumental=bool(r.get("instrumental")),
+            instrumental=bool(r.get("instrumental")), exact=exact,
         )
+
+
+def _fold(text: object) -> str:
+    """For comparing names: case, accents and punctuation aside ("Gerardo González" = "gerardo gonzalez")."""
+    t = unicodedata.normalize("NFKD", str(text or "")).casefold()
+    return re.sub(r"[^\w]+", " ", "".join(c for c in t if not unicodedata.combining(c))).strip()

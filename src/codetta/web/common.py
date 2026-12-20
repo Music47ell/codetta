@@ -175,7 +175,7 @@ LISTENER_ROUTES = frozenset({
     # The library, to look at and play
     ("GET", "/api/status"), ("GET", "/api/changelog"), ("GET", "/api/connections"), ("GET", "/api/browse"), ("GET", "/api/folders"),
     ("GET", "/api/track"), ("GET", "/api/fields"), ("GET", "/api/tagnames"), ("GET", "/api/art"),
-    ("GET", "/api/stream"), ("GET", "/api/lyrics"), ("GET", "/api/lyrics/lookup"),
+    ("GET", "/api/stream"), ("GET", "/api/lyrics"), ("GET", "/api/lyrics/lookup"), ("GET", "/api/search/lyrics"),
     ("GET", "/api/search"), ("GET", "/api/search/ideas"), ("GET", "/api/search/suggest"),
     ("GET", "/api/artists"), ("GET", "/api/artists/info"), ("GET", "/api/albums/info"), ("GET", "/api/artists/picture"),
     ("GET", "/api/albums/like"), ("GET", "/api/albums/elsewhere"), ("GET", "/api/genres/info"),
@@ -209,7 +209,7 @@ LISTENER_ROUTES = frozenset({
 MANAGER_ROUTES = LISTENER_ROUTES | frozenset({
     # Tags, covers and lyrics
     ("PATCH", "/api/tracks"), ("POST", "/api/tracks/replace"), ("POST", "/api/tracks/format"), ("GET", "/api/track/raw"),
-    ("POST", "/api/tags/from-names"), ("POST", "/api/tags/match"), ("POST", "/api/tags/tracklist"), ("POST", "/api/tags/wipe"),
+    ("POST", "/api/lyrics/save"), ("POST", "/api/tags/from-names"), ("POST", "/api/tags/match"), ("POST", "/api/tags/tracklist"), ("POST", "/api/tags/wipe"),
     ("POST", "/api/actions/{action_id}/run"), ("POST", "/api/replaygain"),
     ("GET", "/api/presets"), ("POST", "/api/presets"), ("POST", "/api/presets/apply"), ("DELETE", "/api/presets/{name}"),
     ("PUT", "/api/art"), ("DELETE", "/api/art"), ("GET", "/api/art/file"), ("GET", "/api/art/folder"),
@@ -472,6 +472,13 @@ class QuietIn(BaseModel):
     lastfm: bool | None = None
     count: bool | None = None
     track: bool | None = None
+
+
+class LyricsSaveIn(BaseModel):
+    path: str = Field(..., max_length=MAX_PATH_CHARS)
+    lyrics: str = Field(..., min_length=1, max_length=200_000)
+    # "tag": inside the song; "lrc"/"txt": a file beside it (named like the song); "both": the tag and a .lrc
+    where: Literal["tag", "lrc", "txt", "both"] = "tag"
 
 
 class LastfmAppIn(BaseModel):

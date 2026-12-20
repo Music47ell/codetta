@@ -2,7 +2,7 @@
 // Part of Codetta's page; app.js is the entry point (see the note at its top).
 
 import { $, closeDialog, h, icon, openDialog, playOut, replay, setKids } from "./dom.js";
-import { bestMatches } from "./suggest.js";
+import { bestMatches, lyricMatches } from "./suggest.js";
 import { api } from "./api.js";
 import { els, first, plural, state, toast } from "./state.js";
 import { updateSpot } from "./theme.js";
@@ -394,9 +394,25 @@ export function visibleTracks() {
   });
 }
 
+// A search's last section: songs whose lyrics hold the words (under the songs, artists and albums).
+let lyricBox = null, lyricQuery = null;
+function renderLyricHits() {
+  const s = state.folder?.search;
+  const q = s && s.words.length && !s.clauses.length ? s.words.join(" ") : "";
+  if (!lyricBox) {
+    if (!q) return;
+    lyricBox = h("section", { class: "lyric-hits", "aria-label": "Lyrics", hidden: true });
+    els.tracks.after(lyricBox);
+  }
+  if (q === lyricQuery) return; // the same search redrawn (a selection, a heart): already asked
+  lyricQuery = q;
+  lyricMatches(lyricBox, q);
+}
+
 function renderBrowser() {
   renderCrumbs();
   renderFolderHead();
+  renderLyricHits();
   cueBanner();
   renderFilterChips();
   renderFolders();

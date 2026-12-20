@@ -8,7 +8,7 @@ import { discInfo, navigate, visibleTracks } from "./browse.js";
 import { artUrlFor, openEditor } from "./editor.js";
 import { artistButton } from "./artists.js";
 import { heartButton } from "./hearts.js";
-import { lineAt, parseLrc, wordAt } from "./lyrics.js";
+import { lineAt, lyricsFound, lyricsSave, parseLrc, wordAt } from "./lyrics.js";
 import { coverColour, coverTone } from "./theme.js";
 import { coverPalette, onPlayerBgChange, playerBgChoice } from "./albumbg.js";
 import { openCoverView } from "./coverview.js";
@@ -1226,29 +1226,44 @@ async function findLyrics() {
     if (lyr.data === d) lyr.lines = d.synced ? parseLrc(text) : [];
   } else d.instrumental = !!r?.instrumental;
   if (lyr.data === d) renderLyrics();
+  // Settings → Listening → Lyrics found online: Save them. Only a sure match (the same artist, title and
+  // length); anything less certain still asks.
+  if (text && r.exact && lyricsFound() === "auto" && !isListener() && !lyr.declined.has(t.path)) {
+    saveFound(d, t, lyricsSave(), { auto: true }).catch(() => { /* the note stays: Save lyrics by hand */ });
+  }
+}
+
+/** Keep lyrics found on LRCLIB: where Settings → Listening → Save lyrics says, or where you picked. */
+async function saveFound(d, t, where, { auto = false } = {}) {
+  const res = await api("POST", "/api/lyrics/save", { path: t.path, lyrics: d.lyrics, where });
+  delete d.unsaved; d.source = res.source;
+  lyr.found.delete(t.path);
+  const how = { tag: "in the song", lrc: "as a .lrc file", txt: "as a .txt file", both: "in the song and as a .lrc file" }[where];
+  toast(tr(auto ? "Lyrics found and saved {how}. Activity can undo it." : "Lyrics saved {how}. Activity can undo it.", { how: tr(how) }), "success");
+  if (lyr.data === d) renderLyrics();
 }
 
 /** Above lyrics that came from LRCLIB and aren't in the file: keep them, or not. */
 function foundNote(d) {
   const t = player.track;
   if (!d.unsaved || !t) return null;
-  if (isListener() || lyr.declined.has(t.path)) return h("p", { class: "ps-found-from" }, "Lyrics from LRCLIB");
-  const save = h("button", { class: "ps-found-btn primary", type: "button", onclick: async () => {
+  if (isListener() || lyr.declined.has(t.path) || lyricsFound() === "show") return h("p", { class: "ps-found-from" }, "Lyrics from LRCLIB");
+  const pick = (where) => async () => {
     save.disabled = true;
-    try {
-      const res = await api("PATCH", "/api/tracks", { paths: [t.path], changes: { lyrics: [d.lyrics] } });
-      const bad = res.find((x) => !x.ok);
-      if (bad) throw new Error(bad.error || "Couldn't save the lyrics.");
-      delete d.unsaved; d.source = "tag";
-      lyr.found.delete(t.path);
-      toast("Lyrics saved in the file. Activity can undo it.", "success");
-      if (lyr.data === d) renderLyrics();
-    } catch (err) { toast(err.message, "error"); save.disabled = false; }
-  } }, "Save lyrics");
+    try { await saveFound(d, t, where); } catch (err) { toast(err.message, "error"); save.disabled = false; }
+  };
+  const save = h("button", { class: "ps-found-btn primary", type: "button", onclick: pick(lyricsSave()) }, "Save lyrics");
   const no = h("button", { class: "ps-found-btn", type: "button", onclick: () => { lyr.declined.add(t.path); if (lyr.data === d) renderLyrics(); } }, "Not now");
+  const other = h("button", { class: "ps-found-btn ps-found-more", type: "button", "aria-label": "Save as…", title: "Save as…",
+    onclick: () => openToolsMenu(other, [
+      { group: "Save lyrics", icon: "tag", label: "In the song", run: pick("tag") },
+      { icon: "note", label: "As a .lrc file", run: pick("lrc") },
+      { icon: "note", label: "As a .txt file", run: pick("txt") },
+      { icon: "copy", label: "In the song and as .lrc", run: pick("both") },
+    ]) }, icon("more"));
   return h("div", { class: "ps-found", role: "status" },
-    h("span", { class: "ps-found-text" }, d.synced ? "Synced lyrics found on LRCLIB. Save them in this file?" : "Lyrics found on LRCLIB. Save them in this file?"),
-    h("span", { class: "ps-found-actions" }, save, no));
+    h("span", { class: "ps-found-text" }, d.synced ? "Synced lyrics found on LRCLIB. Save them with this song?" : "Lyrics found on LRCLIB. Save them with this song?"),
+    h("span", { class: "ps-found-actions" }, save, other, no));
 }
 
 function renderLyrics() {

@@ -104,3 +104,23 @@ export function wordAt(line, t) {
   }
   return { word: ws.length, part: 0 };
 }
+
+// ---- What happens to lyrics found online (Settings → Listening → Lyrics) -----------------------------
+
+/** When the player finds lyrics on LRCLIB for a song without its own: ask (a note over the lyrics),
+ *  save them (only when it's surely this recording; anything less certain still asks), or just show them. */
+export const LYRICS_FOUND = [["ask", "Ask"], ["auto", "Save them"], ["show", "Just show them"]];
+/** Where saved lyrics go: inside the song, a file beside it (.lrc, which Navidrome and most players
+ *  read, or .txt), or the song and a .lrc. */
+export const LYRICS_SAVE = [["tag", "In the song"], ["lrc", ".lrc file"], ["txt", ".txt file"], ["both", "Song + .lrc"]];
+const FOUND_KEY = "codetta-lyrics-found", SAVE_KEY = "codetta-lyrics-save";
+const pref = (key, options, fallback) => {
+  try { const v = localStorage.getItem(key); return options.some(([id]) => id === v) ? v : fallback; } catch { return fallback; }
+};
+const setPref = (key, value, fallback) => {
+  try { value === fallback ? localStorage.removeItem(key) : localStorage.setItem(key, value); } catch { /* private mode */ }
+};
+export const lyricsFound = () => pref(FOUND_KEY, LYRICS_FOUND, "ask");
+export const setLyricsFound = (v) => setPref(FOUND_KEY, v, "ask");
+export const lyricsSave = () => pref(SAVE_KEY, LYRICS_SAVE, "tag");
+export const setLyricsSave = (v) => setPref(SAVE_KEY, v, "tag");

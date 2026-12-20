@@ -885,7 +885,7 @@ def test_listeners_reach_only_what_they_may(music, tmp_path):
     assert LISTENER_ROUTES == {
         ("GET", "/api/status"), ("GET", "/api/changelog"), ("GET", "/api/connections"), ("GET", "/api/browse"), ("GET", "/api/folders"),
         ("GET", "/api/track"), ("GET", "/api/fields"), ("GET", "/api/tagnames"), ("GET", "/api/art"),
-        ("GET", "/api/stream"), ("GET", "/api/lyrics"), ("GET", "/api/lyrics/lookup"),
+        ("GET", "/api/stream"), ("GET", "/api/lyrics"), ("GET", "/api/lyrics/lookup"), ("GET", "/api/search/lyrics"),
         ("GET", "/api/search"), ("GET", "/api/search/ideas"), ("GET", "/api/search/suggest"),
         ("GET", "/api/artists"), ("GET", "/api/artists/info"), ("GET", "/api/artists/picture"),
         ("GET", "/api/albums/info"), ("GET", "/api/albums/like"), ("GET", "/api/albums/elsewhere"), ("GET", "/api/genres/info"),
@@ -975,7 +975,7 @@ def test_library_managers_reach_the_library_and_nothing_of_the_owners(music, tmp
         ("POST", "/api/slskd/jobs/{job_id}/next"), ("POST", "/api/slskd/jobs/{job_id}/pick"),
         ("POST", "/api/slskd/search"), ("POST", "/api/tags/from-names"), ("POST", "/api/tags/match"),
         ("POST", "/api/tags/tracklist"), ("POST", "/api/tags/wipe"), ("GET", "/api/track/raw"),
-        ("PATCH", "/api/tracks"), ("POST", "/api/tracks/replace"), ("POST", "/api/tracks/format"),
+        ("PATCH", "/api/tracks"), ("POST", "/api/tracks/replace"), ("POST", "/api/tracks/format"), ("POST", "/api/lyrics/save"),
     }
     assert LISTENER_ROUTES <= MANAGER_ROUTES
     with make_client(music, tmp_path) as owner:

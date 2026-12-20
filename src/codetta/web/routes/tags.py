@@ -91,6 +91,14 @@ def register(app, shared) -> None:
             return sorted(paths, key=lambda p: (-score[p][0], -score[p][1]))  # stable: library order breaks ties
         return order
 
+    @app.get("/api/search/lyrics")
+    def search_lyrics(q: str = Query(..., max_length=200, description="Words from a song's lyrics")) -> dict:
+        """Songs whose lyrics (the lyrics tag, or the .lrc or .txt beside the song) hold these words, each
+        with the line they're in. Search shows them last, under songs, artists and albums."""
+        require_library()
+        found = lib_index.search_lyrics(q, limit=20)
+        return {"results": found}  # each: the song (as Search lists it) and the line
+
     @app.get("/api/search", response_model=SearchOut)
     def search(
         q: str = Query(..., max_length=500, description='e.g. "genre: rap, hip-hop artist: drake" or plain words'),

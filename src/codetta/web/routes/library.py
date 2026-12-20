@@ -2,12 +2,14 @@
 from __future__ import annotations
 
 from concurrent.futures import ThreadPoolExecutor
+import os
 import re
 import time
 
 from fastapi import HTTPException, Query, Request
 from fastapi.responses import FileResponse, Response, StreamingResponse
 
+from codetta.core.atomicwrite import atomic_write
 from codetta.core.leanstream import lean
 from codetta.core.library import is_special, read_lrc
 from codetta.core.engine import MetadataError
@@ -19,6 +21,7 @@ from codetta.web.common import (
     BrowseOut,
     Crumb,
     FolderCoversIn,
+    LyricsSaveIn,
     TrackOut,
 )
 
@@ -164,7 +167,7 @@ def register(app, shared) -> None:
             pass
         if not text or not timed(text):  # a timed file beats plain words in the tag: it can follow the song
             try:
-                beside = read_lrc(target)
+                beside = read_lrc(target) or (read_lrc(target, suffix=".txt") if not text else "")
                 if beside and (not text or timed(beside)):
                     text, source = beside, "file"
             except OSError:
@@ -189,3 +192,48 @@ def register(app, shared) -> None:
         except ProviderError as exc:
             raise HTTPException(502, str(exc)) from exc
         return {"found": result is not None, "result": result.to_dict() if result else None}
+
+    @app.post("/api/lyrics/save")
+    def save_lyrics(body: LyricsSaveIn) -> dict:
+        """Keep lyrics with a song: inside the file (the lyrics tag), in a file beside it named like the
+        song (``.lrc``, which Navidrome and most players read, or ``.txt``), or both (the tag and a
+        ``.lrc``). Enhanced LRC (word by word) is kept as it is. One Activity entry; Undo takes it back."""
+        require_library()
+        rel = body.path
+        target = library.resolve(rel)
+        if library.in_readonly_library(rel):
+            raise HTTPException(409, "That library is read-only.")
+        if not target.is_file():
+            raise HTTPException(404, "That song isn't there any more.")
+        text = body.lyrics.replace("\r\n", "\n").strip()
+        if not text:
+            raise HTTPException(422, "There are no lyrics to save.")
+        parts, files, saved = [], [rel], []
+        if body.where in ("tag", "both"):
+            was: dict = {}
+            try:
+                meta = engine.update_tags(target, {"lyrics": [text]}, before=was)  # safe write: copy, check, swap
+            except (MetadataError, OSError) as exc:
+                raise HTTPException(500, library.message(exc)) from exc
+            old, new = was.get("tags", {}).get("lyrics", []), meta.tags.get("lyrics", [])
+            if old != new:
+                parts.append({"type": "tags", "files": {rel: {"before": {"lyrics": old}, "after": {"lyrics": new}}}})
+            saved.append("in the file")
+        if body.where != "tag":
+            side = target.with_suffix(".txt" if body.where == "txt" else ".lrc")
+            data = (text + "\n").encode("utf-8")
+            try:
+                before = shared.art_store.save(side.read_bytes()) if side.is_file() else None
+                atomic_write(side, data)
+                os.chmod(side, 0o644)  # readable by your music server, like the song
+            except OSError as exc:
+                raise HTTPException(500, f"Could not save {side.name}: {exc.strerror or exc}") from exc
+            side_rel = library.relative(side)
+            parts.append({"type": "files", "files": {side_rel: {"before": before, "after": shared.art_store.save(data)}}})
+            files.append(side_rel)
+            saved.append(f"as {side.name}")
+        undo = (parts[0] if len(parts) == 1 else {"type": "multi", "parts": parts}) if parts else None
+        shared.activity.add("edit", f"Saved lyrics for {target.stem}", files=files, undo=undo,
+                            changes=[{"key": "lyrics", "old": "", "new": " and ".join(saved)}])
+        lib_index.mark_dirty([rel])
+        return {"ok": True, "source": "file" if body.where in ("lrc", "txt") else "tag", "saved": saved}

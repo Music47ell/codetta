@@ -87,6 +87,9 @@ STEPS = [
     ("split a cue album", _cue_album, ("POST", "/api/cue/split", {"folder": F, "cue": "album.cue"})),
     ("edit tags", None, ("PATCH", "/api/tracks", lambda c: {"paths": _files(c), "changes": {
         "title": "X", "genre": ["Pop", "Jazz"], "comment": None, "date": "2001"}})),
+    ("save lyrics in the file and as .lrc", None, ("POST", "/api/lyrics/save", lambda c: {
+        "path": _files(c)[0], "lyrics": "[00:01.00]First line\n[00:04.00]Second line", "where": "both"})),
+    ("save lyrics as .txt", None, ("POST", "/api/lyrics/save", lambda c: {"path": _files(c)[0], "lyrics": "Plain words", "where": "txt"})),
     ("add a cover", None, ("ART", None, None)),
     ("remove the cover", _put_art, ("DELETE", lambda c: f"/api/art?{_art_query(c)}", None)),
     ("find & replace", None, ("POST", "/api/tracks/replace", {"folder": F, "find": "song", "replace": "tune", "dry_run": False})),

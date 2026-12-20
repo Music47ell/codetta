@@ -249,11 +249,11 @@ def audio_files(library: Library, relative: str, recursive: bool, limit: int) ->
     return out
 
 
-def read_lrc(song: Path, limit: int = 512 * 1024) -> str:
+def read_lrc(song: Path, limit: int = 512 * 1024, suffix: str = ".lrc") -> str:
     """The ``.lrc`` lyrics file next to a song ("" when there's none, or it's too big), as Navidrome reads
     them. Written by all sorts of tools: UTF-8 with or without a byte-order mark, UTF-16, or (old Windows
     rips) Windows-1252, so "é" isn't shown as "�"."""
-    lrc = song.with_suffix(".lrc")
+    lrc = song.with_suffix(suffix)  # (".txt": plain lyrics kept beside the song)
     if not lrc.is_file() or lrc.stat().st_size > limit:
         return ""
     data = lrc.read_bytes()

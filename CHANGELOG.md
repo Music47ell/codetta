@@ -4,6 +4,9 @@ All notable changes to Codetta. Versions follow [Semantic Versioning](https://se
 
 ## 1.0.0 (unreleased)
 
+- **Lyrics, kept your way.** Settings → Listening has two new choices. **Lyrics found online**: Ask (as before), Save them (only when it's surely the same recording, by artist, title and length; anything less certain still asks) or Just show them. **Save lyrics**: in the song, as a .lrc or .txt file beside it, or the song and a .lrc. The note over found lyrics has a ⋯ to save them anywhere else just this once, word-by-word timings are kept as they are, and Activity can undo every save.
+- **Search your lyrics.** A search's last section shows songs whose lyrics hold the words, with the line they're in (from the lyrics in the song, or the .lrc or .txt beside it). Tap one to play it. The library is read again once after the update to find the lyrics you already have.
+
 - **Importing is quicker.** Music you import is looked up straight away (it used to wait two minutes, in case it was a download still arriving), three files go up at once instead of one by one, and **Quick import** (as it is: no matching, nothing moved) is offered everywhere: into the folder you're in, or from Home and anywhere else, into the top of your library where the artist folders are.
 
 - **Player colours.** The full player gets the same choices as Home's album pages, in Settings → General: Solid (the cover's colour, as it has been), Gradient (a few of its colours blended), Fluid (the same, drifting slowly) or Off (plain dark grey). They stay dark enough for white text on any cover.

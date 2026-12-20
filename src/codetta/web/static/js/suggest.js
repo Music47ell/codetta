@@ -8,7 +8,7 @@ import { api } from "./api.js";
 import { THUMB, els, plural, state } from "./state.js";
 import { SEARCH, isSearch, navigate } from "./browse.js";
 import { artistAvatar, goTo } from "./artists.js";
-import { playAll } from "./player.js";
+import { playAll, playNow } from "./player.js";
 import { yoursKey } from "./yours.js";
 
 const cache = new Map(); // query -> { at, answer: Promise } (a few, for typing back and forth)
@@ -206,4 +206,42 @@ export function pickSuggestion() {
   if (!on) return false;
   on.click();
   return true;
+}
+
+// ---- At the bottom of a full search: words in lyrics -------------------------------------------------
+
+/** ``line`` with the part that matches ``q`` (case and accents aside) marked, as nodes. */
+function marked(line, q) {
+  const fold = (c) => c.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+  let flat = "";
+  const at = []; // where each folded character came from in the line
+  [...line].forEach((ch, i) => { for (const f of fold(ch)) { flat += f; at.push(i); } });
+  const needle = [...q.trim()].map(fold).join("").replace(/\s+/g, " ");
+  const start = needle ? flat.replace(/\s+/g, " ").indexOf(needle) : -1;
+  if (start < 0) return [line];
+  const chars = [...line], from = at[start], to = (at[start + needle.length - 1] ?? chars.length - 1) + 1;
+  return [chars.slice(0, from).join(""), h("mark", {}, chars.slice(from, to).join("")), chars.slice(to).join("")];
+}
+
+let lyricAsk = 0;
+/** Songs whose lyrics have these words, with the line they're in: the last section of a search, so
+ *  songs, artists and albums come first. A tap plays the song (Autoplay carries on from it). */
+export function lyricMatches(box, q) {
+  const ask = ++lyricAsk;
+  box.hidden = true;
+  if (!q || q.trim().length < 3) { box.replaceChildren(); return; }
+  api("GET", `/api/search/lyrics?q=${encodeURIComponent(q)}`).then((d) => {
+    if (ask !== lyricAsk || !d.results?.length) return;
+    setKids(box,
+      h("h2", { class: "lyric-hits-head" }, "Lyrics"),
+      d.results.map(({ track: t, line }) => h("button", { class: "lyric-hit", type: "button",
+        onclick: () => playNow(t) },
+      t.art ? h("img", { class: "lyric-hit-cover", src: coverUrl({ path: t.path, hash: t.art.hash }), alt: "", loading: "lazy", decoding: "async" })
+        : h("span", { class: "lyric-hit-cover" }, icon("note")),
+      h("span", { class: "lyric-hit-text" },
+        h("span", { class: "lyric-hit-line", dir: "auto" }, "“", ...marked(line, q), "”"),
+        h("span", { class: "lyric-hit-song", dir: "auto", translate: "no" },
+          [(t.tags?.title || [t.name])[0], (t.tags?.artist || [])[0]].filter(Boolean).join(" · "))))));
+    box.hidden = false;
+  }).catch(() => {});
 }

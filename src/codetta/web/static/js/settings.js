@@ -4,7 +4,8 @@
 
 import { $, closeDialog, h, icon, openDialog, setKids } from "./dom.js";
 import { api } from "./api.js";
-import { plural, state, toast, isPerson } from "./state.js";
+import { plural, state, toast, isListener, isPerson } from "./state.js";
+import { LYRICS_FOUND, LYRICS_SAVE, lyricsFound, lyricsSave, setLyricsFound, setLyricsSave } from "./lyrics.js";
 import { t as tr } from "./i18n.js";
 import { getTheme, setTheme } from "./theme.js";
 import { ALBUM_BG, PLAYER_BG, albumBgChoice, playerBgChoice, setAlbumBg, setPlayerBg } from "./albumbg.js";
@@ -169,6 +170,13 @@ function drawListening() {
       { keys: "animated covers motion video moving artwork apple music cover.mp4 everywhere hover scrolling off" }),
     row("Audio quality badges", "On an album's page in Home: Hi-Res, Lossless, or the format and bitrate (like MP3 320), for the album and each song.",
       toggle(badgesOn(), setBadgesOn), { keys: "audio quality badges hi-res hires lossless bitrate flac mp3 format" }),
+    // Saving lyrics writes files: for whoever looks after the music (the owner, library managers).
+    isListener() ? null : row("Lyrics found online", "When the player finds lyrics on LRCLIB for a song that has none. Save them only saves when it's surely the same recording (artist, title and length); anything less certain still asks.",
+      segmented("Lyrics found online", LYRICS_FOUND, lyricsFound(), setLyricsFound),
+      { keys: "lyrics lrclib save automatically found online synced embed" }),
+    isListener() ? null : row("Save lyrics", "In the song (its lyrics tag), as a file beside it named like the song (.lrc, which Navidrome and most players read, or .txt), or both. Word-by-word timings (enhanced LRC) are kept as they are.",
+      segmented("Save lyrics", LYRICS_SAVE, lyricsSave(), setLyricsSave),
+      { keys: "lyrics lrc txt elrc enhanced sidecar file embed tag save" }),
     h("div", { id: "set-mixes", "data-keys": "mixes mix playlists automatic morning afternoon evening night rediscover on repeat essentials new gems genre artist covers discovery daily weekly monthly yearly make a mix custom own length songs hours" }));
   return Promise.all([fill("#set-mixes", mixSettings),
     isPerson() ? null : fill("#set-playlist-files", playlistFileSettings), // the owner's playlists, as files
