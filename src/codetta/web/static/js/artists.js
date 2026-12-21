@@ -133,8 +133,6 @@ export function bioTop(label, wiki = true) {
 
 /** A Wikipedia summary in its own card, three lines until "More" opens ``slot`` (an artist's bio, an
  *  album's description). */
-export function bioCard(bio, slot, label = "About") { return wikiBio(bio, slot, label); }
-
 function wikiBio(bio, slot, label = "About") {
   return h("div", { class: "artist-bio bio-card" },
     bioTop(label),
@@ -163,13 +161,35 @@ export function albumBio(folder) {
 }
 
 /** The head of an artist's folder (a folder at the top of the library that holds albums). */
+/** An artist's bio card and similar artists (with the connections hint when neither is on), into ``slot``:
+ *  the same on their Library folder and their page in Home (``home``: a similar artist opens their page). */
+export function fillArtistExtra(slot, d, { home = false } = {}) {
+  if (!d) { setKids(slot); return; }
+  const bio = d.bio ? wikiBio(d.bio, slot) : null;
+  const here = (a) => a.folder || a.id; // in your library: their folder, or (Home) their page
+  const similar = d.similar?.length ? h("div", { class: "artist-similar" },
+    h("span", { class: "artist-similar-label" }, "Similar artists"),
+    dragScroll(h("div", { class: "artist-similar-list" }, d.similar.slice(0, 10).map((a) => h("button", {
+      class: `artist-chip${here(a) ? " here" : ""}`, type: "button", onclick: () => goTo(home ? { ...a, page: a.id } : a, home),
+      title: here(a) ? "In your library" : "Songs they're on in your library",
+    }, artistAvatar(a, 24), h("span", { dir: "auto" }, a.name)))))) : null;
+  const hint = !isListener() && d.identified !== false && !d.can?.bio && !d.can?.similar ? h("button", { class: "link-btn artist-hint", type: "button",
+    onclick: () => openSettings("connections") }, icon("spark"), "Add a bio and similar artists (Settings → Connections)") : null;
+  const list = similar?.querySelector(".artist-similar-list");
+  if (list) { // the fade at the right edge only while there's more to scroll to
+    const edge = () => list.classList.toggle("at-end", list.scrollLeft + list.clientWidth >= list.scrollWidth - 2);
+    list.addEventListener("scroll", edge, { passive: true });
+    new ResizeObserver(edge).observe(list); // measured once it is on the page (and when it resizes)
+  }
+  setKids(slot, bio, similar, hint);
+}
+
 export function artistHead(f, counts) {
   const folder = f.path;
   const slot = h("div", { class: "artist-extra" });
   const pic = artistAvatar({ name: f.name, folder }, 168);
   const fill = (d) => {
-    if (!d) { setKids(slot); return; }
-    if (d.artists?.length > 1) { // a folder for several artists: each one's picture, overlapping; no bio of one
+    if (d?.artists?.length > 1) { // a folder for several artists: each one's picture, overlapping; no bio of one
       const shown = d.artists.slice(0, 4);
       const stack = h("div", { class: "artist-group" }, shown.map((a) => h("button", {
         class: "artist-group-item", type: "button", title: a.name, "aria-label": a.name, onclick: () => goTo(a),
@@ -179,22 +199,7 @@ export function artistHead(f, counts) {
       setKids(slot);
       return;
     }
-    const bio = d.bio ? wikiBio(d.bio, slot) : null;
-    const similar = d.similar?.length ? h("div", { class: "artist-similar" },
-      h("span", { class: "artist-similar-label" }, "Similar artists"),
-      dragScroll(h("div", { class: "artist-similar-list" }, d.similar.slice(0, 10).map((a) => h("button", {
-        class: `artist-chip${a.folder ? " here" : ""}`, type: "button", onclick: () => goTo(a),
-        title: a.folder ? "In your library" : "Songs they're on in your library",
-      }, artistAvatar(a, 24), h("span", { dir: "auto" }, a.name)))))) : null;
-    const hint = !isListener() && d.identified !== false && !d.can?.bio && !d.can?.similar ? h("button", { class: "link-btn artist-hint", type: "button",
-      onclick: () => openSettings("connections") }, icon("spark"), "Add a bio and similar artists (Settings → Connections)") : null;
-    const list = similar?.querySelector(".artist-similar-list");
-    if (list) { // the fade at the right edge only while there's more to scroll to
-      const edge = () => list.classList.toggle("at-end", list.scrollLeft + list.clientWidth >= list.scrollWidth - 2);
-      list.addEventListener("scroll", edge, { passive: true });
-      new ResizeObserver(edge).observe(list); // measured once it is on the page (and when it resizes)
-    }
-    setKids(slot, bio, similar, hint);
+    fillArtistExtra(slot, d);
   };
   const known = infoCache.get(`${folder}\u001f${currentLanguage()}`);
   if (known && !(known instanceof Promise)) fill(known);

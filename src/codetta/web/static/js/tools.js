@@ -2,7 +2,7 @@
 // Part of Codetta's page; app.js is the entry point (see the note at its top).
 
 import { ripChip } from "./rip.js";
-import { renderArtistMore, renderYoursArtist } from "./artistpage.js";
+import { renderYoursArtist } from "./artistpage.js";
 import { $, ask, closeDialog, coverRatio, drawInBatches, fitCover, floatMenu, h, icon, openDialog, replay, setKids } from "./dom.js";
 import { api } from "./api.js";
 import { connectionOn } from "./setup.js";
@@ -689,7 +689,6 @@ export function renderTracks() {
   els.tracksHead.hidden = true;
   if (!f) return;
   if (f.mb) { els.tracks.replaceChildren(); return; }
-  if (f.yours?.view === "artist") { renderArtistMore(f); return; } // similar artists, the bio, their folder
   if (f.yours && !f.tracks.length) { els.tracks.replaceChildren(); return; } // the head says what's empty
   if (f.yours?.view === "songs" && yoursView("songs") === "grid") { els.tracks.replaceChildren(); return; } // drawn as cards
   const tracks = visibleTracks();

@@ -1,17 +1,18 @@
-// An artist's page in Home (Apple Music style): their picture big with the name over it, Play (an
-// artist mix) and Shuffle, Top songs from your plays, their albums, singles and EPs, the albums they're
-// on, then "Not in your library" (missing.js), similar artists you have, a bio, and their folder.
+// An artist's page in Home (Apple Music style): their picture big with the name over it; Play (an artist
+// mix), Shuffle and Show in Library, as an album's page has them; their bio and similar artists, as their
+// Library folder has them; Top songs from your plays; their albums, singles and EPs, and the albums
+// they're on; then "Not in your library" (missing.js).
 // Server: routes/listening.py ``artist_page``, core/artistpages.py, /api/artists/about.
 // Part of Codetta's page; app.js is the entry point (see the note at its top).
 
-import { h, icon, setKids } from "./dom.js";
+import { h, icon, lookingFor, setKids } from "./dom.js";
 import { api } from "./api.js";
 import { t as tr, currentLanguage } from "./i18n.js";
-import { els, plural } from "./state.js";
-import { hashFor, YOURS } from "./browse.js";
+import { els, first, plural } from "./state.js";
+import { hashFor } from "./browse.js";
 import { heartButton } from "./hearts.js";
 import { playAll } from "./player.js";
-import { artistAvatar, bioCard } from "./artists.js";
+import { artistAvatar, fillArtistExtra } from "./artists.js";
 import { albumCard, albumRow, shelfOf, songRow, viewToggle } from "./yours.js";
 
 const about = new Map(); // artist ID + language -> the /api/artists/about answer (or a Promise of it)
@@ -27,7 +28,20 @@ function aboutOf(id) {
   return Promise.resolve(about.get(key));
 }
 
-/** The top: their picture, big, with the name over it; plays, albums and a heart; Play and Shuffle. */
+/** Their bio and similar artists, under the buttons: shown at once when known, else once the server answers. */
+function aboutSlot(id) {
+  const slot = h("div", { class: "artist-extra" });
+  const known = about.get(`${id}\u001f${currentLanguage()}`);
+  if (known && !(known instanceof Promise)) fillArtistExtra(slot, known, { home: true });
+  else {
+    setKids(slot, lookingFor("Looking for a bio and similar artists…"));
+    aboutOf(id).then((d) => { if (slot.isConnected || !known) fillArtistExtra(slot, d, { home: true }); });
+  }
+  return slot;
+}
+
+/** The top: their picture, the name, plays, albums and a heart; Play, Shuffle and Show in Library; then
+ *  their bio and similar artists. */
 export function artistPageHead(f) {
   const a = f.yours.artist;
   const pic = h("div", { class: "artist-hero-pic" });
@@ -47,7 +61,10 @@ export function artistPageHead(f) {
       h("div", { class: "yours-album-actions" },
         h("button", { class: "btn primary", type: "button", disabled: !a.mix.length, title: "Their songs, your favourites and most played first",
           onclick: () => playAll(a.mix) }, icon("play"), "Play"),
-        h("button", { class: "btn", type: "button", disabled: a.all.length < 2, onclick: () => playAll(a.all, true) }, icon("shuffle"), "Shuffle"))));
+        h("button", { class: "btn", type: "button", disabled: a.all.length < 2, onclick: () => playAll(a.all, true) }, icon("shuffle"), "Shuffle"),
+        a.folder != null ? h("a", { class: "btn show-in-lib", href: hashFor(a.folder), title: "Their folder, to edit tags and files" },
+          icon("folder"), "Show in Library") : null),
+      aboutSlot(a.id)));
 }
 
 /** An album on their page: its year, and who it's with when it's a collaboration ("with Metro Boomin"). */
@@ -64,35 +81,15 @@ function shelf(key, title, items, card, row, count) {
 export function renderYoursArtist(f) {
   const a = f.yours.artist;
   const top = f.yours.top;
+  const plays = f.yours.plays || {};
   setKids(els.folders,
     top.length ? h("section", { class: "yours-sec artist-top" },
       h("div", { class: "yours-sec-head" }, h("h2", {}, "Top songs"),
         h("span", { class: "yours-sec-count" }, a.total_plays ? "By your plays" : "Your favourites")),
-      h("div", { class: "yours-rows artist-top-rows" }, top.map((t) => songRow(t, top)))) : null,
+      // On their own page the artist goes without saying: the album, and how often you've played it.
+      h("div", { class: "yours-rows artist-top-rows" }, top.map((t) => songRow(t, top,
+        [first(t, "album"), plays[t.path] ? plural(plays[t.path], "play") : ""].filter(Boolean).join("\u00a0· "))))) : null,
     a.albums.length ? shelf("artistalbums", "Albums", a.albums.map(theirs), albumCard, albumRow, plural(a.albums.length, "album")) : null,
-    a.singles.length ? shelf("artistsingles", "Singles & EPs", a.singles.map(theirs), albumCard, albumRow, "") : null,
-    a.appears.length ? shelf("artistappears", "Appears on", a.appears, albumCard, albumRow, "") : null);
-}
-
-/** Below "Not in your library": similar artists you have, the bio, and the way to their folder. */
-export function renderArtistMore(f) {
-  const a = f.yours.artist;
-  const similar = h("div", { class: "artist-similar-slot" });
-  const bio = h("div", { class: "artist-extra" });
-  setKids(els.tracks, similar, bio,
-    a.folder != null ? h("p", { class: "artist-folder-link" },
-      h("a", { class: "btn", href: hashFor(a.folder), title: "Their folder, to edit tags and files" }, icon("folder"), "Show in Library")) : null);
-  aboutOf(a.id).then((d) => {
-    if (!d || !similar.isConnected) return;
-    const mine = (d.similar || []).filter((s) => s.id);
-    if (mine.length) {
-      setKids(similar, h("section", { class: "yours-sec" },
-        h("div", { class: "yours-sec-head" }, h("h2", {}, "Similar artists"), h("span", { class: "yours-sec-count" }, "In your library")),
-        h("div", { class: "yours-shelf artist-similar" }, mine.slice(0, 12).map((s) => h("a", {
-          class: "folder yours-card yours-artist", href: hashFor(`${YOURS}artist:${s.id}`), title: s.name },
-        h("span", { class: "folder-cover yours-artist-pic" }, artistAvatar({ name: s.name, folder: s.folder }, 160)),
-        h("span", { class: "folder-text" }, h("span", { class: "folder-name", dir: "auto", translate: "no" }, s.name)))))));
-    }
-    if (d.bio) setKids(bio, bioCard(d.bio, bio));
-  });
+    a.singles.length ? shelf("artistsingles", "Singles & EPs", a.singles.map(theirs), albumCard, albumRow, plural(a.singles.length, "release")) : null,
+    a.appears.length ? shelf("artistappears", "Appears on", a.appears, albumCard, albumRow, plural(a.appears.length, "album")) : null);
 }

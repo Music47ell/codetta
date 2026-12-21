@@ -745,10 +745,10 @@ const songCard = (t, list) => h("button", { class: "folder yours-card yours-song
   h("span", { class: "folder-text" }, h("span", { class: "folder-name", dir: "auto", translate: "no" }, songTitle(t)),
     h("span", { class: "folder-meta", dir: "auto", translate: "no" }, first(t, "artist"))));
 
-export const songRow = (t, list) => h("button", { class: "yours-row yours-song", type: "button", "data-path": t.path, onclick: () => togglePlay(t, list) },
+export const songRow = (t, list, meta = songMeta(t)) => h("button", { class: "yours-row yours-song", type: "button", "data-path": t.path, onclick: () => togglePlay(t, list) },
   h("span", { class: "yours-thumb" }, songArt(t), h("span", { class: "yours-play" }, icon("play"))),
   h("span", { class: "yours-row-text" }, h("span", { class: "yours-row-name", dir: "auto", translate: "no" }, songTitle(t)),
-    h("span", { class: "yours-row-meta", dir: "auto", translate: "no" }, songMeta(t))),
+    h("span", { class: "yours-row-meta", dir: "auto", translate: "no" }, meta)),
   h("span", { class: "yours-row-end" }, t.duration ? fmtDuration(t.duration) : ""));
 
 /** One shelf drawn the chosen way: covers swiped sideways, or a list (``rows`` at most, when given). */
