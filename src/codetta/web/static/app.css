@@ -4082,12 +4082,16 @@ dialog.player-sheet.ps-app {
 dialog.player-sheet.ps-app { isolation: isolate; }
 dialog.player-sheet.ps-app::before {
   content: ""; position: absolute; inset: -20%; z-index: -1; pointer-events: none; opacity: 0; transition: opacity 0.9s ease;
+  /* The colours come already as deep as white text needs (js/player.js), so they're used as they are. */
   background:
-    radial-gradient(48% 34% at 26% 22%, color-mix(in oklab, var(--ps-c1, transparent) 78%, #000) 0%, transparent 100%),
-    radial-gradient(44% 34% at 78% 46%, color-mix(in oklab, var(--ps-c2, transparent) 70%, #000) 0%, transparent 100%),
-    radial-gradient(56% 36% at 32% 80%, color-mix(in oklab, var(--ps-c3, transparent) 60%, #000) 0%, transparent 100%);
+    radial-gradient(62% 44% at 24% 20%, var(--ps-c1, transparent) 0%, transparent 72%),
+    radial-gradient(58% 46% at 82% 48%, var(--ps-c2, transparent) 0%, transparent 72%),
+    radial-gradient(70% 46% at 30% 84%, var(--ps-c3, transparent) 0%, transparent 74%);
 }
-dialog.player-sheet.ps-app.ps-gradient, dialog.player-sheet.ps-app.ps-fluid { overflow: clip; }
+dialog.player-sheet.ps-app.ps-gradient, dialog.player-sheet.ps-app.ps-fluid {
+  overflow: clip;
+  background: linear-gradient(180deg, color-mix(in oklab, var(--ps-c1) 70%, #000), color-mix(in oklab, var(--ps-c3) 60%, #000));
+}
 dialog.player-sheet.ps-app.ps-gradient::before, dialog.player-sheet.ps-app.ps-fluid::before { opacity: 1; }
 dialog.player-sheet.ps-app.ps-fluid::before { will-change: transform; animation: ps-drift 26s ease-in-out infinite alternate; }
 @keyframes ps-drift {

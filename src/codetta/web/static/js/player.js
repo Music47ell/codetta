@@ -10,7 +10,11 @@ import { artistButton } from "./artists.js";
 import { heartButton } from "./hearts.js";
 import { lineAt, lyricsFound, lyricsSave, parseLrc, wordAt } from "./lyrics.js";
 import { coverColour, coverTone } from "./theme.js";
-import { coverPalette, onPlayerBgChange, playerBgChoice } from "./albumbg.js";
+import { coverPalette, luminanceOf, onPlayerBgChange, playerBgChoice } from "./albumbg.js";
+
+// Gradient and Fluid: how bright the cover's colours may be behind the player's white text (6:1 or
+// better), and how dark before they're lifted to show as colour at all.
+const PS_MAX_L = 0.1, PS_MIN_L = 0.03;
 import { openCoverView } from "./coverview.js";
 import { animate } from "./motion.js";
 import { openAddTo } from "./yours.js";
@@ -424,11 +428,28 @@ function colourSheet(d, t) {
   if (choice !== "gradient" && choice !== "fluid") return;
   coverPalette(url).then((p) => {
     if (ps.washFor !== t.path || !p?.colours?.length) return;
-    // The most colourful first: a grey or cream in the cover is no colour to blend.
+    // The cover's own colours, the biggest first (as album pages have them); a grey or cream is left out
+    // when there's real colour to blend, so a white sleeve doesn't wash the player out.
     const sat = ([r, g, b]) => { const mx = Math.max(r, g, b); return mx ? (mx - Math.min(r, g, b)) / mx : 0; };
-    const [c1, c2 = c1, c3 = c2] = [...p.colours].sort((x, y) => sat(y) - sat(x));
-    // No brighter than white text can sit on: a cream or pale cover is toned down to its colour's shade.
-    const tone = (c) => c.map((v) => Math.round(v * Math.min(1, 130 / Math.max(1, ...c))));
+    const coloured = p.colours.filter((c) => sat(c) > 0.18);
+    // The cover's main colour leads, and its accents (small but strong: red lettering, green hair) join
+    // it, so a mostly white or brown cover still brings its real colours to the blend.
+    const main = coloured[0] || p.colours[0];
+    // The others, the most vivid first (a green jacket before a brown wall), each clearly unlike the rest.
+    const others = [];
+    for (const c of [...(p.accents || []), ...coloured.slice(1)].sort((x, y) => sat(y) - sat(x))) {
+      if ([main, ...others].every((o) => Math.hypot(c[0] - o[0], c[1] - o[1], c[2] - o[2]) > 60)) others.push(c);
+    }
+    const [c1, c2 = c1, c3 = c2] = [main, ...others];
+    // Each only as deep as white text needs (its brightness, not its colour, is what changes), and a
+    // near-black lifted a little so it still shows as its colour.
+    const tone = (c) => {
+      const L = luminanceOf(c);
+      const want = L > PS_MAX_L ? PS_MAX_L : L < PS_MIN_L ? PS_MIN_L : L;
+      let k = L > 0 ? (want / L) ** (1 / 2.2) : 1; // brightness goes roughly as the 2.2 power
+      k = Math.min(k, 255 / Math.max(1, ...c));
+      return c.map((v) => Math.round(Math.min(255, v * k)));
+    };
     [c1, c2, c3].forEach((c, i) => d.style.setProperty(`--ps-c${i + 1}`, `rgb(${tone(c).join(" ")})`));
     d.classList.add(choice === "fluid" && !reducedMotion() ? "ps-fluid" : "ps-gradient");
   });

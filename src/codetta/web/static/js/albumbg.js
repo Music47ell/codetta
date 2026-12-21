@@ -112,11 +112,34 @@ async function palette(url) {
     const W = pal.reduce((s, p) => s + p.w, 0);
     const avg = [0, 1, 2].map((k) => pal.reduce((s, p) => s + p.rgb[k] * p.w, 0) / W);
     const dark = contrast(avg, [255, 255, 255]) >= contrast(avg, [18, 18, 18]); // white text reads better
-    return { colours: pal.map((p) => p.rgb), dark };
+    // Accents: small but strong colours (blue denim, a green jacket, pink lettering) that the main colours
+    // leave out. Strong pixels are sorted by hue (twelve bands), so a colour's many shades count together.
+    const bands = new Map();
+    for (let i = 0; i < px.length; i += 4) {
+      const rgb = [px[i], px[i + 1], px[i + 2]];
+      if (px[i + 3] < 250 || sat(rgb) < 0.35 || luminanceOf(rgb) < 0.02) continue;
+      const band = Math.floor(hueOf(rgb) * 12) % 12;
+      const b = bands.get(band) || { n: 0, r: 0, g: 0, b: 0 };
+      b.n++; b.r += rgb[0]; b.g += rgb[1]; b.b += rgb[2];
+      bands.set(band, b);
+    }
+    const lead = hueOf(pal.find((p) => sat(p.rgb) > 0.18)?.rgb || [0, 0, 0]);
+    const accents = [...bands.entries()]
+      .filter(([band, b]) => b.n / seen >= 0.008 && Math.min(Math.abs(band / 12 - lead), 1 - Math.abs(band / 12 - lead)) > 1 / 12)
+      .sort((a, b) => b[1].n - a[1].n).slice(0, 2)
+      .map(([, b]) => [b.r / b.n, b.g / b.n, b.b / b.n]);
+    return { colours: pal.map((p) => p.rgb), dark, accents };
   } catch { return null; }
 }
 
-const luminanceOf = ([r, g, b]) => {
+const hueOf = ([r, g, b]) => { // 0–1 around the colour wheel
+  const mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn;
+  if (!d) return 0;
+  const h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  return ((h / 6) + 1) % 1;
+};
+
+export const luminanceOf = ([r, g, b]) => {
   const c = [r, g, b].map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; });
   return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
 };
