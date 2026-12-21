@@ -164,6 +164,10 @@
   "library": [
    "biblioteca",
    "bibliotecas"
+  ],
+  "single": [
+   "sencillo",
+   "sencillos"
   ]
  },
  "strings": {
@@ -3553,7 +3557,6 @@
   "Artist pages": "Páginas de artistas",
   "Albums not in your library": "Álbumes que no están en tu biblioteca",
   "Show all {n}": "Ver los {n}",
-  "Their folder together": "Su carpeta en común",
   "About the album": "Sobre el álbum",
   "Album colours": "Colores del álbum",
   "Home's album pages in the colours of their cover. Solid is one colour, Gradient blends a few. Fluid moves them slowly, which keeps the screen redrawing and uses more battery on a phone.": "Las páginas de álbum de Inicio con los colores de su portada. Sólido es un color, Degradado mezcla varios. Fluido los mueve despacio, lo que mantiene la pantalla redibujándose y gasta más batería en un móvil.",
@@ -3706,7 +3709,6 @@
   "Popular stars": "Estrellas de populares",
   "On an album's page in Home: beside the title, or lined up on the right.": "En la página de un álbum en Inicio: junto al título, o alineadas a la derecha.",
   "Quality badges in song lists": "Insignias de calidad en las listas de canciones",
-  "After every match": "Después de cada coincidencia",
   "Actions that run by themselves every time an album is matched: Match on MusicBrainz, the Inbox (Import and match too) and Auto-match. What they change shows in the match's review and is undone with it.": "Acciones que se ejecutan solas cada vez que se busca la coincidencia de un álbum: Buscar en MusicBrainz, la Bandeja de entrada (también Importar y buscar) y la búsqueda automática. Lo que cambian aparece en la revisión y se deshace con ella.",
   "Still playing {songs} through for damaged audio, gently, so this list may grow. ": "Todavía comprobando {songs} por si el audio está dañado, con calma, así que esta lista puede crecer. ",
   "Damaged audio": "Audio dañado",
@@ -3752,6 +3754,13 @@
   "The rip log reports errors": "El registro de copia avisa de errores",
   "Same CD (disc ID)": "El mismo CD (ID del disco)",
   "The rip log beside these files names this very CD": "El registro de copia junto a estos archivos nombra este mismo CD",
-  "Read without errors. None of the tracks are in AccurateRip's database, so they can't be checked against other people's copies.": "Leído sin errores. Ninguna pista está en la base de datos de AccurateRip, así que no se pueden comprobar con las copias de otras personas."
+  "Read without errors. None of the tracks are in AccurateRip's database, so they can't be checked against other people's copies.": "Leído sin errores. Ninguna pista está en la base de datos de AccurateRip, así que no se pueden comprobar con las copias de otras personas.",
+  "By your plays": "Según lo que escuchas",
+  "Your favourites": "Tus favoritas",
+  "Singles & EPs": "Sencillos y EP",
+  "Appears on": "Aparece en",
+  "with {names}": "con {names}",
+  "Their songs, your favourites and most played first": "Sus canciones, primero tus favoritas y las más escuchadas",
+  "Their folder, to edit tags and files": "Su carpeta, para editar etiquetas y archivos"
  }
 }

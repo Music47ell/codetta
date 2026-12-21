@@ -213,7 +213,7 @@ def test_favourite_artists_and_albums(tagged):
     c.post("/api/yours/star", json={"paths": ["Björk/First/02.flac"], "on": False})
     view = c.get("/api/yours", params={"view": "starred"}).json()
     assert [a["name"] for a in view["albums"]] == ["Second"] and view["tracks"] == []  # an album's songs aren't favourite songs
-    assert view["artists"] == [{"id": view["artists"][0]["id"], "name": "Björk", "folder": "Björk"}]
+    assert view["artists"] == [{"id": view["artists"][0]["id"], "name": "Björk", "folder": "Björk", "page": view["artists"][0]["id"]}]  # and their page in Home
     fav(kind="album", folder="Björk/Second", on=False)
     fav(kind="artist", name="Björk", on=False)
     view = c.get("/api/yours", params={"view": "starred"}).json()
@@ -385,3 +385,17 @@ def test_one_genre_spelled_several_ways_is_one_genre():
     assert rename_in(["Hip Hop; Hip-Hop; Rap"], "Hip-Hop", "Hip-Hop") == ["Hip-Hop; Rap"]  # both spellings: once
     assert rename_in(["Rhythm & Blues"], "R&B", "Soul") == ["Soul"]
     assert rename_in(["Rock"], "Hip-Hop", "Hip-Hop") is None
+
+
+def test_an_artists_page_in_home(tagged):
+    c = tagged
+    found = c.get("/api/artists", params={"credit": "Björk"}).json()["artists"]
+    assert found and found[0]["page"]  # Home and the player open their page
+    page = c.get("/api/yours", params={"view": "artist", "album": found[0]["page"]}).json()
+    assert page["name"] == "Björk" and page["folder"] == "Björk"
+    assert [a["name"] for a in page["albums"]] + [a["name"] for a in page["singles"]]  # both albums are there
+    assert {a["name"] for a in page["albums"] + page["singles"]} == {"First", "Second"}
+    assert len(page["all"]) == 4 and len(page["mix"]) == 4  # Shuffle and Play reach every song
+    assert page["tracks"] == []  # no plays or favourites yet: no Top songs
+    assert c.get("/api/artists/about", params={"id": found[0]["page"]}).status_code == 200
+    assert c.get("/api/yours", params={"view": "artist", "album": "r-bm9ib2R5"}).status_code == 404

@@ -488,6 +488,68 @@ def register(app, shared) -> None:
             memo["cat"], memo["lib"] = cat, tagged_library(cat)
         return memo["lib"]
 
+    def artist_pages() -> dict:
+        """Home's artist pages (core/artistpages.py), worked out once per catalogue."""
+        from codetta.core import artistpages
+        from codetta.core.artists import top_folders
+
+        lib = library_now()
+        try:
+            cat = shared.music_catalog.get()
+        except Exception:  # noqa: BLE001 - no catalogue yet: no artist pages
+            return {}
+        if memo.get("artists_for") is not cat:
+            memo["artists"] = artistpages.build(cat, lib["albums"], lib["songs"], top_folders(settings.music_dir))
+            memo["artists_for"] = cat
+        return memo["artists"]
+
+    shared.share(artist_pages=artist_pages)
+
+    def artist_page(artist: str, songs: dict) -> dict:
+        """One artist's page in Home: their albums (singles and EPs apart), the albums they're on, their
+        top songs by your plays, and an order for Play (an artist mix: your favourites and most played
+        first, never long on one album)."""
+        import random
+
+        from codetta.core import artistpages
+        from codetta.core.artists import top_folders
+        from codetta.core.subsonic import make_id, sfold
+
+        pg = artist_pages().get(artist)
+        if pg is None:
+            raise HTTPException(404, "No songs by that artist in your library")
+        lib = library_now()
+        cat = shared.music_catalog.get()
+        by_id = {a["id"]: a for a in lib["albums"]}
+        newest = lambda ids: sorted((i for i in ids if i in by_id), key=lambda i: (-(by_id[i]["year"] or 0), -by_id[i]["added"]))  # noqa: E731
+        own, singles = [], []
+        for aid in newest(pg.albums):
+            card = {**by_id[aid], "with": pg.with_.get(aid, [])}
+            (own if artistpages.kind_of(cat.albums[aid].tags or {}, by_id[aid]["songs"]) == "album" else singles).append(card)
+        mark = lambda p: songs.get(p)  # noqa: E731
+        plays = {p: m.plays for p in pg.songs if (m := mark(p)) and m.plays}
+        starred = [p for p in pg.songs if (m := mark(p)) and m.starred]
+        # Top songs: the most played; with few plays, favourites (newest first) fill in.
+        top = sorted(plays, key=lambda p: (-plays[p], -(mark(p).last_played or 0)))[:10]
+        if len(top) < 10:
+            top += sorted((p for p in starred if p not in top), key=lambda p: -(mark(p).starred or 0))[:10 - len(top)]
+        album_of = {s.path: s.album_id for s in cat.songs.values()}
+        r = random.Random(f"{artist}:{mixes_mod.day_key(time.time())}")  # the same order all day
+        ranked = sorted(pg.songs, key=lambda p: -(plays.get(p, 0) + (8 if p in starred else 0) + r.random() * 3))
+        mix = mixes_mod._spread(ranked, album_of, 60, 3)  # spread over their albums first,
+        picked = set(mix)
+        mix += [p for p in ranked if p not in picked][:60 - len(mix)]  # then the rest (one album: all of it)
+        tracks = [song_out(cat.songs[make_id("s", p)]) for p in top if make_id("s", p) in cat.songs]
+        return {"id": pg.id, "name": pg.name, "folder": top_folders(settings.music_dir).get(sfold(pg.name)),
+                "identified": bool(pg.mbid), "albums": own, "singles": singles,
+                "appears": [by_id[a] for a in newest(pg.appears)],
+                "tracks": tracks, "plays": {t["path"]: plays[t["path"]] for t in tracks if t["path"] in plays},
+                "starred": [t["path"] for t in tracks if t["path"] in starred],
+                "total_plays": sum(plays.values()), "songs": len(pg.songs),
+                "mix": [song_out(cat.songs[i]) for p in mix if (i := make_id("s", p)) in cat.songs],
+                # Shuffle plays every song of theirs (at most 500: a queue, not the whole discography of a giant)
+                "all": [song_out(cat.songs[i]) for p in pg.songs[:500] if (i := make_id("s", p)) in cat.songs]}
+
     def albums_by_folder() -> dict[str, list[str]]:
         """Each tagged album's folder -> its album IDs (a folder can hold more than one album)."""
         lib = library_now()
@@ -535,6 +597,7 @@ def register(app, shared) -> None:
         except Exception:  # noqa: BLE001 - names from folders (or the ID itself) still work
             known = {}
         folders = top_folders(settings.music_dir)
+        pages = artist_pages()  # their page in Home, when they have one
         out = []
         for aid in starred_ids("r"):
             try:
@@ -543,7 +606,7 @@ def register(app, shared) -> None:
                 continue
             folder = folders.get(folded)
             name = known[aid].name if aid in known else (folder.rsplit("/", 1)[-1] if folder else folded)
-            out.append({"id": aid, "name": name, "folder": folder})
+            out.append({"id": aid, "name": name, "folder": folder, "page": aid if aid in pages else None})
         return out
 
     def summary() -> dict:
@@ -1196,6 +1259,8 @@ def register(app, shared) -> None:
 
         if view == "album":
             return album_page(album, songs)
+        if view == "artist":
+            return artist_page(album, songs)
         if view == "mix":
             m = mix_by_id(album)
             if m is None:

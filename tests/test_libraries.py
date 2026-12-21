@@ -187,7 +187,8 @@ def test_artists_resolve_inside_mounted_libraries(tmp_path, monkeypatch):
             time.sleep(0.05)
 
         resolved = c.get("/api/artists", params={"credit": ["Ana Lund & Bo Reyes"]}).json()["artists"]
-        assert resolved == [
+        # (their Home page comes once the music catalogue has caught up with the index: not what's tested here)
+        assert [{k: v for k, v in a.items() if k != "page"} for a in resolved] == [
             {"name": "Ana Lund", "folder": "Library One/Ana Lund", "own": True},
             {"name": "Bo Reyes", "folder": "Library Two/Bo Reyes", "own": True},
         ]

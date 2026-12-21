@@ -10,6 +10,7 @@ import { api } from "./api.js";
 import { TILE, els, first, fmtDuration, plural, state, toast } from "./state.js";
 import { SEARCH, YOURS, fold, folderCache, hashFor, loadFolder, navigate, visibleTracks } from "./browse.js";
 import { openToolsMenu, popMenu, renderFolderHead, renderFolders, renderTracks } from "./tools.js";
+import { artistPageHead } from "./artistpage.js";
 import { playAll, togglePlay } from "./player.js";
 import { currentLanguage, t as tr } from "./i18n.js";
 import { heartButton, markSongs, seedSongs } from "./hearts.js";
@@ -22,7 +23,7 @@ import { scrubber } from "./scrubber.js";
 import { openMixMaker } from "./mixmaker.js";
 import { wrappedCard } from "./wrapped.js";
 
-export const yoursKey = (view = "", id = "") => YOURS + (["playlist", "genre", "album", "mix"].includes(view) ? `${view}:${id}` : view);
+export const yoursKey = (view = "", id = "") => YOURS + (["playlist", "genre", "album", "mix", "artist"].includes(view) ? `${view}:${id}` : view);
 const parse = (key) => {
   const at = key.indexOf(":"); // a genre's name may have ":" in it: only the first one separates
   const view = at < 0 ? key.slice(1) : key.slice(1, at);
@@ -46,7 +47,7 @@ export async function fetchYours(path) {
       yours: { view, stats: d } };
   }
   const extra = view === "playlist" ? `&id=${id}` : view === "genre" ? `&genre=${encodeURIComponent(genre)}`
-    : view === "album" || view === "mix" ? `&album=${encodeURIComponent(album)}` : "";
+    : view === "album" || view === "mix" || view === "artist" ? `&album=${encodeURIComponent(album)}` : "";
   const d = await api("GET", `/api/yours?view=${encodeURIComponent(view)}${extra}`);
   if (Array.isArray(d.tracks) && Array.isArray(d.starred)) {
     seedSongs(d.tracks.map((t) => t.path), d.starred);
@@ -54,6 +55,10 @@ export async function fetchYours(path) {
   if (view === "mix") {
     return { path, name: d.name, breadcrumbs: [...crumbs(), { name: d.name, path, ui: true }], folders: [], tracks: d.tracks, skipped: 0,
       yours: { view, mix: d, plays: d.plays, starred: d.starred, total: d.total } };
+  }
+  if (view === "artist") {
+    return { path, name: d.name, breadcrumbs: [...crumbs(), { name: d.name, path }], folders: [], tracks: [], skipped: 0,
+      yours: { view, artist: d, top: d.tracks, plays: d.plays, starred: d.starred } };
   }
   if (view === "album") {
     return { path, name: d.name, breadcrumbs: [...crumbs(), { name: "Albums", path: yoursKey("albums"), ui: true }, { name: d.name, path }],
@@ -487,6 +492,7 @@ async function openRecreate(m) {
 export function yoursHead(f) {
   const y = f.yours;
   if (y.view === "mix") return mixHead(f);
+  if (y.view === "artist") return artistPageHead(f);
   if (y.view === "stats") return statsHead(f);
   if (y.view === "album") return albumHead(f);
   if (!y.view && appMode()) {
@@ -679,7 +685,9 @@ const NO_GENRES = "Genres show up here once your songs have a genre tag. Match o
 // Every shelf of covers can be a list instead; each remembers its own choice.
 const VIEW_KEYS = { albums: "codetta-yours-albums", songs: "codetta-yours-songs", played: "codetta-yours-played-view",
   mixes: "codetta-yours-mixes-view", genres: "codetta-yours-genres-view", favartists: "codetta-yours-fav-artists-view",
-  favalbums: "codetta-yours-fav-albums-view", genrealbums: "codetta-yours-genre-albums-view" };
+  favalbums: "codetta-yours-fav-albums-view", genrealbums: "codetta-yours-genre-albums-view",
+  // An artist's page: one choice for its three shelves (albums, singles and EPs, appears on)
+  artistalbums: "codetta-yours-artist-view", artistsingles: "codetta-yours-artist-view", artistappears: "codetta-yours-artist-view" };
 
 /** "grid" or "list" for one shelf (this browser remembers it). Songs start as a list, every other shelf as covers. */
 export function yoursView(section) {
@@ -687,7 +695,7 @@ export function yoursView(section) {
     const v = localStorage.getItem(VIEW_KEYS[section]);
     if (v === "grid" || v === "list") return v;
   } catch { /* private mode */ }
-  return section === "albums" ? "grid" : "list";
+  return section === "albums" || section.startsWith("artist") ? "grid" : "list";
 }
 
 function setYoursView(section, v) {
@@ -700,7 +708,7 @@ const LABELS = { albums: { grid: "Show albums as a grid", list: "Show albums as 
 const ANY_LABELS = { grid: "Show as a grid", list: "Show as a list" };
 
 /** Two icons side by side, the chosen one lit in Codetta's colour. */
-function viewToggle(section) {
+export function viewToggle(section) {
   const label = section === "albums" ? "Show albums as" : section === "songs" ? "Show songs as" : "Show as";
   return h("div", { class: "view-toggle", role: "group", "aria-label": label },
     ["grid", "list"].map((v) => h("button", {
@@ -720,12 +728,12 @@ const songMeta = (t) => [first(t, "artist"), first(t, "album")].filter(Boolean).
 
 // Albums open their own page in Your music (data-path keeps the folder, for the long-press menu).
 const albumHref = (a) => (a.id ? hashFor(yoursKey("album", a.id)) : hashFor(a.folder));
-const albumCard = (a) => h("a", { class: "folder yours-card", href: albumHref(a), "data-path": a.folder, "data-album": a.id || null, "data-name": a.name, title: a.name },
+export const albumCard = (a) => h("a", { class: "folder yours-card", href: albumHref(a), "data-path": a.folder, "data-album": a.id || null, "data-name": a.name, title: a.name },
   h("span", { class: "folder-cover" }, albumArt(a)),
   h("span", { class: "folder-text" }, h("span", { class: "folder-name", dir: "auto", translate: "no" }, a.name),
     h("span", { class: "folder-meta", dir: "auto", translate: "no" }, albumMeta(a))));
 
-const albumRow = (a) => h("a", { class: "yours-row", href: albumHref(a), "data-path": a.folder },
+export const albumRow = (a) => h("a", { class: "yours-row", href: albumHref(a), "data-path": a.folder },
   h("span", { class: "yours-thumb" }, albumArt(a)),
   h("span", { class: "yours-row-text" }, h("span", { class: "yours-row-name", dir: "auto", translate: "no" }, a.name),
     h("span", { class: "yours-row-meta", dir: "auto", translate: "no" }, a.artist)),
@@ -737,14 +745,14 @@ const songCard = (t, list) => h("button", { class: "folder yours-card yours-song
   h("span", { class: "folder-text" }, h("span", { class: "folder-name", dir: "auto", translate: "no" }, songTitle(t)),
     h("span", { class: "folder-meta", dir: "auto", translate: "no" }, first(t, "artist"))));
 
-const songRow = (t, list) => h("button", { class: "yours-row yours-song", type: "button", "data-path": t.path, onclick: () => togglePlay(t, list) },
+export const songRow = (t, list) => h("button", { class: "yours-row yours-song", type: "button", "data-path": t.path, onclick: () => togglePlay(t, list) },
   h("span", { class: "yours-thumb" }, songArt(t), h("span", { class: "yours-play" }, icon("play"))),
   h("span", { class: "yours-row-text" }, h("span", { class: "yours-row-name", dir: "auto", translate: "no" }, songTitle(t)),
     h("span", { class: "yours-row-meta", dir: "auto", translate: "no" }, songMeta(t))),
   h("span", { class: "yours-row-end" }, t.duration ? fmtDuration(t.duration) : ""));
 
 /** One shelf drawn the chosen way: covers swiped sideways, or a list (``rows`` at most, when given). */
-function shelfOf(section, items, card, row, { cls = "", rows = 0 } = {}) {
+export function shelfOf(section, items, card, row, { cls = "", rows = 0 } = {}) {
   const list = yoursView(section) === "list";
   const shown = list && rows ? items.slice(0, rows) : items;
   const build = list ? row : card;
@@ -919,13 +927,14 @@ export function renderYoursGenre(f) {
 }
 
 /** A favourite artist (starred in a music app): their picture and name. */
+const artistHref = (a) => hashFor(a.page ? `${YOURS}artist:${a.page}` : a.folder || SEARCH_KEY(a.name)); // their page in Home first
 const artistCard = (a) => {
-  const href = a.folder ? hashFor(a.folder) : hashFor(SEARCH_KEY(a.name));
+  const href = artistHref(a);
   return h("a", { class: "folder yours-card yours-artist", href, "data-path": a.folder || "", title: a.name },
     h("span", { class: "folder-cover yours-artist-pic" }, artistAvatar({ name: a.name, folder: a.folder }, 160)),
     h("span", { class: "folder-text" }, h("span", { class: "folder-name", dir: "auto", translate: "no" }, a.name)));
 };
-const artistRow = (a) => h("a", { class: "yours-row", href: a.folder ? hashFor(a.folder) : hashFor(SEARCH_KEY(a.name)), "data-path": a.folder || "" },
+const artistRow = (a) => h("a", { class: "yours-row", href: artistHref(a), "data-path": a.folder || "" },
   h("span", { class: "yours-thumb yours-artist-thumb" }, artistAvatar({ name: a.name, folder: a.folder }, 88)),
   h("span", { class: "yours-row-text" }, h("span", { class: "yours-row-name", dir: "auto", translate: "no" }, a.name)));
 const SEARCH_KEY = (name) => SEARCH + `artist: ${name.replace(/[,;]/g, " ").replace(/\s+/g, " ").trim()}`; // as an artist link does

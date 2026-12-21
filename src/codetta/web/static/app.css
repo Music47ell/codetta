@@ -5698,3 +5698,29 @@ html.st-scrubber .browser { padding-right: max(36px, env(safe-area-inset-right))
 .rip-log-problems { margin: 4px 0 8px; padding-left: 18px; }
 .rip-log-disc { color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
 .rip-log-disc a { color: var(--accent); }
+/* ---- An artist's page in Home (js/artistpage.js) ------------------------------------------------------
+   A desktop: their picture on the left, round, with the name and buttons beside it (like an album page).
+   A phone: the picture across the screen, fading into the page, with the name over its lower edge. */
+.artist-hero { display: flex; gap: 28px; align-items: center; margin: 8px 0 24px; min-width: 0; flex: 1 1 100%; }
+.artist-hero-pic { flex: none; width: 220px; height: 220px; border-radius: 50%; overflow: hidden; background: var(--hover); box-shadow: var(--shadow); }
+.artist-hero-pic img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.artist-hero-pic.no-pic .artist-av { width: 100%; height: 100%; font-size: 64px; }
+.artist-hero-text { min-width: 0; }
+.artist-hero h1 { font-size: 44px; line-height: 1.05; letter-spacing: -0.025em; overflow-wrap: anywhere; }
+.artist-hero-meta { color: var(--muted); margin-top: 8px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.artist-top-rows { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 24px; }
+.artist-folder-link { margin: 24px 0 8px; }
+.artist-similar .yours-card { width: 150px; }
+@media (max-width: 760px) {
+  .artist-hero { display: block; margin: -8px -16px 20px; width: calc(100% + 32px); flex: 1 1 calc(100% + 32px); max-width: none; }
+  .artist-hero-pic { width: 100%; height: auto; aspect-ratio: 1 / 1; max-height: 62vh; border-radius: 0; box-shadow: none; position: relative; }
+  .artist-hero-pic::after { content: ""; position: absolute; inset: 40% 0 0; pointer-events: none;
+    background: linear-gradient(to bottom, transparent, color-mix(in oklab, var(--bg) 70%, transparent) 70%, var(--bg)); }
+  .artist-hero-pic.no-pic .artist-av { border-radius: 0; font-size: 96px; }
+  .artist-hero-text { position: relative; margin-top: -76px; padding: 0 16px; }
+  .artist-hero h1 { font-size: 36px; }
+  .artist-hero-meta { margin-top: 6px; }
+  .artist-hero .yours-album-actions { display: grid; grid-template-columns: 1fr 1fr; }
+  .artist-hero .yours-album-actions .btn { min-height: 44px; justify-content: center; }
+  .artist-top-rows { grid-template-columns: 1fr; }
+}

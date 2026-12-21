@@ -30,7 +30,7 @@ export function clearMissing() {
 }
 
 /** The row for the artist folder ``folder``: drawn once MusicBrainz answers, or not at all. */
-export async function showMissing(folder, again = false) {
+export async function showMissing(folder, again = false, here = folder) {
   if (folder === shownFor && !again) return; // the same artist (the filter box redraws the page): keep it
   clearMissing();
   shownFor = folder;
@@ -39,7 +39,7 @@ export async function showMissing(folder, again = false) {
   const show = stored(SHOW_KEY, "album");
   let d;
   try { d = await api("GET", `/api/artists/missing?folder=${encodeURIComponent(folder)}&show=${show}`); } catch { return; }
-  if (mine !== token || state.folder?.path !== folder || !d.available) return;
+  if (mine !== token || state.folder?.path !== here || !d.available) return;
   draw(folder, d);
 }
 
@@ -47,7 +47,7 @@ function draw(folder, d) {
   const b = box();
   const filter = h("select", { class: "missing-filter", "aria-label": "Which albums" },
     FILTERS.map(([v, label]) => h("option", { value: v, selected: d.show === v }, label)));
-  filter.addEventListener("change", () => { store(SHOW_KEY, filter.value); showMissing(folder, true); });
+  filter.addEventListener("change", () => { store(SHOW_KEY, filter.value); showMissing(folder, true, state.folder?.path); });
   const hide = h("button", { class: "link-btn", type: "button", title: "Hide this on every artist (Settings → Library brings it back)",
     onclick: () => { store(OFF_KEY, "1"); clearMissing(); toast("Hidden on every artist. Settings → Library brings it back.", "success"); } }, "Hide");
   setKids(b,
@@ -98,7 +98,7 @@ function menu(anchor, folder, a, artist) {
     item("folder", "I have it under another name…", () => pickFolder(anchor, folder, a)),
     item("close", "Don't show this one again", async () => {
       try { await api("POST", "/api/artists/missing/dismiss", { id: a.id }); } catch (err) { toast(err.message, "error"); return; }
-      showMissing(folder, true);
+      showMissing(folder, true, state.folder?.path);
     }));
   popMenu(anchor, m);
 }
@@ -118,7 +118,7 @@ function pickFolder(anchor, folder, a) {
     albums.map((sub) => h("button", { class: "tools-item", type: "button", role: "menuitem", onclick: async () => {
       m.remove();
       try { await api("POST", "/api/artists/missing/have", { id: a.id, folder: sub.path }); } catch (err) { toast(err.message, "error"); return; }
-      showMissing(folder, true);
+      showMissing(folder, true, state.folder?.path);
     } }, icon("folder"), h("span", { dir: "auto", translate: "no" }, sub.name))));
   popMenu(anchor, m);
 }

@@ -2,6 +2,7 @@
 // Part of Codetta's page; app.js is the entry point (see the note at its top).
 
 import { ripChip } from "./rip.js";
+import { renderArtistMore, renderYoursArtist } from "./artistpage.js";
 import { $, ask, closeDialog, coverRatio, drawInBatches, fitCover, floatMenu, h, icon, openDialog, replay, setKids } from "./dom.js";
 import { api } from "./api.js";
 import { connectionOn } from "./setup.js";
@@ -606,7 +607,9 @@ let folderCoverGen = 0;
 export function renderFolders() {
   const coverGen = ++folderCoverGen;
   els.foldersHead.hidden = true;
+  const artistPage = state.folder?.yours?.view === "artist" ? state.folder.yours.artist : null;
   if (state.folder && isArtistFolder(state.folder) && !isListener()) showMissing(state.folder.path);
+  else if (artistPage?.folder && !isListener()) showMissing(artistPage.folder, false, state.folder.path); // their page in Home
   else clearMissing();
   scrubber(null);
   const album = state.folder?.yours?.view === "album" ? state.folder.yours.album : null;
@@ -615,7 +618,8 @@ export function renderFolders() {
   if (state.folder?.mb) { renderMbBody(state.folder); return; }
   const yv = state.folder?.yours?.view;
   const overview = !!state.folder?.yours && !yv;
-  els.folders.classList.toggle("yours-host", overview || yv === "genre" || yv === "starred" || yv === "stats");
+  els.folders.classList.toggle("yours-host", overview || yv === "genre" || yv === "starred" || yv === "stats" || yv === "artist");
+  if (yv === "artist") { els.folders.classList.remove("as-list", "yours-lib", "yours-grid", "yours-list"); renderYoursArtist(state.folder); return; }
   if (overview) { els.folders.classList.remove("as-list"); renderYoursBody(state.folder); return; }
   if (yv === "genre") { els.folders.classList.remove("as-list", "yours-lib", "yours-grid", "yours-list"); renderYoursGenre(state.folder); return; }
   if (yv === "stats") { els.folders.classList.remove("as-list", "yours-lib", "yours-grid", "yours-list"); renderYoursStats(state.folder); return; }
@@ -685,6 +689,7 @@ export function renderTracks() {
   els.tracksHead.hidden = true;
   if (!f) return;
   if (f.mb) { els.tracks.replaceChildren(); return; }
+  if (f.yours?.view === "artist") { renderArtistMore(f); return; } // similar artists, the bio, their folder
   if (f.yours && !f.tracks.length) { els.tracks.replaceChildren(); return; } // the head says what's empty
   if (f.yours?.view === "songs" && yoursView("songs") === "grid") { els.tracks.replaceChildren(); return; } // drawn as cards
   const tracks = visibleTracks();

@@ -240,7 +240,16 @@ def register(app, shared) -> None:
     @app.get("/api/artists")
     def artists_in(credit: list[str] = Query(default=[], max_length=10)) -> dict:
         """Every artist these credits name, and which of them the library has under their own name."""
-        return {"artists": resolve([c[:500] for c in credit], known, top_folders(settings.music_dir))}
+        from codetta.core.subsonic import artist_id
+
+        found = resolve([c[:500] for c in credit], known, top_folders(settings.music_dir))
+        try:
+            pages = shared.artist_pages()
+        except Exception:  # noqa: BLE001 - no catalogue yet: folders and searches still work
+            pages = {}
+        for a in found:  # their page in Home, when they have one (Home and the player open it)
+            a["page"] = artist_id(a["name"]) if artist_id(a["name"]) in pages else None
+        return {"artists": found}
 
     @app.get("/api/artists/picture")
     def artist_picture(name: str = Query(..., max_length=300), folder: str = Query("", max_length=300)) -> Response:
@@ -343,6 +352,34 @@ def register(app, shared) -> None:
     @app.post("/api/artists/missing/restore")
     def artist_missing_restore() -> dict:
         return {"restored": missing_store.restore()}
+
+    @app.get("/api/artists/about")
+    def artist_about(id: str = Query(..., max_length=80), lang: str = Query("en", max_length=5)) -> dict:
+        """About an artist on their Home page: a bio and similar artists. With a folder, the folder's
+        (``/api/artists/info``); without one, by the MusicBrainz ID their songs carry (no ID: nothing
+        guessed from a name). Similar artists you have come with their page's ``id``."""
+        from codetta.core.subsonic import artist_id
+
+        pages = shared.artist_pages()
+        pg = pages.get(id)
+        if pg is None:
+            raise HTTPException(404, "No songs by that artist in your library")
+        folder = top_folders(settings.music_dir).get(sfold(pg.name))
+        can = {"bio": info.bio_ready(), "similar": connections.enabled("deezer")}
+        if folder:
+            out = artist_info(folder, lang)
+        elif not pg.mbid:
+            out = {"name": pg.name, "bio": None, "similar": [], "identified": False, "can": can}
+        else:
+            cat = shared.music_catalog.get()
+            names = [cat.albums[a].name for a in pg.albums[:12] if a in cat.albums]
+            folders = top_folders(settings.music_dir)
+            similar = [{"name": n, "folder": folders.get(sfold(n))} for n in info.similar(pg.name) if sfold(n) != sfold(pg.name)]
+            out = {"name": pg.name, "bio": info.bio(pg.name, pg.mbid, names, lang.split("-")[0].lower()), "similar": similar, "can": can}
+        for a in out.get("similar") or []:
+            a["id"] = artist_id(a["name"]) if artist_id(a["name"]) in pages else None
+        out["similar"] = sorted(out.get("similar") or [], key=lambda a: a["id"] is None)  # the ones you have first
+        return out
 
     @app.get("/api/artists/info")
     def artist_info(folder: str = Query(..., max_length=300), lang: str = Query("en", max_length=5)) -> dict:

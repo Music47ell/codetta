@@ -97,8 +97,9 @@ def test_route(tmp_path):
             import time
             time.sleep(0.05)
         r = c.get("/api/artists", params={"credit": ["Justice & Michael McDonald"]}).json()
-    assert r["artists"] == [{"name": "Justice", "folder": "Justice", "own": True},
-                            {"name": "Michael McDonald", "folder": None, "own": True}]
+    # ("page", their page in Home, waits for the music catalogue: test_yours checks it.)
+    assert [{k: v for k, v in a.items() if k != "page"} for a in r["artists"]] == [
+        {"name": "Justice", "folder": "Justice", "own": True}, {"name": "Michael McDonald", "folder": None, "own": True}]
     # (Michael McDonald is known from his own album's tags; his folder is called "Mike".)
 
 

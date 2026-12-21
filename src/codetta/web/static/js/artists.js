@@ -4,10 +4,10 @@
 
 import { dragScroll, h, icon, lookingFor, setKids } from "./dom.js";
 import { api } from "./api.js";
-import { isListener, plural, toast } from "./state.js";
+import { isListener, plural, state, toast } from "./state.js";
 import { currentLanguage } from "./i18n.js";
 import { openSettings } from "./settings.js";
-import { SEARCH, navigate } from "./browse.js";
+import { SEARCH, YOURS, isYoursKey, navigate } from "./browse.js";
 import { popMenu } from "./tools.js";
 
 const resolved = new Map(); // credits -> Promise of [{name, folder, own}]
@@ -25,9 +25,11 @@ function artistsOf(credits) {
   return resolved.get(key);
 }
 
-/** Where an artist lives: their folder at the top of the library, or a search for every song they're on. */
-export function goTo(a) {
-  if (a.folder) navigate(a.folder);
+/** Where an artist lives: in Home and the player (``home``), their artist page; in the Library, their
+ *  folder at the top of the library, or a search for every song they're on. */
+export function goTo(a, home = false) {
+  if (a.page && (home || isYoursKey(state.path))) navigate(`${YOURS}artist:${a.page}`);
+  else if (a.folder) navigate(a.folder);
   else navigate(SEARCH + `artist: ${a.name.replace(/[,;]/g, " ").replace(/\s+/g, " ").trim()}`);
 }
 
@@ -67,7 +69,7 @@ function artistMenu(anchor, artists, before, plain = false) {
   const menu = h("div", { class: "tools-menu artist-menu", role: "menu", "aria-label": plural(artists.length, "artist") },
     h("p", { class: "artist-menu-head", "aria-hidden": "true" }, plural(artists.length, "artist")), artists.map((a) => h("button", {
     class: "artist-item", type: "button", role: "menuitem",
-    onclick: () => { menu.remove(); before(); goTo(a); },
+    onclick: () => { menu.remove(); before(); goTo(a, plain); },
   }, artistAvatar(a, plain ? 32 : 40), h("span", { class: "artist-item-text" },
     h("span", { class: "artist-item-name", dir: "auto", translate: "no" }, a.name),
     plain ? null : h("span", { class: "artist-item-sub" }, subLine(a))))));
@@ -80,7 +82,7 @@ export async function openArtist(anchor, credits, before = () => {}, plain = fal
   let found;
   try { found = await artistsOf(credits); } catch (err) { toast(err.message, "error"); return; }
   if (!found.length) return;
-  if (found.length === 1) { before(); goTo(found[0]); return; }
+  if (found.length === 1) { before(); goTo(found[0], plain); return; }
   artistMenu(anchor, found, before, plain);
 }
 
@@ -131,6 +133,8 @@ export function bioTop(label, wiki = true) {
 
 /** A Wikipedia summary in its own card, three lines until "More" opens ``slot`` (an artist's bio, an
  *  album's description). */
+export function bioCard(bio, slot, label = "About") { return wikiBio(bio, slot, label); }
+
 function wikiBio(bio, slot, label = "About") {
   return h("div", { class: "artist-bio bio-card" },
     bioTop(label),
