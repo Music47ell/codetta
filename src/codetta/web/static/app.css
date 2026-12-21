@@ -5780,3 +5780,6 @@ html.swiping-back body { overflow-x: hidden; }
 .heard-copy { display: grid; grid-template-columns: 1fr auto; gap: 6px 10px; align-items: center; margin: 4px 0 10px; }
 .heard-copy .field-label { grid-column: 1 / -1; }
 .heard-copy code { overflow-wrap: anywhere; font-size: 13px; padding: 8px 10px; border-radius: 8px; background: var(--hover); }
+/* The playing cover, expanded at the foot of the sidebar, has the room the song-recognition card would
+   take: the card steps aside while it's open (it's back when the cover is collapsed). */
+html.desk.side-art-open .heard-side { display: none; }
