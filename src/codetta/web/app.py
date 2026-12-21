@@ -184,7 +184,7 @@ def create_app(settings: Settings | None = None, fetch_release: Fetcher = fetch_
                fetch_json=None, fetch_mb=None, fetch_art=None, post_acoustid=None, acoustid_api=None, run_fpcalc=None,
                slskd_request=None, fetch_catalog=None, lidarr_request=None, fetch_discogs=None,
                server_request=None, run_ffmpeg=None, audiomuse_request=None, listenbrainz_post=None, lastfm_post=None, fetch_wiki=None,
-               push_request=None, post_json=None) -> FastAPI:
+               push_request=None, post_json=None, fetch_playlist=None) -> FastAPI:
     """``fetch_*`` replace the network in tests: LRCLIB and MusicBrainz take
     (url) -> parsed JSON or None, the Cover Art Archive (url) -> bytes or None,
     AcoustID (form) -> parsed JSON, and ``acoustid_api`` (url, form) for linking a
@@ -936,6 +936,9 @@ def create_app(settings: Settings | None = None, fetch_release: Fetcher = fetch_
         require_library=require_library, result_out=result_out, settings=settings, soulseek=soulseek,
         soulseek_store=soulseek_store, store=store, to_out=to_out, tracks_out=tracks_out, updates=updates,
         wiki_fetch=fetch_wiki or (lambda url: http_get_json(url, user_agent, max_bytes=MAX_MB_BYTES, service="Wikipedia")),
+        # A playlist link's public page or API answer (routes/playlists.py, core/playlistlinks.py)
+        fetch_playlist=fetch_playlist or (lambda url: http_get(url, user_agent, accept="text/html,application/json;q=0.9,*/*;q=0.8",
+                                                                max_bytes=8 * 1024 * 1024, service="the playlist's service")),
     )
     for area in ROUTES:
         area.register(app, shared)

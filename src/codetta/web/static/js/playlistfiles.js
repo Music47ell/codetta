@@ -4,6 +4,7 @@
 import { $, ask, h, icon, setKids } from "./dom.js";
 import { api } from "./api.js";
 import { els, plural, toast } from "./state.js";
+import { t as tr } from "./i18n.js";
 import { openToolsMenu } from "./tools.js";
 import { copyText } from "./account.js";
 import { skReady } from "./inbox.js";
@@ -49,6 +50,8 @@ export async function playlistFileSettings() {
 /** The Import menu next to New playlist. ``done`` reloads Your music. */
 export function openPlaylistImport(anchor, done) {
   openToolsMenu(anchor, [
+    { icon: "link", label: "From a link or a list…", run: () => importLink(done),
+      title: "A Deezer, Spotify or Apple Music playlist link, or a list of songs: made from the songs you have" },
     { icon: "folder", label: "Playlist files in your library…", run: () => importFiles(done),
       title: ".m3u and .m3u8 files from other players" },
     { icon: "upload", label: "From Spotify…", run: () => importSpotify(done),
@@ -56,6 +59,86 @@ export function openPlaylistImport(anchor, done) {
     { icon: "spark", label: "Smart playlist (.nsp)…", run: async () => { if (await addSmartFiles()) done(); },
       title: "Navidrome's rules files: the songs are picked for you, and keep up as you listen" },
   ]);
+}
+
+// ---- From a link or a pasted list (routes/playlists.py, core/playlistlinks.py) ----------------------
+
+const BATCH = 1000; // songs per request when making a big playlist
+const SK_BATCH = 200; // songs per request to Soulseek
+
+/** The songs a link or a pasted list holds, matched with the library; asks to turn on the Playlist
+ *  links connection the first time a link needs it. null: nothing to show (cancelled, or said why). */
+async function readLink(text) {
+  try {
+    return await api("POST", "/api/playlists/import-songs", { text });
+  } catch (err) {
+    if (err.status !== 428) { toast(err.message, "error"); return null; }
+    if (!await ask({ title: "Read playlist links?",
+      message: "Codetta opens the playlist's public page on Deezer, Spotify or Apple Music to read its song list. "
+        + "Only the playlist's ID is sent, when you import one. Nothing is played or downloaded from there, and no sign-in is used.",
+      confirmLabel: "Turn on Playlist links" })) return null;
+    try { await api("PUT", "/api/connections", { enabled: { playlistlinks: true } }); } catch (e) { toast(e.message, "error"); return null; }
+    return readLink(text);
+  }
+}
+
+async function importLink(done) {
+  const box = h("textarea", { class: "pl-link-text", rows: 6, spellcheck: "false", "aria-label": "Playlist link or songs",
+    placeholder: "https://open.spotify.com/playlist/…\n\nor one song a line:\nFleetwood Mac - Dreams\nBjörk - Hyperballad" });
+  if (!await ask({ title: "Import a playlist", cls: "pl-import",
+    message: "Paste a playlist link from Deezer, Spotify or Apple Music, or a list of songs (one a line, “Artist - Title”, or a CSV export). "
+      + "The playlist is made from the songs you have.",
+    details: box, confirmLabel: "Find the songs" })) return;
+  if (!box.value.trim()) return;
+  const d = await readLink(box.value);
+  if (!d) return;
+  const missing = d.songs.filter((s) => !s.path);
+  const soulseek = skReady() && missing.length; // only with Soulseek on: the rest of the importer never needs it
+  const wanted = new Set();
+  const name = h("input", { class: "pl-link-name", type: "text", value: d.name, maxlength: 200, "aria-label": "Playlist name" });
+  const tickAll = soulseek ? h("input", { type: "checkbox" }) : null;
+  const ticks = [];
+  const rows = missing.slice(0, 500).map((m, i) => {
+    const label = `${m.artist} – ${m.title}`;
+    if (!soulseek) return h("li", { dir: "auto" }, label);
+    const tick = h("input", { type: "checkbox" });
+    tick.addEventListener("change", () => { tick.checked ? wanted.add(i) : wanted.delete(i); tickAll.checked = wanted.size === Math.min(missing.length, 500); });
+    ticks.push(tick);
+    return h("li", {}, h("label", { class: "check" }, tick, h("span", { dir: "auto" }, label)));
+  });
+  tickAll?.addEventListener("change", () => {
+    ticks.forEach((t, i) => { t.checked = tickAll.checked; tickAll.checked ? wanted.add(i) : wanted.delete(i); });
+  });
+  const missingText = missing.map((m) => `${m.artist} - ${m.title}`).join("\n");
+  const details = h("div", { class: "pl-link-preview" },
+    h("label", { class: "field" }, h("span", { class: "field-label" }, "Name"), name),
+    h("p", { class: "pl-link-count" }, tr("{found} of {songs} found in your library", { found: d.found, songs: plural(d.songs.length, "song") }),
+      d.source !== "your list" ? h("span", { class: "hint" }, ` · ${tr("from {source}", { source: d.source })}`) : null),
+    d.capped ? h("p", { class: "hint" }, "Spotify's page only lists the first 100 songs. For the rest, import Spotify's data export (Import → From Spotify…).") : null,
+    missing.length ? h("div", { class: "pl-link-missing" },
+      h("div", { class: "pl-link-missing-head" },
+        h("strong", {}, missing.length === 1 ? "1 song isn't in your library" : tr("{n} songs aren't in your library", { n: missing.length })),
+        h("button", { class: "link-btn", type: "button", onclick: async () => { await copyText(missingText); toast("Copied the list", "success"); } },
+          icon("copy"), "Copy the list")),
+      soulseek ? h("p", { class: "hint" }, "Tick the ones to look for on Soulseek: one at a time, just the song. Each lands in your Inbox and joins the playlist once it's filed.") : null,
+      soulseek ? h("label", { class: "check pl-link-all" }, tickAll, h("span", {}, "All of them")) : null,
+      h("ul", {}, rows),
+      missing.length > 500 ? h("p", { class: "hint" }, tr("and {n} more (in the copied list)", { n: missing.length - 500 })) : null) : null);
+  if (!await ask({ title: "Import a playlist", cls: "pl-import", details, confirmLabel: "Make the playlist" })) return;
+  const found = d.songs.filter((s) => s.path).map((s) => s.path);
+  const fetch = [...wanted].sort((a, b) => a - b).map((i) => missing[i]);
+  if (!found.length && !fetch.length) { toast("None of its songs are in your library, so there's nothing to make yet.", "error"); return; }
+  try {
+    const { id } = await api("POST", "/api/playlists", { name: name.value.trim() || d.name, paths: found.slice(0, BATCH) });
+    for (let i = BATCH; i < found.length; i += BATCH) await api("PUT", `/api/playlists/${id}`, { add: found.slice(i, i + BATCH) });
+    let queued = 0;
+    for (let i = 0; i < fetch.length; i += SK_BATCH) {
+      queued += (await api("POST", `/api/playlists/${id}/fetch`, { songs: fetch.slice(i, i + SK_BATCH).map(({ title, artist, album, duration }) => ({ title, artist, album, duration })) })).queued;
+    }
+    const made = tr("Made “{name}” with {songs}", { name: name.value.trim() || d.name, songs: plural(found.length, "song") });
+    toast(queued ? `${made}. ${tr("{n} more on their way from Soulseek", { n: queued })}` : made, "success");
+    done();
+  } catch (err) { toast(err.message, "error"); }
 }
 
 async function importFiles(done) {

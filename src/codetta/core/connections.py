@@ -89,6 +89,14 @@ CONNECTIONS: tuple[Connection, ...] = (
         ("lrclib.net",), "LYRICS_LOOKUP",
     ),
     Connection(
+        "playlistlinks", "Playlist links",
+        "Make a playlist here from a Deezer, Spotify or Apple Music playlist link you paste: the song list "
+        "is read from its public page and matched with your own music. Nothing is played or downloaded from "
+        "the service, and no account is needed.",
+        "The ID of a playlist you paste, to the service it's from, only when you import it.",
+        ("api.deezer.com", "open.spotify.com", "music.apple.com", "link.deezer.com", "spotify.link"), "PLAYLIST_LINKS",
+    ),
+    Connection(
         "slskd", "Soulseek (slskd)",
         "Find and download music on the Soulseek network through your own slskd: type !slskd in the "
         "search bar, or use Find in slskd on an album. Downloads land in the inbox for a review.",

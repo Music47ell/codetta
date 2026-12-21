@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import logging
 import posixpath
+import re
 import threading
 
 from fastapi import HTTPException
@@ -19,7 +20,9 @@ from codetta.core.playlistfiles import (
     resolve_entries,
     written_by_codetta,
 )
-from codetta.web.common import PlaylistFilesIn, PlaylistFolderIn, SpotifyImportIn
+from codetta.core import playlistlinks
+from codetta.core.providers import ProviderError
+from codetta.web.common import PlaylistFilesIn, PlaylistFolderIn, PlaylistLinkIn, SpotifyImportIn
 
 log = logging.getLogger("codetta")
 SYNC_SECONDS = 3.0  # how soon a changed playlist reaches its file
@@ -189,6 +192,50 @@ def register(app, shared) -> None:
         except OSError:
             pass  # a later import makes a second copy instead of replacing: not worth failing for
         return {"playlists": made}
+
+    # --- From a link or a pasted list (core/playlistlinks.py) ------------------------------------
+
+    def resolve_short(url: str) -> str:
+        """Where a short link (link.deezer.com, spotify.link) leads: followed, never read."""
+        import urllib.request
+
+        from codetta.core.providers import _opener
+        if not re.match(r"^https://(link\.deezer\.com|deezer\.page\.link|spotify\.link)/", url):
+            raise HTTPException(422, "That isn't a link Codetta can follow.")
+        try:
+            with _opener.open(urllib.request.Request(url, headers={"User-Agent": "Codetta"}), timeout=8) as res:  # nosec B310
+                return res.geturl()
+        except Exception as exc:  # noqa: BLE001 - a dead short link: say so
+            raise HTTPException(502, "Couldn't follow that short link. Paste the playlist's full link instead.") from exc
+
+    @app.post("/api/playlists/import-songs")
+    def playlist_from_link(body: PlaylistLinkIn) -> dict:
+        """A playlist's songs from a Deezer, Spotify or Apple Music link (with the Playlist links
+        connection on), or from a pasted list (always), each matched with the library: by ISRC, then
+        by artist and title. Nothing is made here: the page shows it, then makes the playlist."""
+        require_library()
+        text = body.text.strip()
+        if playlistlinks.kind_of(text) and not shared.connections.enabled("playlistlinks"):
+            raise HTTPException(428, "Reading playlist links is off. Turn on Playlist links in Settings → Connections, "
+                                "or paste the songs as a list instead.")
+        try:
+            found = playlistlinks.read(text, shared.fetch_playlist, resolve_short)
+        except playlistlinks.LinkError as exc:
+            raise HTTPException(422, str(exc)) from exc
+        except ProviderError as exc:
+            raise HTTPException(502, str(exc)) from exc
+        tracks = list(lib_index.iter_tracks())
+        matcher = SongMatcher(tracks)
+        by_isrc: dict[str, str] = {}
+        for path, track in tracks:
+            for code in (track.get("tags") or {}).get("isrc") or []:
+                by_isrc.setdefault(str(code).strip().upper(), path)
+        out = found.out()
+        for song, item in zip(found.songs, out["songs"]):
+            item["path"] = by_isrc.get(song.isrc.upper()) if song.isrc else None
+            item["path"] = item["path"] or matcher.find(song.title, song.artist, song.album)
+        out["found"] = sum(1 for i in out["songs"] if i["path"])
+        return out
 
     # --- Spotify --------------------------------------------------------------------------------
 

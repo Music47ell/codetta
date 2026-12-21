@@ -3836,6 +3836,23 @@ dialog.confirm.wipe-final-step .sheet-head h2 { width: 100%; }
 .pl-import-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .pl-import-name { font-weight: 600; color: var(--text); overflow-wrap: anywhere; }
 .pl-import-text .hint { margin: 0; overflow-wrap: anywhere; }
+/* Import a playlist from a link or a pasted list (js/playlistfiles.js importLink) */
+.pl-link-text { width: 100%; min-height: 120px; margin-top: 12px; resize: vertical; font: inherit; font-size: 15px; padding: 10px 12px;
+  border-radius: 10px; border: 1px solid var(--border-strong, var(--border)); background: var(--bg); color: var(--text); }
+.pl-link-preview { display: flex; flex-direction: column; gap: 12px; margin-top: 4px; }
+.pl-link-preview .field input { width: 100%; }
+.pl-link-count { margin: 0; font-weight: 600; }
+.pl-link-preview > .hint { margin: 0; }
+.pl-link-missing-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.pl-link-missing-head .link-btn { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; }
+.pl-link-missing-head svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; }
+.pl-link-missing li { color: var(--text); }
+.pl-link-missing ul { list-style: none; margin: 6px 0 0; padding: 0; max-height: min(40vh, 340px); overflow-y: auto;
+  border-top: 1px solid var(--border); }
+.pl-link-missing li { padding: 6px 0; border-bottom: 1px solid var(--border); overflow-wrap: anywhere; }
+.pl-link-missing li .check, .pl-link-all { display: flex; align-items: center; gap: 10px; min-height: 44px; }
+.pl-link-missing > .hint { margin: 6px 0 0; }
+@media (max-width: 760px) { .pl-link-text, .pl-link-name { font-size: 16px; } } /* 16px: an iPhone doesn't zoom in on them */
 /* Settings → Backup */
 .set-backup { display: flex; flex-direction: column; gap: 10px; }
 .set-backup p { margin: 0; }

@@ -424,3 +424,30 @@ def test_a_download_removed_from_the_inbox_ends_its_request(client):
     assert job["status"] == "cancelled" and "left the inbox" in job["note"]
     assert c.delete(f"/api/slskd/jobs/{job['id']}").status_code == 200  # and it can be taken off the list
 
+
+
+def test_a_playlists_missing_song_comes_from_soulseek_and_joins_it(client, music):  # noqa: F811
+    """The playlist importer's Soulseek part: a missing song is looked for, just that file downloads,
+    and once it's filed it's in the playlist."""
+    src = music / ALBUM_DIR
+    (src / "01.flac").rename(src / "01 Opening.flac")  # sharers' files carry their titles
+    c, fake = client()
+    connect(c)
+    pid = c.post("/api/playlists", json={"name": "From Deezer", "paths": []}).json()["id"]
+    r = c.post(f"/api/playlists/{pid}/fetch", json={"songs": [{"title": "Opening", "artist": "Coda Tester"}]}).json()
+    assert r["queued"] == 1
+    job = next(j for j in r["jobs"] if j["query"] == "Coda Tester Opening")
+    job = wait_for(c, job["id"], lambda j: j["status"] == "arrived" and j["inbox"] and j["inbox"]["status"] not in ("waiting", "matching"))
+    assert [x["filename"].rsplit("\\", 1)[-1] for x in fake.downloads["seller"]] == ["01 Opening.flac"]  # just the song
+    res = c.post(f"/api/slskd/jobs/{job['id']}/import").json()
+    assert res["status"] == "filed"
+    songs = [t["path"] for t in c.get("/api/yours", params={"view": "playlist", "id": pid}).json()["tracks"]]
+    assert len(songs) == 1 and songs[0].endswith("Opening.flac") and (music / songs[0]).exists()
+    assert any("From Deezer" in n["title"] for n in c.get("/api/notifications").json()["items"])
+
+
+def test_fetching_songs_needs_soulseek(client):
+    c, _ = client()
+    pid = c.post("/api/playlists", json={"name": "x", "paths": []}).json()["id"]
+    c.put("/api/connections", json={"enabled": {"slskd": False}})
+    assert c.post(f"/api/playlists/{pid}/fetch", json={"songs": [{"title": "Opening"}]}).status_code == 403

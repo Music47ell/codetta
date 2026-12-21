@@ -29,6 +29,7 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
+import unicodedata
 import uuid
 from collections.abc import Callable
 from datetime import datetime
@@ -39,6 +40,7 @@ from codetta.core.atomicwrite import atomic_write
 from codetta.core.providers import own_server_opener
 
 # Job statuses.
+QUEUED = "queued"  # a playlist's song, waiting its turn: songs are looked for one at a time
 SEARCHING = "searching"
 CHOOSING = "choosing"  # found sources: waiting for you to pick one (the "pick the source first" setting)
 DOWNLOADING = "downloading"
@@ -48,7 +50,9 @@ IMPORTED = "imported"
 NOTHING = "nothing"  # the search found nothing usable
 FAILED = "failed"
 CANCELLED = "cancelled"
-ACTIVE = (SEARCHING, DOWNLOADING, FETCHED)
+ACTIVE = (QUEUED, SEARCHING, DOWNLOADING, FETCHED)
+SONG_BUSY = (SEARCHING, CHOOSING, DOWNLOADING, FETCHED)  # a song request on its way: the next one waits
+MAX_SONGS_AT_ONCE = 200  # songs one playlist can send to Soulseek in one go
 
 AUDIO = {"flac", "mp3", "m4a", "aac", "ogg", "opus", "wav", "aif", "aiff", "ape", "wv", "dsf", "alac", "wma"}
 LOSSLESS = {"flac", "wav", "aif", "aiff", "ape", "wv", "dsf", "alac"}
@@ -357,6 +361,44 @@ def quality(files: list[dict]) -> tuple[int, str]:
     return 2, f"{fmt} {'VBR ~' if vbr else ''}{low} kbps"
 
 
+def song_query(song: dict) -> str:
+    """What to ask Soulseek for one song: its first artist and its title, without "(feat. …)" or
+    "- 2011 Remaster" (sharers' file names rarely have those)."""
+    artist = re.split(r"\s*(?:,|&|\bfeat\.?|\bft\.?|\bwith\b|\bx\b)\s*", str(song.get("artist") or ""), maxsplit=1, flags=re.I)[0]
+    title = re.sub(r"\s*[\(\[][^\)\]]*[\)\]]", "", str(song.get("title") or ""))
+    title = re.sub(r"\s+-\s+.*(remaster|version|edit|mix|live|mono|stereo|deluxe).*$", "", title, flags=re.I)
+    return " ".join(f"{artist} {title}".split())
+
+
+def _plain_words(text: str) -> list[str]:
+    """A song's words for comparing file names: accents and punctuation set aside ("Björk" = "bjork")."""
+    text = unicodedata.normalize("NFKD", text.casefold())
+    return re.findall(r"[a-z0-9]+", "".join(c for c in text if not unicodedata.combining(c)))
+
+
+def song_candidates(cands: list[dict], song: dict) -> list[dict]:
+    """Each folder narrowed to the one file that is this song (its title's words in the file's name,
+    and about as long, when both lengths are known); folders without it are dropped."""
+    want = _plain_words(re.sub(r"\s*[\(\[][^\)\]]*[\)\]]", "", str(song.get("title") or "")))
+    length = int(song.get("duration") or 0)
+    out = []
+    for cand in cands:
+        best, best_score = None, -1
+        for f in cand.get("files") or []:
+            name = split_remote(f["filename"])[1].rsplit(".", 1)[0]
+            words = set(_plain_words(name))
+            if not want or not all(w in words for w in want):
+                continue
+            if length and f.get("length") and abs(int(f["length"]) - length) > 8:
+                continue  # another version: a live take, an extended mix
+            score = 10 - abs(len(words) - len(want))  # nothing much else in the name: the song itself
+            if score > best_score:
+                best, best_score = f, score
+        if best is not None:
+            out.append(with_files(cand, [best]))
+    return out
+
+
 def rank(responses: list[dict], query: str, settings: SlskdSettings, blocked: set[str]) -> list[dict]:
     """Candidate folders, best first."""
     cands = []
@@ -428,6 +470,11 @@ class Job:
     # Files that already arrived from a source this job gave up on: {"folder": name, "files": [names]}.
     # The app moves them to Recently deleted, so they never show up as a second album in the inbox.
     leftovers: list[dict] = field(default_factory=list)
+    # A playlist's song (the playlist importer): just that song is downloaded, then added to the playlist
+    # (``playlist``, of ``person``: "" = the owner) once the inbox has filed it.
+    song: dict = field(default_factory=dict)  # {"title", "artist", "album", "duration"}
+    playlist: int = 0
+    person: str = ""
 
     @property
     def current(self) -> dict | None:
@@ -581,9 +628,47 @@ class Soulseek:
             raise
         return job
 
+    def queue_song(self, song: dict, playlist: int, person: str = "") -> Job:
+        """A playlist's song to look for on Soulseek: it waits its turn (one song at a time)."""
+        query = song_query(song)
+        if sum(c.isalnum() for c in query) < 2:
+            raise SlskdError("That song has no title to look for.")
+        with self.store.lock:
+            for existing in self.store.jobs.values():  # asked twice (a double tap): one request
+                if existing.status in ACTIVE and existing.playlist == playlist and existing.query.casefold() == query.casefold():
+                    return existing
+            job = self.store.add_job(query)
+            clean = {k: song.get(k) for k in ("title", "artist", "album", "duration")}
+            return self.store.update(job, status=QUEUED, song=clean, playlist=playlist, person=person,
+                                     note="Waiting its turn: songs are looked for one at a time")
+
+    def _next_song(self) -> None:
+        """Start the next waiting song when no other song is on its way."""
+        with self.store.lock:
+            jobs = list(self.store.jobs.values())
+            if any(j.song and j.status in SONG_BUSY for j in jobs):
+                return
+            waiting = sorted((j for j in jobs if j.status == QUEUED), key=lambda j: j.created)
+            if not waiting:
+                return
+            job = waiting[0]
+        now = self.clock()
+        self.store.update(job, status=SEARCHING, created=now, moved=now, note="Asking Soulseek…")
+        try:
+            self.client().start_search(job.id, job.query, self.store.settings.search_seconds)
+        except SlskdError as exc:
+            self.store.update(job, status=QUEUED, note=f"{exc} (trying again)")
+            raise
+
     def tick(self, locate: Callable[[Job], str | None]) -> None:
         if self.clock() < self._resume:
             return  # slskd was unreachable: give it a moment instead of asking again at once
+        try:
+            self._next_song()
+        except SlskdError:
+            self._failures += 1
+            self._resume = self.clock() + min(120, 5 * 2 ** (self._failures - 1))
+            return
         jobs = self.store.active()
         self._snapshot = None
         try:
@@ -625,6 +710,15 @@ class Soulseek:
             return
         cands = rank(client.responses(job.id), job.query, self.store.settings, self.store.blocked)
         client.delete_search(job.id)
+        if job.song:  # a playlist's song: just that file from each folder, and straight to the best one
+            cands = song_candidates(cands, job.song)
+            if not cands:
+                self.store.update(job, status=NOTHING, note="No one shares this song right now" +
+                                  (" as a lossless file." if self.store.settings.lossless_only else "."))
+                return
+            self.store.update(job, candidates=cands)
+            self.start(job, 0)
+            return
         if not cands:
             note = ("No one shares a lossless copy that matches." if self.store.settings.lossless_only else
                     "No one shares anything that matches. Try fewer words, or a * wildcard for a filtered name.")

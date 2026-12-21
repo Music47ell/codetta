@@ -354,7 +354,18 @@ music folder show your playlists too. Codetta rewrites a file a few seconds afte
 its playlist changes, and removes it when the playlist goes. It only ever changes
 or removes files it wrote itself; switching it off removes them.
 
-**Bring playlists with you.** **Import** (next to New playlist) has two ways in:
+**Bring playlists with you.** **Import** (next to New playlist) has three ways in:
+
+- **From a link or a list:** paste a playlist link from Deezer, Spotify or Apple
+  Music, or a list of songs (one a line as `Artist - Title`, or a CSV export from
+  a tool like Exportify). Codetta reads the song list from the playlist's public
+  page (only the playlist's ID is sent, with the **Playlist links** connection on;
+  a pasted list never needs it), matches each song with your library (by ISRC,
+  then artist and title), and shows how many it found before making anything.
+  Spotify's page lists the first 100 songs; its data export (below) has them all.
+  The songs you don't have are listed to copy. **With Soulseek on**, you can tick
+  them instead: they're looked for one at a time, just the song (never the whole
+  album), each lands in your Inbox, and joins the playlist once it's filed.
 
 - **Playlist files in your library:** `.m3u` and `.m3u8` files from other players
   become playlists. Paths written on another computer or container

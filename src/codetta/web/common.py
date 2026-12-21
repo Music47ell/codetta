@@ -189,7 +189,7 @@ LISTENER_ROUTES = frozenset({
     ("PUT", "/api/mixes/custom/{slot}"), ("PUT", "/api/mixes/custom/{slot}/on"), ("DELETE", "/api/mixes/custom/{slot}"),
     ("GET", "/api/wrapped"), ("POST", "/api/wrapped/playlist"), ("PUT", "/api/wrapped/hidden"),
     ("POST", "/api/playlists"), ("PUT", "/api/playlists/{pid}"), ("DELETE", "/api/playlists/{pid}"),
-    ("POST", "/api/playlists/spotify"),
+    ("POST", "/api/playlists/spotify"), ("POST", "/api/playlists/import-songs"),
     ("GET", "/api/smart-playlists"), ("POST", "/api/smart-playlists"), ("DELETE", "/api/smart-playlists/{key}"),
     ("GET", "/api/listenbrainz"), ("PUT", "/api/listenbrainz"), ("POST", "/api/listenbrainz/test"),
     ("GET", "/api/lastfm"), ("POST", "/api/lastfm/connect"), ("POST", "/api/lastfm/finish"), ("DELETE", "/api/lastfm"),
@@ -240,7 +240,7 @@ MANAGER_ROUTES = LISTENER_ROUTES | frozenset({
     ("POST", "/api/library-care/ignore"), ("POST", "/api/library-care/rerun"),
     ("GET", "/api/inbox"), ("POST", "/api/inbox/accept"), ("POST", "/api/inbox/accept-ready"), ("POST", "/api/inbox/dismiss"),
     ("POST", "/api/inbox/dismiss-all"), ("POST", "/api/inbox/rematch"), ("POST", "/api/inbox/remove"), ("POST", "/api/inbox/skip"),
-    ("GET", "/api/slskd"), ("POST", "/api/slskd/search"), ("DELETE", "/api/slskd/blocklist"),
+    ("GET", "/api/slskd"), ("POST", "/api/slskd/search"), ("POST", "/api/playlists/{pid}/fetch"), ("DELETE", "/api/slskd/blocklist"),
     ("DELETE", "/api/slskd/jobs/{job_id}"), ("POST", "/api/slskd/jobs/{job_id}/cancel"),
     ("GET", "/api/slskd/jobs/{job_id}/candidates/{index}/folder"), ("POST", "/api/slskd/jobs/{job_id}/import"),
     ("POST", "/api/slskd/jobs/{job_id}/next"), ("POST", "/api/slskd/jobs/{job_id}/pick"),
@@ -531,6 +531,17 @@ class MediaServerSettingsIn(BaseModel):
     token: str | None = Field(default=None, max_length=500)  # None: keep the saved one
 
 
+class SongWantedIn(BaseModel):
+    title: str = Field(..., max_length=500)
+    artist: str = Field("", max_length=500)
+    album: str = Field("", max_length=500)
+    duration: int = Field(0, ge=0, le=24 * 3600)
+
+
+class SlskdSongsIn(BaseModel):
+    songs: list[SongWantedIn] = Field(..., max_length=200)  # a playlist's missing songs (core/slskd.py MAX_SONGS_AT_ONCE)
+
+
 class SlskdSearchIn(BaseModel):
     query: str = Field(min_length=2, max_length=300)
     upgrade: str = Field("", max_length=2000)  # a library folder this download should replace
@@ -663,6 +674,10 @@ class HeartsIn(BaseModel):
     artists: list[Annotated[str, Field(max_length=300)]] = Field(default=[], max_length=2000)
     folders: list[Annotated[str, Field(max_length=MAX_PATH_CHARS)]] = Field(default=[], max_length=200)
     songs: list[Annotated[str, Field(max_length=MAX_PATH_CHARS)]] = Field(default=[], max_length=2000)
+
+
+class PlaylistLinkIn(BaseModel):
+    text: str = Field(..., max_length=512 * 1024)  # a playlist link, or a pasted list of songs
 
 
 class PlaylistIn(BaseModel):

@@ -33,6 +33,7 @@ Out of the box Codetta never connects to the internet. Online features are
 | Discogs | the album and artist names you search for, the IDs of releases you pick, and your Discogs token (in a header, to Discogs only) | api.discogs.com, i.discogs.com |
 | AcoustID | a fingerprint of each track's sound (a short code, never the audio) and its length, when you press Listen | api.acoustid.org |
 | LRCLIB lyrics | a track's artist, title, album and length, when you press Find lyrics | lrclib.net |
+| Playlist links | the ID of a playlist you paste, only when you import it (its public page: no sign-in) | api.deezer.com, open.spotify.com or music.apple.com |
 | Soulseek (slskd) | your searches, to your own slskd (which asks other Soulseek users) | your slskd server |
 | Lidarr | which folders changed; Codetta also reads Lidarr's folders and settings | your Lidarr server |
 | Music server | only a request to scan, when files change | your Navidrome, Jellyfin, Emby or Plex |

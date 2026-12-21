@@ -898,7 +898,7 @@ def test_listeners_reach_only_what_they_may(music, tmp_path):
         ("PUT", "/api/mixes/custom/{slot}"), ("PUT", "/api/mixes/custom/{slot}/on"), ("DELETE", "/api/mixes/custom/{slot}"),
         ("GET", "/api/wrapped"), ("POST", "/api/wrapped/playlist"), ("PUT", "/api/wrapped/hidden"),
         ("POST", "/api/playlists"), ("PUT", "/api/playlists/{pid}"), ("DELETE", "/api/playlists/{pid}"),
-        ("POST", "/api/playlists/spotify"),
+        ("POST", "/api/playlists/spotify"), ("POST", "/api/playlists/import-songs"),
         ("GET", "/api/smart-playlists"), ("POST", "/api/smart-playlists"), ("DELETE", "/api/smart-playlists/{key}"),
         ("GET", "/api/listenbrainz"), ("PUT", "/api/listenbrainz"), ("POST", "/api/listenbrainz/test"),
         ("GET", "/api/lastfm"), ("POST", "/api/lastfm/connect"), ("POST", "/api/lastfm/finish"), ("DELETE", "/api/lastfm"),
@@ -973,7 +973,7 @@ def test_library_managers_reach_the_library_and_nothing_of_the_owners(music, tmp
         ("DELETE", "/api/slskd/jobs/{job_id}"), ("POST", "/api/slskd/jobs/{job_id}/cancel"),
         ("GET", "/api/slskd/jobs/{job_id}/candidates/{index}/folder"), ("POST", "/api/slskd/jobs/{job_id}/import"),
         ("POST", "/api/slskd/jobs/{job_id}/next"), ("POST", "/api/slskd/jobs/{job_id}/pick"),
-        ("POST", "/api/slskd/search"), ("POST", "/api/tags/from-names"), ("POST", "/api/tags/match"),
+        ("POST", "/api/slskd/search"), ("POST", "/api/playlists/{pid}/fetch"), ("POST", "/api/tags/from-names"), ("POST", "/api/tags/match"),
         ("POST", "/api/tags/tracklist"), ("POST", "/api/tags/wipe"), ("GET", "/api/track/raw"),
         ("PATCH", "/api/tracks"), ("POST", "/api/tracks/replace"), ("POST", "/api/tracks/format"), ("POST", "/api/lyrics/save"), ("GET", "/api/tags/genres"),
     }

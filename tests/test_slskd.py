@@ -365,3 +365,49 @@ def test_view_the_whole_folder_and_download_only_some(setup):
     assert [t["filename"].rsplit("\\", 1)[1] for t in fake.downloads["flacfan"]] == ["01 Bartender.flac", "03 Buy U a Drank.flac"]
     with pytest.raises(SlskdError):
         sk.choose_files(job, i, ["not there.flac"])
+
+
+def test_a_playlists_songs_one_at_a_time_just_the_song(setup):
+    """The playlist importer's songs: they wait their turn, each download is just that song (never its
+    whole folder), and "pick the source first" doesn't stop them: you already chose them."""
+    from codetta.core.slskd import QUEUED, song_candidates
+
+    fake, store, sk, clock, notes = setup
+    store.settings.choose = True
+    first = sk.queue_song({"title": "Bartender (feat. Akon)", "artist": "T-Pain, Akon", "album": "Epiphany", "duration": 0}, 7, "")
+    second = sk.queue_song({"title": "Church", "artist": "T-Pain", "duration": 0}, 7, "")
+    assert first.query == "T-Pain Bartender" and first.status == QUEUED == second.status
+    assert sk.queue_song({"title": "Church", "artist": "T-Pain"}, 7, "") is second  # asked twice: one request
+    sk.tick(lambda j: None)
+    assert first.status == SEARCHING and second.status == QUEUED and list(fake.searches) == [first.id]
+    fake.searches[first.id]["done"] = True
+    sk.tick(lambda j: None)
+    assert first.status == DOWNLOADING and [x["filename"].rsplit("\\", 1)[-1] for x in fake.downloads["flacfan"]] == ["01 Bartender.flac"]
+    assert second.status == QUEUED  # one song at a time
+    fake.finish("flacfan")
+    sk.tick(lambda j: None)
+    sk.tick(lambda j: "@inbox/Epiphany (2007)")
+    assert first.status == ARRIVED
+    sk.tick(lambda j: None)
+    assert second.status == SEARCHING  # the inbox has the first: the next one's turn
+    again = SoulseekStore(store.file)  # what it's for survives a restart
+    assert again.jobs[first.id].playlist == 7 and again.jobs[first.id].song["title"] == "Bartender (feat. Akon)"
+    # The right file even when another version sits beside it, by length when it's known.
+    cands = [{"username": "u", "folder": "f", "name": "f", "files": [
+        f("f\\01 Bartender.flac", length=238), f("f\\01 Bartender (Live).flac", length=301), f("f\\02 Church.flac", length=200)]}]
+    picked = song_candidates(cands, {"title": "Bartender", "duration": 300})
+    assert [x["filename"] for x in picked[0]["files"]] == ["f\\01 Bartender (Live).flac"]
+    assert song_candidates(cands, {"title": "Something Else"}) == []
+
+
+def test_a_song_nobody_shares_lets_the_next_one_go(setup):
+    fake, store, sk, clock, notes = setup
+    fake.responses = [{"username": "u", "files": [f("x/Other Artist/01 Different.flac", 30_000)]}]
+    one = sk.queue_song({"title": "Nowhere Song", "artist": "Nobody"}, 3, "")
+    two = sk.queue_song({"title": "Another", "artist": "Someone"}, 3, "")
+    sk.tick(lambda j: None)
+    fake.searches[one.id]["done"] = True
+    sk.tick(lambda j: None)
+    assert one.status == NOTHING and "No one shares this song" in one.note
+    sk.tick(lambda j: None)
+    assert two.status == SEARCHING

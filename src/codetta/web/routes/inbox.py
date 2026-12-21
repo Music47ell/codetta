@@ -194,7 +194,7 @@ def register(app, shared) -> None:
         if g is None:
             raise HTTPException(404, "That album is no longer in the inbox")
         release = release or (g.release or {}).get("id")
-        notes, moved_to, applied = [], None, None
+        notes, moved_to, applied, org, ok = [], None, None, {"results": []}, []
         if release and not tagged:  # after a review, the tags are already written as chosen there
             res = mb_apply(MBProposalIn(paths=g.paths, release=release, recordings=recordings or g.recordings))
             applied = res.get("release")  # the full summary of what was written
@@ -224,7 +224,21 @@ def register(app, shared) -> None:
         job = soulseek_store.jobs.get(g.source) if g.source else None
         if job is not None and status == FILED:
             soulseek_store.update(job, status=SK_IMPORTED, note=f"Filed in {moved_to}" if moved_to else "Filed")
+            if job.playlist:  # a playlist's song (the playlist importer): now it's in the library, into the playlist
+                filed = [r["dst"] for r in org["results"] if r["ok"]] if (inbox.settings.organize or g.upgrade) and ok else list(g.paths)
+                add_to_playlist(job, filed)
         return {"status": status, "moved_to": moved_to, "note": "; ".join(notes)}
+
+    def add_to_playlist(job, paths: list[str]) -> None:
+        """A song fetched for a playlist joins it (for the person whose playlist it is), and they hear about it."""
+        store = shared.listening.hub.get(job.person or None)
+        pl = store.playlist(job.playlist)
+        if pl is None or not paths:
+            return  # the playlist was deleted meanwhile: the song simply stays in the library
+        store.update_playlist(job.playlist, add=[p for p in paths if p not in pl.paths])
+        title = (job.song or {}).get("title") or job.query
+        notices.add("soulseek", f"“{title}” is in “{pl.name}”", "Found on Soulseek, filed in your library, and added to the playlist.",
+                    {"open": "inbox"}, key=f"sk-playlist:{job.id}")
 
     def set_aside(folder: str) -> list[str]:
         """An upgrade: move the album it replaces out of the library, into the

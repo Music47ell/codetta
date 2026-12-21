@@ -4,6 +4,8 @@ All notable changes to Codetta. Versions follow [Semantic Versioning](https://se
 
 ## 1.0.0 (unreleased)
 
+- **Make a playlist from a link.** Paste a Deezer, Spotify or Apple Music playlist link, or just a list of songs, and Codetta makes the playlist from the songs you have, showing what it found first. Only the song list is read (with the new Playlist links connection; a pasted list needs nothing): nothing is played or downloaded from the service. The songs you're missing are listed to copy, and if you use Soulseek you can tick them: each is looked for on its own, one at a time, lands in your Inbox and joins the playlist once it's filed.
+
 - **The inbox picks up new music by itself, quickly.** With **Watch for new music** on, music any tool saves into the inbox (a downloader, a ripper, a copy) is found within a minute or two instead of every 15 minutes. And it waits properly: an album whose downloader is still writing (a `.part`, `.crdownload` or similar file beside the songs) stays "Still arriving" however quiet the folder has been. The inbox settings show the folder's full path, to point your tools at.
 
 - **Artist pages in Home.** Tap an artist anywhere in Home or the player and they get a page of their own, the way a music app has it: their picture big, Play (a mix of their songs, your favourites and most played first) and Shuffle, Top songs from your plays, their albums, singles and EPs, the albums they're on, what's not in your library yet, similar artists you have, and a bio. A collaboration shows on each artist's page, marked "with" the other, and "Show in Library" takes you to their folder. In the Library, a name still opens the folder, as before.

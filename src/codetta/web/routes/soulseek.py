@@ -49,12 +49,15 @@ from codetta.core.slskd import (
 from codetta.core.slskd import (
     clean_url as slskd_clean_url,
 )
+from codetta.core.slskd import MAX_SONGS_AT_ONCE
+from codetta.core.people import current_person
 from codetta.web.common import (
     SlskdImportIn,
     SlskdNextIn,
     SlskdPickIn,
     SlskdSearchIn,
     SlskdSettingsIn,
+    SlskdSongsIn,
     log,
 )
 
@@ -332,6 +335,25 @@ def register(app, shared) -> None:
             raise HTTPException(502, str(exc)) from exc
         sk_start()
         return {"job": sk_job_out(job), **soulseek_out()}
+
+    @app.post("/api/playlists/{pid}/fetch")
+    def soulseek_playlist_songs(pid: int, body: SlskdSongsIn) -> dict:
+        """Songs a playlist is missing, looked for on Soulseek one at a time: just each song is
+        downloaded into the inbox, and joins the playlist once it's filed (routes/inbox.py)."""
+        sk_ready()
+        if not inbox.settings.folder:
+            raise HTTPException(409, "Set up the inbox first: Soulseek downloads arrive there.")
+        if shared.listening.playlist(pid) is None:
+            raise HTTPException(404, "That playlist is gone")
+        person = current_person.get() or ""
+        queued = []
+        for song in body.songs[:MAX_SONGS_AT_ONCE]:
+            try:
+                queued.append(soulseek.queue_song(song.model_dump(), pid, person).id)
+            except SlskdError:
+                continue  # a song with no title: nothing to look for
+        sk_start()
+        return {"queued": len(queued), **soulseek_out()}
 
     @app.post("/api/slskd/jobs/{job_id}/next")
     def soulseek_next(job_id: str, body: SlskdNextIn) -> dict:
