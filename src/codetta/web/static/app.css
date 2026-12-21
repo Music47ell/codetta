@@ -5799,3 +5799,9 @@ html.vt-nav[data-slide="back"]::view-transition-new(page) { animation: vt-from-l
 /* The playing cover, expanded at the foot of the sidebar, has the room the song-recognition card would
    take: the card steps aside while it's open (it's back when the cover is collapsed). */
 html.desk.side-art-open .heard-side { display: none; }
+/* A sheet on a phone can be dragged down to close (js/dom.js sheetDrag): a grabber says so, drawn over the
+   sheet's top edge without moving anything in it. Not the full player (it has its own) nor a centred dialog. */
+@media (max-width: 760px) {
+  dialog.sheet:not(.player-sheet):not(.confirm-center)::before { content: ""; position: absolute; top: 7px; left: 50%; width: 36px; height: 5px;
+    margin-left: -18px; border-radius: 3px; background: var(--border-strong); opacity: 0.8; pointer-events: none; z-index: 3; }
+}

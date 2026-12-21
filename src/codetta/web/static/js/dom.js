@@ -197,6 +197,92 @@ export function closeDialog(dialog) {
   playOut(dialog, "closing", () => { if (!dialog.cancelClose) dialog.close(); });
 }
 
+/** One finger dragged across ``el``. ``take(s)`` says whether this drag is ours once its direction is
+ *  known (``s.axis`` is "x" or "y", ``s.dx``/``s.dy`` how far); if not, the page scrolls as usual.
+ *  ``move`` follows the finger, ``end`` gets how fast it left (px/ms) and whether it was cut short.
+ *  Sliders and text fields keep their own touches. */
+export function onSwipe(el, { take, move, end }) {
+  let s = null;
+  el.addEventListener("touchstart", (ev) => {
+    s = null;
+    if (ev.touches.length !== 1 || ev.target.closest?.("input, textarea, select, .ps-grip")) return; // a grip drags its song, not the player
+    const p = ev.touches[0];
+    s = { x: p.clientX, y: p.clientY, at: ev.timeStamp, axis: "", dx: 0, dy: 0, target: ev.target };
+  }, { passive: true });
+  el.addEventListener("touchmove", (ev) => {
+    if (!s) return;
+    const p = ev.touches[0];
+    s.dx = p.clientX - s.x; s.dy = p.clientY - s.y;
+    if (!s.axis) {
+      if (ev.touches.length !== 1) { s = null; return; }
+      if (Math.abs(s.dx) < 10 && Math.abs(s.dy) < 10) return;
+      s.axis = Math.abs(s.dx) > Math.abs(s.dy) ? "x" : "y";
+      if (!take(s)) { s = null; return; }
+    }
+    if (ev.cancelable) ev.preventDefault(); // ours: the page stays put
+    move?.(s);
+  }, { passive: false });
+  const done = (cancelled) => (ev) => {
+    const was = s;
+    s = null;
+    if (!was?.axis) return;
+    const ms = Math.max(1, ev.timeStamp - was.at);
+    end(was, { speed: Math.hypot(was.dx, was.dy) / ms, cancelled });
+  };
+  el.addEventListener("touchend", done(false));
+  el.addEventListener("touchcancel", done(true));
+}
+
+// ---- Sheets you can drag down to close (a phone) ------------------------------------------------------
+//
+// On a phone a sheet rises from the bottom; like an iPhone's, it can be dragged back down. It follows the
+// finger, and past 120 px (or with a flick) it goes; anything less springs back. Only once whatever was
+// touched is scrolled to its top, so scrolling inside a sheet still scrolls. Going is the sheet's own
+// "cancel", as Escape: a sheet that asks first (unsaved changes) still asks, and a choice of two answers
+// "dismissed". The full player has its own drag (player.js); a sheet in the middle of the screen has none.
+
+const phoneSheets = window.matchMedia("(max-width: 760px)");
+const DRAG_AWAY = 120; // px down that closes a sheet
+const DRAG_FLICK = 0.5; // px per ms: a quick flick closes it from less far
+
+function scrolledInside(target, sheet) {
+  for (let el = target; el && el !== sheet; el = el.parentElement) {
+    if (el.scrollTop > 0 && /auto|scroll/.test(getComputedStyle(el).overflowY)) return true;
+  }
+  return sheet.scrollTop > 0;
+}
+
+function sheetDrag(sheet) {
+  if (sheet.dataset.drag) return;
+  sheet.dataset.drag = "1";
+  const rest = () => { sheet.style.removeProperty("translate"); sheet.style.removeProperty("transition"); };
+  sheet.addEventListener("close", rest);
+  onSwipe(sheet, {
+    take: (s) => phoneSheets.matches && s.axis === "y" && s.dy > 0 && !sheet.classList.contains("player-sheet")
+      && !sheet.classList.contains("confirm-center") && !sheet.classList.contains("closing") && !scrolledInside(s.target, sheet),
+    move: (s) => {
+      sheet.style.transition = "none";
+      sheet.style.translate = `0 ${Math.max(0, s.dy)}px`;
+    },
+    end: (s, { speed, cancelled }) => {
+      const away = !cancelled && (s.dy > DRAG_AWAY || (s.dy > 30 && speed > DRAG_FLICK));
+      const back = () => { sheet.style.transition = reducedMotion() ? "none" : "translate 220ms cubic-bezier(0.2, 0.8, 0.2, 1)"; sheet.style.translate = "0 0"; setTimeout(rest, 230); };
+      if (!away) { back(); return; }
+      const go = () => {
+        const ev = new Event("cancel", { cancelable: true });
+        sheet.dispatchEvent(ev);
+        if (!ev.defaultPrevented) sheet.close();
+        // It asked first (unsaved changes) and is still here: back where it was.
+        setTimeout(() => { if (sheet.open && !sheet.classList.contains("closing")) back(); }, 60);
+      };
+      if (reducedMotion()) { go(); return; }
+      sheet.style.transition = "translate 200ms cubic-bezier(0.3, 0.7, 0.4, 1)";
+      sheet.style.translate = `0 ${sheet.offsetHeight}px`;
+      setTimeout(go, 200);
+    },
+  });
+}
+
 export function openDialog(dialog) {
   if (dialog.open) {
     // Reopened while its close animation was still playing: keep it open.
@@ -205,6 +291,7 @@ export function openDialog(dialog) {
     return;
   }
   dialog.showModal();
+  if (dialog.classList.contains("sheet")) sheetDrag(dialog);
   // The browser focuses the first control, usually the close button, and Safari then draws a
   // focus ring around it even after a tap. Focus the sheet itself instead (Tab still goes
   // straight to the first control); a field meant to get focus (autofocus) keeps it.

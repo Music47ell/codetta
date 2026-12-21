@@ -684,3 +684,53 @@ def test_screens_slide_in_and_back_on_a_phone(browser, server, where):
     assert not pg.evaluate("document.documentElement.classList.contains('vt-nav')")
     assert not errors, errors
     ctx.close()
+
+
+@pytest.mark.parametrize("where", ["phone", "desktop"])
+def test_sheets_drag_down_to_close_on_a_phone(browser, server, where):
+    """On a phone a sheet can be dragged down to close: far enough (or flicked) it goes, as Escape would
+    (a choice of two answers "dismissed", never either button); a short slow drag springs back; inside a
+    list that's scrolled down, a drag scrolls instead. A desktop's dialogs don't move."""
+    vp = {"width": 1440, "height": 900} if where == "desktop" else {"width": 390, "height": 844}
+    ctx = browser.new_context(viewport=vp, has_touch=where == "phone")
+    from codetta import __version__
+    ctx.add_init_script(f"try {{ localStorage.setItem('codetta-seen-version', '{__version__}') }} catch {{}}")
+    ctx.route("**/api/account/prefs", lambda route: route.fulfill(json={"prefs": {}}))
+    pg = ctx.new_page()
+    errors = []
+    pg.on("pageerror", lambda e: errors.append(str(e)))
+    pg.goto(f"{server}/#/Northern%20Lights")
+    pg.locator(".folder").first.wait_for()
+    pg.evaluate("document.querySelectorAll('dialog[open]').forEach((d) => d.close()); const w = document.getElementById('welcome'); if (w) w.hidden = true")
+    ask = """() => { const src = document.querySelector('script[type=module]').src.replace(/app\\.js.*/, 'js/dom.js');
+      window.__answer = 'waiting'; import(src).then((m) => m.ask({ title: 'Import music', confirmLabel: 'Quick import', cancelLabel: 'Import and match' })
+        .then((v) => { window.__answer = v; })); }"""
+    pg.evaluate(ask)
+    sheet = pg.locator("#confirm-dialog[open]")
+    sheet.wait_for()
+    pg.wait_for_timeout(500)  # risen
+    top = sheet.bounding_box()["y"]
+    pg.evaluate(SWIPE, [195, top + 20, 195, top + 60, 8, 500])  # short and slow: back where it was
+    pg.wait_for_timeout(400)
+    assert pg.evaluate("document.getElementById('confirm-dialog').open")
+    pg.evaluate(SWIPE, [195, top + 20, 195, top + 300, 8, 200])  # down and away
+    pg.wait_for_timeout(700)
+    if where == "phone":
+        assert not pg.evaluate("document.getElementById('confirm-dialog').open")
+        assert pg.evaluate("window.__answer") is None  # dismissed: neither button
+        # What's new: a long list. Scrolled down, a drag inside it scrolls; it doesn't close the sheet.
+        pg.locator("#browser .credit-news").click()
+        news = pg.locator("#news-dialog[open]")
+        news.wait_for()
+        pg.wait_for_timeout(500)
+        moved = pg.evaluate("""() => { const d = document.getElementById('news-dialog'); const box = [...d.querySelectorAll('*')]
+          .find((el) => el.scrollHeight > el.clientHeight + 50 && /auto|scroll/.test(getComputedStyle(el).overflowY)) || d;
+          box.scrollTop = 200; return box.scrollTop; }""")
+        assert moved > 0
+        pg.evaluate(SWIPE, [195, 600, 195, 820, 8, 200])
+        pg.wait_for_timeout(600)
+        assert pg.evaluate("document.getElementById('news-dialog').open")
+    else:
+        assert pg.evaluate("document.getElementById('confirm-dialog').open")  # a desktop's dialog stays put
+    assert not errors, errors
+    ctx.close()

@@ -6,6 +6,8 @@ All notable changes to Codetta. Versions follow [Semantic Versioning](https://se
 
 - **Song recognition (beta).** Hear a song you like? Shazam it on your phone and it comes to Codetta: in your Shazamed playlist if you have it; if not, Codetta finds the album it's from, and with Soulseek on fetches the whole album, and the song joins Shazamed once it's filed. On an iPhone it's a Shortcut with iOS's own Recognize Music; on Android, Share → Codetta from the Shazam app. A card under Mixes & playlists shows how. [How to set it up](docs/song-recognition.md).
 
+- **Drag sheets down to close.** On a phone, every sheet that rises from the bottom (menus, imports, matches, dialogs) can be dragged back down, as the full player already could: past a little way, or with a flick, it closes; less, and it springs back. Scrolling inside a sheet still scrolls, and a sheet that asks before closing (unsaved changes) still asks. A grabber at the top says so.
+
 - **Screens that slide.** On a phone or tablet, opening an album, artist, playlist or folder slides it in from the right, and going back slides it away again, the way an iPhone app moves; the bars, the player and the tab bar stay put. The slide starts once the next page is ready (never a blank half-slide), and Reduce Motion, the tab bar and swiping back go without it.
 
 - **Swipe back, on iPhone.** Installed on your iPhone's Home Screen, Codetta had no way to swipe back (Safari's own gesture isn't there in an installed app). Now a swipe from the left edge goes back, the page following your finger: let go past a third of the way, or with a flick, and it goes where the back link at the top would take you; anything less springs back. In Safari and on Android, their own back gestures are left as they are.

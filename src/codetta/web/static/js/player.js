@@ -1,7 +1,7 @@
 // The player: a quick listen, the now-playing pill and the full player.
 // Part of Codetta's page; app.js is the entry point (see the note at its top).
 
-import { $, closeDialog, h, icon, ownShape, openDialog, playOut, reducedMotion, replay, setKids } from "./dom.js";
+import { $, closeDialog, h, icon, onSwipe, ownShape, openDialog, playOut, reducedMotion, replay, setKids } from "./dom.js";
 import { api } from "./api.js";
 import { THUMB, els, first, fmtDuration, state, toast, isListener } from "./state.js";
 import { discInfo, navigate, visibleTracks } from "./browse.js";
@@ -986,42 +986,6 @@ export function syncPlayer() {
 }
 
 // ---- Swipes (touch screens) ------------------------------------------------------------------------
-
-/** One finger dragged across ``el``. ``take(s)`` says whether this drag is ours once its direction is
- *  known (``s.axis`` is "x" or "y", ``s.dx``/``s.dy`` how far); if not, the page scrolls as usual.
- *  ``move`` follows the finger, ``end`` gets how fast it left (px/ms) and whether it was cut short.
- *  Sliders and text fields keep their own touches. */
-function onSwipe(el, { take, move, end }) {
-  let s = null;
-  el.addEventListener("touchstart", (ev) => {
-    s = null;
-    if (ev.touches.length !== 1 || ev.target.closest?.("input, textarea, select, .ps-grip")) return; // a grip drags its song, not the player
-    const p = ev.touches[0];
-    s = { x: p.clientX, y: p.clientY, at: ev.timeStamp, axis: "", dx: 0, dy: 0, target: ev.target };
-  }, { passive: true });
-  el.addEventListener("touchmove", (ev) => {
-    if (!s) return;
-    const p = ev.touches[0];
-    s.dx = p.clientX - s.x; s.dy = p.clientY - s.y;
-    if (!s.axis) {
-      if (ev.touches.length !== 1) { s = null; return; }
-      if (Math.abs(s.dx) < 10 && Math.abs(s.dy) < 10) return;
-      s.axis = Math.abs(s.dx) > Math.abs(s.dy) ? "x" : "y";
-      if (!take(s)) { s = null; return; }
-    }
-    if (ev.cancelable) ev.preventDefault(); // ours: the page stays put
-    move?.(s);
-  }, { passive: false });
-  const done = (cancelled) => (ev) => {
-    const was = s;
-    s = null;
-    if (!was?.axis) return;
-    const ms = Math.max(1, ev.timeStamp - was.at);
-    end(was, { speed: Math.hypot(was.dx, was.dy) / ms, cancelled });
-  };
-  el.addEventListener("touchend", done(false));
-  el.addEventListener("touchcancel", done(true));
-}
 
 const SWIPE = 60; // how far sideways counts as "next" or "previous"
 
