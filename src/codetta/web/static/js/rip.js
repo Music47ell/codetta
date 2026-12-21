@@ -25,7 +25,9 @@ function story(lg) {
     accurate: lg.confidence
       ? tr("All {n} tracks match other people's copies of this CD in AccurateRip (confidence {c} or more).", { n, c: lg.confidence })
       : tr("All {n} tracks match other people's copies of this CD in AccurateRip.", { n }),
-    unverified: tr("Read without errors. {good} of {n} tracks are in AccurateRip and match; the rest aren't in its database, so they can't be checked.", { good: lg.accurate, n }),
+    unverified: lg.accurate
+      ? tr("Read without errors. {good} of {n} tracks are in AccurateRip and match; the rest aren't in its database, so they can't be checked.", { good: lg.accurate, n })
+      : "Read without errors. None of the tracks are in AccurateRip's database, so they can't be checked against other people's copies.",
     errors: lg.bad_tracks.length ? tr("The ripper reported problems with {tracks}:", { tracks: plural(lg.bad_tracks.length, "track") }) : "The ripper reported errors.",
     unknown: "Codetta couldn't read the results (the log may be in another language).",
   }[lg.verdict];

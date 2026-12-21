@@ -286,4 +286,10 @@ def in_folder(folder: Path) -> list[RipLog]:
         return []
     if len(_cache) > 20000:  # a huge library browsed for weeks: start again rather than grow
         _cache.clear()
-    return out
+    seen, unique = set(), []  # the same log saved twice (renamed, or by two runs): once
+    for lg in out:
+        key = (lg.disc_id, lg.ripper, repr(lg.toc), repr(sorted((n, t.status, t.problems) for n, t in lg.tracks.items())))
+        if key not in seen:
+            seen.add(key)
+            unique.append(lg)
+    return unique

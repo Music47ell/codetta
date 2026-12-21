@@ -70,3 +70,10 @@ def test_health_lists_a_rip_with_errors_and_its_disc_folders(tmp_path):
     (album / "CD2" / "rip.log").unlink()
     assert not [i for i in check_album(Album(rel, tracks), lambda f: True, rip_logs=folder_rip_logs(lambda f: tmp_path / f))
                 if i["check"] == "rip_errors"]
+
+
+def test_the_same_log_twice_counts_once(tmp_path):
+    shutil.copy(LOGS / "xld_errors.log", tmp_path / "Disc 1.log")
+    shutil.copy(LOGS / "xld_errors.log", tmp_path / "Disc 1_6391928.log")
+    shutil.copy(LOGS / "eac_good.log", tmp_path / "other.log")
+    assert [lg.name for lg in riplog.in_folder(tmp_path)] == ["Disc 1.log", "other.log"]

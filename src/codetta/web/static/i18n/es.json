@@ -3751,6 +3751,7 @@
   "The rip log reports problems with {n} tracks": "El registro de copia avisa de problemas en {n} pistas",
   "The rip log reports errors": "El registro de copia avisa de errores",
   "Same CD (disc ID)": "El mismo CD (ID del disco)",
-  "The rip log beside these files names this very CD": "El registro de copia junto a estos archivos nombra este mismo CD"
+  "The rip log beside these files names this very CD": "El registro de copia junto a estos archivos nombra este mismo CD",
+  "Read without errors. None of the tracks are in AccurateRip's database, so they can't be checked against other people's copies.": "Leído sin errores. Ninguna pista está en la base de datos de AccurateRip, así que no se pueden comprobar con las copias de otras personas."
  }
 }
