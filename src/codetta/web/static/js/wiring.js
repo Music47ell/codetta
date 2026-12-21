@@ -186,6 +186,7 @@ export function bindEvents() {
     const here = quickImportFolder(); // the open folder, or the top of the library
     const quick = await ask({ title: "Import music", message: tr("Into “{folder}” as it is, or to your inbox to be matched and placed?", { folder: quickImportName(here) }),
       confirmLabel: "Quick import", cancelLabel: "Import and match" });
+    if (quick === null) return; // tapped outside: neither
     pickImport({ quick });
   });
   $("#pw-toggle").addEventListener("click", () => setPasswordOpen($("#password-form").hidden));
