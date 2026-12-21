@@ -37,12 +37,13 @@ export const isSearch = () => isSearchKey(state.path);
 export const searchQuery = (key = state.path) => (isSearchKey(key) ? key.slice(1) : "");
 
 export function pathFromHash(hash = location.hash) {
-  const y = /^#yours(?:\/(starred|most|recent|stats|albums|songs|genres|playlist\/(\d+)|genre\/([^/]+)|album\/([A-Za-z0-9_-]+)|mix\/([a-z0-9-]+)|artist\/([A-Za-z0-9_-]+)))?\/?$/.exec(hash);
+  const y = /^#yours(?:\/(starred|most|recent|stats|albums|songs|genres|playlist\/(\d+)|genre\/([^/]+)|album\/([A-Za-z0-9_-]+)|mix\/([a-z0-9-]+)|artist\/([A-Za-z0-9_-]+)|family\/([^/]+)))?\/?$/.exec(hash);
   if (y) {
     if (y[2]) return `${YOURS}playlist:${y[2]}`;
     if (y[4]) return `${YOURS}album:${y[4]}`;
     if (y[5]) return `${YOURS}mix:${y[5]}`;
     if (y[6]) return `${YOURS}artist:${y[6]}`;
+    if (y[7]) { try { return `${YOURS}family:${decodeURIComponent(y[7])}`; } catch { return `${YOURS}genres`; } }
     if (y[3]) { try { return `${YOURS}genre:${decodeURIComponent(y[3])}`; } catch { return `${YOURS}genres`; } }
     return YOURS + (y[1] || "");
   }
@@ -68,6 +69,7 @@ export function hashFor(path) {
   if (isYoursKey(path)) {
     const v = path.slice(1);
     if (v.startsWith("genre:")) return `#yours/genre/${encodeURIComponent(v.slice(6))}`;
+    if (v.startsWith("family:")) return `#yours/family/${encodeURIComponent(v.slice(7))}`;
     return v ? `#yours/${v.replace(":", "/")}` : "#yours";
   }
   if (isSearchKey(path)) return "#?q=" + encodeURIComponent(searchQuery(path));

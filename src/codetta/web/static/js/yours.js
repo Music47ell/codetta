@@ -23,7 +23,7 @@ import { scrubber } from "./scrubber.js";
 import { openMixMaker } from "./mixmaker.js";
 import { wrappedCard } from "./wrapped.js";
 
-export const yoursKey = (view = "", id = "") => YOURS + (["playlist", "genre", "album", "mix", "artist"].includes(view) ? `${view}:${id}` : view);
+export const yoursKey = (view = "", id = "") => YOURS + (["playlist", "genre", "family", "album", "mix", "artist"].includes(view) ? `${view}:${id}` : view);
 const parse = (key) => {
   const at = key.indexOf(":"); // a genre's name may have ":" in it: only the first one separates
   const view = at < 0 ? key.slice(1) : key.slice(1, at);
@@ -46,7 +46,7 @@ export async function fetchYours(path) {
     return { path, name: "Stats", breadcrumbs: [...crumbs(), { name: "Stats", path, ui: true }], folders: [], tracks: [], skipped: 0,
       yours: { view, stats: d } };
   }
-  const extra = view === "playlist" ? `&id=${id}` : view === "genre" ? `&genre=${encodeURIComponent(genre)}`
+  const extra = view === "playlist" ? `&id=${id}` : view === "genre" || view === "family" ? `&genre=${encodeURIComponent(genre)}`
     : view === "album" || view === "mix" || view === "artist" ? `&album=${encodeURIComponent(album)}` : "";
   const d = await api("GET", `/api/yours?view=${encodeURIComponent(view)}${extra}`);
   if (Array.isArray(d.tracks) && Array.isArray(d.starred)) {
@@ -70,12 +70,18 @@ export async function fetchYours(path) {
   }
   if (view === "genres") {
     return { path, name: d.name, breadcrumbs: [...crumbs(), { name: d.name, path, ui: true }], folders: [], tracks: [], skipped: 0,
-      yours: { view, genres: d.genres } };
+      yours: { view, genres: d.genres, families: d.families || [] } };
+  }
+  if (view === "family") {
+    const all = yoursKey("genres");
+    return { path, name: d.name, breadcrumbs: [...crumbs(), { name: "Genres", path: all, ui: true }, { name: d.name, path }], folders: [],
+      tracks: d.tracks, skipped: 0, yours: { view, genre: d.name, members: d.members, albums: d.albums, plays: d.plays, starred: d.starred, total: d.total } };
   }
   if (view === "genre") {
     const all = yoursKey("genres");
     return { path, name: d.name, breadcrumbs: [...crumbs(), { name: "Genres", path: all, ui: true }, { name: d.name, path }], folders: [],
-      tracks: d.tracks, skipped: 0, yours: { view, genre: d.name, albums: d.albums, plays: d.plays, starred: d.starred, total: d.total } };
+      tracks: d.tracks, skipped: 0, yours: { view, genre: d.name, partOf: d.part_of || null, spellings: d.spellings,
+        albums: d.albums, plays: d.plays, starred: d.starred, total: d.total } };
   }
   return { path, name: d.name, breadcrumbs: [...crumbs(), { name: d.name, path, ui: view !== "playlist" }], folders: [], tracks: d.tracks, skipped: 0,
     yours: { view, id, plays: d.plays, starred: d.starred, total: d.total, albums: d.albums || [], artists: d.artists || [] } };
@@ -516,7 +522,8 @@ export function yoursHead(f) {
     const n = y.genres.length;
     return h("div", { class: "yours-head" },
       h("div", { class: "yours-title-row" }, h("h1", {}, f.name), n ? genreSortControls() : null),
-      h("p", {}, n ? plural(n, "genre") : NO_GENRES)); // the chip says how they're sorted
+      h("p", {}, !n ? NO_GENRES : genreGroup() === "families" && y.families?.length // the chip says how they're sorted and grouped
+        ? `${plural(n, "genre")}\u00a0· ${plural(y.families.length, "family", "families")}` : plural(n, "genre")));
   }
   if (y.view === "genre") {
     const n = f.tracks.length;
@@ -525,6 +532,8 @@ export function yoursHead(f) {
     const others = (y.spellings || []).filter((s) => s.name !== f.name);
     return h("div", { class: "yours-head" }, h("h1", { dir: "auto", translate: "no" }, f.name),
       h("p", {}, y.albums.length ? `${songs} · ${plural(y.albums.length, "album")}` : songs),
+      y.partOf ? h("p", { class: "genre-part-of" }, h("a", { href: hashFor(yoursKey("family", y.partOf)) },
+        icon("layers"), tr("Part of {family}", { family: y.partOf }))) : null,
       others.length ? h("p", { class: "hint genre-spellings" },
         tr("Also spelled {names} in some files. They're shown together here, and Rename can write one spelling to all of them.",
           { names: others.map((s) => `“${s.name}”`).join(", ") })) : null,
@@ -532,6 +541,15 @@ export function yoursHead(f) {
         h("button", { class: "btn", type: "button", title: "Rename this genre on every song, or merge it into another",
           onclick: (e) => renameGenre(f.name, e.currentTarget, others.length > 0) }, icon("rename"), "Rename")),
       genreBio(f.name));
+  }
+  if (y.view === "family") {
+    // A family of genres (Hip-Hop: Trap, Drill, Boom Bap…): every song of them, its genres to narrow it down.
+    const n = f.tracks.length;
+    const songs = y.total > n ? `The first ${n.toLocaleString()} of ${y.total.toLocaleString()} songs` : plural(n, "song");
+    return h("div", { class: "yours-head" }, h("h1", { dir: "auto", translate: "no" }, f.name),
+      h("p", {}, [songs, y.albums.length ? plural(y.albums.length, "album") : "", plural(y.members.length, "genre")].filter(Boolean).join("\u00a0· ")),
+      h("div", { class: "album-tags family-genres" }, y.members.map((m) => h("a", { class: "album-tag", href: hashFor(yoursKey("genre", m.name)),
+        translate: "no", dir: "auto", title: plural(m.songs, "song") }, icon("tag"), m.name))));
   }
   if (y.view === "albums" || y.view === "songs") {
     const n = y.view === "albums" ? y.albums.length : f.tracks.length;
@@ -762,28 +780,38 @@ export function shelfOf(section, items, card, row, { cls = "", rows = 0 } = {}) 
   return list ? box : dragScroll(box);
 }
 
+/** Where a tile on the Genres page leads: a family's page, or a genre's. */
+const genreTarget = (g) => yoursKey(g.isFamily ? "family" : "genre", g.name);
+/** Under its name: its songs and albums, and for a family the genres in it ("Trap, Drill and 3 more"). */
+function genreMeta(g) {
+  const counts = g.albums ? `${plural(g.songs, "song")} · ${plural(g.albums, "album")}` : plural(g.songs, "song");
+  if (!g.isFamily) return counts;
+  const names = g.members.slice(0, 2).map((m) => m.name).join(", ");
+  return `${counts} · ${g.members.length > 2 ? tr("{names} and {n} more", { names, n: g.members.length - 2 }) : names}`;
+}
+
 const genreRow = (g) => {
   const cover = (g.covers || [])[0];
-  return h("a", { class: "yours-row", href: hashFor(yoursKey("genre", g.name)), "data-path": yoursKey("genre", g.name) },
+  return h("a", { class: "yours-row", href: hashFor(genreTarget(g)), "data-path": genreTarget(g) },
     h("span", { class: "yours-thumb genre-thumb", "data-tone": String(g.tone ?? 0) },
       cover ? h("img", { src: `/api/art?path=${encodeURIComponent(cover.path)}${cover.hash ? `&v=${cover.hash}` : ""}&size=${TILE}`,
         alt: "", loading: "lazy", decoding: "async", onerror: (e) => e.currentTarget.replaceWith(icon("tag")) }) : icon("tag")),
     h("span", { class: "yours-row-text" }, h("span", { class: "yours-row-name", dir: "auto", translate: "no" }, g.name),
-      h("span", { class: "yours-row-meta" }, g.albums ? `${plural(g.songs, "song")} · ${plural(g.albums, "album")}` : plural(g.songs, "song"))));
+      h("span", { class: "yours-row-meta" }, genreMeta(g))));
 };
 
 /** A genre: a coloured tile with its name, and one of its albums' covers tipped into the corner, so
  * genres don't look like albums. The server picks the colour (neighbours in the list always differ). */
 const genreCard = (g) => {
   const cover = (g.covers || [])[0];
-  return h("a", { class: "folder yours-card yours-genre", href: hashFor(yoursKey("genre", g.name)),
-    "data-path": yoursKey("genre", g.name), title: g.name },
+  return h("a", { class: `folder yours-card yours-genre${g.isFamily ? " genre-family" : ""}`, href: hashFor(genreTarget(g)),
+    "data-path": genreTarget(g), title: g.name },
     h("span", { class: "folder-cover genre-tile", "data-tone": String(g.tone ?? 0) },
       h("span", { class: "genre-name", dir: "auto", translate: "no" }, g.name),
       cover ? h("img", { class: "genre-art", src: `/api/art?path=${encodeURIComponent(cover.path)}${cover.hash ? `&v=${cover.hash}` : ""}&size=${TILE}`,
         alt: "", loading: "lazy", decoding: "async", onerror: (e) => e.currentTarget.remove() }) : null),
     h("span", { class: "folder-text" },
-      h("span", { class: "folder-meta" }, g.albums ? `${plural(g.songs, "song")} · ${plural(g.albums, "album")}` : plural(g.songs, "song"))));
+      h("span", { class: "folder-meta" }, genreMeta(g))));
 };
 
 // ---- Renaming a genre (or merging it into another) ---------------------------------------------------
@@ -853,6 +881,24 @@ const GENRE_SORTS = {
 };
 
 /** How genres are sorted in this browser: { by, reversed, chosen } (chosen: picked from the menu at least once). */
+const GENRE_GROUP_KEY = "codetta-genres-group"; // "families" (the default) or "all"
+
+/** Genres grouped into families (Hip-Hop holding Trap and Drill), or every genre on its own. */
+export function genreGroup() {
+  try { return localStorage.getItem(GENRE_GROUP_KEY) === "all" ? "all" : "families"; } catch { return "families"; }
+}
+
+function setGenreGroup(v) {
+  try { v === "families" ? localStorage.removeItem(GENRE_GROUP_KEY) : localStorage.setItem(GENRE_GROUP_KEY, v); } catch { /* private mode */ }
+  renderFolderHead(); renderFolders();
+}
+
+/** The tiles to show: the families and the genres in none of them, or every genre. */
+function grouped(genres, families) {
+  if (genreGroup() === "all" || !families?.length) return genres;
+  return [...families.map((f) => ({ ...f, isFamily: true })), ...genres.filter((g) => !g.family)];
+}
+
 function genreSort() {
   try {
     const v = JSON.parse(localStorage.getItem(GENRE_SORT_KEY) || "null");
@@ -894,6 +940,9 @@ function genreSortControls({ view = false } = {}) {
       h("div", { class: "tools-head", role: "presentation" }, "Sort by"),
       Object.entries(GENRE_SORTS).map(([by, o]) => item(o.label, s.by === by, () => setGenreSort(by, by === s.by ? s.reversed : false), sortMark(by))),
       item(tr(s.reversed ? now.order : now.reversed), false, () => setGenreSort(s.by, !s.reversed), icon("swap"), "menuitem"),
+      h("div", { class: "tools-head", role: "presentation" }, "Group"),
+      item("Families", genreGroup() === "families", () => setGenreGroup("families"), icon("layers")),
+      item("Every genre", genreGroup() === "all", () => setGenreGroup("all"), icon("tag")),
       view ? h("div", { class: "tools-head", role: "presentation" }, "Show as") : null,
       view ? ["grid", "list"].map((v) => item(v === "grid" ? "Grid" : "List", yoursView("genres") === v,
         () => setYoursView("genres", v), icon(v === "grid" ? "grid" : "rows"))) : null);
@@ -905,7 +954,7 @@ function genreSortControls({ view = false } = {}) {
 }
 
 /** The overview's Genres: the first few in the chosen order (the biggest first unless you pick another), See all for every one. */
-function genreSection(count, items) {
+function genreSection(count, items, families = []) {
   return h("section", { class: "yours-sec" },
     h("div", { class: "yours-sec-head" },
       h("h2", {}, "Genres"),
@@ -913,7 +962,7 @@ function genreSection(count, items) {
       h("span", { class: "spacer" }),
       count ? genreSortControls({ view: true }) : null,
       count ? h("a", { class: "yours-all", href: hashFor(yoursKey("genres")) }, "See all") : null),
-    count ? shelfOf("genres", sortGenres(items).slice(0, 12), genreCard, genreRow, { rows: 6 }) : h("p", { class: "hint yours-empty" }, NO_GENRES));
+    count ? shelfOf("genres", sortGenres(grouped(items, families)).slice(0, 12), genreCard, genreRow, { rows: 6 }) : h("p", { class: "hint yours-empty" }, NO_GENRES));
 }
 
 /** One genre's page: its albums on a shelf (the songs are ordinary rows below). */
@@ -1022,12 +1071,13 @@ export function renderYoursLibrary(f) {
   const y = f.yours;
   if (y.view === "genres") {
     const q = fold(state.filter);
-    const genres = sortGenres(q ? y.genres.filter((g) => fold(g.name).includes(q)) : y.genres);
+    const all = grouped(y.genres, y.families);
+    const genres = sortGenres(q ? all.filter((g) => fold([g.name, ...(g.members || []).map((m) => m.name)].join(" ")).includes(q)) : all);
     els.folders.classList.add("yours-grid");
     els.folders.classList.remove("yours-list");
     drawInBatches(els.folders, genres, genreCard);
     const { by, reversed } = genreSort();
-    scrubber(!q && by === "az" && !reversed ? genres.map((g) => ({ path: yoursKey("genre", g.name), name: g.name })) : null);
+    scrubber(!q && by === "az" && !reversed ? genres.map((g) => ({ path: genreTarget(g), name: g.name })) : null);
     return;
   }
   if (y.view === "albums") {
@@ -1073,7 +1123,7 @@ export function renderYoursBody(f) {
     smartShelf((y.mixes || []).filter((m) => m.family === "smart")),
     section("albums", "Albums", y.albums || 0, y.recent_albums || [], y.updated_albums || y.recent_albums || [], NO_ALBUMS),
     section("songs", "Songs", y.songs || 0, y.recent_songs || [], y.updated_songs || y.recent_songs || [], NO_SONGS),
-    genreSection(y.genres || 0, y.top_genres || []),
+    genreSection(y.genres || 0, y.top_genres || [], y.top_families || []),
     h("div", { class: "yours-pl-head" }, h("h2", {}, "Playlists"),
       h("span", { class: "yours-pl-actions" },
         h("button", { class: "btn small", type: "button", "aria-haspopup": "menu",

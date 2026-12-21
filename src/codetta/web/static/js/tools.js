@@ -618,10 +618,10 @@ export function renderFolders() {
   if (state.folder?.mb) { renderMbBody(state.folder); return; }
   const yv = state.folder?.yours?.view;
   const overview = !!state.folder?.yours && !yv;
-  els.folders.classList.toggle("yours-host", overview || yv === "genre" || yv === "starred" || yv === "stats" || yv === "artist");
+  els.folders.classList.toggle("yours-host", overview || yv === "genre" || yv === "family" || yv === "starred" || yv === "stats" || yv === "artist");
   if (yv === "artist") { els.folders.classList.remove("as-list", "yours-lib", "yours-grid", "yours-list"); renderYoursArtist(state.folder); return; }
   if (overview) { els.folders.classList.remove("as-list"); renderYoursBody(state.folder); return; }
-  if (yv === "genre") { els.folders.classList.remove("as-list", "yours-lib", "yours-grid", "yours-list"); renderYoursGenre(state.folder); return; }
+  if (yv === "genre" || yv === "family") { els.folders.classList.remove("as-list", "yours-lib", "yours-grid", "yours-list"); renderYoursGenre(state.folder); return; }
   if (yv === "stats") { els.folders.classList.remove("as-list", "yours-lib", "yours-grid", "yours-list"); renderYoursStats(state.folder); return; }
   if (yv === "starred") { els.folders.classList.remove("as-list", "yours-lib", "yours-grid", "yours-list"); renderYoursFavourites(state.folder); return; }
   const shelf = yv === "albums" || yv === "genres" || (yv === "songs" && yoursView("songs") === "grid");
@@ -693,7 +693,7 @@ export function renderTracks() {
   if (f.yours?.view === "songs" && yoursView("songs") === "grid") { els.tracks.replaceChildren(); return; } // drawn as cards
   const tracks = visibleTracks();
   if (!f.search && !f.mb && !f.yours && tracks.length) sectionHead(els.tracksHead, "Songs", plural(tracks.length, "song"));
-  if ((f.yours?.view === "genre" || (f.yours?.view === "starred" && (f.yours.albums.length || f.yours.artists.length))) && tracks.length) {
+  if ((f.yours?.view === "genre" || f.yours?.view === "family" || (f.yours?.view === "starred" && (f.yours.albums.length || f.yours.artists.length))) && tracks.length) {
     sectionHead(els.tracksHead, "Songs", plural(tracks.length, "song"));
   }
 

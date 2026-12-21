@@ -57,6 +57,10 @@
    "género",
    "géneros"
   ],
+  "family": [
+   "familia",
+   "familias"
+  ],
   "issue": [
    "problema",
    "problemas"
@@ -3815,6 +3819,11 @@
   "Ukrainian": "Ucraniano",
   "Arabic": "Árabe",
   "Hindi": "Hindi",
-  "“Their own name” writes Kanye West where a release credits “Kanye”. “In a language” uses MusicBrainz's name for them in it (米津玄師 is Kenshi Yonezu in English); names it doesn't know stay as credited. For albums matched from now on: match an album again to rename its artists.": "«Su propio nombre» escribe Kanye West donde una edición acredita «Kanye». «En un idioma» usa el nombre que MusicBrainz les da en él (米津玄師 es Kenshi Yonezu en inglés); los nombres que no conoce quedan como están acreditados. Para los álbumes que se emparejen a partir de ahora: vuelve a emparejar un álbum para cambiar sus artistas."
+  "“Their own name” writes Kanye West where a release credits “Kanye”. “In a language” uses MusicBrainz's name for them in it (米津玄師 is Kenshi Yonezu in English); names it doesn't know stay as credited. For albums matched from now on: match an album again to rename its artists.": "«Su propio nombre» escribe Kanye West donde una edición acredita «Kanye». «En un idioma» usa el nombre que MusicBrainz les da en él (米津玄師 es Kenshi Yonezu en inglés); los nombres que no conoce quedan como están acreditados. Para los álbumes que se emparejen a partir de ahora: vuelve a emparejar un álbum para cambiar sus artistas.",
+  "Part of {family}": "Parte de {family}",
+  "{names} and {n} more": "{names} y {n} más",
+  "Group": "Agrupar",
+  "Families": "Familias",
+  "Every genre": "Todos los géneros"
  }
 }

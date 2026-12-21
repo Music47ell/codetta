@@ -4,6 +4,8 @@ All notable changes to Codetta. Versions follow [Semantic Versioning](https://se
 
 ## 1.0.0 (unreleased)
 
+- **Genres as families.** Home's Genres groups related genres: Trap, Drill and Southern Hip Hop under Hip-Hop, Neo Soul and Contemporary R&B under R&B & Soul, Shoegaze under Rock. A family has its own page with every song of its genres and their chips to narrow it down, a genre's page says which family it's part of, and genre mixes take in a whole family. It's worked out from the names your files already have (Codetta knows the families of a few hundred genres and how most compound names end), never written to them; the sort menu switches back to every genre on its own.
+
 - **Artist names your way.** Settings → Library has a new choice for the tags a match writes: artists as the release credits them (as before), by their own name (Kanye West where a release says "Kanye"), or in a language you pick, using the name MusicBrainz gives them in it, so 米津玄師 can be Kenshi Yonezu and Кино can be Kino. A name it doesn't know stays as credited, and a name already in your chosen language's script is left alone. Refreshing an album from MusicBrainz never mistakes the setting for a change there.
 
 - **Make a playlist from a link.** Paste a Deezer, Spotify or Apple Music playlist link, or just a list of songs, and Codetta makes the playlist from the songs you have, showing what it found first. Only the song list is read (with the new Playlist links connection; a pasted list needs nothing): nothing is played or downloaded from the service. The songs you're missing are listed to copy, and if you use Soulseek you can tick them: each is looked for on its own, one at a time, lands in your Inbox and joins the playlist once it's filed.

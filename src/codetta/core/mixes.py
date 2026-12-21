@@ -31,6 +31,7 @@ from datetime import UTC, date, datetime, timedelta, timezone, tzinfo
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from codetta.core.genres import genre_key
+from codetta.core.genretree import family_of
 
 DAY = 86400
 SIZE = 50
@@ -446,16 +447,29 @@ def build(songs: list[SongInfo], marks: dict[str, Mark], history: list[tuple[str
         return _mix(f"{kind}-{i}", kind, f"{name} {i}", ABOUT[kind], "weekly", picked, subject=label)
 
     if "genre" not in off:
-        # One genre however it's spelled ("Hip-Hop", "Hip Hop"), named the way most of its songs spell it.
+        # One genre however it's spelled ("Hip-Hop", "Hip Hop"), named the way most of its songs spell it;
+        # and a family of genres as one (core/genretree.py): a Hip-Hop mix takes in Trap and Drill too.
+        # A genre in no family (or alone in its family, in this library) is a subject of its own, as before.
+        fam_of = {}
+        members: dict[str, set[str]] = {}
+        for s in songs:
+            for g in s.genres:
+                if (k := genre_key(g)) and (fam := family_of(g)):
+                    members.setdefault(fam, set()).add(k)
+        for fam, keys in members.items():
+            if len(keys) > 1:
+                for k in keys:
+                    fam_of[k] = fam
+        subject = lambda g: f"family:{fam_of[k]}" if (k := genre_key(g)) in fam_of else k  # noqa: E731
         spelled: dict[str, Counter] = {}
         by_genre: dict[str, list[str]] = {}
         for s in songs:
             for g in dict.fromkeys(s.genres):
-                if (k := genre_key(g)):
-                    spelled.setdefault(k, Counter())[g] += 1
+                if (k := subject(g)):
+                    spelled.setdefault(k, Counter())[fam_of[genre_key(g)] if k.startswith("family:") else g] += 1
                     if not by_genre.setdefault(k, []) or by_genre[k][-1] != s.path:
                         by_genre[k].append(s.path)
-        ranked = strength(lambda s: {k for g in s.genres if (k := genre_key(g))})
+        ranked = strength(lambda s: {k for g in s.genres if (k := subject(g))})
         genre_members = lambda g: by_genre.get(g, [])  # noqa: E731
         for i, g in enumerate(rotating("genre", ranked, genre_members), 1):
             if (m := subject_mix("genre", i, spelled[g].most_common(1)[0][0], genre_members(g))):

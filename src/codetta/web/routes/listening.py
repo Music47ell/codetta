@@ -114,7 +114,46 @@ def _genres(albums: list[dict], songs: list) -> dict:
     genres.sort(key=lambda g: (-g["songs"], sfold(g["name"])))
     for i, g in enumerate(genres):
         g["tone"] = i % 10  # the page's colour for it: neighbours always differ
-    return {"genres": genres, "genre_songs": songs_of, "genre_albums": albums_of}
+    return {"genres": genres, "genre_songs": songs_of, "genre_albums": albums_of,
+            **_families(genres, songs_of, albums_of)}
+
+
+def _families(genres: list[dict], songs_of: dict, albums_of: dict) -> dict:
+    """Genres as a family tree (core/genretree.py): each family with every song of its genres (a song
+    tagged Trap and Hip-Hop counted once), their albums, and its genres, most songs first. A family is
+    only one when it holds more than one genre; a genre of its own stays as it is."""
+    from codetta.core.genretree import family_key, family_of
+    from codetta.core.subsonic import sfold
+
+    members: dict[str, list[dict]] = {}
+    for g in genres:
+        fam = family_of(g["name"])
+        g["family"] = fam
+        if fam:
+            members.setdefault(fam, []).append(g)
+    families, fam_songs, fam_albums = [], {}, {}
+    for fam, gs in members.items():
+        if len(gs) < 2:
+            gs[0]["family"] = None  # one genre isn't a family: it stays a genre of its own
+            continue
+        seen, songs = set(), []
+        for g in gs:
+            for s in songs_of[g["key"]]:
+                if s.path not in seen:
+                    seen.add(s.path)
+                    songs.append(s)
+        albums = list({a["id"]: a for g in gs for a in albums_of[g["key"]]}.values())
+        albums.sort(key=lambda a: (sfold(a["artist"]), a["year"] or 0, sfold(a["name"])))
+        key = family_key(fam)
+        fam_songs[key], fam_albums[key] = songs, albums
+        covers = [c for g in gs for c in g["covers"]]
+        families.append({"name": fam, "key": key, "songs": len(songs), "albums": len(albums),
+                         "covers": list({(c or {}).get("path"): c for c in covers if c}.values())[:4],
+                         "members": [{"name": g["name"], "key": g["key"], "songs": g["songs"]} for g in gs]})
+    families.sort(key=lambda f: (-f["songs"], sfold(f["name"])))
+    for i, f in enumerate(families):
+        f["tone"] = i % 10
+    return {"families": families, "family_songs": fam_songs, "family_albums": fam_albums}
 
 
 # Tags the page never shows in a list of songs: IDs, sort names and credits, levels, checksums. Left out
@@ -482,7 +521,7 @@ def register(app, shared) -> None:
         try:
             cat = shared.music_catalog.get()
         except Exception:  # noqa: BLE001 - Your music still shows lists and playlists
-            return {"albums": [], "songs": [], "genres": [], "genre_songs": {}, "genre_albums": {},
+            return {"albums": [], "songs": [], "genres": [], "genre_songs": {}, "genre_albums": {}, "families": [], "family_songs": {}, "family_albums": {},
                     "recent_albums": [], "updated_albums": [], "recent_songs": [], "updated_songs": []}
         if memo.get("cat") is not cat:
             memo["cat"], memo["lib"] = cat, tagged_library(cat)
@@ -1257,6 +1296,12 @@ def register(app, shared) -> None:
                      "plays": sum(songs[s.path].plays for s in lib["genre_songs"][g["key"]] if s.path in songs)}
                     for g in lib["genres"]]
 
+        def families_with_plays(lib: dict, covers: int = 4) -> list[dict]:
+            """The genre families (core/genretree.py), with their plays, the same way."""
+            return [{**f, "covers": f["covers"][:covers],
+                     "plays": sum(songs[s.path].plays for s in lib["family_songs"][f["key"]] if s.path in songs)}
+                    for f in lib["families"]]
+
         if view == "album":
             return album_page(album, songs)
         if view == "artist":
@@ -1271,6 +1316,19 @@ def register(app, shared) -> None:
             return {**mix_summary(m, cat), "tracks": tracks,
                     "total": len(tracks), "plays": {t["path"]: songs[t["path"]].plays for t in tracks if t["path"] in songs},
                     "starred": [t["path"] for t in tracks if t["path"] in songs and songs[t["path"]].starred]}
+        if view == "family":  # a genre family (core/genretree.py): every song of its genres, its genres as chips
+            from codetta.core.genres import genre_key
+            lib = library_now()
+            key = genre_key(genre)
+            fam = next((f for f in lib["families"] if f["key"] == key), None)
+            if fam is None:
+                raise HTTPException(404, "No songs in that family of genres any more")
+            found = lib["family_songs"][key]
+            shown = found[:SONGS_MAX]
+            return {"name": fam["name"], "members": fam["members"], "albums": lib["family_albums"][key],
+                    "tracks": [song_out(s) for s in shown], "total": len(found),
+                    "plays": {s.path: songs[s.path].plays for s in shown if s.path in songs},
+                    "starred": [s.path for s in shown if s.path in songs and songs[s.path].starred]}
         if view in ("", "albums", "songs", "genres", "genre"):
             lib = library_now()
             if view == "":
@@ -1284,12 +1342,13 @@ def register(app, shared) -> None:
                         "updated_songs": lib["updated_songs"],
                         # every genre (one cover each), so the page can sort them any way and show the first few
                         "genres": len(lib["genres"]), "top_genres": genres_with_plays(lib, covers=1),
+                        "top_families": families_with_plays(lib, covers=1),
                         "mixes": mixes_for_page(), "make_mix": make_mix_room(),
                         "wrapped": wrapped_teaser()}
             if view == "albums":
                 return {"name": "Albums", "albums": lib["albums"], "tracks": []}
             if view == "genres":
-                return {"name": "Genres", "genres": genres_with_plays(lib), "tracks": []}
+                return {"name": "Genres", "genres": genres_with_plays(lib), "families": families_with_plays(lib), "tracks": []}
             if view == "genre":
                 from codetta.core.genres import genre_key
                 key = genre_key(genre)
@@ -1298,7 +1357,7 @@ def register(app, shared) -> None:
                     raise HTTPException(404, "No songs have that genre any more")
                 found = lib["genre_songs"][key]
                 shown = found[:SONGS_MAX]
-                return {"name": match["name"], "spellings": match["spellings"],
+                return {"name": match["name"], "spellings": match["spellings"], "part_of": match.get("family"),
                         "albums": lib["genre_albums"][key], "tracks": [song_out(s) for s in shown],
                         "total": len(found), "plays": {s.path: songs[s.path].plays for s in shown if s.path in songs},
                         "starred": [s.path for s in shown if s.path in songs and songs[s.path].starred]}
