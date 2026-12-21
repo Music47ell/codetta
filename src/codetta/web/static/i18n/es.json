@@ -3848,6 +3848,11 @@
   "The album on MusicBrainz": "El álbum en MusicBrainz",
   "Song recognition (beta)": "Reconocimiento de canciones (beta)",
   "Hear a song you like? Shazam it on your phone, and it comes here.": "¿Oyes una canción que te gusta? Búscala con Shazam en tu teléfono y llega aquí.",
-  "iPhone": "iPhone"
+  "iPhone": "iPhone",
+  "The first {shown} of {songs}": "Las primeras {shown} de {songs}",
+  "Your tagger scripts also change 1 song's tags: that's written too.": "Tus scripts de etiquetado también cambian las etiquetas de 1 canción: eso también se escribe.",
+  "Your tagger scripts also change the tags of {songs}: that's written too.": "Tus scripts de etiquetado también cambian las etiquetas de {songs}: eso también se escribe.",
+  "Update tags": "Actualizar etiquetas",
+  "Updated the tags of {songs}. Undo is in Activity.": "Se actualizaron las etiquetas de {songs}. Puedes deshacerlo en Actividad."
  }
 }
