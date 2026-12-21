@@ -9,7 +9,7 @@
 // Part of Codetta's page; app.js is the entry point (see the note at its top).
 
 import { els, state } from "./state.js";
-import { pathFromHash } from "./browse.js";
+import { pathFromHash, skipNextSlide } from "./browse.js";
 import { reducedMotion } from "./dom.js";
 
 const EDGE = 24; // px from the left edge where a swipe back can start (iOS's own is about this)
@@ -53,6 +53,7 @@ function goBack(link) {
   place(width, true);
   const was = state.path;
   setTimeout(() => {
+    skipNextSlide(); // your finger already moved this page away
     link.click();
     const until = Date.now() + 4000;
     const shown = () => {

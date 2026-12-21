@@ -113,6 +113,9 @@ def page(request, browser, server):
     ctx.add_init_script(f"try {{ localStorage.setItem('codetta-seen-version', '{__version__}') }} catch {{}}")
     if app_mode:
         ctx.add_init_script("try { localStorage.setItem('codetta-layout', 'app') } catch {}")
+    # Where things sit, not how they slide: pages switch at once here (no view transitions, whose overlay
+    # takes taps for the 340 ms of a slide). test_screens_slide_in_and_back_on_a_phone covers the slide.
+    ctx.add_init_script("delete Document.prototype.startViewTransition")
     if browser.browser_type.name == "firefox":
         # Firefox can't play without a sound device (servers and CI have none), and the player
         # closes on that error. What's on screen is the point here, not the sound.
@@ -649,5 +652,35 @@ def test_swipe_back_from_the_edge_in_the_installed_iphone_app(browser, server, i
         assert not pg.evaluate("document.documentElement.classList.contains('swiping-back')")
     else:
         assert pg.evaluate("location.hash") == album  # Safari has its own: Codetta's stays out of the way
+    assert not errors, errors
+    ctx.close()
+
+
+@pytest.mark.parametrize("where", ["phone", "desktop", "reduced"])
+def test_screens_slide_in_and_back_on_a_phone(browser, server, where):
+    """Opening an album slides it in from the right; going back slides the other way. Not on a desktop,
+    nor with Reduce Motion; and the slide's class never outlives it."""
+    vp = {"width": 1440, "height": 900} if where == "desktop" else {"width": 390, "height": 844}
+    ctx = browser.new_context(viewport=vp, has_touch=where != "desktop", reduced_motion="reduce" if where == "reduced" else "no-preference")
+    from codetta import __version__
+    ctx.add_init_script(f"try {{ localStorage.setItem('codetta-seen-version', '{__version__}') }} catch {{}}")
+    ctx.route("**/api/account/prefs", lambda route: route.fulfill(json={"prefs": {}}))
+    pg = ctx.new_page()
+    errors = []
+    pg.on("pageerror", lambda e: errors.append(str(e)))
+    pg.goto(f"{server}/#/Northern%20Lights")
+    pg.locator(".folder").first.wait_for()
+    pg.evaluate("""() => { document.querySelectorAll('dialog[open]').forEach((d) => d.close()); const w = document.getElementById('welcome'); if (w) w.hidden = true;
+      window.__slides = []; new MutationObserver(() => { const s = document.documentElement.dataset.slide; if (s && window.__slides.at(-1) !== s) window.__slides.push(s); })
+        .observe(document.documentElement, { attributes: true, attributeFilter: ['data-slide'] }); }""")
+    pg.locator(f'.folder[data-path="{ALBUM}"]').first.click()
+    pg.locator(".track-row:not(.head)").first.wait_for()
+    pg.wait_for_timeout(600)
+    pg.go_back()  # the browser's back (a desktop shows the whole trail, not the back link)
+    pg.locator(".folder").first.wait_for()
+    pg.wait_for_timeout(600)
+    slides = pg.evaluate("window.__slides")
+    assert slides == (["forward", "back"] if where == "phone" else []), slides
+    assert not pg.evaluate("document.documentElement.classList.contains('vt-nav')")
     assert not errors, errors
     ctx.close()

@@ -5780,6 +5780,22 @@ html.swiping-back body { overflow-x: hidden; }
 .heard-copy { display: grid; grid-template-columns: 1fr auto; gap: 6px 10px; align-items: center; margin: 4px 0 10px; }
 .heard-copy .field-label { grid-column: 1 / -1; }
 .heard-copy code { overflow-wrap: anywhere; font-size: 13px; padding: 8px 10px; border-radius: 8px; background: var(--hover); }
+/* Screens that slide in (js/browse.js showSliding, a phone or tablet): only the page moves, as one
+   snapshot; the bars, player and tab bar stay put. Forward: the new page slides in from the right over the
+   old one, which drifts left and dims. Back: the reverse, the old page sliding away on top. */
+html.vt-nav::view-transition-old(root), html.vt-nav::view-transition-new(root) { animation: none; }
+html.vt-nav .browser { view-transition-name: page; }
+html.vt-nav::view-transition-group(page) { animation-duration: 340ms; }
+html.vt-nav[data-slide="forward"]::view-transition-new(page) { animation: vt-from-right 340ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  box-shadow: -14px 0 28px -10px rgba(0, 0, 0, 0.35); }
+html.vt-nav[data-slide="forward"]::view-transition-old(page) { animation: vt-to-left 340ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+html.vt-nav[data-slide="back"]::view-transition-old(page) { animation: vt-to-right 300ms cubic-bezier(0.3, 0.7, 0.2, 1) both; z-index: 2;
+  box-shadow: -14px 0 28px -10px rgba(0, 0, 0, 0.35); }
+html.vt-nav[data-slide="back"]::view-transition-new(page) { animation: vt-from-left 300ms cubic-bezier(0.3, 0.7, 0.2, 1) both; }
+@keyframes vt-from-right { from { transform: translateX(100%); } }
+@keyframes vt-to-left { to { transform: translateX(-28%); opacity: 0.55; } }
+@keyframes vt-to-right { to { transform: translateX(100%); } }
+@keyframes vt-from-left { from { transform: translateX(-28%); opacity: 0.55; } }
 /* The playing cover, expanded at the foot of the sidebar, has the room the song-recognition card would
    take: the card steps aside while it's open (it's back when the cover is collapsed). */
 html.desk.side-art-open .heard-side { display: none; }

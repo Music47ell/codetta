@@ -1,7 +1,7 @@
 // Routing, browsing folders, the tag filter and selection.
 // Part of Codetta's page; app.js is the entry point (see the note at its top).
 
-import { $, closeDialog, h, icon, openDialog, playOut, replay, setKids } from "./dom.js";
+import { $, closeDialog, h, icon, openDialog, playOut, reducedMotion, replay, setKids } from "./dom.js";
 import { bestMatches, lyricMatches } from "./suggest.js";
 import { api } from "./api.js";
 import { els, first, plural, state, toast } from "./state.js";
@@ -86,6 +86,37 @@ export function hashFor(path) {
 // treat every folder tap as a page load (loading bar, reload icon).
 let navTarget = null; // the folder we're currently heading to
 
+// Screens that slide in (on a phone or tablet): opening something slides the new page in from the right,
+// going back slides it away again, like an iPhone app. Only the page moves: the bars, the player and the
+// tab bar stay put. The slide starts when the next page is ready to draw (never a blank half-slide), and
+// not with Reduce Motion, on a desktop, from the tab bar (a new start), or after a swipe back (your
+// finger already moved it).
+let slide = null; // "forward" | "back" | null: how the next page arrives
+let noSlideNext = false;
+const wideScreen = window.matchMedia("(min-width: 1100px)");
+
+/** The next page appears without a slide (a swipe back has just moved this one away). */
+export function skipNextSlide() { noSlideNext = true; }
+
+function showSliding(data, scroll, dir) {
+  if (!dir || !document.startViewTransition || reducedMotion() || wideScreen.matches) {
+    showFolder(data, scroll);
+    return;
+  }
+  const root = document.documentElement;
+  root.dataset.slide = dir;
+  root.classList.add("vt-nav");
+  let vt;
+  try {
+    vt = document.startViewTransition(() => showFolder(data, scroll));
+  } catch {
+    root.classList.remove("vt-nav");
+    showFolder(data, scroll);
+    return;
+  }
+  vt.finished.finally(() => { root.classList.remove("vt-nav"); delete root.dataset.slide; });
+}
+
 /** Go to ``path``. Its history entry remembers the page you came from, so its back link goes back
  *  there (Favourites → an album → "‹ Favourites"), not up a level. ``fresh``: a tab in the bar at the
  *  bottom, a new start with nothing to go back to. */
@@ -99,6 +130,8 @@ export async function navigate(path, { fresh = false } = {}) {
   const back = !fresh && !upward && state.folder ? pageHere() : null;
   if (!(await confirmDiscard())) return;
   navTarget = path;
+  slide = noSlideNext || fresh || !state.folder ? null : upward ? "back" : "forward";
+  noSlideNext = false;
   history.pushState({ path, back }, "", hashFor(path));
   loadFolder(path);
 }
@@ -112,6 +145,8 @@ export async function onHistoryChange() {
     return;
   }
   navTarget = path;
+  slide = noSlideNext || !state.folder ? null : "back"; // the browser's back (or the back link's history.back())
+  noSlideNext = false;
   loadFolder(path);
 }
 
@@ -198,6 +233,8 @@ function sameData(a, b) {
 
 export async function loadFolder(path, { keepScroll = false } = {}) {
   const token = ++state.loadToken;
+  let dir = slide; // this navigation's slide, taken now: a refresh later never slides
+  slide = null;
   const navigating = !state.folder || path !== state.path;
   if (state.folder && navigating) scrollMemory.set(state.path, els.browser.scrollTop);
 
@@ -208,7 +245,8 @@ export async function loadFolder(path, { keepScroll = false } = {}) {
     // MusicBrainz takes a few seconds (one request a second): say so instead of a frozen page.
     showMbLoading(path);
   } else if (cached) {
-    showFolder(cached, scrollMemory.get(path) ?? 0);
+    showSliding(cached, scrollMemory.get(path) ?? 0, dir);
+    dir = null; // shown: newer data for it just redraws
   } else if (navigating) {
     // Keep the current folder on screen (dimmed) until the new one arrives,
     // instead of blanking the page. Only dim if the server is slow.
@@ -228,7 +266,7 @@ export async function loadFolder(path, { keepScroll = false } = {}) {
     rememberFolder(unchanged ? cached : data);
     if (unchanged) return;
     const scroll = cached || keepScroll ? els.browser.scrollTop : scrollMemory.get(data.path) ?? 0;
-    showFolder(data, scroll);
+    showSliding(data, scroll, dir);
   } catch (err) {
     clearTimeout(loadingTimer);
     els.browser.classList.remove("is-loading");
