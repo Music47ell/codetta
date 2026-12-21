@@ -4,6 +4,8 @@ All notable changes to Codetta. Versions follow [Semantic Versioning](https://se
 
 ## 1.0.0 (unreleased)
 
+- **Song recognition (beta).** Hear a song you like? Shazam it on your phone and it comes to Codetta: in your Shazamed playlist if you have it; if not, Codetta finds the album it's from, and with Soulseek on fetches the whole album, and the song joins Shazamed once it's filed. On an iPhone it's a Shortcut with iOS's own Recognize Music; on Android, Share → Codetta from the Shazam app. A card under Mixes & playlists shows how. [How to set it up](docs/song-recognition.md).
+
 - **Swipe back, on iPhone.** Installed on your iPhone's Home Screen, Codetta had no way to swipe back (Safari's own gesture isn't there in an installed app). Now a swipe from the left edge goes back, the page following your finger: let go past a third of the way, or with a flick, and it goes where the back link at the top would take you; anything less springs back. In Safari and on Android, their own back gestures are left as they are.
 
 - **Genres as families.** Home's Genres groups related genres: Trap, Drill and Southern Hip Hop under Hip-Hop, Neo Soul and Contemporary R&B under R&B & Soul, Shoegaze under Rock. A family has its own page with every song of its genres and their chips to narrow it down, a genre's page says which family it's part of, and genre mixes take in a whole family. It's worked out from the names your files already have (Codetta knows the families of a few hundred genres and how most compound names end), never written to them; the sort menu switches back to every genre on its own.

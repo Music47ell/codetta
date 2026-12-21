@@ -31,6 +31,7 @@ from codetta.core.library import INBOX as INBOX_ALIAS
 from codetta.core.library import LibraryPathError
 from codetta.core.matching import LEVELS, MatchingStore, confident, why_unsure
 from codetta.core.organize import Move, apply_moves, prune_replaced
+from codetta.core.playlistfiles import title_key
 from codetta.core.slskd import IMPORTED as SK_IMPORTED
 from codetta.core.slskd import SlskdError, folder_progress
 from codetta.web.common import (
@@ -229,14 +230,23 @@ def register(app, shared) -> None:
                 add_to_playlist(job, filed)
         return {"status": status, "moved_to": moved_to, "note": "; ".join(notes)}
 
+    def tags_of(rel: str) -> dict:
+        try:
+            return shared.engine.load_metadata(library.resolve(rel)).tags
+        except Exception:  # noqa: BLE001 - a file that can't be read just isn't the one
+            return {}
+
     def add_to_playlist(job, paths: list[str]) -> None:
         """A song fetched for a playlist joins it (for the person whose playlist it is), and they hear about it."""
         store = shared.listening.hub.get(job.person or None)
         pl = store.playlist(job.playlist)
+        if job.heard:  # a whole album fetched for one song you heard: just that song joins the playlist
+            want = title_key(job.heard.get("title") or "")
+            paths = [p for p in paths if title_key((tags_of(p).get("title") or [""])[0]) == want][:1]
         if pl is None or not paths:
-            return  # the playlist was deleted meanwhile: the song simply stays in the library
+            return  # the playlist was deleted meanwhile (or the song isn't on it): it simply stays in the library
         store.update_playlist(job.playlist, add=[p for p in paths if p not in pl.paths])
-        title = (job.song or {}).get("title") or job.query
+        title = (job.song or job.heard or {}).get("title") or job.query
         notices.add("soulseek", f"“{title}” is in “{pl.name}”", "Found on Soulseek, filed in your library, and added to the playlist.",
                     {"open": "inbox"}, key=f"sk-playlist:{job.id}")
 

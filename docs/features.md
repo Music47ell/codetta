@@ -1001,6 +1001,12 @@ or drag files onto the page. They land in the inbox and take the same route.
   <img src="media/inbox.webp" alt="The inbox with four downloaded songs: three matched to their albums, one of them already in the library, one not found. Reviewing Hyperballad and writing its tags from Björk's Post" width="900">
 </p>
 
+## Song recognition (beta)
+
+Hear a song you like? Shazam it on your phone (an iPhone Shortcut, or Android's Share → Codetta),
+and it goes in your **Shazamed** playlist, or, when you don't have it, Codetta finds its album and
+(with Soulseek on) fetches the whole album. [How to set it up](song-recognition.md).
+
 ## Soulseek through slskd
 
 If you run [slskd](https://github.com/slskd/slskd), turn on the **Soulseek

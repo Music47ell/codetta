@@ -5750,3 +5750,33 @@ html.st-scrubber .browser { padding-right: max(36px, env(safe-area-inset-right))
    edge, over the app's own background. */
 html.swiping-back .browser { box-shadow: -14px 0 28px -10px rgba(0, 0, 0, 0.35); overflow: hidden; }
 html.swiping-back body { overflow-x: hidden; }
+/* Song recognition (beta, js/heard.js): a card under Mixes & playlists (the sidebar; Home on a phone). */
+.heard-card { position: relative; border: 1px solid var(--border); border-radius: 14px; background: var(--surface-raised, var(--hover));
+  padding: 14px 14px 12px; display: flex; flex-direction: column; gap: 8px; }
+.heard-card h3 { margin: 0; font-size: 15px; font-weight: 700; }
+.heard-card p { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.4; }
+.heard-top { display: flex; align-items: center; gap: 8px; }
+.heard-beta { font-size: 11px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; padding: 2px 8px; border-radius: 999px;
+  border: 1px solid var(--accent); color: var(--accent); }
+.heard-icon { display: inline-grid; place-items: center; width: 26px; height: 26px; color: var(--accent); }
+.heard-icon svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; }
+.heard-buttons { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 2px; }
+.heard-buttons .btn { flex: 1 1 auto; justify-content: center; text-decoration: none; color: inherit; }
+.heard-close { position: absolute; top: 6px; right: 6px; width: 32px; height: 32px; border: 0; background: none; color: var(--muted);
+  border-radius: 50%; display: grid; place-items: center; cursor: pointer; }
+.heard-close:hover { background: var(--hover); color: var(--text); }
+.heard-close svg { width: 14px; height: 14px; }
+.heard-side { margin: 12px 10px 4px; }
+.heard-side { padding: 12px 12px 10px; gap: 6px; }
+.heard-side .heard-buttons .btn { padding-inline: 8px; }
+.heard-home { margin: 28px 0 8px; max-width: 520px; }
+.heard-home h3 { font-size: 17px; }
+.heard-home p { font-size: 14px; }
+@media (max-width: 760px) {
+  .heard-home .btn { min-height: 44px; }
+  .heard-close { width: 44px; height: 44px; top: 2px; right: 2px; }
+}
+.heard-ol { margin: 4px 0 12px; padding-left: 20px; display: grid; gap: 8px; }
+.heard-copy { display: grid; grid-template-columns: 1fr auto; gap: 6px 10px; align-items: center; margin: 4px 0 10px; }
+.heard-copy .field-label { grid-column: 1 / -1; }
+.heard-copy code { overflow-wrap: anywhere; font-size: 13px; padding: 8px 10px; border-radius: 8px; background: var(--hover); }

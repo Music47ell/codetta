@@ -158,8 +158,9 @@ def fold(text: str) -> str:
 
 
 def title_key(title: str) -> str:
-    """"Dreams - 2004 Remaster" and "Dreams (feat. X)" compare as "dreams"."""
-    return fold(_BRACKETS.sub("", _VERSION.sub("", title)))
+    """"Dreams - 2004 Remaster" and "Dreams (feat. X)" compare as "dreams"; "Come & See Me" as "Come and
+    See Me" (one store writes the one, another the other)."""
+    return fold(_BRACKETS.sub("", _VERSION.sub("", title)).replace("&", " and "))
 
 
 def artist_keys(artist: str) -> set[str]:

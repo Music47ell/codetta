@@ -459,4 +459,4 @@ def register(app, shared) -> None:
             soulseek_store.save()
         return soulseek_out()
 
-    shared.share(sk_set_aside=sk_set_aside, soulseek_matched=soulseek_matched)
+    shared.share(sk_set_aside=sk_set_aside, soulseek_matched=soulseek_matched, sk_start=sk_start)

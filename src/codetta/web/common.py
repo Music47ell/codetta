@@ -189,7 +189,7 @@ LISTENER_ROUTES = frozenset({
     ("PUT", "/api/mixes/custom/{slot}"), ("PUT", "/api/mixes/custom/{slot}/on"), ("DELETE", "/api/mixes/custom/{slot}"),
     ("GET", "/api/wrapped"), ("POST", "/api/wrapped/playlist"), ("PUT", "/api/wrapped/hidden"),
     ("POST", "/api/playlists"), ("PUT", "/api/playlists/{pid}"), ("DELETE", "/api/playlists/{pid}"),
-    ("POST", "/api/playlists/spotify"), ("POST", "/api/playlists/import-songs"),
+    ("POST", "/api/playlists/spotify"), ("POST", "/api/playlists/import-songs"), ("POST", "/api/heard"),
     ("GET", "/api/smart-playlists"), ("POST", "/api/smart-playlists"), ("DELETE", "/api/smart-playlists/{key}"),
     ("GET", "/api/listenbrainz"), ("PUT", "/api/listenbrainz"), ("POST", "/api/listenbrainz/test"),
     ("GET", "/api/lastfm"), ("POST", "/api/lastfm/connect"), ("POST", "/api/lastfm/finish"), ("DELETE", "/api/lastfm"),
@@ -529,6 +529,13 @@ class MediaServerSettingsIn(BaseModel):
     username: str = Field("", max_length=200)
     password: str | None = Field(default=None, max_length=500)  # None: keep the saved one
     token: str | None = Field(default=None, max_length=500)  # None: keep the saved one
+
+
+class HeardIn(BaseModel):
+    """A song recognised on a phone (routes/heard.py): its title and artist, or a share's text."""
+    title: str = Field("", max_length=500)
+    artist: str = Field("", max_length=500)
+    text: str = Field("", max_length=2000)
 
 
 class SongWantedIn(BaseModel):

@@ -11,6 +11,8 @@ import { TILE, els, first, fmtDuration, plural, state, toast } from "./state.js"
 import { SEARCH, YOURS, fold, folderCache, hashFor, loadFolder, navigate, visibleTracks } from "./browse.js";
 import { openToolsMenu, popMenu, renderFolderHead, renderFolders, renderTracks } from "./tools.js";
 import { artistPageHead } from "./artistpage.js";
+import { heardCard } from "./heard.js";
+import { deskMode } from "./desk.js";
 import { playAll, togglePlay } from "./player.js";
 import { currentLanguage, t as tr } from "./i18n.js";
 import { heartButton, markSongs, seedSongs } from "./hearts.js";
@@ -1136,7 +1138,8 @@ export function renderYoursBody(f) {
         onerror: (e) => e.currentTarget.replaceWith(icon("note")) }) : icon("note")),
     h("span", { class: "folder-text" }, h("span", { class: "folder-name", dir: "auto" }, p.name),
       h("span", { class: "folder-meta" }, plural(p.tracks, "song"))))))
-      : h("p", { class: "hint yours-empty" }, "No playlists yet. Make one here, or in any music app connected to Codetta."));
+      : h("p", { class: "hint yours-empty" }, "No playlists yet. Make one here, or in any music app connected to Codetta."),
+    deskMode() ? null : heardCard("home")); // a desktop has it in the sidebar
 }
 
 // ---- Adding to favourites and playlists ------------------------------------------------------------

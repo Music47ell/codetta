@@ -133,6 +133,7 @@ from codetta.web.common import (
     _to_track_out,
     log,
 )
+from codetta.web.routes import heard as heard_routes
 from codetta.web.routes import (
     Shared,
     activity,
@@ -174,7 +175,7 @@ from codetta.web.security import GuardMiddleware, SelectiveGZip
 
 # The order matters a little: an area can use what earlier areas share right away,
 # and reaches later ones through shared.later(...).
-ROUTES = (status, popular_routes, push_routes, library, musicbrainz, tags, organize, onboarding, inbox, care, soulseek, lidarr_routes, mediaserver_routes, replaygain_routes, discogs_routes, acoustid_routes, autoplay_routes, artists_routes, listening_routes, people_routes, playlists_routes, subsonic_routes, stats_routes, explore, health, tools,
+ROUTES = (status, heard_routes, popular_routes, push_routes, library, musicbrainz, tags, organize, onboarding, inbox, care, soulseek, lidarr_routes, mediaserver_routes, replaygain_routes, discogs_routes, acoustid_routes, autoplay_routes, artists_routes, listening_routes, people_routes, playlists_routes, subsonic_routes, stats_routes, explore, health, tools,
           files, cue_routes, support, activity, presets, motion_routes, navidrome_routes, backup_routes)
 # Also importable from here, as before the split.
 __all__ = ["ACTIVITY_VALUE_CHARS", "VERSION", "Settings", "_is_public_address", "_to_track_out", "app", "create_app"]
@@ -407,6 +408,7 @@ def create_app(settings: Settings | None = None, fetch_release: Fetcher = fetch_
     )
     app.state.index = lib_index
     app.state.notices = notices  # tests add notifications directly
+    app.state.people = people  # tests read a listener's app password directly
     app.state.oidc = oidc  # tests answer for the sign-in provider
 
     # Map Codetta's errors to HTTP status codes, with a readable message.
@@ -428,8 +430,9 @@ def create_app(settings: Settings | None = None, fetch_release: Fetcher = fetch_
     # Everything needs a signed-in session except the page shell, its static
     # files, the sign-in endpoints themselves, and the health check.
     PUBLIC_PATHS = {"/", "/api/health", "/api/changelog"}  # the changelog is the public CHANGELOG.md
-    # /rest/ is the music-app API: it signs in with its own app password on every request.
-    PUBLIC_PREFIXES = ("/static/", "/api/auth/", "/rest/")
+    # /rest/ is the music-app API, and /hooks/ what a phone's Shortcut sends (routes/heard.py): both sign
+    # in with the person's own app password on every request, never with the browser's session.
+    PUBLIC_PREFIXES = ("/static/", "/api/auth/", "/rest/", "/hooks/")
 
     @app.middleware("http")
     async def require_sign_in(request: Request, call_next):

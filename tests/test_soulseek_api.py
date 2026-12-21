@@ -451,3 +451,33 @@ def test_fetching_songs_needs_soulseek(client):
     pid = c.post("/api/playlists", json={"name": "x", "paths": []}).json()["id"]
     c.put("/api/connections", json={"enabled": {"slskd": False}})
     assert c.post(f"/api/playlists/{pid}/fetch", json={"songs": [{"title": "Opening"}]}).status_code == 403
+
+
+def test_a_song_you_heard_fetches_its_whole_album_and_only_it_joins_shazamed(client, music):  # noqa: F811
+    """Song recognition (routes/heard.py): not in the library, so MusicBrainz names its album, Soulseek
+    fetches all of it, and once it's filed, just the song you heard is in Shazamed."""
+    from tests.test_musicbrainz import ALBUM, FakeMB, summary_source
+
+    class KnowsTheSong(FakeMB):
+        def __call__(self, url):
+            if urllib.parse.urlparse(url).path.endswith("/recording"):
+                self.urls.append(url)
+                return {"recordings": [{"id": "cccccccc-0000-4000-8000-000000000001", "title": "Opening",
+                                        "artist-credit": ALBUM["artist-credit"], "releases": [summary_source(ALBUM)]}]}
+            return super().__call__(url)
+    from codetta.core.engine import MetadataEngine
+    for f in (music / ALBUM_DIR).iterdir():  # the library's own copy is someone else's: "Opening" by Coda Tester isn't here
+        if f.suffix in (".flac", ".mp3", ".m4a"):
+            MetadataEngine().update_tags(f, {"artist": "Someone Else", "albumartist": "Someone Else"})
+    c, fake = client(mb=KnowsTheSong())
+    connect(c)
+    r = c.post("/api/heard", json={"title": "Opening", "artist": "Coda Tester"}).json()
+    assert r["status"] == "fetching" and r["album"]["title"] == "Fixture Album"
+    job = next(j for j in c.get("/api/slskd").json()["jobs"] if j["query"] == "Coda Tester Fixture Album")
+    job = wait_for(c, job["id"], reviewable)
+    assert len(fake.downloads["seller"]) == 3  # the whole album, not just the song
+    assert c.post(f"/api/slskd/jobs/{job['id']}/import").json()["status"] == "filed"
+    pls = c.get("/api/yours").json()["playlists"]
+    pid = next(p["id"] for p in pls if p["name"] == "Shazamed")
+    songs = c.get("/api/yours", params={"view": "playlist", "id": pid}).json()["tracks"]
+    assert [t["tags"]["title"] for t in songs] == [["Opening"]]

@@ -11,6 +11,7 @@ import { hostPanel } from "./player.js";
 import { artUrlFor } from "./editor.js";
 import { animate } from "./motion.js";
 import { t as tr } from "./i18n.js";
+import { heardCard } from "./heard.js";
 
 const wide = window.matchMedia("(min-width: 1100px)");
 const PANEL_KEY = "codetta-desk-panel"; // "0": the right panel is closed (it's open unless you close it)
@@ -63,6 +64,7 @@ function drawSide() {
         inboxCount && !inboxCount.hidden ? h("em", { class: "side-count" }, inboxCount.textContent) : null)),
     rows.length ? h("h2", { class: "side-head" }, "Mixes & playlists") : null,
     rows.length ? h("div", { class: "side-lists" }, rows) : null,
+    heardCard("side"),
     h("div", { class: "side-foot" },
       h("button", { class: "side-link", type: "button", onclick: () => openSettings() }, icon("gear"), h("span", {}, "Settings"))),
     sideArt());

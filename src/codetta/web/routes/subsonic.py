@@ -134,6 +134,21 @@ def register(app, shared) -> None:
         check_login(params, owner_name(), store.settings.password)
         return None
 
+    def app_key_person(key: str):
+        """Who an app password belongs to, for /hooks/ (a Shortcut on a phone, which signs in the way music
+        apps do): ("owner", None), ("manager" | "listener", person), or None. Only while music app access
+        is on: turning it off turns these off too."""
+        if not store.settings.enabled or not key:
+            return None
+        if store.settings.password and hmac.compare_digest(key.encode(), store.settings.password.encode()):
+            return ("owner", None)
+        person = people.by_app_password(key)
+        if person is not None:
+            return ("manager" if person.manager else "listener", person)
+        return None
+
+    shared.share(app_key_person=app_key_person)
+
     # --- Settings (Codetta's own page, signed in as usual) --------------------------------------
 
     def settings_out() -> dict:

@@ -285,6 +285,7 @@ const ICONS = {
   pulse: '<svg viewBox="0 0 20 20"><path d="M2.5 10.5h3.5l2-5 3.5 9 2-4.5h4"/></svg>',
   paste: '<svg viewBox="0 0 20 20"><rect x="4.5" y="4" width="11" height="13" rx="2"/><path d="M8 4V3h4v1"/><path d="M7.5 9h5M7.5 12h3"/></svg>',
   link: '<svg viewBox="0 0 20 20"><path d="M8.5 11.5a3.2 3.2 0 0 0 4.6 0l2.6-2.6a3.2 3.2 0 0 0-4.6-4.6l-1 1"/><path d="M11.5 8.5a3.2 3.2 0 0 0-4.6 0l-2.6 2.6a3.2 3.2 0 0 0 4.6 4.6l1-1"/></svg>',
+  listen: '<svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="7.5"/><path d="M7 8.5v3M10 6.5v7M13 8.5v3"/></svg>',
 };
 
 const iconCache = new Map(); // each icon is parsed once, then cloned (a big folder draws thousands)

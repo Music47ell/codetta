@@ -4,6 +4,7 @@
 import { $, h, openDialog, setKids } from "./dom.js";
 import { api } from "./api.js";
 import { state, toast, isPerson } from "./state.js";
+import { sharing, takeShare } from "./heard.js";
 import { renderSlskdSettings, renderSlskdStep } from "./search.js";
 import { loadLidarr, renderLidarrSettings, renderLidarrStep } from "./lidarr.js";
 import { loadAudioMuse, renderAudioMuseSettings, renderAutoplayStep } from "./autoplay.js";
@@ -453,13 +454,15 @@ export function readInboxFields(root) {
 }
 
 function afterSetup() {
+  const shared = sharing();
+  if (shared) takeShare(); // a song shared in from the Shazam app (Android's Share → Codetta): that alone, What's new next time
   refreshInboxBadge();
   pollNotifications();
   let seen = null;
   try { seen = localStorage.getItem("codetta-seen-version"); } catch { /* private mode */ }
   if (backFromAcoustID()) return; // just approved (or declined) Codetta on acoustid.org
   showAcoustIDNotice();
-  if (seen !== state.auth?.version) openNews({ latestOnly: true });
+  if (seen !== state.auth?.version && !shared) openNews({ latestOnly: true });
 }
 
 // ---- What's new (the changelog) ---------------------------------------------------------------------

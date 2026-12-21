@@ -475,6 +475,9 @@ class Job:
     song: dict = field(default_factory=dict)  # {"title", "artist", "album", "duration"}
     playlist: int = 0
     person: str = ""
+    # A song recognised on a phone (routes/heard.py): its whole album is fetched, and this song joins the
+    # playlist once it's filed. {"title", "artist"}; {} for anything else.
+    heard: dict = field(default_factory=dict)
 
     @property
     def current(self) -> dict | None:
