@@ -1,0 +1,278 @@
+Log created by: whipper 0.10.0 (internal logger)
+Log creation date: 2023-02-01T10:00:00Z
+
+Ripping phase information:
+  Drive: HL-DT-ST DVDRAM GH24NSD1 (rev. LG00)
+  Extraction engine: cdparanoia cdparanoia-III 10.2 libcdio 2.0.0 x86_64-pc-linux-gnu
+
+CD metadata:
+  Release:
+    Artist: Northern Lights
+    Title: Quiet Harbour
+
+TOC:
+  1:
+    Start: 00:00:00
+    Length: 04:10:01
+    Start sector: 0
+    End sector: 18750
+
+  2:
+    Start: 04:10:01
+    Length: 04:37:62
+    Start sector: 18751
+    End sector: 39587
+
+  3:
+    Start: 08:47:63
+    Length: 04:24:19
+    Start sector: 39588
+    End sector: 59406
+
+  4:
+    Start: 13:12:07
+    Length: 04:21:20
+    Start sector: 59407
+    End sector: 79001
+
+  5:
+    Start: 17:33:27
+    Length: 04:39:49
+    Start sector: 79002
+    End sector: 99975
+
+  6:
+    Start: 22:13:01
+    Length: 05:29:32
+    Start sector: 99976
+    End sector: 124682
+
+  7:
+    Start: 27:42:33
+    Length: 04:59:20
+    Start sector: 124683
+    End sector: 147127
+
+  8:
+    Start: 32:41:53
+    Length: 04:14:08
+    Start sector: 147128
+    End sector: 166185
+
+  9:
+    Start: 36:55:61
+    Length: 03:36:24
+    Start sector: 166186
+    End sector: 182409
+
+  10:
+    Start: 40:32:10
+    Length: 05:19:50
+    Start sector: 182410
+    End sector: 206384
+
+Tracks:
+  1:
+    Filename: ./Northern Lights - Quiet Harbour/01. Song 1.flac
+    Peak level: 0.98
+    Pre-emphasis: No
+    Extraction speed: 4.0 X
+    Extraction quality: 100.00 %
+    Test CRC: 1A2B3C4D
+    Copy CRC: 1A2B3C4D
+    AccurateRip v1:
+      Result: Found, exact match
+      Confidence: 15
+      Local CRC: 0A1B2C3D
+      Remote CRC: 0A1B2C3D
+    AccurateRip v2:
+      Result: Found, exact match
+      Confidence: 20
+      Local CRC: 0B1B2C3D
+      Remote CRC: 0B1B2C3D
+    Status: Copy OK
+
+  2:
+    Filename: ./Northern Lights - Quiet Harbour/02. Song 2.flac
+    Peak level: 0.98
+    Pre-emphasis: No
+    Extraction speed: 4.0 X
+    Extraction quality: 100.00 %
+    Test CRC: 1A2B3C4D
+    Copy CRC: 1A2B3C4D
+    AccurateRip v1:
+      Result: Found, exact match
+      Confidence: 15
+      Local CRC: 0A1B2C3D
+      Remote CRC: 0A1B2C3D
+    AccurateRip v2:
+      Result: Found, exact match
+      Confidence: 20
+      Local CRC: 0B1B2C3D
+      Remote CRC: 0B1B2C3D
+    Status: Copy OK
+
+  3:
+    Filename: ./Northern Lights - Quiet Harbour/03. Song 3.flac
+    Peak level: 0.98
+    Pre-emphasis: No
+    Extraction speed: 4.0 X
+    Extraction quality: 100.00 %
+    Test CRC: 1A2B3C4D
+    Copy CRC: 1A2B3C4D
+    AccurateRip v1:
+      Result: Found, exact match
+      Confidence: 15
+      Local CRC: 0A1B2C3D
+      Remote CRC: 0A1B2C3D
+    AccurateRip v2:
+      Result: Found, exact match
+      Confidence: 20
+      Local CRC: 0B1B2C3D
+      Remote CRC: 0B1B2C3D
+    Status: Copy OK
+
+  4:
+    Filename: ./Northern Lights - Quiet Harbour/04. Song 4.flac
+    Peak level: 0.98
+    Pre-emphasis: No
+    Extraction speed: 4.0 X
+    Extraction quality: 100.00 %
+    Test CRC: 1A2B3C4D
+    Copy CRC: 1A2B3C4D
+    AccurateRip v1:
+      Result: Found, exact match
+      Confidence: 15
+      Local CRC: 0A1B2C3D
+      Remote CRC: 0A1B2C3D
+    AccurateRip v2:
+      Result: Found, exact match
+      Confidence: 20
+      Local CRC: 0B1B2C3D
+      Remote CRC: 0B1B2C3D
+    Status: Copy OK
+
+  5:
+    Filename: ./Northern Lights - Quiet Harbour/05. Song 5.flac
+    Peak level: 0.98
+    Pre-emphasis: No
+    Extraction speed: 4.0 X
+    Extraction quality: 100.00 %
+    Test CRC: 1A2B3C4D
+    Copy CRC: 1A2B3C4D
+    AccurateRip v1:
+      Result: Found, exact match
+      Confidence: 15
+      Local CRC: 0A1B2C3D
+      Remote CRC: 0A1B2C3D
+    AccurateRip v2:
+      Result: Found, exact match
+      Confidence: 20
+      Local CRC: 0B1B2C3D
+      Remote CRC: 0B1B2C3D
+    Status: Copy OK
+
+  6:
+    Filename: ./Northern Lights - Quiet Harbour/06. Song 6.flac
+    Peak level: 0.98
+    Pre-emphasis: No
+    Extraction speed: 4.0 X
+    Extraction quality: 100.00 %
+    Test CRC: 1A2B3C4D
+    Copy CRC: 1A2B3C4D
+    AccurateRip v1:
+      Result: Found, exact match
+      Confidence: 15
+      Local CRC: 0A1B2C3D
+      Remote CRC: 0A1B2C3D
+    AccurateRip v2:
+      Result: Found, exact match
+      Confidence: 20
+      Local CRC: 0B1B2C3D
+      Remote CRC: 0B1B2C3D
+    Status: Copy OK
+
+  7:
+    Filename: ./Northern Lights - Quiet Harbour/07. Song 7.flac
+    Peak level: 0.98
+    Pre-emphasis: No
+    Extraction speed: 4.0 X
+    Extraction quality: 100.00 %
+    Test CRC: 1A2B3C4D
+    Copy CRC: 1A2B3C4D
+    AccurateRip v1:
+      Result: Found, exact match
+      Confidence: 15
+      Local CRC: 0A1B2C3D
+      Remote CRC: 0A1B2C3D
+    AccurateRip v2:
+      Result: Found, exact match
+      Confidence: 20
+      Local CRC: 0B1B2C3D
+      Remote CRC: 0B1B2C3D
+    Status: Copy OK
+
+  8:
+    Filename: ./Northern Lights - Quiet Harbour/08. Song 8.flac
+    Peak level: 0.98
+    Pre-emphasis: No
+    Extraction speed: 4.0 X
+    Extraction quality: 100.00 %
+    Test CRC: 1A2B3C4D
+    Copy CRC: 1A2B3C4D
+    AccurateRip v1:
+      Result: Found, exact match
+      Confidence: 15
+      Local CRC: 0A1B2C3D
+      Remote CRC: 0A1B2C3D
+    AccurateRip v2:
+      Result: Found, exact match
+      Confidence: 20
+      Local CRC: 0B1B2C3D
+      Remote CRC: 0B1B2C3D
+    Status: Copy OK
+
+  9:
+    Filename: ./Northern Lights - Quiet Harbour/09. Song 9.flac
+    Peak level: 0.98
+    Pre-emphasis: No
+    Extraction speed: 4.0 X
+    Extraction quality: 100.00 %
+    Test CRC: 1A2B3C4D
+    Copy CRC: 1A2B3C4D
+    AccurateRip v1:
+      Result: Found, exact match
+      Confidence: 15
+      Local CRC: 0A1B2C3D
+      Remote CRC: 0A1B2C3D
+    AccurateRip v2:
+      Result: Found, exact match
+      Confidence: 20
+      Local CRC: 0B1B2C3D
+      Remote CRC: 0B1B2C3D
+    Status: Copy OK
+
+  10:
+    Filename: ./Northern Lights - Quiet Harbour/10. Song 10.flac
+    Peak level: 0.98
+    Pre-emphasis: No
+    Extraction speed: 4.0 X
+    Extraction quality: 100.00 %
+    Test CRC: 1A2B3C4D
+    Copy CRC: 1A2B3C4D
+    AccurateRip v1:
+      Result: Found, exact match
+      Confidence: 15
+      Local CRC: 0A1B2C3D
+      Remote CRC: 0A1B2C3D
+    AccurateRip v2:
+      Result: Found, exact match
+      Confidence: 20
+      Local CRC: 0B1B2C3D
+      Remote CRC: 0B1B2C3D
+    Status: Copy OK
+
+Conclusive status report:
+  AccurateRip summary: All tracks accurately ripped
+  Health status: No errors occurred
+  EOF: End of status report

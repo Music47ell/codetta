@@ -1,0 +1,61 @@
+Exact Audio Copy V1.6 from 23. November 2020
+
+EAC extraction logfile from 3. January 2021, 14:02
+
+Northern Lights / Quiet Harbour
+
+Used drive  : PLEXTOR DVDR   PX-716A   Adapter: 1  ID: 0
+
+Read mode               : Secure
+Utilize accurate stream : Yes
+Defeat audio cache      : Yes
+Make use of C2 pointers : No
+
+Read offset correction                      : 30
+
+TOC of the extracted CD
+
+     Track |   Start  |  Length  | Start sector | End sector 
+    ---------------------------------------------------------
+        1  |  0:00.00 |  4:10.01 |         0    |   18750   
+        2  |  4:10.01 |  4:37.62 |     18751    |   39587   
+        3  |  8:47.63 |  4:24.19 |     39588    |   59406   
+        4  | 13:12.07 |  4:21.20 |     59407    |   79001   
+        5  | 17:33.27 |  4:39.49 |     79002    |   99975   
+        6  | 22:13.01 |  5:29.32 |     99976    |  124682   
+        7  | 27:42.33 |  4:59.20 |    124683    |  147127   
+        8  | 32:41.53 |  4:14.08 |    147128    |  166185   
+        9  | 36:55.61 |  3:36.24 |    166186    |  182409   
+       10  | 40:32.10 |  5:19.50 |    182410    |  206384   
+
+
+Range status and errors
+
+Selected range
+
+     Filename C:\Rips\Quiet Harbour.wav
+
+     Peak level 100.0 %
+     Range quality 100.0 %
+     Copy CRC 9C1F3E2A
+     Copy OK
+
+No errors occurred
+
+
+AccurateRip summary
+
+Track  1  accurately ripped (confidence 9)  [AB12CD34]  (AR v2)
+Track  2  accurately ripped (confidence 9)  [AB12CD34]  (AR v2)
+Track  3  accurately ripped (confidence 9)  [AB12CD34]  (AR v2)
+Track  4  accurately ripped (confidence 9)  [AB12CD34]  (AR v2)
+Track  5  accurately ripped (confidence 9)  [AB12CD34]  (AR v2)
+Track  6  accurately ripped (confidence 9)  [AB12CD34]  (AR v2)
+Track  7  accurately ripped (confidence 9)  [AB12CD34]  (AR v2)
+Track  8  accurately ripped (confidence 9)  [AB12CD34]  (AR v2)
+Track  9  accurately ripped (confidence 9)  [AB12CD34]  (AR v2)
+Track 10  accurately ripped (confidence 9)  [AB12CD34]  (AR v2)
+
+All tracks accurately ripped
+
+End of status report

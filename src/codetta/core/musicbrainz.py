@@ -281,6 +281,17 @@ class MusicBrainz:
                     out.append(r)
         return out
 
+    def by_disc(self, disc_id: str, toc: str) -> tuple[list[dict], bool]:
+        """The releases on a CD with this Disc ID (from a rip log), and whether that ID is known
+        exactly; when it isn't, MusicBrainz offers releases whose table of contents is nearly the same."""
+        if not re.fullmatch(r"[A-Za-z0-9._-]{28}", disc_id or "") or not re.fullmatch(r"[\d ]{1,1000}", toc or ""):
+            return [], False
+        data = self._get(f"discid/{disc_id}", {"toc": toc, "cdstubs": "no", "inc": "artist-credits+labels+release-groups"})
+        if not isinstance(data, dict):
+            return [], False
+        releases = [r for r in data.get("releases") or [] if isinstance(r, dict) and MBID_RE.match(str(r.get("id", "")))]
+        return releases, data.get("id") == disc_id
+
     def releases_by_id(self, ids: list[str]) -> list[dict]:
         """Search-result summaries for up to 25 known releases, in one request."""
         ids = [i for i in ids if MBID_RE.match(i)][:25]

@@ -295,6 +295,7 @@ class BrowseOut(BaseModel):
     folders: list[FolderOut]
     skipped: int = 0  # items whose names aren't valid UTF-8
     tracks: list[TrackOut]
+    rip: list[dict] = []  # the CD ripper's logs in this folder (core/riplog.py): how each track was read
 
 
 class ClauseOut(BaseModel):

@@ -4,6 +4,8 @@ All notable changes to Codetta. Versions follow [Semantic Versioning](https://se
 
 ## 1.0.0 (unreleased)
 
+- **Rip logs: the exact CD, and how well it was copied.** When a CD ripper (EAC, XLD or whipper) left its log beside an album, Codetta reads it. Match on MusicBrainz, the Inbox and Auto-match find the very CD your files came from by its Disc ID, marked "Same CD", instead of guessing from the tags. The album page shows **Verified rip** when every track matches other people's copies of that CD (AccurateRip), or **Rip errors** naming the tracks the ripper had trouble with; and Library health lists rips with errors, so you know which to rip again or replace.
+
 - **Recreate a mix.** A mix's page has a new ⟳ button: **Fresh picks now** draws it again today from the same recipe, when you've had enough of today's songs (tomorrow it's back to the daily draw), and **Recreate…** gives that one mix its own length and, where it means something, how much it leans on favourites or on what you've played lately, from now on or just for today. The name stays the same, so music apps keep it pinned, and "Back to how Codetta makes it" undoes it all.
 
 - **Damaged audio, found for you.** Library health has a new check: Codetta plays every song through once in the background (gently, about a thousand times faster than real time) and lists the ones whose sound is broken: cut short, or with a damaged spot you'd hear as a click or a skip. Each is checked again only when the file changes, so replacing a damaged song clears it. Open the album or look for a better copy on Soulseek from the list.

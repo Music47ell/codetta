@@ -1,6 +1,7 @@
 // Batch tools: find & replace in tags, rename a folder, actions.
 // Part of Codetta's page; app.js is the entry point (see the note at its top).
 
+import { ripChip } from "./rip.js";
 import { $, ask, closeDialog, coverRatio, drawInBatches, fitCover, floatMenu, h, icon, openDialog, replay, setKids } from "./dom.js";
 import { api } from "./api.js";
 import { connectionOn } from "./setup.js";
@@ -507,6 +508,7 @@ export function renderFolderHead() {
             h("span", { class: "nowrap" }, `${counts.join("\u00a0· ")}${runtime(f.tracks)}`)] : "", skippedNote),
         h("div", { class: "album-chips" },
           genres ? h("span", { class: "spot-chip", dir: "auto" }, genres) : null,
+          ripChip(f.rip),
           isSpecialPath(state.path) ? null : yoursLink(f.path),
           canMatch ? mbFindButton("beside-genre") : null,
           canSoulseek ? skFindButton("beside-genre") : null)),

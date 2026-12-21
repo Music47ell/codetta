@@ -22,7 +22,7 @@ from codetta.core.engine import MetadataError, TrackMetadata
 from codetta.core.library import LibraryPathError
 from codetta.core.health import MB_RELEASE_KEYS
 from codetta.core.library import is_special
-from codetta.core import matchrules
+from codetta.core import matchrules, riplog
 from codetta.core.matchrules import RuleStore
 from codetta.core.patterns import PatternError
 from codetta.core.mbrefresh import RefreshChecker, RefreshStore, changed_keys, fingerprint, hand_edits
@@ -195,6 +195,35 @@ def register(app, shared) -> None:
             raise HTTPException(422, "Paste a release link from MusicBrainz, Apple Music or Deezer (or a MusicBrainz ID).")
         return mbid
 
+    def rip_logs_for(rels: list[str]) -> list:
+        """The rip logs beside these files that can name the CD (a Disc ID): one folder's, or each
+        disc folder's, at most four."""
+        out = []
+        for folder in dict.fromkeys(r.rsplit("/", 1)[0] if "/" in r else "" for r in rels):
+            try:
+                out += [lg for lg in riplog.in_folder(library.resolve(folder)) if lg.disc_id]
+            except (LibraryPathError, ValueError):
+                continue
+        return out[:4]
+
+    def disc_candidates(rels: list[str], infos, album: str, artist: str) -> list[dict]:
+        """Releases found by the rip log's Disc ID: the very CD first (score 100), then releases
+        whose table of contents is nearly the same. Never in the way: no log, no answer, no harm."""
+        out: dict[str, dict] = {}
+        for lg in rip_logs_for(rels):
+            try:
+                found, exact = mb.by_disc(lg.disc_id, lg.mb_toc)
+            except ProviderError as exc:
+                log.info("Disc ID lookup: %s", exc)
+                continue
+            for r in found:
+                c = summarize(r)
+                c["score"] = 100 if exact else score_candidate(c, infos, album, artist)
+                c["disc"] = "exact" if exact else "toc"
+                if c["id"] not in out or (exact and out[c["id"]]["disc"] != "exact"):
+                    out[c["id"]] = c
+        return list(out.values())
+
     @app.post("/api/musicbrainz/search")
     def mb_search(body: MBSearchIn) -> dict:
         """Find releases that could be this album. Sends only the album/artist
@@ -257,8 +286,15 @@ def register(app, shared) -> None:
                 raise HTTPException(502, str(exc)) from exc
             mb_error = str(exc)  # MusicBrainz is down: Deezer / iTunes can still answer
         candidates = []
+        if not body.release.strip() and connections.enabled("musicbrainz") and not mb_error:
+            for c in disc_candidates(rels, infos, album, artist):
+                c["current"] = c["id"] == current
+                candidates.append(c)
+        by_disc = {c["id"] for c in candidates}
         for r in found:
             c = summarize(r)
+            if c["id"] in by_disc:
+                continue
             c["score"] = score_candidate(c, infos, album, artist)
             c["current"] = c["id"] == current
             candidates.append(c)
@@ -275,7 +311,8 @@ def register(app, shared) -> None:
                 if not candidates:
                     raise HTTPException(502, mb_error or str(exc)) from exc
         if not body.release.strip():  # preferences only reorder; the score stays what it is
-            candidates.sort(key=lambda c: (not c["current"], -(c["score"] + edition_fit(c, editions.prefs, len(rels)))))
+            # The CD named by the rip log comes first: that's the one these files were copied from.
+            candidates.sort(key=lambda c: (c.get("disc") != "exact", not c["current"], -(c["score"] + edition_fit(c, editions.prefs, len(rels)))))
         return {"query": {"album": album, "artist": artist, "files": len(rels)}, "current": current or None,
                 "candidates": candidates, "recordings": {}, "note": f"MusicBrainz didn't answer ({mb_error}), so these come from other sources." if mb_error else None}
 

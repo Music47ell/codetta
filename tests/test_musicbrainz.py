@@ -768,3 +768,60 @@ def test_actions_chosen_to_run_after_every_match_do_so_in_the_same_undo(make_cli
     entry = c.get("/api/activity").json()[0]
     c.post(f"/api/activity/{entry['id']}/undo")
     assert tags(c, "02.mp3")["title"] != ["Middle (feat. Guest)"] and "musicbrainz_albumid" not in tags(c, "02.mp3")
+
+
+# ---- Rip logs: the CD's Disc ID names the release -------------------------------------------------
+
+CD_REL = "22222222-2222-4222-8222-222222222222"
+
+
+def _rip_log(folder, starts=(0, 15000, 30000), lead_out=45000):
+    rows = [(i + 1, s, (starts[i + 1] if i + 1 < len(starts) else lead_out) - 1) for i, s in enumerate(starts)]
+    toc = "\n".join(f"       {n}  | 0:00.00 | 0:00.00 |    {s}    |  {e}   " for n, s, e in rows)
+    tracks = "\n".join(f"Track  {n}\n\n     Accurately ripped (confidence 5)  [ABCD1234]  (AR v2)\n     Copy OK\n" for n, _, _ in rows)
+    (folder / "rip.log").write_text(f"Exact Audio Copy V1.6 from 23. November 2020\n\nTOC of the extracted CD\n\n{toc}\n\n{tracks}\n"
+                                    "No errors occurred\n", encoding="utf-8")
+
+
+class DiscMB(FakeMB):
+    """MusicBrainz that also knows a CD by its Disc ID (exactly, or only by a similar TOC)."""
+
+    def __init__(self, exact=True, **kw):
+        cd = release(mbid=CD_REL, title="Fixture Album (CD)", tracks=ALBUM["media"][0]["tracks"])
+        super().__init__(releases=(ALBUM, cd), search=[{**summary_source(ALBUM), "score": 100}], **kw)
+        self.cd, self.exact = cd, exact
+
+    def __call__(self, url):
+        path = urllib.parse.urlparse(url).path
+        if "/discid/" in path:
+            self.urls.append(url)
+            disc = path.rsplit("/", 1)[-1]
+            return {**({"id": disc} if self.exact else {}), "releases": [summary_source(self.cd)]}
+        return super().__call__(url)
+
+
+def test_a_rip_log_names_the_very_cd(make_client, album_dir):
+    _rip_log(album_dir / FOLDER)
+    c = make_client(DiscMB())
+    found = c.post("/api/musicbrainz/search", json={"folder": FOLDER}).json()
+    assert "candidates" in found, found
+    first = found["candidates"][0]
+    assert first["id"] == CD_REL and first["disc"] == "exact" and first["score"] == 100
+    assert any(c_["id"] == REL for c_ in found["candidates"])  # the name search still offers the rest
+    asked = next(u for u in c.fake.urls if "/discid/" in u)
+    assert "toc=1+3+45150+150+15150+30150" in asked  # first, last, lead-out, offsets (+150)
+
+
+def test_a_similar_table_of_contents_is_only_a_suggestion(make_client, album_dir):
+    _rip_log(album_dir / FOLDER)
+    c = make_client(DiscMB(exact=False))
+    found = c.post("/api/musicbrainz/search", json={"folder": FOLDER}).json()
+    cd = next(c_ for c_ in found["candidates"] if c_["id"] == CD_REL)
+    assert cd["disc"] == "toc" and cd["score"] < 100
+
+
+def test_no_rip_log_no_disc_lookup(make_client, album_dir):
+    (album_dir / FOLDER / "server.log").write_text("12:00 started\n")
+    c = make_client(DiscMB())
+    c.post("/api/musicbrainz/search", json={"folder": FOLDER})
+    assert not any("/discid/" in u for u in c.fake.urls)

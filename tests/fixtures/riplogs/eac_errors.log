@@ -1,0 +1,157 @@
+Exact Audio Copy V1.6 from 23. November 2020
+
+EAC extraction logfile from 3. January 2021, 14:02
+
+Northern Lights / Quiet Harbour
+
+Used drive  : PLEXTOR DVDR   PX-716A   Adapter: 1  ID: 0
+
+Read mode               : Secure
+Utilize accurate stream : Yes
+Defeat audio cache      : Yes
+Make use of C2 pointers : No
+
+Read offset correction                      : 30
+
+TOC of the extracted CD
+
+     Track |   Start  |  Length  | Start sector | End sector 
+    ---------------------------------------------------------
+        1  |  0:00.00 |  4:10.01 |         0    |   18750   
+        2  |  4:10.01 |  4:37.62 |     18751    |   39587   
+        3  |  8:47.63 |  4:24.19 |     39588    |   59406   
+        4  | 13:12.07 |  4:21.20 |     59407    |   79001   
+        5  | 17:33.27 |  4:39.49 |     79002    |   99975   
+        6  | 22:13.01 |  5:29.32 |     99976    |  124682   
+        7  | 27:42.33 |  4:59.20 |    124683    |  147127   
+        8  | 32:41.53 |  4:14.08 |    147128    |  166185   
+        9  | 36:55.61 |  3:36.24 |    166186    |  182409   
+       10  | 40:32.10 |  5:19.50 |    182410    |  206384   
+
+
+Track  1
+
+     Filename C:\Rips\Northern Lights - Quiet Harbour\01 - Song 1.wav
+
+     Peak level 98.0 %
+     Extraction speed 4.1 X
+     Track quality 100.0 %
+     Test CRC 1A2B3C4D
+     Copy CRC 1A2B3C4D
+     Accurately ripped (confidence 12)  [0A1B2C3D]  (AR v2)
+     Copy OK
+
+Track  2
+
+     Filename C:\Rips\Northern Lights - Quiet Harbour\02 - Song 2.wav
+
+     Peak level 98.0 %
+     Extraction speed 4.1 X
+     Track quality 100.0 %
+     Test CRC 1A2B3C4D
+     Copy CRC 1A2B3C4D
+     Accurately ripped (confidence 12)  [0A1B2C3D]  (AR v2)
+     Copy OK
+
+Track  3
+
+     Filename C:\Rips\Northern Lights - Quiet Harbour\03 - Song 3.wav
+
+     Peak level 98.0 %
+     Extraction speed 4.1 X
+     Track quality 100.0 %
+     Test CRC 1A2B3C4D
+     Copy CRC 1A2B3C4D
+     Suspicious position 0:02:20
+     Cannot be verified as accurate (confidence 8)  [11111111], AccurateRip returned [22222222]  (AR v2)
+     Copy finished
+
+Track  4
+
+     Filename C:\Rips\Northern Lights - Quiet Harbour\04 - Song 4.wav
+
+     Peak level 98.0 %
+     Extraction speed 4.1 X
+     Track quality 100.0 %
+     Test CRC 1A2B3C4D
+     Copy CRC 1A2B3C4D
+     Accurately ripped (confidence 12)  [0A1B2C3D]  (AR v2)
+     Copy OK
+
+Track  5
+
+     Filename C:\Rips\Northern Lights - Quiet Harbour\05 - Song 5.wav
+
+     Peak level 98.0 %
+     Extraction speed 4.1 X
+     Track quality 100.0 %
+     Test CRC 1A2B3C4D
+     Copy CRC 1A2B3C4D
+     Accurately ripped (confidence 12)  [0A1B2C3D]  (AR v2)
+     Copy OK
+
+Track  6
+
+     Filename C:\Rips\Northern Lights - Quiet Harbour\06 - Song 6.wav
+
+     Peak level 98.0 %
+     Extraction speed 4.1 X
+     Track quality 100.0 %
+     Test CRC 1A2B3C4D
+     Copy CRC 1A2B3C4D
+     Accurately ripped (confidence 12)  [0A1B2C3D]  (AR v2)
+     Copy OK
+
+Track  7
+
+     Filename C:\Rips\Northern Lights - Quiet Harbour\07 - Song 7.wav
+
+     Peak level 98.0 %
+     Extraction speed 4.1 X
+     Track quality 100.0 %
+     Test CRC 1A2B3C4D
+     Copy CRC 1A2B3C4D
+     Track not present in AccurateRip database
+     Copy OK
+
+Track  8
+
+     Filename C:\Rips\Northern Lights - Quiet Harbour\08 - Song 8.wav
+
+     Peak level 98.0 %
+     Extraction speed 4.1 X
+     Track quality 100.0 %
+     Test CRC 1A2B3C4D
+     Copy CRC 1A2B3C4D
+     Accurately ripped (confidence 12)  [0A1B2C3D]  (AR v2)
+     Copy OK
+
+Track  9
+
+     Filename C:\Rips\Northern Lights - Quiet Harbour\09 - Song 9.wav
+
+     Peak level 98.0 %
+     Extraction speed 4.1 X
+     Track quality 100.0 %
+     Test CRC 1A2B3C4D
+     Copy CRC 1A2B3C4D
+     Accurately ripped (confidence 12)  [0A1B2C3D]  (AR v2)
+     Copy OK
+
+Track 10
+
+     Filename C:\Rips\Northern Lights - Quiet Harbour\10 - Song 10.wav
+
+     Peak level 98.0 %
+     Extraction speed 4.1 X
+     Track quality 100.0 %
+     Test CRC 1A2B3C4D
+     Copy CRC 1A2B3C4D
+     Accurately ripped (confidence 12)  [0A1B2C3D]  (AR v2)
+     Copy OK
+
+There were errors
+
+Some tracks could not be verified as accurate
+
+End of status report

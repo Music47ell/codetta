@@ -5675,3 +5675,22 @@ html.st-scrubber .browser { padding-right: max(36px, env(safe-area-inset-right))
 .recreate-field select { width: 100%; }
 .recreate-seg { display: flex; }
 .recreate-seg label { flex: 1; }
+/* Rip log (js/rip.js): a chip beside the genre, and what the log says. */
+.rip-chip {
+  display: inline-flex; align-items: center; gap: 4px; position: relative;
+  border: 0; box-shadow: none; font-weight: 700; font-size: 13px; line-height: inherit;
+}
+.rip-chip::after { content: ""; position: absolute; inset: -8px -2px; } /* a 44px tap, the chip's own size */
+.rip-chip:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.rip-chip.rip-accurate { background: color-mix(in srgb, var(--success) 12%, transparent); }
+.rip-chip.rip-errors { background: var(--danger-soft); }
+.rip-chip .icon, .rip-chip svg { width: 14px; height: 14px; }
+.rip-chip.rip-accurate { color: var(--success); }
+.rip-chip.rip-errors { color: var(--danger); }
+.rip-logs { display: grid; gap: 16px; }
+.rip-log p { margin: 0 0 6px; }
+.rip-log-head { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+.rip-log-file { color: var(--muted); font-size: 13px; }
+.rip-log-problems { margin: 4px 0 8px; padding-left: 18px; }
+.rip-log-disc { color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
+.rip-log-disc a { color: var(--accent); }

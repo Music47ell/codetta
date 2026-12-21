@@ -65,6 +65,10 @@ CHECKS: tuple[Check, ...] = (
           "Two tracks on the same disc share a track number."),
     Check("disc_numbers", "tracks", "Disc numbers missing",
           "A multi-disc album where some tracks have no disc number."),
+    Check("rip_errors", "tracks", "Rip log reports errors",
+          "The log your CD ripper left beside the songs (EAC, XLD or whipper) says some tracks weren't read "
+          "cleanly, or don't match other people's copies of the same CD (AccurateRip). Rip them again, or find "
+          "a better copy."),
     Check("cue_album", "tracks", "One file with a cue sheet",
           "A whole album kept as one long file, with a .cue sheet listing where each track starts. Most "
           "players show it as one track; open it and choose Split into tracks."),
@@ -256,11 +260,30 @@ def _differs(album: Album, key: str) -> list[str]:
 
 
 def check_album(album: Album, has_folder_image: Callable[[str], bool],
-                has_cue: Callable[[str], bool] = lambda folder: False) -> list[dict]:
+                has_cue: Callable[[str], bool] = lambda folder: False,
+                rip_logs: Callable[[str], list] = lambda folder: []) -> list[dict]:
     out: list[dict] = []
     tracks = album.tracks
     paths = [p for p, _ in tracks]
     is_album = album.is_album
+
+    # --- What the CD ripper's log says (only albums with a log; read once until it changes) ---
+    logs = [lg for lg in rip_logs(album.folder) if lg.verdict == "errors"]
+    if logs:
+        detail, bad = [], 0
+        for lg in logs:
+            disc = f"{lg.name}: " if len(logs) > 1 else ""
+            for n, t in sorted(lg.tracks.items()):
+                if t.status not in ("errors", "mismatch"):
+                    continue
+                bad += 1
+                why = "; ".join(t.problems) if t.problems else "doesn't match AccurateRip"
+                detail.append(f"{disc}Track {n}: {why}")
+            if not any(t.status in ("errors", "mismatch") for t in lg.tracks.values()):
+                detail.append(f"{disc}{lg.ripper} reports errors")
+        msg = (f"The rip log reports problems with {bad} track{'s' if bad != 1 else ''}" if bad
+               else "The rip log reports errors")
+        out.append(_issue("rip_errors", album, msg, paths, detail, None, ("open", "slskd")))
 
     # --- One long file with a cue sheet (only folders of one to three very long tracks are looked at) ---
     if len(tracks) <= 3 and any((t.get("duration") or 0) >= CUE_LONG for _, t in tracks) and has_cue(album.folder):
@@ -604,7 +627,8 @@ def _album_folder(path: str) -> str:
 
 def run(tracks: Iterable[tuple[str, dict]], has_folder_image: Callable[[str], bool],
         matched_paths: set[str] = frozenset(), skip: Iterable[str] = (),
-        has_cue: Callable[[str], bool] = lambda folder: False) -> dict:
+        has_cue: Callable[[str], bool] = lambda folder: False,
+        rip_logs: Callable[[str], list] = lambda folder: []) -> dict:
     """Every issue (whatever the settings), plus a few numbers.
 
     Streams: ``tracks`` in path order (as the index gives them) is checked one album at a
@@ -619,7 +643,7 @@ def run(tracks: Iterable[tuple[str, dict]], has_folder_image: Callable[[str], bo
 
     def finish(album: Album) -> None:
         stats["folders"] += 1
-        issues.extend(check_album(album, has_folder_image, has_cue))
+        issues.extend(check_album(album, has_folder_image, has_cue, rip_logs))
         if album.is_album:
             stats["albums"] += 1
             if not any(p in matched_paths for p, _ in album.tracks):
@@ -677,6 +701,24 @@ def folder_has_cue(root: Callable[[str], Path]) -> Callable[[str], bool]:
                 return any(e.is_file() and e.name.lower().endswith(".cue") for e in entries)
         except (OSError, ValueError):
             return False
+    return check
+
+
+def folder_rip_logs(root: Callable[[str], Path]) -> Callable[[str], list]:
+    """The rip logs of an album: in its folder, and in each disc folder ("CD1", "Disc 2")."""
+    from codetta.core import riplog
+
+    def check(folder: str) -> list:
+        try:
+            top = root(folder)
+            out = riplog.in_folder(top)
+            with os.scandir(top) as entries:
+                discs = sorted((e.path for e in entries if e.is_dir() and DISC_FOLDER.match(e.name)))
+            for d in discs:
+                out += riplog.in_folder(Path(d))
+            return out
+        except (OSError, ValueError):
+            return []
     return check
 
 

@@ -22,6 +22,7 @@ from codetta.core.health import (
     MB_RELEASE_KEYS,
     HealthStore,
     folder_has_cue,
+    folder_rip_logs,
     folder_has_image,
     issue_id,
 )
@@ -134,7 +135,7 @@ def register(app, shared) -> None:
             skip = [inbox_folder] if inbox_folder and not is_special(inbox_folder) else []
             data = health_run(lib_index.iter_tracks(), folder_has_image(library.resolve),
                               lib_index.paths_with_any(MB_RELEASE_KEYS), skip,
-                              folder_has_cue(library.resolve))
+                              folder_has_cue(library.resolve), folder_rip_logs(library.resolve))
             with health_lock:
                 health_cache.update(data=data, key=key, at=time.time(), complete=complete)
 

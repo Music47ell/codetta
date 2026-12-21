@@ -1,0 +1,144 @@
+X Lossless Decoder version 20230627 (156.1)
+
+XLD extraction logfile from 2023-07-01 12:00:00 +0200
+
+Northern Lights / Quiet Harbour
+
+Used drive  : HL-DT-ST DVDRW GX50N (revision RR06)
+Use cdparanoia mode     : YES (CDParanoia III 10.2 engine)
+
+TOC of the extracted CD
+     Track |   Start  |  Length  | Start sector | End sector 
+    ---------------------------------------------------------
+        1  | 00:00:00 | 04:10:01 |         0    |   18750   
+        2  | 04:10:01 | 04:37:62 |     18751    |   39587   
+        3  | 08:47:63 | 04:24:19 |     39588    |   59406   
+        4  | 13:12:07 | 04:21:20 |     59407    |   79001   
+        5  | 17:33:27 | 04:39:49 |     79002    |   99975   
+        6  | 22:13:01 | 05:29:32 |     99976    |  124682   
+        7  | 27:42:33 | 04:59:20 |    124683    |  147127   
+        8  | 32:41:53 | 04:14:08 |    147128    |  166185   
+        9  | 36:55:61 | 03:36:24 |    166186    |  182409   
+       10  | 40:32:10 | 05:19:50 |    182410    |  206384   
+
+AccurateRip Summary (DiscID: 0012ab34-00cd56ef-7a0b9c0a)
+    Track 01 : OK (A1/A2 - v1+v2, confidence 7/7)
+    Track 02 : OK (A1/A2 - v1+v2, confidence 7/7)
+    Track 03 : OK (A1/A2 - v1+v2, confidence 7/7)
+    Track 04 : OK (A1/A2 - v1+v2, confidence 7/7)
+    Track 05 : NG (A1/A2 - v1+v2, total 3 submissions)
+    Track 06 : OK (A1/A2 - v1+v2, confidence 7/7)
+    Track 07 : OK (A1/A2 - v1+v2, confidence 7/7)
+    Track 08 : OK (A1/A2 - v1+v2, confidence 7/7)
+    Track 09 : OK (A1/A2 - v1+v2, confidence 7/7)
+    Track 10 : OK (A1/A2 - v1+v2, confidence 7/7)
+        ->9 tracks accurately ripped, 1 track not
+
+All Tracks
+    Statistics
+        Read error                           : 2
+        Jitter error (maybe fixed)           : 0
+
+Track 01
+    Filename : /Users/me/Music/Quiet Harbour/01 Song 1.flac
+    CRC32 hash               : 1A2B3C4D
+    AccurateRip v1 signature : 0A1B2C3D
+        ->Accurately ripped (v1+v2, confidence 7/7)
+    Statistics
+        Read error                           : 0
+        Skipped (treated as error)           : 0
+        Damaged sector count                 : 0
+
+Track 02
+    Filename : /Users/me/Music/Quiet Harbour/02 Song 2.flac
+    CRC32 hash               : 1A2B3C4D
+    AccurateRip v1 signature : 0A1B2C3D
+        ->Accurately ripped (v1+v2, confidence 7/7)
+    Statistics
+        Read error                           : 0
+        Skipped (treated as error)           : 0
+        Damaged sector count                 : 0
+
+Track 03
+    Filename : /Users/me/Music/Quiet Harbour/03 Song 3.flac
+    CRC32 hash               : 1A2B3C4D
+    AccurateRip v1 signature : 0A1B2C3D
+        ->Accurately ripped (v1+v2, confidence 7/7)
+    Statistics
+        Read error                           : 0
+        Skipped (treated as error)           : 0
+        Damaged sector count                 : 0
+
+Track 04
+    Filename : /Users/me/Music/Quiet Harbour/04 Song 4.flac
+    CRC32 hash               : 1A2B3C4D
+    AccurateRip v1 signature : 0A1B2C3D
+        ->Accurately ripped (v1+v2, confidence 7/7)
+    Statistics
+        Read error                           : 0
+        Skipped (treated as error)           : 0
+        Damaged sector count                 : 0
+
+Track 05
+    Filename : /Users/me/Music/Quiet Harbour/05 Song 5.flac
+    CRC32 hash               : 1A2B3C4D
+    AccurateRip v1 signature : 0A1B2C3D
+        ->Rip may not be accurate.
+    Statistics
+        Read error                           : 2
+        Skipped (treated as error)           : 0
+        Damaged sector count                 : 0
+
+Track 06
+    Filename : /Users/me/Music/Quiet Harbour/06 Song 6.flac
+    CRC32 hash               : 1A2B3C4D
+    AccurateRip v1 signature : 0A1B2C3D
+        ->Accurately ripped (v1+v2, confidence 7/7)
+    Statistics
+        Read error                           : 0
+        Skipped (treated as error)           : 0
+        Damaged sector count                 : 0
+
+Track 07
+    Filename : /Users/me/Music/Quiet Harbour/07 Song 7.flac
+    CRC32 hash               : 1A2B3C4D
+    AccurateRip v1 signature : 0A1B2C3D
+        ->Accurately ripped (v1+v2, confidence 7/7)
+    Statistics
+        Read error                           : 0
+        Skipped (treated as error)           : 0
+        Damaged sector count                 : 0
+
+Track 08
+    Filename : /Users/me/Music/Quiet Harbour/08 Song 8.flac
+    CRC32 hash               : 1A2B3C4D
+    AccurateRip v1 signature : 0A1B2C3D
+        ->Accurately ripped (v1+v2, confidence 7/7)
+    Statistics
+        Read error                           : 0
+        Skipped (treated as error)           : 0
+        Damaged sector count                 : 0
+
+Track 09
+    Filename : /Users/me/Music/Quiet Harbour/09 Song 9.flac
+    CRC32 hash               : 1A2B3C4D
+    AccurateRip v1 signature : 0A1B2C3D
+        ->Accurately ripped (v1+v2, confidence 7/7)
+    Statistics
+        Read error                           : 0
+        Skipped (treated as error)           : 0
+        Damaged sector count                 : 0
+
+Track 10
+    Filename : /Users/me/Music/Quiet Harbour/10 Song 10.flac
+    CRC32 hash               : 1A2B3C4D
+    AccurateRip v1 signature : 0A1B2C3D
+        ->Accurately ripped (v1+v2, confidence 7/7)
+    Statistics
+        Read error                           : 0
+        Skipped (treated as error)           : 0
+        Damaged sector count                 : 0
+
+Some inconsistencies found
+
+End of status report

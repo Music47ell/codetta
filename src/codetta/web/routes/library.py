@@ -9,6 +9,7 @@ import time
 from fastapi import HTTPException, Query, Request
 from fastapi.responses import FileResponse, Response, StreamingResponse
 
+from codetta.core import riplog
 from codetta.core.atomicwrite import atomic_write
 from codetta.core.leanstream import lean
 from codetta.core.library import is_special, read_lrc
@@ -79,6 +80,7 @@ def register(app, shared) -> None:
             folders=folders_out,
             skipped=listing.skipped,
             tracks=tracks_out(listing.files),
+            rip=[lg.summary() for lg in riplog.in_folder(library.resolve(listing.path))] if listing.files else [],
         )
 
     @app.post("/api/folder-covers")
