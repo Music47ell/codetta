@@ -5746,3 +5746,7 @@ html.st-scrubber .browser { padding-right: max(36px, env(safe-area-inset-right))
 .genre-part-of a:hover { text-decoration: underline; }
 .genre-part-of svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linejoin: round; }
 .family-genres { margin-top: 10px; }
+/* Swipe back from the left edge (js/swipeback.js): the page follows the finger, with a soft shadow on its
+   edge, over the app's own background. */
+html.swiping-back .browser { box-shadow: -14px 0 28px -10px rgba(0, 0, 0, 0.35); overflow: hidden; }
+html.swiping-back body { overflow-x: hidden; }

@@ -30,6 +30,7 @@ import { compareSelected, copySelected, matchSelected, pasteSelected, setupSelec
 import { placeAccount, setPasswordOpen, syncAccountTiles } from "./account.js";
 import { openReport, openTrash, pickImport, quickImportFolder, quickImportName, setupContextMenu, setupDropImport } from "./files.js";
 import { applyFestive } from "./festive.js";
+import { initSwipeBack } from "./swipeback.js";
 
 // ---- Wiring -------------------------------------------------------------------------------------------------------
 
@@ -37,6 +38,7 @@ export function bindEvents() {
   applyFestive(); // the holiday look, if this browser has it on (Settings → Holidays)
   window.addEventListener("popstate", onHistoryChange);
   window.addEventListener("hashchange", onHistoryChange); // hand-typed URLs
+  initSwipeBack(); // the installed app on an iPhone: swipe from the left edge to go back
   document.addEventListener("click", (e) => {
     if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     const path = folderLinkPath(e);

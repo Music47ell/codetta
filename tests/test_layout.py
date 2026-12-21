@@ -590,3 +590,64 @@ def test_a_tap_outside_a_dialog_is_neither_of_its_buttons(page):
     page.locator("#confirm-dialog[open]").wait_for()
     page.locator("#confirm-cancel").click()
     assert page.evaluate("window.__asked") is False  # the button itself still answers
+
+
+SWIPE = """async ([x0, y0, x1, y1, steps, ms]) => {
+  // Plain events carrying the touches: WebKit's test browser won't build Touch objects, and the page only
+  // reads where each finger is (and when), so this is the same gesture in all three engines.
+  const el = document.elementFromPoint(x0, y0) || document.body;
+  const fire = (type, x, y) => {
+    const t = { identifier: 7, target: el, clientX: x, clientY: y };
+    const e = new Event(type, { bubbles: true, cancelable: true });
+    Object.defineProperty(e, "touches", { value: type === "touchend" ? [] : [t] });
+    Object.defineProperty(e, "changedTouches", { value: [t] });
+    el.dispatchEvent(e);
+  };
+  fire("touchstart", x0, y0);
+  for (let i = 1; i <= steps; i++) {
+    await new Promise((r) => setTimeout(r, ms / steps));
+    fire("touchmove", x0 + (x1 - x0) * i / steps, y0 + (y1 - y0) * i / steps);
+  }
+  fire("touchend", x1, y1);
+}"""
+
+
+@pytest.mark.parametrize("installed", [True, False])
+def test_swipe_back_from_the_edge_in_the_installed_iphone_app(browser, server, installed):
+    """Installed on an iPhone's Home Screen there's no browser swipe-back: Codetta's own takes its place.
+    A swipe from the left edge goes back as the back link does; a short slow one springs back; one
+    that starts mid-screen, or goes up and down, isn't one. A browser tab (with its own) is left alone."""
+    ctx = browser.new_context(viewport={"width": 390, "height": 844}, has_touch=True)
+    from codetta import __version__
+    ctx.add_init_script(f"try {{ localStorage.setItem('codetta-seen-version', '{__version__}') }} catch {{}}")
+    if installed:
+        ctx.add_init_script("Object.defineProperty(navigator, 'standalone', { value: true })")
+    ctx.route("**/api/account/prefs", lambda route: route.fulfill(json={"prefs": {}}))
+    pg = ctx.new_page()
+    errors = []
+    pg.on("pageerror", lambda e: errors.append(str(e)))
+    pg.goto(f"{server}/#/Northern%20Lights")
+    pg.locator(".folder").first.wait_for()
+    pg.evaluate("document.querySelectorAll('dialog[open]').forEach((d) => d.close()); const w = document.getElementById('welcome'); if (w) w.hidden = true")
+    pg.locator(f'.folder[data-path="{ALBUM}"]').first.click()
+    pg.locator(".track-row:not(.head)").first.wait_for()
+    album = pg.evaluate("location.hash")
+    assert "Quiet" in album
+    pg.evaluate(SWIPE, [4, 500, 90, 505, 8, 400])  # short and slow: springs back
+    pg.wait_for_timeout(500)
+    assert pg.evaluate("location.hash") == album and pg.evaluate("getComputedStyle(document.getElementById('browser')).translate") in ("none", "")
+    pg.evaluate(SWIPE, [200, 500, 380, 500, 8, 200])  # from the middle: not a swipe back
+    pg.evaluate(SWIPE, [4, 300, 10, 700, 8, 200])  # up and down from the edge: scrolling
+    pg.wait_for_timeout(500)
+    assert pg.evaluate("location.hash") == album
+    pg.evaluate(SWIPE, [4, 500, 260, 505, 8, 240])  # most of the way: back
+    pg.wait_for_timeout(900)
+    if installed:
+        assert pg.evaluate("location.hash") == "#/Northern%20Lights"
+        pg.locator(".folder").first.wait_for()
+        assert pg.evaluate("getComputedStyle(document.getElementById('browser')).translate") in ("none", "")  # in place again
+        assert not pg.evaluate("document.documentElement.classList.contains('swiping-back')")
+    else:
+        assert pg.evaluate("location.hash") == album  # Safari has its own: Codetta's stays out of the way
+    assert not errors, errors
+    ctx.close()

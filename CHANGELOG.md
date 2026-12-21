@@ -4,6 +4,8 @@ All notable changes to Codetta. Versions follow [Semantic Versioning](https://se
 
 ## 1.0.0 (unreleased)
 
+- **Swipe back, on iPhone.** Installed on your iPhone's Home Screen, Codetta had no way to swipe back (Safari's own gesture isn't there in an installed app). Now a swipe from the left edge goes back, the page following your finger: let go past a third of the way, or with a flick, and it goes where the back link at the top would take you; anything less springs back. In Safari and on Android, their own back gestures are left as they are.
+
 - **Genres as families.** Home's Genres groups related genres: Trap, Drill and Southern Hip Hop under Hip-Hop, Neo Soul and Contemporary R&B under R&B & Soul, Shoegaze under Rock. A family has its own page with every song of its genres and their chips to narrow it down, a genre's page says which family it's part of, and genre mixes take in a whole family. It's worked out from the names your files already have (Codetta knows the families of a few hundred genres and how most compound names end), never written to them; the sort menu switches back to every genre on its own.
 
 - **Artist names your way.** Settings → Library has a new choice for the tags a match writes: artists as the release credits them (as before), by their own name (Kanye West where a release says "Kanye"), or in a language you pick, using the name MusicBrainz gives them in it, so 米津玄師 can be Kenshi Yonezu and Кино can be Kino. A name it doesn't know stays as credited, and a name already in your chosen language's script is left alone. Refreshing an album from MusicBrainz never mistakes the setting for a change there.
