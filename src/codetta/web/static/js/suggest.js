@@ -243,5 +243,6 @@ export function lyricMatches(box, q) {
         h("span", { class: "lyric-hit-song", dir: "auto", translate: "no" },
           [(t.tags?.title || [t.name])[0], (t.tags?.artist || [])[0]].filter(Boolean).join(" · "))))));
     box.hidden = false;
+    document.querySelector(".search-empty")?.remove(); // the lyrics found it after all
   }).catch(() => {});
 }

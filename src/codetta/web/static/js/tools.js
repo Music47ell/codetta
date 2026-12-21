@@ -693,7 +693,9 @@ export function renderTracks() {
 
   if (!f.tracks.length && f.search) {
     els.tracks.replaceChildren();
-    els.folders.replaceChildren(h("div", { class: "empty" },
+    // Words found only in lyrics: those results are below, so "Nothing found" would be wrong.
+    if (document.querySelector(".lyric-hits:not([hidden])")) { els.folders.replaceChildren(); return; }
+    els.folders.replaceChildren(h("div", { class: "empty search-empty" },
       h("strong", {}, "Nothing found"),
       h("span", {}, "Try fewer words, or search a tag: "),
       h("code", {}, "genre: rap, hip-hop"), " · ", h("code", {}, "artist: drake"), " · ", h("code", {}, "year: 2024")));

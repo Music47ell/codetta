@@ -560,3 +560,14 @@ def test_back_from_an_album_goes_up_and_never_loops(page):
         page.wait_for_timeout(500)
     assert seen == ["Northern Lights", "Library"], seen
     assert page.evaluate("location.hash") in ("#/", "")
+
+
+def test_words_found_only_in_lyrics_never_say_nothing_found(page):
+    """A search whose words are only in a song's lyrics shows those lyrics, not "Nothing found" above them."""
+    track = page.evaluate("fetch('/api/search?q=Song%201').then((r) => r.json()).then((d) => d.tracks[0])")
+    page.route("**/api/search/lyrics*", lambda route: route.fulfill(json={"results": [{"track": track, "line": "a whisper in the harbour"}]}))
+    page.goto(page.url.split("#")[0] + "#?q=whisper%20harbour")
+    page.locator(".lyric-hit").first.wait_for()
+    page.wait_for_timeout(500)
+    assert page.locator(".search-empty").count() == 0
+    assert "Nothing found" not in page.locator("main").inner_text()
