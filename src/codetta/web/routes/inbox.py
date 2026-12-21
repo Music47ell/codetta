@@ -22,6 +22,7 @@ from codetta.core.inbox import (
     SKIPPED,
     WAITING,
     InboxStore,
+    folder_stamp,
 )
 from codetta.core.inbox import (
     ERROR as INBOX_ERROR,
@@ -44,6 +45,8 @@ from codetta.web.common import (
     MBTarget,
     OrganizeIn,
 )
+
+WATCH_TICK = 60  # seconds between quick looks at a watched inbox
 
 
 def register(app, shared) -> None:
@@ -307,18 +310,29 @@ def register(app, shared) -> None:
             inbox_worker["thread"].start()
 
     def inbox_watch() -> None:
+        """Watching the inbox: a quick look every minute (the folders' change times only, nothing read)
+        and a proper one when something changed there, while an album is still arriving, or every 15
+        minutes whatever happens. So music a tool drops in is picked up within a minute or two."""
         last_prune = time.time()
-        while not inbox_wake.wait(15 * 60):
-            if time.time() - last_prune > 86400:
-                last_prune = time.time()
+        last_full, stamp = 0.0, None
+        while not inbox_wake.wait(WATCH_TICK):
+            now = time.time()
+            if now - last_prune > 86400:
+                last_prune = now
                 prune_replaced(settings.config_dir / "replaced")
                 prune_replaced(settings.config_dir / "deleted")
-            if inbox.settings.watch and inbox.settings.folder and library.exists():
-                try:
+            if not (inbox.settings.watch and inbox.settings.folder and library.exists()):
+                stamp = None
+                continue
+            try:
+                seen = folder_stamp(library, inbox.settings.folder)
+                arriving = any(g.status == DOWNLOADING for g in list(inbox.groups.values()))
+                if seen != stamp or arriving or now - last_full >= 15 * 60:
+                    stamp, last_full = seen, now
                     inbox.sync(library)
                     inbox_start()
-                except (OSError, LibraryPathError) as exc:
-                    log.warning("Inbox check failed: %s", exc)
+            except (OSError, LibraryPathError) as exc:
+                log.warning("Inbox check failed: %s", exc)
 
     app.state.inbox_watch = inbox_watch  # started in lifespan
     app.state.inbox_stop = inbox_wake.set

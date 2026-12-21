@@ -4,6 +4,8 @@ All notable changes to Codetta. Versions follow [Semantic Versioning](https://se
 
 ## 1.0.0 (unreleased)
 
+- **The inbox picks up new music by itself, quickly.** With **Watch for new music** on, music any tool saves into the inbox (a downloader, a ripper, a copy) is found within a minute or two instead of every 15 minutes. And it waits properly: an album whose downloader is still writing (a `.part`, `.crdownload` or similar file beside the songs) stays "Still arriving" however quiet the folder has been. The inbox settings show the folder's full path, to point your tools at.
+
 - **Artist pages in Home.** Tap an artist anywhere in Home or the player and they get a page of their own, the way a music app has it: their picture big, Play (a mix of their songs, your favourites and most played first) and Shuffle, Top songs from your plays, their albums, singles and EPs, the albums they're on, what's not in your library yet, similar artists you have, and a bio. A collaboration shows on each artist's page, marked "with" the other, and "Show in Library" takes you to their folder. In the Library, a name still opens the folder, as before.
 
 - **Rip logs: the exact CD, and how well it was copied.** When a CD ripper (EAC, XLD or whipper) left its log beside an album, Codetta reads it. Match on MusicBrainz, the Inbox and Auto-match find the very CD your files came from by its Disc ID, marked "Same CD", instead of guessing from the tags. The album page shows **Verified rip** when every track matches other people's copies of that CD (AccurateRip), or **Rip errors** naming the tracks the ripper had trouble with; and Library health lists rips with errors, so you know which to rip again or replace.

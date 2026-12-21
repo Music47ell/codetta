@@ -972,6 +972,14 @@ has to have the same number of tracks, before anything is written. Covers come w
 (the Cover Art Archive first, then the album's other editions, Deezer or iTunes, and finally the
 cover already in the files), so there's nothing extra to approve for them.
 
+**Bring music in with any tool.** Anything that saves files can feed the inbox: a downloader, a
+CD ripper, a sync app, or just copying files over. Point it at the inbox folder (the inbox settings
+show its full path, as Codetta sees it), and turn on **Watch for new music**: new arrivals are picked
+up within a minute or two. Codetta waits until they've finished arriving: until the files have been
+quiet for a couple of minutes, and while the tool is still writing (its `.part`, `.crdownload`,
+`.!qB` or `.aria2` files are still there), whatever the clock says. Then it matches, tags and files
+them like everything else. Watching only looks at the folders' change times, so it's light on disks.
+
 Working through a big existing library? Point Codetta's music folder at it and use **Auto-match**
 instead: it fixes albums where they are, without copying anything through the inbox.
 

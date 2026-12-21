@@ -404,7 +404,8 @@ export function inboxSettingsFields(s, folders, external = { available: false })
     status.hidden = false;
     status.className = `inbox-found ${ok ? "ok" : "bad"}`;
     status.textContent = ok
-      ? `Found: Codetta can see this folder. Send new music to ${v === "@inbox" ? (external.path || "/inbox") : `${v} in your music folder`}.`
+      ? `Found: Codetta can see this folder. Send new music to ${v === "@inbox" ? (external.path || "/inbox")
+        : state.status?.music_dir ? `${state.status.music_dir.replace(/\/+$/, "")}/${v}` : `${v} in your music folder`}. Any tool that saves files can drop music there.`
       : v === "@inbox" ? "Not found: Codetta can't see your downloads folder. Check that it's mounted at /inbox, then restart Codetta."
         : "Not found: this folder isn't in your music folder any more. Pick another one.";
   };
@@ -432,8 +433,8 @@ export function inboxSettingsFields(s, folders, external = { available: false })
     confidenceChooser("inbox"),
     h("label", { class: "switch-row" },
       h("span", { class: "switch-text" },
-        h("span", { class: "switch-title" }, "Check for new music every 15 minutes"),
-        h("span", { class: "switch-sub" }, "Off: Codetta only looks when you open the Inbox (so idle disks can sleep).")),
+        h("span", { class: "switch-title" }, "Watch for new music"),
+        h("span", { class: "switch-sub" }, "New music that lands here is picked up within a minute or two, once it has finished arriving. It only looks at the folders' times, so it's light on your disks. Off: Codetta only looks when you open the Inbox.")),
       h("input", { type: "checkbox", role: "switch", name: "inbox-watch", checked: s.watch })),
     h("label", { class: "switch-row" },
       h("span", { class: "switch-text" },

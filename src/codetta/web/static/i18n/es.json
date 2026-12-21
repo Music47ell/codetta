@@ -3761,6 +3761,10 @@
   "Appears on": "Aparece en",
   "with {names}": "con {names}",
   "Their songs, your favourites and most played first": "Sus canciones, primero tus favoritas y las más escuchadas",
-  "Their folder, to edit tags and files": "Su carpeta, para editar etiquetas y archivos"
+  "Their folder, to edit tags and files": "Su carpeta, para editar etiquetas y archivos",
+  "Found: Codetta can see this folder. Send new music to {x}. Any tool that saves files can drop music there.": "Encontrada: Codetta ve esta carpeta. Envía la música nueva a {x}. Cualquier herramienta que guarde archivos puede dejar música ahí.",
+  "Watch for new music": "Vigilar la música nueva",
+  "New music that lands here is picked up within a minute or two, once it has finished arriving. It only looks at the folders' times, so it's light on your disks. Off: Codetta only looks when you open the Inbox.": "La música nueva que llega aquí se recoge en uno o dos minutos, cuando ha terminado de llegar. Solo mira las horas de las carpetas, así que apenas usa tus discos. Desactivado: Codetta solo mira cuando abres la bandeja de entrada.",
+  "Still arriving: the downloader is still writing some of its files": "Aún llegando: el programa de descarga sigue escribiendo algunos de sus archivos"
  }
 }

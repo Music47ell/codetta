@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import re
 import threading
 import time
@@ -42,6 +43,13 @@ DISC_FOLDER = re.compile(r"^(cd|disc|disk)[\s_.-]*\d+\b", re.IGNORECASE)
 MAX_GROUPS = 500
 MAX_SCAN_FOLDERS = 5000  # one look at the inbox never walks more folders than this (e.g. a symlink to "/")
 SETTLE_SECONDS = 120  # an album is looked up once its files have been still this long
+# What downloaders write while a file is still coming (Firefox/Chrome, qBittorrent, aria2, Transmission,
+# WinSCP, rclone...): an album folder holding one is still arriving, however long it has been quiet.
+UNFINISHED = re.compile(r"\.(part|partial|crdownload|download|tmp|temp|!qb|aria2|incomplete|filepart|opdownload|partial~)$", re.IGNORECASE)
+
+
+ARRIVING = "Still arriving: waiting for the download to finish"
+ARRIVING_WRITING = "Still arriving: the downloader is still writing some of its files"
 
 
 @dataclass
@@ -96,6 +104,46 @@ def find_groups(library: Library, inbox: str, limit: int = MAX_GROUPS) -> list[t
             groups.setdefault(key, []).extend(listing.files)
         pending.extend(listing.folders)
     return sorted(groups.items())[:limit]
+
+
+def still_writing(library: Library, key: str, inbox: str) -> bool:
+    """Is a downloader still writing into this album's folder (or one of its disc folders)? A loose
+    song right in the inbox has no folder of its own: only its own name with a marker counts."""
+    try:
+        folder = library.resolve(key)
+        if key == inbox or folder.is_file():
+            base = folder.name
+            return any(e.name != base and e.name.startswith(base) and UNFINISHED.search(e.name)
+                       for e in os.scandir(folder.parent))
+        with os.scandir(folder) as entries:
+            subs = []
+            for e in entries:
+                if UNFINISHED.search(e.name):
+                    return True
+                if e.is_dir(follow_symlinks=False) and DISC_FOLDER.match(e.name):
+                    subs.append(e.path)
+        return any(UNFINISHED.search(e.name) for d in subs for e in os.scandir(d))
+    except (OSError, ValueError):
+        return False
+
+
+def folder_stamp(library: Library, inbox: str, limit: int = MAX_SCAN_FOLDERS) -> tuple:
+    """A cheap fingerprint of the inbox's folders (names and change times, no file read): it changes
+    when anything is added, removed or renamed in them, so a quick look tells whether to look properly."""
+    out = []
+    try:
+        pending = [library.resolve(inbox)]
+    except (OSError, ValueError):
+        return ()
+    while pending and len(out) < limit:
+        d = pending.pop()
+        try:
+            out.append((str(d), d.stat().st_mtime_ns))
+            with os.scandir(d) as entries:
+                pending.extend(Path(e.path) for e in entries if e.is_dir(follow_symlinks=False) and not e.name.startswith("."))
+        except OSError:
+            continue
+    return tuple(sorted(out))
 
 
 def signature(library: Library, paths: list[str], now: float | None = None) -> tuple[str, float]:
@@ -179,6 +227,8 @@ class InboxStore:
                     settled = True  # every file came through Codetta's own import: nothing more is coming
                 if not settled and (g is None or g.status == DOWNLOADING or not unchanged):
                     settled = self._arrived(paths)  # only asked about albums that look unfinished
+                writing = still_writing(library, key, inbox)  # a downloader's ".part" file: not yet, whatever the clock says
+                settled = settled and not writing
                 # A filed album that was moved out (dest) and is back under the same folder name is a
                 # new download (fetched again, or another edition): it needs matching like any other.
                 refetched = g is not None and g.status == FILED and bool(g.dest)
@@ -189,11 +239,13 @@ class InboxStore:
                     self.groups[key] = Group(key=key, paths=paths, signature=sig, updated=now,
                                              source=g.source if keep else "", upgrade=g.upgrade if keep else "",
                                              status=WAITING if settled else DOWNLOADING,
-                                             note="" if settled else "Still arriving: waiting for the download to finish")
+                                             note="" if settled else ARRIVING_WRITING if writing else ARRIVING)
                 else:
                     g.paths = paths
                     if g.status == DOWNLOADING and settled:
                         g.status, g.note = WAITING, ""
+                    elif g.status == DOWNLOADING:
+                        g.note = ARRIVING_WRITING if writing else ARRIVING
             for key in [k for k, g in self.groups.items() if k not in keys and g.status != FILED]:
                 del self.groups[key]
             # Filed albums are kept for a while so the list can say where they went.

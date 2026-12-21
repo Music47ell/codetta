@@ -85,6 +85,41 @@ def test_an_import_is_looked_up_at_once_but_a_download_waits_to_settle(tmp_path)
     assert groups == {"in/Import 1": "waiting", "in/Download": "downloading"}
 
 
+def test_a_downloaders_part_file_means_still_arriving(tmp_path):
+    """Any tool can drop music into the inbox. While it's still writing (a ".part", ".crdownload" or
+    ".!qB" file beside the finished songs), the album waits, however long the folder has been quiet;
+    once the last one is done, it's looked up."""
+    root = tmp_path / "m"
+    for rel in ("in/Album/01.flac", "in/Album/02.flac.part", "in/Box/CD2/03.flac", "in/Box/CD2/04.flac.crdownload",
+                "in/Done/01.flac", "in/Loose.flac", "in/Loose.flac.aria2"):
+        (root / rel).parent.mkdir(parents=True, exist_ok=True)
+        (root / rel).write_bytes(b"x")
+    store = InboxStore(tmp_path / "inbox.json", settle_seconds=0)  # the clock alone calls every album finished
+    store.settings.folder = "in"
+    lib = Library(root)
+    groups = {g.key: g for g in store.sync(lib)}
+    assert {k: g.status for k, g in groups.items()} == {
+        "in/Album": "downloading", "in/Box": "downloading", "in/Done": "waiting", "in/Loose.flac": "downloading"}
+    assert "still writing" in groups["in/Album"].note
+    for rel in ("in/Album/02.flac.part", "in/Box/CD2/04.flac.crdownload", "in/Loose.flac.aria2"):
+        (root / rel).unlink()
+    assert {g.key: g.status for g in store.sync(lib)}["in/Album"] == "waiting"
+
+
+def test_a_quick_look_notices_new_arrivals(tmp_path):
+    from codetta.core.inbox import folder_stamp
+
+    root = tmp_path / "m"
+    (root / "in" / "Album").mkdir(parents=True)
+    lib = Library(root)
+    before = folder_stamp(lib, "in")
+    time.sleep(0.01)
+    (root / "in" / "Album" / "01.flac").write_bytes(b"x")
+    assert folder_stamp(lib, "in") != before
+    same = folder_stamp(lib, "in")
+    assert folder_stamp(lib, "in") == same  # nothing new: nothing to do
+
+
 def test_an_album_moved_away_while_looking_is_skipped(tmp_path):
     """Filing moves an album out of the inbox while the page re-reads it: no error, just one fewer album."""
     root = tmp_path / "m"
@@ -657,3 +692,28 @@ def test_a_problem_notifies_once_across_restarts(tmp_path):
     again.fixed("lidarr")
     assert again.problem("lidarr", "Lidarr isn't picking up your edits", "y")  # broke again after working
     assert not list(tmp_path.glob(".n-*"))  # no temp files left behind
+
+
+def test_a_watched_inbox_picks_up_new_music_by_itself(make_client, music, tmp_path, monkeypatch):
+    """With Watch on, music another tool drops into the inbox is found without anyone opening it."""
+    import json
+
+    from codetta.web.routes import inbox as inbox_routes
+
+    monkeypatch.setattr(inbox_routes, "WATCH_TICK", 0.2)  # a minute, in the app
+    c = make_client()
+    assert c.put("/api/inbox/settings", json={"folder": "Downloads", "auto": False, "organize": True, "watch": True}).status_code == 200
+    saved = tmp_path / "config" / "inbox.json"
+
+    def keys():
+        try:
+            return set(json.loads(saved.read_text())["groups"])
+        except (OSError, ValueError, KeyError):
+            return set()
+    new = music / "Downloads" / "Dropped In"
+    new.mkdir()
+    shutil.copy2(FIXTURES_DIR / "sample.flac", new / "01.flac")  # as a downloader would
+    end = time.time() + 10
+    while "Downloads/Dropped In" not in keys() and time.time() < end:
+        time.sleep(0.1)
+    assert "Downloads/Dropped In" in keys()
