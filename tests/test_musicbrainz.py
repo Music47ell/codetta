@@ -825,3 +825,46 @@ def test_no_rip_log_no_disc_lookup(make_client, album_dir):
     c = make_client(DiscMB())
     c.post("/api/musicbrainz/search", json={"folder": FOLDER})
     assert not any("/discid/" in u for u in c.fake.urls)
+
+
+# ---- Artist names your way (Settings → Library → editions: Artist names) -------------------------
+
+def test_artist_names_your_way():
+    from codetta.core.musicbrainz import artist_name
+    yonezu = {"name": "米津玄師", "artist": {"name": "米津玄師", "sort-name": "Yonezu, Kenshi", "aliases": [
+        {"name": "Kenshi Yonezu", "locale": "en", "primary": True, "type": "Artist name"},
+        {"name": "Yonezu Kenshi", "locale": "en", "primary": False, "type": "Search hint"}]}}
+    kino = {"name": "Кино", "artist": {"name": "Кино", "sort-name": "Kino"}}
+    kanye = {"name": "Kanye", "artist": {"name": "Kanye West", "sort-name": "West, Kanye",
+                                         "aliases": [{"name": "Ye", "locale": "en", "primary": False, "type": "Artist name"}]}}
+    assert artist_name(yonezu, "credited") == "米津玄師"
+    assert artist_name(yonezu, "language", "en") == "Kenshi Yonezu" == artist_name(yonezu, "language", "en_GB")
+    assert artist_name(yonezu, "language", "ja") == "米津玄師"  # already in Japanese: never turned into Latin letters
+    assert artist_name(kino, "language", "es") == "Kino"  # no alias: Latin letters from the sort name
+    assert artist_name(kino, "language", "ru") == "Кино"
+    assert artist_name(kanye, "standard") == "Kanye West"
+    assert artist_name(kanye, "language", "en") == "Kanye"  # only a primary alias counts, as in Picard
+
+
+def test_a_match_writes_artist_names_your_way_but_a_refresh_isnt_fooled(make_client):
+    yonezu = {"id": "77777777-7777-4777-8777-777777777777", "name": "米津玄師", "sort-name": "Yonezu, Kenshi",
+              "aliases": [{"name": "Kenshi Yonezu", "locale": "en", "primary": True, "type": "Artist name"}]}
+    credit = [{"name": "米津玄師", "joinphrase": "", "artist": yonezu}]
+    rel = release(tracks=[track(1, "Opening", credit=credit), track(2, "Middle", credit=credit), track(3, "Closing", credit=credit)],
+                  **{"artist-credit": credit})
+    c = make_client(FakeMB(releases=(rel,)))
+    p = c.post("/api/musicbrainz/preview", json={"folder": FOLDER, "release": REL}).json()
+    assert p["files"][0]["changes"]["artist"]["new"] == ["米津玄師"]  # as credited, until you say otherwise
+    assert c.put("/api/editions", json={"artist_names": "language", "artist_language": "en"}).status_code == 200
+    p = c.post("/api/musicbrainz/preview", json={"folder": FOLDER, "release": REL}).json()
+    first = p["files"][0]["changes"]
+    assert first["artist"]["new"] == ["Kenshi Yonezu"] and first["albumartist"]["new"] == ["Kenshi Yonezu"]
+    assert p["release"]["artist"] == "Kenshi Yonezu"
+    assert c.put("/api/editions", json={"artist_language": "nonsense!"}).status_code == 422
+    # Written that way, then a refresh: nothing changed on MusicBrainz, so no "update" to the artist,
+    # even after switching the setting back (the setting isn't a change on MusicBrainz).
+    assert c.post("/api/musicbrainz/apply", json={"folder": FOLDER, "release": REL}).json()["updated"] == 3
+    assert tags(c, "01.flac")["artist"] == ["Kenshi Yonezu"]
+    c.put("/api/editions", json={"artist_names": "credited"})
+    r = c.post("/api/musicbrainz/preview", json={"folder": FOLDER, "release": REL, "refresh": True}).json()
+    assert not any("artist" in f["changes"] or "albumartist" in f["changes"] for f in r["files"])

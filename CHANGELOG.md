@@ -4,6 +4,8 @@ All notable changes to Codetta. Versions follow [Semantic Versioning](https://se
 
 ## 1.0.0 (unreleased)
 
+- **Artist names your way.** Settings → Library has a new choice for the tags a match writes: artists as the release credits them (as before), by their own name (Kanye West where a release says "Kanye"), or in a language you pick, using the name MusicBrainz gives them in it, so 米津玄師 can be Kenshi Yonezu and Кино can be Kino. A name it doesn't know stays as credited, and a name already in your chosen language's script is left alone. Refreshing an album from MusicBrainz never mistakes the setting for a change there.
+
 - **Make a playlist from a link.** Paste a Deezer, Spotify or Apple Music playlist link, or just a list of songs, and Codetta makes the playlist from the songs you have, showing what it found first. Only the song list is read (with the new Playlist links connection; a pasted list needs nothing): nothing is played or downloaded from the service. The songs you're missing are listed to copy, and if you use Soulseek you can tick them: each is looked for on its own, one at a time, lands in your Inbox and joins the playlist once it's filed.
 
 - **The inbox picks up new music by itself, quickly.** With **Watch for new music** on, music any tool saves into the inbox (a downloader, a ripper, a copy) is found within a minute or two instead of every 15 minutes. And it waits properly: an album whose downloader is still writing (a `.part`, `.crdownload` or similar file beside the songs) stays "Still arriving" however quiet the folder has been. The inbox settings show the folder's full path, to point your tools at.
