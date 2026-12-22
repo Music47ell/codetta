@@ -4038,6 +4038,13 @@
   "and {n} more": "y {n} más",
   "Open the folder": "Abrir la carpeta",
   "became": "pasó a ser",
-  "empty": "vacío"
+  "empty": "vacío",
+  "FLAC track": "pista FLAC",
+  "confident match": "coincidencia segura",
+  "filed album": "álbum archivado",
+  "more song": "canción más",
+  "other file": "otro archivo",
+  "selected track": "pista seleccionada",
+  "timed line": "línea con tiempo"
  }
 }
