@@ -148,10 +148,10 @@ export const yoursMenu = () => { try { return localStorage.getItem(MENU_KEY) ===
 export function setYoursMenu(v) { try { localStorage.setItem(MENU_KEY, v); } catch { /* private mode */ } }
 const playerMenus = () => state.path.startsWith(YOURS) && yoursMenu() === "player";
 
-/** A song anywhere on a Your music page (a row in a list, or a card on the overview). */
-function yoursTrack(path) {
+/** A song anywhere on a Your music page (a row in a list, a card on the overview, an artist's top songs, your stats). */
+export function yoursTrack(path) {
   const y = state.folder?.yours || {};
-  return trackByPath(path) || [y.played_songs, y.recent_songs, y.updated_songs].flat().find((t) => t?.path === path) || null;
+  return trackByPath(path) || [y.played_songs, y.recent_songs, y.updated_songs, y.top, y.stats?.top_songs?.map((x) => x.track)].flat().find((t) => t?.path === path) || null;
 }
 
 /** "Add to favourites", or "Remove from favourites" for a song that is one. */

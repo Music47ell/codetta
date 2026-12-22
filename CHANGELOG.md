@@ -6,6 +6,8 @@ All notable changes to Codetta. Versions follow [Semantic Versioning](https://se
 
 - **Song recognition (beta).** Hear a song you like? Shazam it on your phone and it comes to Codetta: in your Shazamed playlist if you have it; if not, Codetta finds the album it's from, and with Soulseek on fetches the whole album, and the song joins Shazamed once it's filed. On an iPhone it's a Shortcut with iOS's own Recognize Music; on Android, Share → Codetta from the Shazam app. A card under Mixes & playlists shows how. [How to set it up](docs/song-recognition.md).
 
+- **Swipe a song to queue it.** In Home's song lists on a phone or tablet, swipe a song right to play it next, or left to add it to the end of the queue, as in Apple Music. The space it leaves shows which, and lights up once letting go will do it; less, and it springs back. The same two are in a song's menu (a long press), which now also opens on songs in your stats.
+
 - **Drag sheets down to close.** On a phone, every sheet that rises from the bottom (menus, imports, matches, dialogs) can be dragged back down, as the full player already could: past a little way, or with a flick, it closes; less, and it springs back. Scrolling inside a sheet still scrolls, and a sheet that asks before closing (unsaved changes) still asks. A grabber at the top says so.
 
 - **Screens that slide.** On a phone or tablet, opening an album, artist, playlist or folder slides it in from the right, and going back slides it away again, the way an iPhone app moves; the bars, the player and the tab bar stay put. The slide starts once the next page is ready (never a blank half-slide), and Reduce Motion, the tab bar and swiping back go without it.

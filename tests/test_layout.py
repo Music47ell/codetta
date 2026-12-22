@@ -734,3 +734,62 @@ def test_sheets_drag_down_to_close_on_a_phone(browser, server, where):
         assert pg.evaluate("document.getElementById('confirm-dialog').open")  # a desktop's dialog stays put
     assert not errors, errors
     ctx.close()
+
+
+def _waiting(pg):
+    """The songs waiting in the player's queue (by file name; not in playing order)."""
+    return pg.evaluate("""() => { const src = document.querySelector('script[type=module]').src.replace(/app\\.js.*/, 'js/player.js');
+      return import(src).then((m) => Array.from({ length: 300 }, (_, i) => m.queueSong(i)).filter(Boolean).map((t) => t.path.split('/').pop())); }""")
+
+
+@pytest.mark.parametrize("page", ["phone"], indirect=True)
+def test_swiping_a_song_queues_it(page):
+    """In Home a song swiped right plays next and swiped left goes to the end of the queue. A short swipe
+    springs back, dragging back changes your mind, and the edges stay the system's."""
+    page.evaluate("location.hash = '#yours/songs'")
+    row = page.locator('.track-row[data-path*="Song 9.flac"], .yours-song[data-path*="Song 9.flac"]').first
+    row.wait_for()
+    page.wait_for_timeout(600)
+    row.evaluate("(r) => r.scrollIntoView({ block: 'center' })")  # clear of the player and the tabs
+    page.wait_for_timeout(200)
+
+    def swipe(x0, x1):
+        b = row.bounding_box()
+        y = b["y"] + b["height"] / 2
+        page.evaluate("""() => { window.__moved = false; new MutationObserver((l, o) => { if (document.querySelector('.swipe-act')) { window.__moved = true; o.disconnect(); } })
+          .observe(document.getElementById('browser'), { childList: true, subtree: true }); }""")
+        page.evaluate(SWIPE, [x0, y, x1, y, 8, 200])
+        page.wait_for_timeout(500)
+        assert not page.locator(".swipe-act, .swiping").count()  # the row is as it was
+        return _waiting(page)
+
+    # Paused, so the queue only changes when a swipe changes it (these songs are a second long).
+    page.evaluate("""async () => { const src = document.querySelector('script[type=module]').src.replace(/app\\.js.*/, 'js/player.js');
+      (await import(src)).pausePlayback(); }""")
+    page.wait_for_timeout(400)
+    before = _waiting(page)
+    assert before  # the album the fixture started
+    assert swipe(120, 165) == before and page.evaluate("window.__moved")  # it followed, but not far enough
+    assert swipe(20, 220) == before and not page.evaluate("window.__moved")  # from the edge: swiping back's
+    after = swipe(120, 260)
+    assert sorted(after) == sorted([*before, "09 Song 9.flac"])
+    assert page.locator(".toast", has_text="Playing next").count()
+    last = swipe(260, 120)
+    assert sorted(last) == sorted([*after, "09 Song 9.flac"])
+    assert page.locator(".toast", has_text="Added to the queue").count()
+    # Out past the line and back again: changed your mind.
+    b = row.bounding_box()
+    y = b["y"] + b["height"] / 2
+    page.evaluate("""([y]) => { const el = document.elementFromPoint(120, y);
+      const fire = (type, x) => { const t = { identifier: 7, target: el, clientX: x, clientY: y }; const e = new Event(type, { bubbles: true, cancelable: true });
+        Object.defineProperty(e, 'touches', { value: type === 'touchend' ? [] : [t] }); el.dispatchEvent(e); };
+      fire('touchstart', 120); fire('touchmove', 260); fire('touchmove', 140); fire('touchend', 140); }""", [y])
+    page.wait_for_timeout(500)
+    assert _waiting(page) == last
+    # The Library's rows are for tagging: no swipes there.
+    page.evaluate(f"location.hash = '#/{ALBUM.replace(' ', '%20')}'")
+    row = page.locator('.track-row[data-path*="Song 3.flac"]').first
+    row.wait_for()
+    page.wait_for_timeout(600)
+    row.evaluate("(r) => r.scrollIntoView({ block: 'center' })")  # clear of the player and the tabs
+    assert swipe(120, 260) == last and not page.evaluate("window.__moved")

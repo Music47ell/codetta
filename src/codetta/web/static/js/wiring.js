@@ -31,6 +31,7 @@ import { placeAccount, setPasswordOpen, syncAccountTiles } from "./account.js";
 import { openReport, openTrash, pickImport, quickImportFolder, quickImportName, setupContextMenu, setupDropImport } from "./files.js";
 import { applyFestive } from "./festive.js";
 import { initSwipeBack } from "./swipeback.js";
+import { setupRowSwipes } from "./swiperows.js";
 
 // ---- Wiring -------------------------------------------------------------------------------------------------------
 
@@ -142,6 +143,7 @@ export function bindEvents() {
   });
 
   setupContextMenu();
+  setupRowSwipes(); // Home's songs: right plays it next, left adds it to the queue
   setupDropImport();
   watchLayoutState();
   // Rows in Settings that open their own window (on top of Settings).

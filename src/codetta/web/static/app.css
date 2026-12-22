@@ -5816,3 +5816,16 @@ html.desk.side-art-open .heard-side { display: none; }
   .smart-text, .smart-name { font-size: 16px; } /* an iPhone doesn't zoom in on them */
   .smart-row-buttons .btn { min-height: 44px; }
 }
+/* Swiping a song in Home (js/swiperows.js): its contents move, and the space they leave says what happens. */
+.swiping { position: relative; overflow: clip; }
+.swiping > :not(.swipe-act) { translate: var(--swipe, 0); }
+.swipe-act { position: absolute; inset: 0 auto 0 0; width: max(0px, var(--swipe, 0px)); display: flex; align-items: center; justify-content: center;
+  overflow: hidden; pointer-events: none; background: var(--hover); color: var(--muted); transition: background-color 140ms, color 140ms; }
+.swipe-act.to-queue { inset: 0 0 0 auto; width: max(0px, calc(-1 * var(--swipe, 0px))); }
+.swipe-act svg { width: 22px; height: 22px; transition: scale 180ms var(--ease-out); }
+.swipe-act.to-queue svg:first-of-type, .swipe-act:not(.to-queue) svg:last-of-type { display: none; }
+.swipe-act.armed { background: var(--accent); color: var(--on-accent); }
+.swipe-act.armed svg { scale: 1.15; }
+.swipe-settling > :not(.swipe-act) { transition: translate 220ms cubic-bezier(0.2, 0.8, 0.2, 1); }
+.swipe-settling > .swipe-act { transition: width 220ms cubic-bezier(0.2, 0.8, 0.2, 1); }
+@media (prefers-reduced-motion: reduce) { .swipe-settling > *, .swipe-act svg { transition: none !important; } }
