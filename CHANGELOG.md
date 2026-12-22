@@ -8,6 +8,8 @@ All notable changes to Codetta. Versions follow [Semantic Versioning](https://se
 
 - **Titles that follow you down.** On a phone, once a page's big title scrolls away its name appears small in the top bar, so you know where you are however far down a list you go. Tap it to go back to the top.
 
+- **Things give under your finger.** On a touch screen, songs, albums, menus and the tab bar press in slightly as you touch them and spring back, so a tap feels answered at once. Scrolling past them doesn't set it off, and Reduce Motion keeps them still. On Android a favourite also gives a small tick.
+
 - **Swipe a song to queue it.** In Home's song lists on a phone or tablet, swipe a song right to play it next, or left to add it to the end of the queue, as in Apple Music. The space it leaves shows which, and lights up once letting go will do it; less, and it springs back. The same two are in a song's menu (a long press), which now also opens on songs in your stats.
 
 - **Drag sheets down to close.** On a phone, every sheet that rises from the bottom (menus, imports, matches, dialogs) can be dragged back down, as the full player already could: past a little way, or with a flick, it closes; less, and it springs back. Scrolling inside a sheet still scrolls, and a sheet that asks before closing (unsaved changes) still asks. A grabber at the top says so.

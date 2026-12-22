@@ -5852,3 +5852,15 @@ html.desk.side-art-open .heard-side { display: none; }
   .bar-title.shown { opacity: 1; visibility: visible; transform: none; transition-delay: 0s; }
 }
 @media (max-width: 760px) and (prefers-reduced-motion: reduce) { .bar-title { transform: none; transition: none; } }
+
+/* ---- Pressed under a finger (press.js) ---- */
+@media (hover: none) {
+  .track-row:not(.head), .yours-row, .folder, .yours-tile, .yours-quick-btn, .tools-item, .act-item, .artist-item, .tabbar button {
+    transition: scale 280ms var(--spring), background-color 220ms ease; }
+  .pressed.pressed { scale: 0.96; transition: scale 130ms var(--ease-out), background-color 100ms ease; }
+  .pressed.track-row, .pressed.yours-row, .pressed.tools-item, .pressed.artist-item, .as-list .pressed.folder { scale: 0.985; background-color: var(--pressed); border-radius: 10px; }
+  .tabbar .pressed.pressed { scale: 0.92; }
+  .folder:active, .yours-tile:active, .act-item:active, .folders:not(.as-list) .folder:active .folder-cover { transform: none; } /* the press above, not both */
+  .swiping.pressed { scale: none; }
+}
+@media (hover: none) and (prefers-reduced-motion: reduce) { .pressed.pressed, .tabbar .pressed.pressed { scale: none; } }

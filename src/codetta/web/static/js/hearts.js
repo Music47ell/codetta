@@ -149,6 +149,7 @@ function celebrate(btn, on) {
   void btn.offsetWidth; // restart the animation
   btn.classList.add("pop");
   if (!on) return;
+  navigator.vibrate?.(10); // Android; iPhones don't offer it to web apps
   btn.classList.add("say");
   btn._say = setTimeout(() => btn.classList.remove("say"), SAY_MS);
 }

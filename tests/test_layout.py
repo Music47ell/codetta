@@ -815,3 +815,33 @@ def test_the_phones_own_swipe_back_isnt_animated_again(page):
     assert not page.locator("#browser .nav-back, #browser .nav-forward, #browser .nav-fade").count()
     along = page.evaluate("Math.max(...[...document.querySelectorAll('.yours-shelf')].map((e) => e.scrollLeft))")
     assert abs(along - left) <= 1
+
+
+@pytest.mark.parametrize("page", ["phone"], indirect=True)
+def test_a_row_gives_under_a_finger_but_not_while_scrolling(page):
+    """Held, a row presses in, and springs back when let go. A finger that moves on (a scroll), one on the
+    row's own play button, and a mouse don't press it; a quick tap shows for a moment."""
+    row = page.locator(".track-row:not(.head)").nth(2)
+    row.evaluate("(r) => r.scrollIntoView({ block: 'center' })")
+    fire = """(el, [type, dx, kind]) => { const r = el.getBoundingClientRect();
+      el.dispatchEvent(new PointerEvent(type, { bubbles: true, isPrimary: true, pointerId: 5, pointerType: kind || 'touch', clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 + dx })); }"""
+    title, pressed = row.locator(".col-title"), page.locator(".pressed")
+    title.evaluate(fire, ["pointerdown", 0, "touch"])
+    page.wait_for_timeout(300)
+    assert pressed.count() == 1 and "pressed" in row.get_attribute("class")
+    title.evaluate(fire, ["pointerup", 0, "touch"])
+    assert pressed.count() == 0
+    title.evaluate(fire, ["pointerdown", 0, "touch"])
+    title.evaluate(fire, ["pointermove", 30, "touch"])
+    page.wait_for_timeout(200)
+    assert pressed.count() == 0  # scrolling
+    row.locator(".play-btn").evaluate(fire, ["pointerdown", 0, "touch"])
+    page.wait_for_timeout(200)
+    assert pressed.count() == 0  # the button's press, not the row's
+    title.evaluate(fire, ["pointerdown", 0, "mouse"])
+    page.wait_for_timeout(200)
+    assert pressed.count() == 0
+    # Down, up and look, all in the page: it only shows for a tenth of a second.
+    assert title.evaluate("(el) => { const fire = " + fire + "; fire(el, ['pointerdown', 0]); fire(el, ['pointerup', 0]); return document.querySelectorAll('.pressed').length; }") == 1
+    page.wait_for_timeout(300)
+    assert pressed.count() == 0
