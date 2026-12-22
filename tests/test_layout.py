@@ -984,3 +984,48 @@ def test_the_households_average_and_the_choice_to_share(page):
     if os.environ.get("LAYOUT_SHOTS"):
         page.wait_for_timeout(300)
         page.screenshot(path=os.path.join(os.environ["LAYOUT_SHOTS"], f"share-{page.layout}.png"))
+
+
+@pytest.mark.parametrize("page", ["phone", "desktop"], indirect=True)
+def test_the_iphone_shortcuts_setup_is_two_copies_and_a_button(page):
+    """Song recognition on an iPhone: the address, the app password (or a button that turns it on) and the
+    Shortcut's link, all in reach; how to build it by hand stays folded, with its picture."""
+    page.evaluate("async () => { await fetch('/api/subsonic', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ enabled: false }) }); localStorage.removeItem('codetta-heard-card'); location.hash = '#yours'; }")
+    page.locator(".heard-card:visible button", has_text="iPhone").first.click()
+    sheet = page.locator("dialog[open]")
+    sheet.locator("button", has_text="Turn on music app access").click()
+    sheet.locator(".heard-copy").nth(1).wait_for()
+    page.wait_for_timeout(400)
+    copies = sheet.locator(".heard-copy code").all_inner_texts()
+    assert not copies[0].endswith("/") and copies[0].startswith("http") and copies[1] == "••••••••••••"  # the password isn't on screen
+    get = sheet.locator(".heard-get")
+    assert get.get_attribute("href").startswith("https://www.icloud.com/shortcuts/")
+    assert rect(get)["bottom"] <= rect(get)["h"]  # no scrolling to reach it
+    assert sheet.evaluate("(d) => d.scrollWidth <= d.clientWidth")
+    assert not sheet.locator(".heard-shot").is_visible()
+    sheet.locator("summary").click()
+    shot = sheet.locator(".heard-shot")
+    shot.evaluate("(i) => i.scrollIntoView()")
+    page.wait_for_timeout(700)
+    assert shot.evaluate("(i) => i.complete && i.naturalWidth === 640")
+    if os.environ.get("LAYOUT_SHOTS"):
+        sheet.locator("summary").click()
+        page.wait_for_timeout(300)
+        page.screenshot(path=os.path.join(os.environ["LAYOUT_SHOTS"], f"heard-{page.layout}.png"))
+
+
+@pytest.mark.parametrize("page", ["phone"], indirect=True)
+def test_settings_ask_again_when_an_answer_never_comes(page):
+    """A request caught by the server restarting may never be answered, nor fail: settings ask once more."""
+    asked = []
+
+    def first_never(route):
+        asked.append(1)
+        if len(asked) > 1:
+            route.continue_()
+    page.route("**/api/mixes/settings", first_never)
+    page.evaluate("""async () => { const src = document.querySelector('script[type=module]').src.replace(/app\\.js.*/, 'js/settings.js'); (await import(src)).openSettings('listening'); }""")
+    page.wait_for_timeout(1500)
+    assert page.locator("#set-mixes .loading").count() == 1 and len(asked) == 1
+    page.locator("#set-mixes .set-row").first.wait_for(timeout=9000)
+    assert len(asked) == 2 and page.locator("#set-mixes .loading").count() == 0

@@ -5892,3 +5892,11 @@ html.desk.side-art-open .heard-side { display: none; }
 .rate-here { color: var(--muted); font-size: 13px; margin: 2px 0 0; }
 @media (max-width: 760px) { .rate-album { align-items: center; } }
 #set-share-ratings > .set-row { padding: 8px 0; }
+/* The iPhone's setup (js/heard.js iphoneSteps): two things to copy, one button, and how to build it by hand. */
+.heard-copy code { min-width: 0; }
+.heard-copy .btn, .heard-on .btn { min-height: 44px; }
+.heard-get { display: flex; justify-content: center; min-height: 48px; margin: 14px 0 10px; text-decoration: none; }
+.heard-on { display: grid; justify-items: start; gap: 8px; margin: 4px 0 10px; }
+.heard-byhand { margin-top: 12px; border-top: 1px solid var(--border); }
+.heard-byhand summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; color: var(--muted); font-weight: 600; }
+.heard-shot { display: block; width: 100%; max-width: 360px; height: auto; margin: 6px auto 12px; border-radius: 14px; }

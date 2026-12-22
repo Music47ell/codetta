@@ -1,42 +1,65 @@
 // Song recognition (beta): a song you heard, recognised by your phone, comes to Codetta (routes/heard.py).
 // A card under Mixes & playlists (the desktop sidebar; Home on a phone) says how to set it up: on an
-// iPhone, a Shortcut with iOS's own Recognize Music action; on Android, Share → Codetta from the Shazam
+// iPhone, a shared Shortcut with iOS's own Recognize Music action; on Android, Share → Codetta from the Shazam
 // app (the installed app is a share target: manifest.webmanifest). A song shared in lands here as
 // "/?share-text=…", and the page passes it on.
 // Part of Codetta's page; app.js is the entry point (see the note at its top).
 
-import { ask, h, icon } from "./dom.js";
+import { ask, h, icon, setKids } from "./dom.js";
 import { api } from "./api.js";
-import { toast } from "./state.js";
+import { isPerson, toast } from "./state.js";
 import { playNow } from "./player.js";
 import { copyText } from "./account.js";
 
 const HIDE_KEY = "codetta-heard-card"; // "hidden": the card was dismissed on this device
-// The shared Shortcut, once there's one (an iCloud link: Shortcuts can only be shared that way). Until
-// then, the iPhone button shows how to build it.
-const SHORTCUT_URL = "";
+// The shared Shortcut (an iCloud link: Shortcuts can only be shared that way). It holds nobody's details:
+// it asks for this Codetta's address and an app password as it's added. A link is a snapshot, so a
+// changed Shortcut needs a new one here.
+const SHORTCUT_URL = "https://www.icloud.com/shortcuts/3a26e2a80699449fa4cce9fd343248d4";
 
 const hidden = () => { try { return localStorage.getItem(HIDE_KEY) === "hidden"; } catch { return false; } };
 
-function copyRow(label, value) {
+function copyRow(label, value, { secret = false } = {}) {
   return h("div", { class: "heard-copy" }, h("span", { class: "field-label" }, label),
-    h("code", { translate: "no" }, value),
-    h("button", { class: "btn small", type: "button", onclick: async () => { await copyText(value); toast("Copied", "success"); } }, icon("copy"), "Copy"));
+    h("code", { translate: "no" }, secret ? "••••••••••••" : value),
+    h("button", { class: "btn small", type: "button", "aria-label": `Copy: ${label}`, onclick: async () => { await copyText(value); toast("Copied", "success"); } }, icon("copy"), "Copy"));
+}
+
+/** The app password to paste into the Shortcut: there to copy, or how to get one. */
+async function passwordStep(box) {
+  const own = !isPerson(); // the owner's is in the server's settings; everyone else has theirs
+  const show = (d) => setKids(box, d.enabled && d.password ? copyRow("Your app password", d.password, { secret: true })
+    : own ? h("div", { class: "heard-on" }, h("p", { class: "hint" }, "The Shortcut signs in the way music apps do, so that has to be on."),
+      h("button", { class: "btn small", type: "button", onclick: async (e) => {
+        e.currentTarget.disabled = true;
+        try { show(await api("PUT", "/api/subsonic", { enabled: true })); } catch (err) { toast(err.message, "error"); show(d); }
+      } }, "Turn on music app access"))
+    : h("p", { class: "hint" }, "Ask whoever runs this Codetta to turn on music app access: you'll have an app password here then."));
+  try { show(await api("GET", own ? "/api/subsonic" : "/api/me/music-apps")); }
+  catch (err) { setKids(box, h("p", { class: "hint" }, err.message)); }
 }
 
 function iphoneSteps() {
-  const hook = `${location.origin}/hooks/heard`;
+  const password = h("div", {}, h("p", { class: "hint" }, "Loading…"));
+  passwordStep(password);
+  const byHand = h("details", { class: "heard-byhand" }, h("summary", {}, "Or build it yourself"),
+    h("ol", { class: "heard-ol" },
+      h("li", {}, "In the Shortcuts app, tap +, and add Recognize Music."),
+      h("li", {}, "Under it, add Get Contents of URL, with your address and /hooks/heard after it, and the method POST."),
+      h("li", {}, "Under Headers, add Authorization, with the word Bearer, a space, and your app password."),
+      h("li", {}, "Set Request Body to JSON and add two text fields, title and artist. Tap Text beside each, pick the Recognize Music result above the keyboard, then tap it again to choose its Title or its Artist."),
+      h("li", {}, "Add Get Dictionary Value for the key message, then Show Notification with it: Codetta tells you what it did.")),
+    h("img", { class: "heard-shot", src: new URL("../img/shortcut.webp", import.meta.url).href, width: 640, height: 897, loading: "lazy", decoding: "async",
+      alt: "The finished steps in Shortcuts: Get contents of your Codetta's address, method POST, an Authorization header, a JSON body with title and artist, then Get Value for message" }),
+    h("p", { class: "hint" }, "To send songs you Shazamed before: turn on Show in Share Sheet, and use the Shortcut's input as text instead of Recognize Music."));
   return ask({ title: "Song recognition on an iPhone", cancelLabel: null, confirmLabel: "Done", cls: "heard-steps",
-    message: "A Shortcut uses your iPhone's own Recognize Music (Shazam, built into iOS) and sends the song to Codetta. Make it once:",
+    message: "A Shortcut uses your iPhone's own Recognize Music (Shazam, built into iOS) and sends the song to Codetta. It asks for two things as you add it:",
     details: h("div", {},
-      h("ol", { class: "heard-ol" },
-        h("li", {}, "In the Shortcuts app, tap +, and add Recognize Music."),
-        h("li", {}, "Add Get Contents of URL, with this address, the method POST, and a Request Body of JSON with two text fields: title (the recognised song's Title) and artist (its Artist)."),
-        h("li", {}, "Under Headers, add Authorization, with the word Bearer, a space, and your app password (Settings → Music apps; music app access must be on)."),
-        h("li", {}, "Add Get Dictionary Value for the key message, then Show Notification with it: Codetta tells you what it did."),
-        h("li", {}, "Put it on your Action button, in Control Center, or ask Siri.")),
-      copyRow("Address", hook),
-      h("p", { class: "hint" }, "To send songs you Shazamed before: turn on Show in Share Sheet, and use the Shortcut's input as text instead of Recognize Music.")) });
+      copyRow("Your Codetta address", location.origin),
+      password,
+      h("a", { class: "btn primary heard-get", href: SHORTCUT_URL, target: "_blank", rel: "noopener" }, "Get the Shortcut", h("span", { "aria-hidden": "true" }, " ↗")),
+      h("p", { class: "hint" }, "Then put it on your Action button, in Control Center, or ask Siri to “Send to Codetta”."),
+      byHand) });
 }
 
 function androidSteps() {
@@ -59,9 +82,7 @@ export function heardCard(place = "home") {
     h("p", {}, place === "side" ? "Hear a song you like? Shazam it on your phone, and it comes here."
       : "Hear a song you like? Your phone's Shazam sends it to Codetta: it's in your Shazamed playlist if you have it, or Codetta finds the album (and fetches it, with Soulseek on)."),
     h("div", { class: "heard-buttons" },
-      SHORTCUT_URL
-        ? h("a", { class: "btn small", href: SHORTCUT_URL, target: "_blank", rel: "noopener" }, place === "side" ? "iPhone" : "iPhone Shortcut", h("span", { "aria-hidden": "true" }, " ↗"))
-        : h("button", { class: "btn small", type: "button", onclick: iphoneSteps }, place === "side" ? "iPhone" : "iPhone Shortcut"),
+      h("button", { class: "btn small", type: "button", onclick: iphoneSteps }, place === "side" ? "iPhone" : "iPhone Shortcut"),
       h("button", { class: "btn small", type: "button", onclick: androidSteps }, "Android")));
   return card;
 }

@@ -430,7 +430,8 @@ def create_app(settings: Settings | None = None, fetch_release: Fetcher = fetch_
 
     # Everything needs a signed-in session except the page shell, its static
     # files, the sign-in endpoints themselves, and the health check.
-    PUBLIC_PATHS = {"/", "/api/health", "/api/changelog"}  # the changelog is the public CHANGELOG.md
+    PUBLIC_PATHS = {"/", "/api/health", "/api/changelog", "//hooks/heard"}  # the changelog is the public CHANGELOG.md;
+    # the last is /hooks/heard from a Shortcut whose address was typed with a slash at its end: the same app password
     # /rest/ is the music-app API, and /hooks/ what a phone's Shortcut sends (routes/heard.py): both sign
     # in with the person's own app password on every request, never with the browser's session.
     # /hooks/dashboard has a key of its own that only reads its numbers (routes/dashboard.py).

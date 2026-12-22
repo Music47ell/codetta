@@ -91,3 +91,17 @@ def test_the_page_door_and_a_song_not_in_the_library(client):
     r = c.post("/api/heard", json={"title": "Nowhere", "artist": "Nobody"}).json()
     assert r["status"] == "unknown" and "MusicBrainz" in r["message"]  # MusicBrainz is off: nothing looked up
     assert c.post("/api/heard", json={"text": "https://www.shazam.com/track/1"}).status_code == 422
+
+
+def test_an_address_typed_with_a_slash_at_the_end_still_works(client):
+    """The Shortcut puts /hooks/heard after whatever address was typed: "https://codetta.example/" makes
+    it //hooks/heard. The same door, with the same lock."""
+    key = client.put("/api/subsonic", json={"enabled": True}).json()["password"]
+    anon = TestClient(client.app)
+    song = {"title": "Come And See Me", "artist": "PARTYNEXTDOOR"}
+    url = f"{str(anon.base_url).rstrip('/')}//hooks/heard"
+    assert anon.post(url, json=song).status_code == 401
+    assert anon.post(url, json=song, headers={"Authorization": "Bearer wrong"}).status_code == 401
+    assert anon.post(url, json=song, headers={"Authorization": f"Bearer {key}"}).json()["status"] == "have"
+    for path in ("//api/yours", "//api/browse?path=", "//hooks/other"):  # nothing else opens with two slashes
+        assert anon.get(f"{str(anon.base_url).rstrip('/')}{path}").status_code in (401, 404)

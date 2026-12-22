@@ -89,6 +89,7 @@ def register(app, shared) -> None:
         shared.require_library()
         return heard(body, getattr(request.state, "role", "owner"))
 
+    @app.post("//hooks/heard", include_in_schema=False)  # the Shortcut's address typed with a slash at the end
     @app.post("/hooks/heard")
     async def heard_hook(request: Request):
         """A song recognised on your phone, from a Shortcut: signed in with the person's app password.

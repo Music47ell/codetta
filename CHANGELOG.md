@@ -4,9 +4,11 @@ All notable changes to Codetta. Versions follow [Semantic Versioning](https://se
 
 ## 1.0.0 (unreleased)
 
-- **Song recognition (beta).** Hear a song you like? Shazam it on your phone and it comes to Codetta: in your Shazamed playlist if you have it; if not, Codetta finds the album it's from, and with Soulseek on fetches the whole album, and the song joins Shazamed once it's filed. On an iPhone it's a Shortcut with iOS's own Recognize Music; on Android, Share → Codetta from the Shazam app. A card under Mixes & playlists shows how. [How to set it up](docs/song-recognition.md).
+- **Song recognition (beta).** Hear a song you like? Shazam it on your phone and it comes to Codetta: in your Shazamed playlist if you have it; if not, Codetta finds the album it's from, and with Soulseek on fetches the whole album, and the song joins Shazamed once it's filed. On an iPhone it's a ready-made Shortcut with iOS's own Recognize Music (add it, paste your address and app password, done); on Android, Share → Codetta from the Shazam app. A card under Mixes & playlists shows how. [How to set it up](docs/song-recognition.md).
 
 - **Top songs, by everyone or by you.** An artist's page now opens with their most popular songs, of the ones you have, in a strip you swipe sideways (See all lays them out). A switch shows your own most played instead, and it remembers which you like. It uses the Popular songs connection; with that off, or offline, it's your plays, as before.
+
+- **Settings never load forever.** Opening Settings just as the server restarted (an update, say) could leave "Loading…" up for good on a phone. It now asks again by itself after a few seconds, and offers Try again if that fails too.
 
 - **Rate your music.** Five stars on every album's page in Home, and at the top of a song's menu: tap a star to rate, the same one again to take it away. They're the same ratings your music apps show and smart playlists use, and Albums can be sorted by them. Mixes lean towards songs you give four or five stars, and one star keeps a song out of mixes and Autoplay for good (it's still on its album). Only you see yours. Sharing Codetta with others? Anyone can choose to share their album ratings (Settings → Listening), and albums then show the average of the people here, never who gave what.
 

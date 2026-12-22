@@ -3901,6 +3901,19 @@
   "Show less": "Mostrar menos",
   "{n} people here": "{n} personas aquí",
   "Share your album ratings": "Compartir tus valoraciones de álbumes",
-  "With the people on this Codetta, as an average: nobody sees who gave what, and it only shows once enough people have rated an album.": "Con las personas de este Codetta, como media: nadie ve quién puso qué, y solo aparece cuando suficientes personas han valorado un álbum."
+  "With the people on this Codetta, as an average: nobody sees who gave what, and it only shows once enough people have rated an album.": "Con las personas de este Codetta, como media: nadie ve quién puso qué, y solo aparece cuando suficientes personas han valorado un álbum.",
+  "Your app password": "Tu contraseña de apps",
+  "Your Codetta address": "La dirección de tu Codetta",
+  "The Shortcut signs in the way music apps do, so that has to be on.": "El atajo inicia sesión como las apps de música, así que ese acceso tiene que estar activado.",
+  "Turn on music app access": "Activar el acceso de apps de música",
+  "Ask whoever runs this Codetta to turn on music app access: you'll have an app password here then.": "Pide a quien administra este Codetta que active el acceso de apps de música: entonces tendrás aquí una contraseña de apps.",
+  "Or build it yourself": "O hazlo tú",
+  "Under it, add Get Contents of URL, with your address and /hooks/heard after it, and the method POST.": "Debajo, añade Obtener contenido de URL, con tu dirección seguida de /hooks/heard, y el método POST.",
+  "Under Headers, add Authorization, with the word Bearer, a space, and your app password.": "En Cabeceras, añade Authorization, con la palabra Bearer, un espacio y tu contraseña de apps.",
+  "Set Request Body to JSON and add two text fields, title and artist. Tap Text beside each, pick the Recognize Music result above the keyboard, then tap it again to choose its Title or its Artist.": "Pon Cuerpo de la solicitud en JSON y añade dos campos de texto, title y artist. Toca Texto junto a cada uno, elige el resultado de Reconocer música sobre el teclado y tócalo otra vez para elegir su Título o su Artista.",
+  "A Shortcut uses your iPhone's own Recognize Music (Shazam, built into iOS) and sends the song to Codetta. It asks for two things as you add it:": "Un atajo usa el Reconocer música de tu iPhone (Shazam, integrado en iOS) y envía la canción a Codetta. Al añadirlo te pide dos cosas:",
+  "Get the Shortcut": "Obtener el atajo",
+  "Then put it on your Action button, in Control Center, or ask Siri to “Send to Codetta”.": "Después ponlo en tu botón de acción, en el centro de control, o pídele a Siri «Send to Codetta».",
+  "The Codetta server is taking too long to answer. Try again in a moment.": "El servidor de Codetta tarda demasiado en responder. Inténtalo de nuevo en un momento."
  }
 }

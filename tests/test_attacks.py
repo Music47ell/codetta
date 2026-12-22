@@ -20,7 +20,7 @@ from tests.conftest import FIXTURES_DIR
 # /hooks/heard (a phone's Shortcut) signs in the same way, with the person's app password, checked before
 # anything else is read (tests/test_heard.py).
 PUBLIC = {("GET", "/rest/{method}"), ("POST", "/rest/{method}"), ("OPTIONS", "/rest/{method}"),  # CORS preflight: headers only
-          ("POST", "/hooks/heard"),
+          ("POST", "/hooks/heard"), ("POST", "//hooks/heard"),  # (the second: an address typed with a slash at its end)
           ("GET", "/hooks/dashboard"),  # its own read-only key, never the session (tests/test_dashboard.py)
           ("GET", "/"), ("GET", "/api/health"), ("GET", "/api/changelog"), ("GET", "/api/auth/status"),
           ("POST", "/api/auth/setup"), ("POST", "/api/auth/login"), ("POST", "/api/auth/logout"),
