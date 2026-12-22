@@ -4,6 +4,8 @@ All notable changes to Codetta. Versions follow [Semantic Versioning](https://se
 
 ## 1.0.0 (unreleased)
 
+- **Your favourites, the same in Navidrome and Codetta** ([#50](https://github.com/gavndev/codetta/issues/50)). Using both? Link your Navidrome account in Settings → Listening → Favourites in sync, and favourite songs, albums and artists follow each other both ways, whichever app you hearted them in. The first sync only adds, on both sides. After that, taking one away in either takes it away in the other. If a lot of them go at once, Codetta asks before it changes anything. Everyone in the household links their own account.
+
 - **Activity has a page of its own.** Every change Codetta makes to your files, day by day, is now in the sidebar (on a phone, in the account menu and the Library's ⋯ menu): the cover, what happened, and where. Open one to see each value before and after and the files it touched. Every change that can be undone has its Undo right there. Filter by tags, covers, files, imports or problems, or search for a song, a tag or a value. The tag editor keeps its short list, with a way to the whole page.
 
 - **Replace a song's file.** Found a better copy? Right-click a song (or press and hold it on a phone) and choose **Replace file…**. Codetta shows the two side by side first, and says when the new one looks like another song or isn't as good. Your tags and cover go onto it (or keep its own), and its plays, hearts, ratings and playlists stay, even when an MP3 becomes a FLAC. The old file waits in Recently deleted for 30 days, and one Undo brings it back.
