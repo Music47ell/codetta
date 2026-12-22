@@ -64,6 +64,10 @@ All notable changes to Codetta. Versions follow [Semantic Versioning](https://se
 
 - **Rules after every match.** Fill tags your way every time an album is matched, on Match on MusicBrainz, in the Inbox and by Auto-match: `albumartistsort` = `$swapprefix({albumartist})` for proper sort names, `date` = `$left({date},4)` for only the year, or anything else Fill a tag can do. Set them up in Settings → Library → After every match. The match's review shows what your rules change before anything is written, a switch skips them for one album, and one Undo takes back the match and the rules together.
 
+## Unreleased
+
+- **Fix: tagger scripts with `$datetime` were turned down** ([#53](https://github.com/gavndev/codetta/issues/53)). Codetta now knows it, and nearly every other Picard function it was missing: 30 in all, among them `$dateformat`, `$year`, `$join`, `$slice`, `$sortmulti`, `$unique`, `$map`, `$foreach`, `$while`, `$ne`, `$eq_any` and `$max`, in tagger scripts, naming patterns and Fill a tag alike. The few that need what Codetta doesn't keep (`$performer`, `$countryname`, `$is_complete`, `$matchedtracks`) say so by name.
+
 ## 0.23.4 (2026-12-22)
 
 What you play stays yours, and what you're playing shows on your dashboard.
