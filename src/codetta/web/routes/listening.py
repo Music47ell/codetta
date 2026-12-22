@@ -24,7 +24,7 @@ from codetta.core.albumfacts import album_facts
 from codetta.core import mixes as mixes_mod
 from codetta.core import smartplaylists as smart
 from codetta.core.quality import album_quality, quality
-from codetta.web.common import MAX_PATH_CHARS, VERSION, FavouriteIn, MixesIn, MixRecreateIn, CustomMixIn, GenreRenameIn, QuietIn, HeartsIn, LastfmAppIn, ListenBrainzIn, PlayedIn, PlaylistChangeIn, QueueIn, MAX_PATHS_PER_REQUEST, PlaylistIn, SmartIn, StarIn
+from codetta.web.common import MAX_PATH_CHARS, VERSION, FavouriteIn, MixesIn, MixRecreateIn, CustomMixIn, GenreRenameIn, QuietIn, HeartsIn, LastfmAppIn, ListenBrainzIn, PlayedIn, PlaylistChangeIn, QueueIn, MAX_PATHS_PER_REQUEST, PlaylistIn, SmartIn, RatingIn, StarIn
 
 LIST_SIZE = 100  # most played / recently played
 SONGS_MAX = 10_000  # Your music → Songs lists this many at most (search finds the rest)
@@ -579,7 +579,8 @@ def register(app, shared) -> None:
             top += sorted((p for p in starred if p not in top), key=lambda p: -(mark(p).starred or 0))[:10 - len(top)]
         album_of = {s.path: s.album_id for s in cat.songs.values()}
         r = random.Random(f"{artist}:{mixes_mod.day_key(time.time())}")  # the same order all day
-        ranked = sorted(pg.songs, key=lambda p: -(plays.get(p, 0) + (8 if p in starred else 0) + r.random() * 3))
+        loved = {p for p in pg.songs if (m := mark(p)) and (m.starred or (m.rating or 0) >= 4)}
+        ranked = sorted((p for p in pg.songs if not mixes_mod.unwanted(mark(p))), key=lambda p: -(plays.get(p, 0) + (8 if p in loved else 0) + r.random() * 3))
         mix = mixes_mod._spread(ranked, album_of, 60, 3)  # spread over their albums first,
         picked = set(mix)
         mix += [p for p in ranked if p not in picked][:60 - len(mix)]  # then the rest (one album: all of it)
@@ -671,7 +672,8 @@ def register(app, shared) -> None:
         if a is None or listed is None:
             raise HTTPException(404, "That album isn't in your library any more")
         tracks = [{**song_out(cat.songs[sid]), "quality": quality(cat.songs[sid].track)} for sid in a.songs]
-        return {"name": a.name, "tracks": tracks, "total": len(tracks),
+        mine = listening.marks().get("a", {}).get(album_id)
+        return {"name": a.name, "tracks": tracks, "total": len(tracks), "rating": (mine.rating or 0) if mine else 0,
                 "album": {**listed, "duration": a.duration, "genres": a.genres[:6],
                           "quality": album_quality([t["quality"] for t in tracks]),
                           "facts": album_facts(a.name, [t.get("tags") or {} for t in tracks])},
@@ -1030,6 +1032,9 @@ def register(app, shared) -> None:
         cat_songs = cat.songs
         for m in out:
             m.paths = [p for p in m.paths if make_id("s", p) in cat_songs]  # a song deleted since this morning
+        never = {p for p, m in listening.marks().get("s", {}).items() if mixes_mod.unwanted(m)}
+        if never:  # given one star since this morning (a copy: take the star back and the song is back too)
+            out = [dataclasses.replace(m, paths=[p for p in m.paths if p not in never]) for m in out]
         return [m for m in out if m.paths] + smart_now
 
     cover_store = mixcovers.CoverStore(settings.config_dir / "mix-covers")
@@ -1311,11 +1316,11 @@ def register(app, shared) -> None:
         whole history too, so plays brought in from Last.fm or ListenBrainz count (the songs' own
         counts, which music apps see, leave those out). The higher of the two, never both added up."""
         own = listening.marks().get("s", {})
-        out = {p: mixes_mod.Mark(m.plays, m.starred, m.last_played) for p, m in own.items()}
+        out = {p: mixes_mod.Mark(m.plays, m.starred, m.last_played, m.rating) for p, m in own.items()}
         for p, (n, last) in listening.play_totals().items():
             m = out.get(p)
             out[p] = mixes_mod.Mark(max(n, m.plays if m else 0), m.starred if m else None,
-                                    max(last, (m.last_played or 0) if m else 0) or None)
+                                    max(last, (m.last_played or 0) if m else 0) or None, m.rating if m else None)
         return out
 
     @app.post("/api/mixes/preview")
@@ -1424,7 +1429,8 @@ def register(app, shared) -> None:
                         "mixes": mixes_for_page(), "make_mix": make_mix_room(),
                         "wrapped": wrapped_teaser()}
             if view == "albums":
-                return {"name": "Albums", "albums": lib["albums"], "tracks": []}
+                rated = {k: m.rating for k, m in listening.marks().get("a", {}).items() if m.rating}
+                return {"name": "Albums", "albums": lib["albums"], "tracks": [], "ratings": {a["id"]: rated[a["id"]] for a in lib["albums"] if a["id"] in rated}}
             if view == "genres":
                 return {"name": "Genres", "genres": genres_with_plays(lib), "families": families_with_plays(lib), "tracks": []}
             if view == "genre":
@@ -1506,6 +1512,27 @@ def register(app, shared) -> None:
         """Add songs to (or take them out of) your favourites: the same stars music apps show."""
         listening.star("s", checked(body.paths), body.on)
         return summary()
+
+    @app.get("/api/yours/rating")
+    def get_rating(path: str = Query(..., max_length=MAX_PATH_CHARS)) -> dict:
+        """This person's own rating of a song: 1 to 5 stars, 0 for none."""
+        m = listening.marks().get("s", {}).get(checked([path])[0])
+        return {"rating": (m.rating or 0) if m else 0}
+
+    @app.put("/api/yours/rating")
+    def put_rating(body: RatingIn) -> dict:
+        """Rate a song (``path``) or an album (``album``, its ID in Home) 1 to 5 stars, or 0 to take the
+        rating away: the same ratings music apps show. Theirs alone, like everything here."""
+        if bool(body.path) == bool(body.album):
+            raise HTTPException(422, "Rate a song or an album.")
+        if body.path:
+            listening.rate("s", checked([body.path])[0], body.rating)
+        else:
+            shared.require_library()
+            if not any(a["id"] == body.album for a in library_now()["albums"]):
+                raise HTTPException(404, "That album isn't in your library any more")
+            listening.rate("a", body.album, body.rating)
+        return {"rating": body.rating}
 
     @app.post("/api/yours/favourite")
     def favourite(body: FavouriteIn) -> dict:

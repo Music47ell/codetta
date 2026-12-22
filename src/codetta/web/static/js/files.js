@@ -22,6 +22,7 @@ import { openEditor } from "./editor.js";
 import { playAll, playNow, queueDrop, queueJump, queueSelecting, queueSong, queueToNext, queueTracks } from "./player.js";
 import { loadQuiet, openAddTo, openCredits, scrobbleItem } from "./yours.js";
 import { leaveSearchBox, suggestCell } from "./suggest.js";
+import { songStars } from "./ratings.js";
 import { heartSong, songHearted } from "./hearts.js";
 
 // ---- Context menu: right-click on a computer, a long press on a phone ---------------------------------
@@ -50,6 +51,7 @@ function openContextMenu(x, y, items, from = null) {
   const list = items.filter(Boolean).filter((t, i, all) => t !== "-" || (i > 0 && all[i - 1] !== "-" && i < all.length - 1));
   const menu = h("div", { class: "tools-menu ctx-menu", role: "menu" }, list.map((t) => t === "-"
     ? h("div", { class: "ctx-sep", role: "separator" })
+    : t.node ? t.node // drawn by whoever asked for it (a song's stars)
     : h("button", { class: `tools-item${t.danger ? " danger" : ""}`, type: "button", role: "menuitem",
       onclick: () => { closeContextMenu(); t.run(); } }, icon(t.icon), t.label)));
   floatMenu(menu, from);
@@ -162,6 +164,8 @@ function favouriteItem(t) {
 
 function playerSongMenu(t, el, at) {
   return [
+    { node: songStars(t.path) },
+    "-",
     { icon: "play", label: "Play now", run: () => playNow(t) },
     { icon: "next", label: "Play next", run: () => queueTracks([t], true) },
     { icon: "queue", label: "Add to queue", run: () => queueTracks([t]) },
@@ -183,6 +187,8 @@ function queueSongMenu(t, qi, panel, at) {
   const here = { getBoundingClientRect: () => new DOMRect(at.x, at.y, 0, 0), closest: (s) => panel.closest(s) }; // the row may be redrawn meanwhile
   const away = (fn) => () => { const d = $("#player-dialog"); if (d?.open) closeDialog(d); fn(); };
   return [
+    { node: songStars(t.path) },
+    "-",
     { icon: "play", label: "Play now", run: () => queueJump(qi) },
     { icon: "next", label: "Play next", run: () => queueToNext([qi]) },
     { icon: "close", label: "Remove from the queue", run: () => queueDrop([qi]) },

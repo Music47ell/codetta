@@ -5869,3 +5869,23 @@ html.desk.side-art-open .heard-side { display: none; }
 .dash-yaml { margin: 0; padding: 12px 14px; max-height: 260px; overflow: auto; border-radius: 10px; border: 1px solid var(--border); background: var(--bg);
   color: var(--text); font: 12.5px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; white-space: pre; max-width: 100%; }
 #set-dashboard .sk-settings, #set-dashboard .sk-fields { display: grid; grid-template-columns: minmax(0, 1fr); } /* its long lines scroll, the card stays put */
+
+/* ---- Your ratings (ratings.js): five stars on an album's page and at the top of a song's menu ---- */
+.rate { display: inline-flex; align-items: center; margin: 8px 0 0 -4px; }
+.rate-star { display: grid; place-items: center; width: 28px; height: 32px; padding: 0; border: 0; background: none; color: var(--faint); cursor: pointer; border-radius: 8px; }
+.rate-star svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.5; transition: scale 180ms var(--spring); }
+.rate-star.on { color: var(--accent); }
+.rate-star.on svg { fill: currentColor; }
+.rate-star:active svg { scale: 1.2; }
+.rate-hint { margin-inline-start: 6px; color: var(--muted); font-size: 13px; font-weight: 600; }
+.ctx-menu .rate { display: flex; justify-content: space-between; margin: 0; padding: 2px 6px; }
+.ctx-menu .rate-star { width: 38px; height: 40px; }
+@media (hover: hover) { .rate-star:hover { color: var(--accent); } }
+@media (max-width: 760px) {
+  .rate { margin-left: 0; }
+  .rate-star { width: 44px; height: 44px; }
+  .rate-star svg { width: 24px; height: 24px; }
+  .yours-album-text .rate { justify-content: center; }
+  .ctx-menu .rate-star { width: 40px; height: 44px; }
+}
+@media (prefers-reduced-motion: reduce) { .rate-star svg { transition: none; } .rate-star:active svg { scale: none; } }

@@ -110,6 +110,17 @@ class Mark:
     plays: int = 0
     starred: float | None = None
     last_played: float | None = None
+    rating: int | None = None  # 1-5 stars
+
+
+def unwanted(m: Mark | None) -> bool:
+    """One star: "never play me this". It stays out of every mix (its album still has it)."""
+    return m is not None and m.rating == 1
+
+
+def liked(marks: dict[str, Mark]) -> set[str]:
+    """Songs a mix leans towards: favourites, and those rated four or five stars."""
+    return {p for p, m in marks.items() if m.starred or (m.rating or 0) >= 4}
 
 
 @dataclass
@@ -313,6 +324,7 @@ def build(songs: list[SongInfo], marks: dict[str, Mark], history: list[tuple[str
         off |= set(TIME_KEYS)
     tz = zone(offset_minutes)
     length = length or Length()
+    songs = [s for s in songs if not unwanted(marks.get(s.path))]
     by_path = {s.path: s for s in songs}
     album_of = {s.path: s.album_key for s in songs}
     secs_of = {s.path: s.secs for s in songs}
@@ -377,7 +389,7 @@ def build(songs: list[SongInfo], marks: dict[str, Mark], history: list[tuple[str
             out.append(_mix("gems", "gems", "Forgotten Gems", NOTES["gems"], "weekly", _spread(gems, album_of, size_of("gems", 40))))
 
     plays_of = {p: m.plays for p, m in marks.items()}
-    starred = {p for p, m in marks.items() if m.starred}
+    starred = liked(marks)
 
     if "daily" not in off:
         # What it says: mostly favourites and your most played, some you've played only once or twice,
@@ -621,8 +633,9 @@ def seed_period(fresh: str, now: float, tz) -> str:
 def custom_mix(recipe: Recipe, songs: list[SongInfo], marks: dict[str, Mark], now: float, tz=0) -> Mix:
     """A listener's own mix: the songs that match, ranked as they chose (``favour``), spread over albums
     and artists, cut to its length. New songs come in when it's updated (daily, weekly or monthly)."""
-    pool = matches(recipe, songs)
-    starred = {p for p, m in marks.items() if m.starred}
+    pool = [s for s in matches(recipe, songs) if not unwanted(marks.get(s.path))]
+    starred = {p for p, m in marks.items() if m.starred}  # "only" and "no favourites" mean favourites, nothing else
+    loved = liked(marks)
     plays = {p: m.plays for p, m in marks.items()}
     if recipe.favour == "only":
         pool = [s for s in pool if s.path in starred]
@@ -636,7 +649,7 @@ def custom_mix(recipe: Recipe, songs: list[SongInfo], marks: dict[str, Mark], no
             return n + r.random() * 3
         if recipe.favour == "none":  # discovery: the least played first, with plenty of chance
             return -n * 1.5 + r.random() * 5
-        return n * 1.5 + (3 if s.path in starred else 0) + r.random() * 6  # standard: leans towards what you love
+        return n * 1.5 + (3 if s.path in loved else 0) + r.random() * 6  # standard: leans towards what you love
 
     ranked = sorted(pool, key=lambda s: (-score(s), s.path))
     album_of = {s.path: s.album_key for s in pool}

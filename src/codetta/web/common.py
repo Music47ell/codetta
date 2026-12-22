@@ -182,7 +182,7 @@ LISTENER_ROUTES = frozenset({
     ("GET", "/api/motion"), ("GET", "/api/motion/video"), ("GET", "/api/popular"),
     # Their own listening
     ("GET", "/api/yours"), ("GET", "/api/yours/album-of"), ("GET", "/api/yours/scrobble"), ("PUT", "/api/yours/scrobble"), ("GET", "/api/yours/scrobble/history"), ("DELETE", "/api/yours/scrobble/history"), ("GET", "/api/yours/starred"), ("POST", "/api/yours/star"),
-    ("POST", "/api/yours/favourite"), ("POST", "/api/yours/hearts"), ("POST", "/api/played"),
+    ("POST", "/api/yours/favourite"), ("GET", "/api/yours/rating"), ("PUT", "/api/yours/rating"), ("POST", "/api/yours/hearts"), ("POST", "/api/played"),
     ("GET", "/api/queue"), ("PUT", "/api/queue"),
     ("POST", "/api/autoplay/next"), ("GET", "/api/mixes/settings"), ("PUT", "/api/mixes/settings"), ("GET", "/api/mixes/{mix_id}/cover"), ("GET", "/api/artists/about"), ("POST", "/api/mixes/{mix_id}/fresh"), ("PUT", "/api/mixes/{mix_id}/recreate"), ("DELETE", "/api/mixes/{mix_id}/recreate"),
     ("GET", "/api/mixes/custom"), ("GET", "/api/mixes/options"), ("POST", "/api/mixes/preview"),
@@ -666,6 +666,13 @@ class MatchTagsIn(BaseModel):
 class StarIn(BaseModel):
     paths: list[Annotated[str, Field(max_length=MAX_PATH_CHARS)]] = Field(min_length=1, max_length=MAX_PATHS_PER_REQUEST)
     on: bool = True
+
+
+class RatingIn(BaseModel):
+    """Rate a song (its path) or an album (its ID in Home): 1 to 5 stars, 0 to take the rating away."""
+    path: str = Field("", max_length=MAX_PATH_CHARS)
+    album: str = Field("", max_length=2000)
+    rating: int = Field(ge=0, le=5)
 
 
 class FavouriteIn(BaseModel):

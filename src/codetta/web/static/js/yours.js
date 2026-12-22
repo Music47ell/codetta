@@ -8,8 +8,9 @@ import { openCoverView } from "./coverview.js";
 import { animate, animateLater } from "./motion.js";
 import { api } from "./api.js";
 import { TILE, els, first, fmtDuration, plural, state, toast } from "./state.js";
+import { albumStars } from "./ratings.js";
 import { SEARCH, YOURS, fold, folderCache, hashFor, loadFolder, navigate, visibleTracks } from "./browse.js";
-import { openToolsMenu, popMenu, renderFolderHead, renderFolders, renderTracks } from "./tools.js";
+import { isPhone, openToolsMenu, popMenu, renderFolderHead, renderFolders, renderTracks } from "./tools.js";
 import { artistPageHead } from "./artistpage.js";
 import { heardCard } from "./heard.js";
 import { deskMode } from "./desk.js";
@@ -65,11 +66,11 @@ export async function fetchYours(path) {
   }
   if (view === "album") {
     return { path, name: d.name, breadcrumbs: [...crumbs(), { name: "Albums", path: yoursKey("albums"), ui: true }, { name: d.name, path }],
-      folders: [], tracks: d.tracks, skipped: 0, yours: { view, album: d.album, plays: d.plays, starred: d.starred, total: d.total } };
+      folders: [], tracks: d.tracks, skipped: 0, yours: { view, album: d.album, rating: d.rating, plays: d.plays, starred: d.starred, total: d.total } };
   }
   if (view === "albums") {
     return { path, name: d.name, breadcrumbs: [...crumbs(), { name: d.name, path, ui: true }], folders: [], tracks: [], skipped: 0,
-      yours: { view, albums: d.albums } };
+      yours: { view, albums: d.albums, ratings: d.ratings || {} } };
   }
   if (view === "genres") {
     return { path, name: d.name, breadcrumbs: [...crumbs(), { name: d.name, path, ui: true }], folders: [], tracks: [], skipped: 0,
@@ -217,6 +218,7 @@ function albumPageCover(a) {
 
 function albumHead(f) {
   const a = f.yours.album;
+  const phone = isPhone();
   const mins = Math.round((a.duration || 0) / 60);
   const facts = a.facts || {};
   const labels = (facts.labels || []).filter((name) => !/^\[.*\]$/.test(name.trim())); // "[no label]" is MusicBrainz saying there's none
@@ -232,10 +234,12 @@ function albumHead(f) {
       labels.length ? h("p", { class: "yours-album-label" }, labels.map((name, i) => [i ? ", " : "", h("a", { href: hashFor(SEARCH + `label:"${name}"`),
         translate: "no", dir: "auto", title: tr("Everything in your library from this label") }, name)])) : null,
       albumTags(a),
+      phone ? null : albumStars(a, f.yours.rating),
       h("div", { class: "yours-album-actions" },
         h("button", { class: "btn primary", type: "button", disabled: !f.tracks.length, onclick: () => playAll(f.tracks) }, icon("play"), "Play"),
         h("button", { class: "btn", type: "button", disabled: f.tracks.length < 2, onclick: () => playAll(f.tracks, true) }, icon("shuffle"), "Shuffle"),
         a.folder != null ? h("a", { class: "btn show-in-lib", href: hashFor(a.folder), title: "Open the album's folder, to edit its tags" }, icon("folder"), "Show in Library") : null),
+      phone ? albumStars(a, f.yours.rating) : null, // under Play there: above it, they'd push Play behind the player
       a.folder != null ? albumBio(a.folder) : null));
 }
 
@@ -565,7 +569,7 @@ export function yoursHead(f) {
       : !n ? NO_SONGS
       : y.total > n ? `The first ${n.toLocaleString()} of ${y.total.toLocaleString()} songs. Search to find the others.` : plural(n, "song");
     return h("div", { class: "yours-head" },
-      h("div", { class: "yours-title-row" }, h("h1", {}, f.name), n ? viewToggle(y.view) : null),
+      h("div", { class: "yours-title-row" }, h("h1", {}, f.name), n && y.view === "albums" ? albumSortChip() : null, n ? viewToggle(y.view) : null),
       h("p", {}, line));
   }
   if (y.view === "starred") {
@@ -747,7 +751,7 @@ const artImg = (path, hash) => animateLater(fitCover(h("img", { src: `/api/art?p
   alt: "", loading: "lazy", decoding: "async", onerror: (e) => e.currentTarget.replaceWith(icon("note")) })), path);
 const albumArt = (a) => (a.cover ? artImg(a.cover.path, a.cover.hash) : icon("note"));
 const songArt = (t) => (t.art ? artImg(t.path, t.art.hash) : icon("note"));
-const albumMeta = (a) => [a.artist, a.year].filter(Boolean).join("\u00a0· ");
+const albumMeta = (a) => [a.stars ? "★".repeat(a.stars) : "", a.artist, a.year].filter(Boolean).join("\u00a0· "); // stars: only when sorted by them
 const songTitle = (t) => first(t, "title") || t.name;
 const songMeta = (t) => [first(t, "artist"), first(t, "album")].filter(Boolean).join("\u00a0· ");
 
@@ -876,6 +880,35 @@ async function renameGenre(name, button, spelledOtherWays = false) {
     button.disabled = false;
     setKids(button, icon("rename"), tr("Rename"));
   }
+}
+
+// ---- Sorting albums: by artist (the default), or your highest rated first ------------------------------
+
+const ALBUM_SORT_KEY = "codetta-album-sort";
+const ALBUM_SORTS = { az: "By artist", rated: "Highest rated" };
+function albumSort() {
+  try { return localStorage.getItem(ALBUM_SORT_KEY) === "rated" ? "rated" : "az"; } catch { return "az"; }
+}
+
+/** Rated albums first, five stars down to one, then the rest; by artist among equals (the server's order). */
+function sortAlbums(albums, ratings = {}) {
+  if (albumSort() !== "rated") return albums;
+  return albums.map((a) => ({ ...a, stars: ratings[a.id] || 0 })).sort((a, b) => b.stars - a.stars);
+}
+
+function albumSortChip() {
+  const now = albumSort();
+  const pick = (v) => {
+    try { if (v === "az") localStorage.removeItem(ALBUM_SORT_KEY); else localStorage.setItem(ALBUM_SORT_KEY, v); } catch { /* private mode */ }
+    renderFolderHead(); renderFolders();
+  };
+  const open = (e) => {
+    const menu = h("div", { class: "tools-menu sort-menu", role: "menu" }, h("div", { class: "tools-head", role: "presentation" }, "Sort by"),
+      Object.entries(ALBUM_SORTS).map(([v, label]) => h("button", { class: `tools-item${v === now ? " on" : ""}`, type: "button", role: "menuitemradio",
+        "aria-checked": String(v === now), onclick: () => { menu.remove(); pick(v); } }, icon(v === "az" ? "user" : "star"), h("span", { class: "sort-label" }, label), v === now ? icon("check") : null)));
+    popMenu(e.currentTarget, menu);
+  };
+  return h("button", { class: "sort-chip", type: "button", "aria-haspopup": "menu", onclick: open }, h("span", {}, ALBUM_SORTS[now]));
 }
 
 // ---- Sorting genres: Most songs (the default), A to Z or Most played, and the other way round ----------
@@ -1089,14 +1122,15 @@ export function renderYoursLibrary(f) {
   }
   if (y.view === "albums") {
     const q = fold(state.filter);
-    const albums = q ? y.albums.filter((a) => fold(`${a.name} ${a.artist} ${a.year || ""}`).includes(q)) : y.albums;
+    const byRating = albumSort() === "rated";
+    const albums = sortAlbums(q ? y.albums.filter((a) => fold(`${a.name} ${a.artist} ${a.year || ""}`).includes(q)) : y.albums, y.ratings);
     const grid = yoursView("albums") === "grid";
     els.folders.classList.toggle("yours-grid", grid);
     els.folders.classList.toggle("yours-list", !grid);
     drawInBatches(els.folders, albums, grid ? albumCard : albumRow);
     // Home Albums are ordered alphabetically by artist, so the A–Z scrubber jumps straight to an artist.
     // (By the artist's sort name, as the albums are ordered: "The Beatles" sits under B.)
-    scrubber(!q ? albums.map((a) => ({ path: a.folder, name: a.sortname || a.artist || a.name })) : null);
+    scrubber(!q && !byRating ? albums.map((a) => ({ path: a.folder, name: a.sortname || a.artist || a.name })) : null);
     return;
   }
   const songs = visibleTracks();

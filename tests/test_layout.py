@@ -859,3 +859,59 @@ def test_the_dashboard_setup_scrolls_inside_its_card(page):
     wide = card.evaluate("(c) => ({ card: c.getBoundingClientRect().right, inner: c.scrollWidth - c.clientWidth, window: innerWidth })")
     assert wide["card"] <= wide["window"] and wide["inner"] <= 0, wide
     assert "••••••" in card.locator(".dash-yaml").inner_text()  # the key itself isn't on screen
+
+
+@pytest.mark.parametrize("page", ["phone", "desktop"], indirect=True)
+def test_rating_an_album_and_a_song(page):
+    """Five stars on an album's page and at the top of a song's menu: a tap rates, the same tap takes it
+    away, they're easy to hit on a phone, and Albums can be sorted by them."""
+    page.evaluate("location.hash = '#yours/albums'")
+    card = page.locator('#browser [data-name="Quiet Harbour"]').first
+    card.wait_for()
+    card.click()
+    stars = page.locator(".yours-album-text .rate .rate-star")
+    stars.first.wait_for()
+    page.wait_for_timeout(500)
+    assert stars.count() == 5 and page.locator(".yours-album-text .rate-star.on").count() == 0
+    if page.layout == "phone":
+        assert all(s.bounding_box()["height"] >= 44 and s.bounding_box()["width"] >= 44 for s in stars.all())
+    stars.nth(3).click()
+    page.wait_for_timeout(400)
+    assert page.locator(".yours-album-text .rate-star.on").count() == 4 and not page.locator(".rate-hint").is_visible()
+    # A song, from its menu.
+    row = page.locator('.track-row[data-path*="Song 3.flac"]').first
+    row.evaluate("(r) => r.scrollIntoView({ block: 'center' })")
+    menu = page.locator(".ctx-menu")
+
+    def open_menu():
+        row.evaluate("(r) => { const b = r.getBoundingClientRect(); r.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: b.left + 90, clientY: b.top + 20 })); }")
+        menu.wait_for()
+        page.wait_for_timeout(900)  # past the moment a long press's own click is ignored
+
+    open_menu()
+    assert menu.locator(".rate-star").count() == 5
+    box, m = menu.locator(".rate").bounding_box(), menu.bounding_box()
+    assert box["x"] >= m["x"] and box["x"] + box["width"] <= m["x"] + m["width"] + 0.5
+    menu.locator(".rate-star").nth(4).click()
+    page.wait_for_timeout(400)
+    page.keyboard.press("Escape")
+    open_menu()
+    assert menu.locator(".rate-star.on").count() == 5  # kept
+    menu.locator(".rate-star").nth(4).click()  # the same star: taken away
+    page.wait_for_timeout(400)
+    assert menu.locator(".rate-star.on").count() == 0
+    page.keyboard.press("Escape")
+    # Albums, highest rated first.
+    page.evaluate("location.hash = '#yours/albums'")
+    page.locator(".sort-chip").click()
+    page.locator(".sort-menu .tools-item", has_text="Highest rated").click()
+    page.wait_for_timeout(400)
+    first = page.locator("#folders > *").first
+    assert "Quiet Harbour" in first.inner_text() and "★★★★" in first.inner_text()
+    page.evaluate("fetch('/api/yours').then(() => localStorage.removeItem('codetta-album-sort'))")
+    card = page.locator('#browser [data-name="Quiet Harbour"]').first
+    card.click()
+    stars.first.wait_for()
+    page.wait_for_timeout(500)
+    stars.nth(3).click()  # as it was, for the tests after this one
+    page.wait_for_timeout(300)

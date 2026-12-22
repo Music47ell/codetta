@@ -399,3 +399,53 @@ def test_an_artists_page_in_home(tagged):
     assert page["tracks"] == []  # no plays or favourites yet: no Top songs
     assert c.get("/api/artists/about", params={"id": found[0]["page"]}).status_code == 200
     assert c.get("/api/yours", params={"view": "artist", "album": "r-bm9ib2R5"}).status_code == 404
+
+
+def test_rating_albums_and_songs(tagged):
+    """Your own stars, on an album's page and in a song's menu: the same ones music apps show, theirs alone."""
+    c, song = tagged, "Björk/First/01.flac"
+    rate = lambda **kw: c.put("/api/yours/rating", json=kw)  # noqa: E731
+    albums = c.get("/api/yours", params={"view": "albums"}).json()
+    first = next(a["id"] for a in albums["albums"] if a["name"] == "First")
+    page = lambda: c.get("/api/yours", params={"view": "album", "album": first}).json()  # noqa: E731
+    assert albums["ratings"] == {} and page()["rating"] == 0
+    assert rate(album=first, rating=4).json() == {"rating": 4} and page()["rating"] == 4
+    assert c.get("/api/yours", params={"view": "albums"}).json()["ratings"] == {first: 4}
+    assert rate(path=song, rating=5).status_code == 200 and c.get("/api/yours/rating", params={"path": song}).json() == {"rating": 5}
+    # Music apps see them, and theirs show here.
+    pw = c.put("/api/subsonic", json={"enabled": True}).json()["password"]
+    rest = lambda m, **kw: c.get(f"/rest/{m}", params={"u": "owner", "p": pw, "f": "json", **kw}).json()["subsonic-response"]  # noqa: E731
+    got = rest("getAlbum", id=first)["album"]
+    assert got["userRating"] == 4 and got["song"][0]["userRating"] == 5
+    assert rest("setRating", id=first, rating=2)["status"] == "ok" and page()["rating"] == 2
+    # A smart playlist can go by them.
+    made = c.post("/api/smart-playlists/check", json={"text": '{"all": [{"gt": {"rating": 3}}]}'})
+    assert made.status_code == 200 and made.json()["count"] == 1
+    # Someone else here has none of them.
+    c.post("/api/people", json={"username": "sam", "password": "correct horse 2"})
+    sam = TestClient(c.app)
+    sam.post("/api/auth/login", json={"username": "sam", "password": "correct horse 2"})
+    assert sam.get("/api/yours", params={"view": "album", "album": first}).json()["rating"] == 0
+    assert sam.put("/api/yours/rating", json={"path": song, "rating": 1}).status_code == 200
+    assert c.get("/api/yours/rating", params={"path": song}).json() == {"rating": 5}
+    # Taken away again, and nothing odd gets in.
+    assert rate(album=first, rating=0).status_code == 200 and page()["rating"] == 0
+    assert rate(path=song, rating=0).status_code == 200 and c.get("/api/yours/rating", params={"path": song}).json() == {"rating": 0}
+    assert [rate(**kw).status_code for kw in ({"path": song, "rating": 6}, {"rating": 3}, {"path": song, "album": first, "rating": 3},
+                                              {"album": "a-nope", "rating": 3}, {"path": "../../etc/passwd", "rating": 3})] == [422, 422, 422, 404, 400]
+
+
+def test_a_one_star_song_leaves_todays_mixes_and_autoplay_at_once(tagged):
+    c, song = tagged, "Björk/First/01.flac"
+
+    def mixed():
+        return {t["path"] for m in c.get("/api/yours").json()["mixes"] for t in c.get("/api/yours", params={"view": "mix", "album": m["id"]}).json()["tracks"]}
+
+    def next_up():
+        return {t["path"] for t in c.post("/api/autoplay/next", json={"seeds": ["Björk/Second/01.flac"], "avoid": [], "n": 10}).json()["tracks"]}
+
+    assert song in mixed() and song in next_up()
+    c.put("/api/yours/rating", json={"path": song, "rating": 1})
+    assert song not in mixed() and song not in next_up() and "Björk/First/02.flac" in mixed()
+    c.put("/api/yours/rating", json={"path": song, "rating": 0})
+    assert song in mixed() and song in next_up()

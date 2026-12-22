@@ -424,3 +424,21 @@ def test_mix_settings_keep_zone_length_and_new_mixes_start_off(client):  # noqa:
     assert client.put("/api/mixes/settings", json={"zone": "Not/AZone"}).json()["zone"] == ""
     s = client.put("/api/mixes/settings", json={"off": [x for x in s["off"] if x != "weekly"]}).json()
     assert "weekly" not in s["off"] and "daily" in s["off"]  # switched on stays on, the others stay off
+
+
+def test_ratings_lean_the_mixes_and_one_star_stays_out():
+    """Four or five stars count like a favourite; one star is "never play me this", in every mix."""
+    songs = library()
+    never = {s.path for s in songs if s.path.endswith("/00.flac")}
+    marks = {p: Mark(plays=20, starred=NOW - 200 * DAY, last_played=NOW - 100 * DAY, rating=1) for p in never}  # even much played, even a favourite
+    recipe = Recipe.read({"slot": 1, "title": "Mine"})
+    history = [(p, NOW - d * DAY) for d in range(20, 0, -1) for p in sorted(never)]
+    mixes = build(songs, marks, history, NOW, recipes=[recipe])
+    assert {"new", "daily", "genre-1", "artist-1", "custom-1"} <= set(ids(mixes))
+    assert not [m.id for m in mixes if never & set(m.paths)]
+    top = {s.path for s in songs if s.path.endswith("/07.flac")}
+    rated = {p: Mark(rating=5) for p in top}
+    share = lambda mk: sum(p in top for d in range(20) for p in custom_mix(recipe, songs, mk, NOW + d * DAY).paths[:12])  # noqa: E731
+    assert share(rated) > share({}) * 1.5
+    # "Only favourites" still means favourites, not anything rated highly.
+    assert custom_mix(Recipe.read({"slot": 1, "title": "Mine", "favour": "only"}), songs, rated, NOW).paths == []

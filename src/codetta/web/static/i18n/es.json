@@ -125,6 +125,10 @@
    "canción seleccionada",
    "canciones seleccionadas"
   ],
+  "star": [
+   "estrella",
+   "estrellas"
+  ],
   "song": [
    "canción",
    "canciones"
@@ -3885,6 +3889,12 @@
   "Any other dashboard that reads JSON can use the address and key themselves:": "Cualquier otro panel que lea JSON puede usar directamente la dirección y la clave:",
   "Key (sent as Authorization: Bearer …)": "Clave (se envía como Authorization: Bearer …)",
   "Make a new key (the old one stops working)": "Crear una clave nueva (la anterior deja de funcionar)",
-  "New key: paste the setup into your dashboard again": "Clave nueva: vuelve a pegar la configuración en tu panel"
+  "New key: paste the setup into your dashboard again": "Clave nueva: vuelve a pegar la configuración en tu panel",
+  "Your rating": "Tu valoración",
+  "Take your rating away": "Quitar tu valoración",
+  "Rate": "Valorar",
+  "By artist": "Por artista",
+  "Highest rated": "Mejor valorados",
+  "Rate a song or an album.": "Valora una canción o un álbum."
  }
 }

@@ -48,7 +48,8 @@ def register(app, shared) -> None:
                 seeds.append(p)
             except (LibraryPathError, ValueError):
                 continue
-        found = autoplay.next_tracks(seeds, set(body.avoid), body.n, history=shared.listening.play_history, mode=body.mode)
+        never = {p for p, m in shared.listening.marks().get("s", {}).items() if m.rating == 1}  # one star: "never play me this"
+        found = autoplay.next_tracks(seeds, set(body.avoid) | never, body.n, history=shared.listening.play_history, mode=body.mode)
         tracks = [t for t in shared.tracks_out(found["paths"]) if not t.error]
         return {"tracks": tracks, "source": found["source"], "source_name": SOURCE_NAMES[found["source"]],
                 "because": found["because"], "mode": found["mode"]}
