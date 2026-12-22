@@ -441,8 +441,8 @@ def test_a_one_star_song_leaves_todays_mixes_and_autoplay_at_once(tagged):
     def mixed():
         return {t["path"] for m in c.get("/api/yours").json()["mixes"] for t in c.get("/api/yours", params={"view": "mix", "album": m["id"]}).json()["tracks"]}
 
-    def next_up():
-        return {t["path"] for t in c.post("/api/autoplay/next", json={"seeds": ["Björk/Second/01.flac"], "avoid": [], "n": 10}).json()["tracks"]}
+    def next_up():  # partly chance: what comes up in thirty draws
+        return {t["path"] for _ in range(30) for t in c.post("/api/autoplay/next", json={"seeds": ["Björk/Second/01.flac"], "avoid": [], "n": 10}).json()["tracks"]}
 
     assert song in mixed() and song in next_up()
     c.put("/api/yours/rating", json={"path": song, "rating": 1})
