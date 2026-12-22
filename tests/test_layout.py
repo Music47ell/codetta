@@ -877,7 +877,7 @@ def test_rating_an_album_and_a_song(page):
         assert all(s.bounding_box()["height"] >= 44 and s.bounding_box()["width"] >= 44 for s in stars.all())
     stars.nth(3).click()
     page.wait_for_timeout(400)
-    assert page.locator(".yours-album-text .rate-star.on").count() == 4 and not page.locator(".rate-hint").is_visible()
+    assert page.locator(".yours-album-text .rate-star.on").count() == 4
     # A song, from its menu.
     row = page.locator('.track-row[data-path*="Song 3.flac"]').first
     row.evaluate("(r) => r.scrollIntoView({ block: 'center' })")

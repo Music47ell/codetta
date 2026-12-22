@@ -11,9 +11,8 @@ import { YOURS, folderCache } from "./browse.js";
 const songs = new Map(); // path -> rating, as far as the page knows
 
 /** Five stars showing ``value`` (0: none). ``save(n)`` keeps it; if that fails they go back. */
-function stars(value, save, { hint = "" } = {}) {
+function stars(value, save) {
   let now = value, busy = false;
-  const word = hint ? h("span", { class: "rate-hint" }, hint) : null;
   const btns = [1, 2, 3, 4, 5].map((n) => h("button", { class: "rate-star", type: "button", onclick: async (e) => {
     e.preventDefault(); e.stopPropagation();
     if (busy) return;
@@ -23,7 +22,7 @@ function stars(value, save, { hint = "" } = {}) {
     navigator.vibrate?.(10);
     try { await save(now); } catch (err) { show(was); toast(err.message, "error"); } finally { busy = false; }
   } }, icon("star")));
-  const box = h("div", { class: "rate", role: "group", "aria-label": "Your rating" }, btns, word);
+  const box = h("div", { class: "rate", role: "group", "aria-label": "Your rating" }, btns);
   function show(v) {
     now = v;
     btns.forEach((b, i) => {
@@ -33,7 +32,6 @@ function stars(value, save, { hint = "" } = {}) {
       b.setAttribute("aria-label", label);
       b.title = label;
     });
-    if (word) word.hidden = v > 0;
   }
   show(value);
   return Object.assign(box, { show });
@@ -45,7 +43,7 @@ export function albumStars(album, rating) {
     await api("PUT", "/api/yours/rating", { album: album.id, rating: n });
     if (state.folder?.yours?.album?.id === album.id) state.folder.yours.rating = n;
     for (const key of [...folderCache.keys()]) if (key.startsWith(YOURS) && key !== state.path) folderCache.delete(key); // Albums, sorted by rating
-  }, { hint: "Rate" });
+  });
 }
 
 /** A song's stars, for the top of its menu: asked for as the menu opens. */
