@@ -1494,3 +1494,33 @@ def test_favourites_in_sync_in_settings(page):
     assert "212 favourites in both" in text and "3 added here, 12 added in Navidrome, 1 removed in Navidrome" in text
     card.locator("summary").click()
     assert "Snow · Band" in card.inner_text() and card.evaluate("(e) => e.scrollWidth <= e.clientWidth + 1")
+
+
+@pytest.mark.parametrize("page", ["phone", "desktop"], indirect=True)
+def test_every_settings_page_is_spaced_alike(page):
+    """A group's name, the line under it and the text in its card share a left edge, and the gaps are the same everywhere."""
+    page.locator("#account-btn").click()
+    page.locator("#settings-dialog[open]").wait_for()
+    pages = page.evaluate("[...document.querySelectorAll('#set-nav-list [data-section]')].map((b) => b.dataset.section)")
+    assert len(pages) >= 9
+    odd = []
+    for name in pages:
+        page.locator(f'#set-nav-list [data-section="{name}"]').click()
+        page.wait_for_timeout(900)
+        rows = page.evaluate("""() => {
+          const sec = [...document.querySelectorAll('#settings-dialog .set-section')].find((s) => !s.hidden), left = sec.getBoundingClientRect().left;
+          let end = null;
+          return [...sec.querySelectorAll('.set-group, .set-lead, .set-card')].filter((e) => e.getClientRects().length && !e.parentElement.closest('.set-card')).map((e) => {
+            const r = e.getBoundingClientRect(), card = e.classList.contains('set-card'), s = getComputedStyle(e);
+            const gap = end === null ? null : Math.round(r.top - end);
+            end = r.bottom;
+            return { kind: card ? 'card' : e.classList.contains('set-lead') ? 'lead' : 'group', gap, what: (e.id || e.textContent).trim().slice(0, 30),
+              text: Math.round(r.left - left + (card ? parseFloat(s.paddingLeft) + parseFloat(s.borderLeftWidth) : 0)) }; }); }""")
+        for before, row in zip([None, *rows], rows, strict=False):
+            want = None if before is None else 28 if row["kind"] == "group" else 6 if (before["kind"], row["kind"]) == ("group", "lead") else 10
+            if row["text"] != 17 or (want is not None and abs(row["gap"] - want) > 1):
+                odd.append((name, want, row))
+        if page.layout == "phone":
+            page.locator("#set-back").click()
+            page.wait_for_timeout(450)
+    assert odd == []
