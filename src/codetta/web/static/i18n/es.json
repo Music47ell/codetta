@@ -3872,6 +3872,19 @@
   "Rules that pick the songs, and keep up as you listen (Navidrome's smart playlists)": "Reglas que eligen las canciones y se actualizan mientras escuchas (las listas inteligentes de Navidrome)",
   "New": "Nueva",
   "Those rules can't be read: {x}": "Esas reglas no se pueden leer: {x}",
-  "Back to the top": "Volver arriba"
+  "Back to the top": "Volver arriba",
+  "Dashboard": "Panel",
+  "Show Codetta on your home page: how much music you have, what's playing, and what needs a look.": "Muestra Codetta en tu página de inicio: cuánta música tienes, qué suena y qué conviene revisar.",
+  "Let a dashboard read Codetta's numbers": "Permitir que un panel lea los números de Codetta",
+  "With a key of its own that only reads these numbers: it can't play, search or change anything.": "Con una clave propia que solo lee estos números: no puede reproducir, buscar ni cambiar nada.",
+  "For Homepage, paste this into services.yaml, under one of your groups:": "Para Homepage, pega esto en services.yaml, dentro de uno de tus grupos:",
+  "Homepage setup": "Configuración de Homepage",
+  "Copy for Homepage": "Copiar para Homepage",
+  "Copied, key included": "Copiado, con la clave incluida",
+  "If Homepage can't reach that address, use the one it can: your server's IP and Codetta's port.": "Si Homepage no llega a esa dirección, usa una a la que sí llegue: la IP de tu servidor y el puerto de Codetta.",
+  "Any other dashboard that reads JSON can use the address and key themselves:": "Cualquier otro panel que lea JSON puede usar directamente la dirección y la clave:",
+  "Key (sent as Authorization: Bearer …)": "Clave (se envía como Authorization: Bearer …)",
+  "Make a new key (the old one stops working)": "Crear una clave nueva (la anterior deja de funcionar)",
+  "New key: paste the setup into your dashboard again": "Clave nueva: vuelve a pegar la configuración en tu panel"
  }
 }

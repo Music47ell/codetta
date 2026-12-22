@@ -166,6 +166,7 @@ from codetta.web.routes import (
     presets,
     soulseek,
     stats as stats_routes,
+    dashboard as dashboard_routes,
     status,
     support,
     tags,
@@ -175,7 +176,7 @@ from codetta.web.security import GuardMiddleware, SelectiveGZip
 
 # The order matters a little: an area can use what earlier areas share right away,
 # and reaches later ones through shared.later(...).
-ROUTES = (status, heard_routes, popular_routes, push_routes, library, musicbrainz, tags, organize, onboarding, inbox, care, soulseek, lidarr_routes, mediaserver_routes, replaygain_routes, discogs_routes, acoustid_routes, autoplay_routes, artists_routes, listening_routes, people_routes, playlists_routes, subsonic_routes, stats_routes, explore, health, tools,
+ROUTES = (status, heard_routes, popular_routes, push_routes, library, musicbrainz, tags, organize, onboarding, inbox, care, soulseek, lidarr_routes, mediaserver_routes, replaygain_routes, discogs_routes, acoustid_routes, autoplay_routes, artists_routes, listening_routes, people_routes, playlists_routes, subsonic_routes, stats_routes, explore, health, dashboard_routes, tools,
           files, cue_routes, support, activity, presets, motion_routes, navidrome_routes, backup_routes)
 # Also importable from here, as before the split.
 __all__ = ["ACTIVITY_VALUE_CHARS", "VERSION", "Settings", "_is_public_address", "_to_track_out", "app", "create_app"]
@@ -432,6 +433,7 @@ def create_app(settings: Settings | None = None, fetch_release: Fetcher = fetch_
     PUBLIC_PATHS = {"/", "/api/health", "/api/changelog"}  # the changelog is the public CHANGELOG.md
     # /rest/ is the music-app API, and /hooks/ what a phone's Shortcut sends (routes/heard.py): both sign
     # in with the person's own app password on every request, never with the browser's session.
+    # /hooks/dashboard has a key of its own that only reads its numbers (routes/dashboard.py).
     PUBLIC_PREFIXES = ("/static/", "/api/auth/", "/rest/", "/hooks/")
 
     @app.middleware("http")

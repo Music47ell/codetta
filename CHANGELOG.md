@@ -6,6 +6,8 @@ All notable changes to Codetta. Versions follow [Semantic Versioning](https://se
 
 - **Song recognition (beta).** Hear a song you like? Shazam it on your phone and it comes to Codetta: in your Shazamed playlist if you have it; if not, Codetta finds the album it's from, and with Soulseek on fetches the whole album, and the song joins Shazamed once it's filed. On an iPhone it's a Shortcut with iOS's own Recognize Music; on Android, Share → Codetta from the Shazam app. A card under Mixes & playlists shows how. [How to set it up](docs/song-recognition.md).
 
+- **Codetta on your dashboard.** Settings → Music apps → Dashboard gives you a finished setup to paste into [Homepage](https://gethomepage.dev): your songs and albums, what's waiting in the Inbox, what Library health would like you to check, and what you're playing. It uses a key of its own that can only read those numbers, so your dashboard never holds a password, and any dashboard that reads JSON can use it too. [How to set it up](docs/dashboard.md).
+
 - **Titles that follow you down.** On a phone, once a page's big title scrolls away its name appears small in the top bar, so you know where you are however far down a list you go. Tap it to go back to the top.
 
 - **Things give under your finger.** On a touch screen, songs, albums, menus and the tab bar press in slightly as you touch them and spring back, so a tap feels answered at once. Scrolling past them doesn't set it off, and Reduce Motion keeps them still. On Android a favourite also gives a small tick.

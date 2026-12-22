@@ -845,3 +845,17 @@ def test_a_row_gives_under_a_finger_but_not_while_scrolling(page):
     assert title.evaluate("(el) => { const fire = " + fire + "; fire(el, ['pointerdown', 0]); fire(el, ['pointerup', 0]); return document.querySelectorAll('.pressed').length; }") == 1
     page.wait_for_timeout(300)
     assert pressed.count() == 0
+
+
+@pytest.mark.parametrize("page", ["phone", "desktop"], indirect=True)
+def test_the_dashboard_setup_scrolls_inside_its_card(page):
+    """Settings → Music apps → Dashboard shows a setup with long lines: they scroll in their own box, and
+    the card stays as wide as the others."""
+    page.evaluate("""async () => { await fetch('/api/dashboard', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ on: true }) });
+      const src = document.querySelector('script[type=module]').src.replace(/app\\.js.*/, 'js/settings.js'); (await import(src)).openSettings('apps'); }""")
+    card = page.locator("#set-dashboard")
+    card.locator(".dash-yaml").wait_for()
+    page.wait_for_timeout(500)
+    wide = card.evaluate("(c) => ({ card: c.getBoundingClientRect().right, inner: c.scrollWidth - c.clientWidth, window: innerWidth })")
+    assert wide["card"] <= wide["window"] and wide["inner"] <= 0, wide
+    assert "••••••" in card.locator(".dash-yaml").inner_text()  # the key itself isn't on screen

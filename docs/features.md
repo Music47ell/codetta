@@ -1007,6 +1007,9 @@ Hear a song you like? Shazam it on your phone (an iPhone Shortcut, or Android's 
 and it goes in your **Shazamed** playlist, or, when you don't have it, Codetta finds its album and
 (with Soulseek on) fetches the whole album. [How to set it up](song-recognition.md).
 
+**On your dashboard:** Codetta's totals, the Inbox, Library health and what you're playing, on
+[Homepage](https://gethomepage.dev) or any dashboard that reads JSON. [How to set it up](dashboard.md).
+
 ## Soulseek through slskd
 
 If you run [slskd](https://github.com/slskd/slskd), turn on the **Soulseek

@@ -5864,3 +5864,8 @@ html.desk.side-art-open .heard-side { display: none; }
   .swiping.pressed { scale: none; }
 }
 @media (hover: none) and (prefers-reduced-motion: reduce) { .pressed.pressed, .tabbar .pressed.pressed { scale: none; } }
+
+/* The finished Homepage setup (js/dashboard.js), scrolling in its own box. */
+.dash-yaml { margin: 0; padding: 12px 14px; max-height: 260px; overflow: auto; border-radius: 10px; border: 1px solid var(--border); background: var(--bg);
+  color: var(--text); font: 12.5px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; white-space: pre; max-width: 100%; }
+#set-dashboard .sk-settings, #set-dashboard .sk-fields { display: grid; grid-template-columns: minmax(0, 1fr); } /* its long lines scroll, the card stays put */

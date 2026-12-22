@@ -532,6 +532,12 @@ class MediaServerSettingsIn(BaseModel):
     token: str | None = Field(default=None, max_length=500)  # None: keep the saved one
 
 
+class DashboardIn(BaseModel):
+    """The dashboard address (routes/dashboard.py): on or off, or a new key."""
+    on: bool
+    new_key: bool = False
+
+
 class HeardIn(BaseModel):
     """A song recognised on a phone (routes/heard.py): its title and artist, or a share's text."""
     title: str = Field("", max_length=500)

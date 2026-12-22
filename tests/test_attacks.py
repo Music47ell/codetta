@@ -21,6 +21,7 @@ from tests.conftest import FIXTURES_DIR
 # anything else is read (tests/test_heard.py).
 PUBLIC = {("GET", "/rest/{method}"), ("POST", "/rest/{method}"), ("OPTIONS", "/rest/{method}"),  # CORS preflight: headers only
           ("POST", "/hooks/heard"),
+          ("GET", "/hooks/dashboard"),  # its own read-only key, never the session (tests/test_dashboard.py)
           ("GET", "/"), ("GET", "/api/health"), ("GET", "/api/changelog"), ("GET", "/api/auth/status"),
           ("POST", "/api/auth/setup"), ("POST", "/api/auth/login"), ("POST", "/api/auth/logout"),
           ("POST", "/api/auth/password"),  # checks the session itself (tested below)
