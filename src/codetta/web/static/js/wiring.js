@@ -30,6 +30,7 @@ import { compareSelected, copySelected, matchSelected, pasteSelected, setupSelec
 import { placeAccount, setPasswordOpen, syncAccountTiles } from "./account.js";
 import { openReport, openTrash, pickImport, quickImportFolder, quickImportName, setupContextMenu, setupDropImport } from "./files.js";
 import { applyFestive } from "./festive.js";
+import { setupBarTitle } from "./bartitle.js";
 import { initSwipeBack } from "./swipeback.js";
 import { setupRowSwipes } from "./swiperows.js";
 
@@ -143,6 +144,7 @@ export function bindEvents() {
   });
 
   setupContextMenu();
+  setupBarTitle(); // a phone: the page's title goes small into the bar as you scroll
   setupRowSwipes(); // Home's songs: right plays it next, left adds it to the queue
   setupDropImport();
   watchLayoutState();

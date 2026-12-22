@@ -5804,6 +5804,7 @@ html.desk.side-art-open .heard-side { display: none; }
 @media (max-width: 760px) {
   dialog.sheet:not(.player-sheet):not(.confirm-center)::before { content: ""; position: absolute; top: 7px; left: 50%; width: 36px; height: 5px;
     margin-left: -18px; border-radius: 3px; background: var(--border-strong); opacity: 0.8; pointer-events: none; z-index: 3; }
+}
 /* The smart playlist editor (js/smartlists.js openSmartEditor). */
 .smart-form { display: grid; gap: 12px; margin-top: 4px; }
 .smart-form .field input { width: 100%; }
@@ -5829,3 +5830,15 @@ html.desk.side-art-open .heard-side { display: none; }
 .swipe-settling > :not(.swipe-act) { transition: translate 220ms cubic-bezier(0.2, 0.8, 0.2, 1); }
 .swipe-settling > .swipe-act { transition: width 220ms cubic-bezier(0.2, 0.8, 0.2, 1); }
 @media (prefers-reduced-motion: reduce) { .swipe-settling > *, .swipe-act svg { transition: none !important; } }
+
+/* ---- Large titles shrink into the bar (bartitle.js), on phones ----
+   In the first row's free space, always there but unseen, so showing it never moves anything. */
+.bar-title { display: none; }
+@media (max-width: 760px) {
+  .bar-title { display: block; flex: 1 1 0; min-width: 0; height: 44px; margin: -2px 0; padding: 0 2px; border: 0; background: none; color: var(--text);
+    font: inherit; font-size: 17px; font-weight: 650; letter-spacing: -0.01em; text-align: start; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    cursor: pointer; opacity: 0; visibility: hidden; transform: translateY(10px); transform-origin: left center;
+    transition: opacity 160ms ease, transform 220ms var(--ease-out), visibility 0s 220ms; }
+  .bar-title.shown { opacity: 1; visibility: visible; transform: none; transition-delay: 0s; }
+}
+@media (max-width: 760px) and (prefers-reduced-motion: reduce) { .bar-title { transform: none; transition: none; } }

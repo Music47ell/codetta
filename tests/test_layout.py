@@ -793,3 +793,38 @@ def test_swiping_a_song_queues_it(page):
     page.wait_for_timeout(600)
     row.evaluate("(r) => r.scrollIntoView({ block: 'center' })")  # clear of the player and the tabs
     assert swipe(120, 260) == last and not page.evaluate("window.__moved")
+
+
+@pytest.mark.parametrize("page", ["phone", "phone-app", "desktop"], indirect=True)
+def test_the_big_title_shrinks_into_the_bar_on_a_phone(page):
+    """Scrolled past, a page's title shows small in the bar, clear of the icons, and a tap on it goes back
+    to the top. The bar keeps its height, so nothing jumps. A desktop shows the trail instead."""
+    small, bar = page.locator("#bar-title"), page.locator(".topbar")
+    if page.layout == "desktop":
+        page.evaluate("document.getElementById('browser').scrollTop = 600")
+        page.wait_for_timeout(400)
+        assert not small.is_visible()
+        return
+    assert not small.is_visible()  # the big one is there to read
+    height = rect(bar)["bottom"]
+    page.evaluate("document.getElementById('browser').scrollTop = 500")
+    page.wait_for_timeout(500)
+    assert small.is_visible() and small.inner_text() == "Quiet Harbour (2019)"
+    assert covered(small) == ""
+    assert rect(bar)["bottom"] == height
+    for icon in page.locator(".topbar .icon-btn:visible, .topbar .brand, .topbar .search:visible, .crumb-back:visible").all():
+        assert not overlap(rect(small), rect(icon)), icon.evaluate("(e) => e.id || e.className")
+    small.click()
+    page.wait_for_timeout(900)
+    assert page.evaluate("document.getElementById('browser').scrollTop") == 0
+    assert not small.is_visible()
+    # Another page starts without it, and has its own.
+    page.evaluate("document.getElementById('browser').scrollTop = 500")
+    page.wait_for_timeout(400)
+    page.evaluate("location.hash = '#yours/songs'")
+    page.locator('.track-row[data-path*="Song 9.flac"], .yours-song[data-path*="Song 9.flac"]').first.wait_for()
+    page.wait_for_timeout(500)
+    assert not small.is_visible()
+    page.evaluate("document.getElementById('browser').scrollTop = 500")
+    page.wait_for_timeout(400)
+    assert small.inner_text() == page.locator("#folder-head h1").inner_text().strip()

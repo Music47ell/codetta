@@ -123,3 +123,16 @@ def test_every_function_a_module_calls_from_another_is_imported():
             if re.search(r"(?<![\w$.#])" + re.escape(name) + r"\s*\(", code):  # (#: inside a pattern like /#yours(…/)
                 missing.append(f"{f.name} calls {name} (from {', '.join(homes)}) without importing it")
     assert not missing, missing
+
+
+def test_every_style_block_is_closed():
+    """A lost "}" (a merge did it once) is no error to a browser: everything after it quietly becomes part
+    of the block left open, such as phones only."""
+    for path in STATIC.glob("*.css"):
+        css = re.sub(r"/\*.*?\*/", "", path.read_text("utf-8"), flags=re.DOTALL)
+        depth = 0
+        for n, line in enumerate(css.splitlines(), 1):
+            assert depth == 0 or not line.startswith("@media"), f"{path.name}: a block is still open at line {n}, {line[:60]}"
+            depth += line.count("{") - line.count("}")
+            assert depth >= 0, f"{path.name}: a block closed twice near line {n}"
+        assert depth == 0, f"{path.name}: a block is never closed"

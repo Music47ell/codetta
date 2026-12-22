@@ -3871,6 +3871,7 @@
   "New smart playlist…": "Nueva lista inteligente…",
   "Rules that pick the songs, and keep up as you listen (Navidrome's smart playlists)": "Reglas que eligen las canciones y se actualizan mientras escuchas (las listas inteligentes de Navidrome)",
   "New": "Nueva",
-  "Those rules can't be read: {x}": "Esas reglas no se pueden leer: {x}"
+  "Those rules can't be read: {x}": "Esas reglas no se pueden leer: {x}",
+  "Back to the top": "Volver arriba"
  }
 }
