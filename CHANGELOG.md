@@ -54,6 +54,10 @@ All notable changes to Codetta. Versions follow [Semantic Versioning](https://se
 
 - **Rules after every match.** Fill tags your way every time an album is matched, on Match on MusicBrainz, in the Inbox and by Auto-match: `albumartistsort` = `$swapprefix({albumartist})` for proper sort names, `date` = `$left({date},4)` for only the year, or anything else Fill a tag can do. Set them up in Settings → Library → After every match. The match's review shows what your rules change before anything is written, a switch skips them for one album, and one Undo takes back the match and the rules together.
 
+## Unreleased
+
+- **What's playing, on your dashboard.** Songs playing in Codetta's own player now count as "now playing" too, not only those in music apps, so [Homepage](https://gethomepage.dev)'s Navidrome widget, pointed at Codetta, shows both. When nothing plays it says so, instead of staying blank ([#49](https://github.com/gavndev/codetta/issues/49)).
+
 ## 0.23.3 (2026-12-22)
 
 Your own artist pictures, found wherever you keep them.
