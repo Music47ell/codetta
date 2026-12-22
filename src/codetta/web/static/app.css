@@ -5804,4 +5804,15 @@ html.desk.side-art-open .heard-side { display: none; }
 @media (max-width: 760px) {
   dialog.sheet:not(.player-sheet):not(.confirm-center)::before { content: ""; position: absolute; top: 7px; left: 50%; width: 36px; height: 5px;
     margin-left: -18px; border-radius: 3px; background: var(--border-strong); opacity: 0.8; pointer-events: none; z-index: 3; }
+/* The smart playlist editor (js/smartlists.js openSmartEditor). */
+.smart-form { display: grid; gap: 12px; margin-top: 4px; }
+.smart-form .field input { width: 100%; }
+.smart-text { width: 100%; min-height: 220px; resize: vertical; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--border-strong, var(--border));
+  background: var(--bg); color: var(--text); font: 13px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; tab-size: 2; }
+.smart-status { margin: 0; min-height: 1.4em; }
+.smart-status.smart-bad { color: var(--danger); }
+.smart-row-buttons { display: inline-flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+@media (max-width: 760px) {
+  .smart-text, .smart-name { font-size: 16px; } /* an iPhone doesn't zoom in on them */
+  .smart-row-buttons .btn { min-height: 44px; }
 }
