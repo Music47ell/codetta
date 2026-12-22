@@ -661,6 +661,35 @@ def register(app, shared) -> None:
         return {"starred": sum(1 for m in songs.values() if m.starred), "played": sum(1 for m in songs.values() if m.plays),
                 "starred_albums": len(favourite_albums()), "starred_artists": len(starred_ids("r")), "playlists": lists}
 
+    # ---- Household ratings: what the people here who share theirs give an album, on average ---------------
+    # Ratings are private. Each person can choose to share theirs for albums (Settings → Listening), and
+    # then only as part of an average: never whose is whose, and nothing at all until at least two other
+    # people's are in it (from one, it would be plain whose it was).
+    SHARE_RATINGS = "share_album_ratings"
+
+    def household(album_id: str) -> dict | None:
+        me = listening.hub.get()
+        mine, others = [], []
+        for store in listening.hub.all():
+            m = store.marks().get("a", {}).get(album_id)
+            if m and m.rating and store.pref(SHARE_RATINGS, False):
+                (mine if store is me else others).append(m.rating)
+        if len(others) < 2:
+            return None
+        everyone = mine + others
+        return {"average": round(sum(everyone) / len(everyone), 1), "people": len(everyone)}
+
+    @app.get("/api/yours/rating/sharing")
+    def rating_sharing() -> dict:
+        """Whether this person shares their album ratings, and whether there's anyone else here to share with."""
+        return {"on": bool(listening.pref(SHARE_RATINGS, False)), "others": len(listening.hub.all()) > 1}
+
+    @app.put("/api/yours/rating/sharing")
+    def put_rating_sharing(on: bool = Query(...)) -> dict:
+        """Share (or stop sharing) this person's album ratings, as part of an average only."""
+        listening.set_pref(SHARE_RATINGS, on)
+        return rating_sharing()
+
     def album_page(album_id: str, songs: dict) -> dict:
         """One album, the way a music app shows it: its details and badge, then its songs (disc and track order)."""
         try:
@@ -673,7 +702,7 @@ def register(app, shared) -> None:
             raise HTTPException(404, "That album isn't in your library any more")
         tracks = [{**song_out(cat.songs[sid]), "quality": quality(cat.songs[sid].track)} for sid in a.songs]
         mine = listening.marks().get("a", {}).get(album_id)
-        return {"name": a.name, "tracks": tracks, "total": len(tracks), "rating": (mine.rating or 0) if mine else 0,
+        return {"name": a.name, "tracks": tracks, "total": len(tracks), "rating": (mine.rating or 0) if mine else 0, "household": household(album_id),
                 "album": {**listed, "duration": a.duration, "genres": a.genres[:6],
                           "quality": album_quality([t["quality"] for t in tracks]),
                           "facts": album_facts(a.name, [t.get("tags") or {} for t in tracks])},
@@ -1532,6 +1561,7 @@ def register(app, shared) -> None:
             if not any(a["id"] == body.album for a in library_now()["albums"]):
                 raise HTTPException(404, "That album isn't in your library any more")
             listening.rate("a", body.album, body.rating)
+            return {"rating": body.rating, "household": household(body.album)}
         return {"rating": body.rating}
 
     @app.post("/api/yours/favourite")

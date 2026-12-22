@@ -5888,3 +5888,7 @@ html.desk.side-art-open .heard-side { display: none; }
   .ctx-menu .rate-star { width: 40px; height: 44px; }
 }
 @media (prefers-reduced-motion: reduce) { .rate-star svg { transition: none; } .rate-star:active svg { scale: none; } }
+.rate-album { display: flex; flex-direction: column; align-items: flex-start; }
+.rate-here { color: var(--muted); font-size: 13px; margin: 2px 0 0; }
+@media (max-width: 760px) { .rate-album { align-items: center; } }
+#set-share-ratings > .set-row { padding: 8px 0; }

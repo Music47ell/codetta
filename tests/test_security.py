@@ -891,7 +891,7 @@ def test_listeners_reach_only_what_they_may(music, tmp_path):
         ("GET", "/api/albums/info"), ("GET", "/api/albums/like"), ("GET", "/api/albums/elsewhere"), ("GET", "/api/genres/info"),
         ("GET", "/api/motion"), ("GET", "/api/motion/video"), ("GET", "/api/popular"), ("GET", "/api/popular/artist"),
         ("GET", "/api/yours"), ("GET", "/api/yours/album-of"), ("GET", "/api/yours/scrobble"), ("PUT", "/api/yours/scrobble"), ("GET", "/api/yours/scrobble/history"), ("DELETE", "/api/yours/scrobble/history"), ("GET", "/api/yours/starred"), ("POST", "/api/yours/star"),
-        ("POST", "/api/yours/favourite"), ("GET", "/api/yours/rating"), ("PUT", "/api/yours/rating"), ("POST", "/api/yours/hearts"), ("POST", "/api/played"),
+        ("POST", "/api/yours/favourite"), ("GET", "/api/yours/rating"), ("PUT", "/api/yours/rating"), ("GET", "/api/yours/rating/sharing"), ("PUT", "/api/yours/rating/sharing"), ("POST", "/api/yours/hearts"), ("POST", "/api/played"),
         ("GET", "/api/queue"), ("PUT", "/api/queue"),
         ("POST", "/api/autoplay/next"), ("GET", "/api/mixes/settings"), ("PUT", "/api/mixes/settings"), ("GET", "/api/mixes/{mix_id}/cover"), ("GET", "/api/artists/about"), ("POST", "/api/mixes/{mix_id}/fresh"), ("PUT", "/api/mixes/{mix_id}/recreate"), ("DELETE", "/api/mixes/{mix_id}/recreate"),
         ("GET", "/api/mixes/custom"), ("GET", "/api/mixes/options"), ("POST", "/api/mixes/preview"),

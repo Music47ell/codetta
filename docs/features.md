@@ -554,6 +554,8 @@ added, or only a group you choose). People in an admin group become library mana
   they play to their own ListenBrainz and Last.fm. Music apps can save songs for offline listening.
 - **What's theirs:** favourites, play counts, playlists, the play queue, bookmarks, ListenBrainz and
   Last.fm are kept separately for each person. You never see what they play, and they never see yours.
+  Ratings are private too; anyone can choose to share theirs for albums, as an average that never
+  says who gave what.
 - **What they can't do:** change tags, covers or files, move, rename or delete anything, see the
   Inbox, Recently deleted, Activity or Library health, or change any setting but their own. Codetta
   checks this on the server for every request, not just by hiding buttons.

@@ -189,11 +189,21 @@ function drawListening() {
     row("Quality badges in song lists", "On an album's page in Home: beside the title, or lined up on the right.",
       segmented("Quality badges in song lists", MARK_PLACES, markPlace("badge"), (v) => setMarkPlace("badge", v)),
       { keys: "quality badge lossless hi-res song row position right column title align" }),
+    h("div", { id: "set-share-ratings", "data-keys": "share album ratings stars household family people average" }),
     h("div", { id: "set-mixes", "data-keys": "mixes mix playlists automatic morning afternoon evening night rediscover on repeat essentials new gems genre artist covers discovery daily weekly monthly yearly make a mix custom own length songs hours" }));
-  return Promise.all([fill("#set-mixes", mixSettings),
+  return Promise.all([fill("#set-mixes", mixSettings), fill("#set-share-ratings", shareRatings),
     isPerson() ? null : fill("#set-playlist-files", playlistFileSettings), // the owner's playlists, as files
     fill("#set-smart", smartSettings), // everyone's own, and the library's .nsp files
     fill("#set-navidrome", navidromeSettings)]); // everyone's own, from Navidrome
+}
+
+/** Sharing album ratings with the people here: only offered when there's someone to share with. */
+async function shareRatings() {
+  const d = await api("GET", "/api/yours/rating/sharing");
+  return d.others ? row("Share your album ratings", "With the people on this Codetta, as an average: nobody sees who gave what, and it only shows once enough people have rated an album.",
+    toggle(d.on, async (on) => {
+      try { await api("PUT", `/api/yours/rating/sharing?on=${on}`); folderCache.clear(); } catch (err) { toast(err.message, "error"); }
+    })) : null;
 }
 
 const MIX_FAMILIES = {

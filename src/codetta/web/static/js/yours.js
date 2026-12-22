@@ -66,7 +66,7 @@ export async function fetchYours(path) {
   }
   if (view === "album") {
     return { path, name: d.name, breadcrumbs: [...crumbs(), { name: "Albums", path: yoursKey("albums"), ui: true }, { name: d.name, path }],
-      folders: [], tracks: d.tracks, skipped: 0, yours: { view, album: d.album, rating: d.rating, plays: d.plays, starred: d.starred, total: d.total } };
+      folders: [], tracks: d.tracks, skipped: 0, yours: { view, album: d.album, rating: d.rating, household: d.household, plays: d.plays, starred: d.starred, total: d.total } };
   }
   if (view === "albums") {
     return { path, name: d.name, breadcrumbs: [...crumbs(), { name: d.name, path, ui: true }], folders: [], tracks: [], skipped: 0,
@@ -234,12 +234,12 @@ function albumHead(f) {
       labels.length ? h("p", { class: "yours-album-label" }, labels.map((name, i) => [i ? ", " : "", h("a", { href: hashFor(SEARCH + `label:"${name}"`),
         translate: "no", dir: "auto", title: tr("Everything in your library from this label") }, name)])) : null,
       albumTags(a),
-      phone ? null : albumStars(a, f.yours.rating),
+      phone ? null : albumStars(a, f.yours.rating, f.yours.household),
       h("div", { class: "yours-album-actions" },
         h("button", { class: "btn primary", type: "button", disabled: !f.tracks.length, onclick: () => playAll(f.tracks) }, icon("play"), "Play"),
         h("button", { class: "btn", type: "button", disabled: f.tracks.length < 2, onclick: () => playAll(f.tracks, true) }, icon("shuffle"), "Shuffle"),
         a.folder != null ? h("a", { class: "btn show-in-lib", href: hashFor(a.folder), title: "Open the album's folder, to edit its tags" }, icon("folder"), "Show in Library") : null),
-      phone ? albumStars(a, f.yours.rating) : null, // under Play there: above it, they'd push Play behind the player
+      phone ? albumStars(a, f.yours.rating, f.yours.household) : null, // under Play there: above it, they'd push Play behind the player
       a.folder != null ? albumBio(a.folder) : null));
 }
 

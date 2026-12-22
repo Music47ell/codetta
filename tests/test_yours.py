@@ -409,7 +409,7 @@ def test_rating_albums_and_songs(tagged):
     first = next(a["id"] for a in albums["albums"] if a["name"] == "First")
     page = lambda: c.get("/api/yours", params={"view": "album", "album": first}).json()  # noqa: E731
     assert albums["ratings"] == {} and page()["rating"] == 0
-    assert rate(album=first, rating=4).json() == {"rating": 4} and page()["rating"] == 4
+    assert rate(album=first, rating=4).json() == {"rating": 4, "household": None} and page()["rating"] == 4
     assert c.get("/api/yours", params={"view": "albums"}).json()["ratings"] == {first: 4}
     assert rate(path=song, rating=5).status_code == 200 and c.get("/api/yours/rating", params={"path": song}).json() == {"rating": 5}
     # Music apps see them, and theirs show here.

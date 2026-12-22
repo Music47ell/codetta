@@ -339,3 +339,38 @@ def test_a_library_manager_changes_the_music_with_their_own_account(env):
     # The setting survives a restart (people.json)
     from codetta.core.people import People
     assert People(env["config"] / "people.json", env["config"] / "people").by_id(pid).manager is True
+
+
+def test_household_ratings_are_an_average_of_those_who_share(env):
+    """Album ratings stay private until each person shares theirs, and then only an average shows, never
+    before two other people's are in it (from one, it would be plain whose it was)."""
+    owner, sam = env["owner"], env["sam"]
+    people = {"owner": owner, "sam": sam}
+    for name in ("alex", "robin"):
+        owner.post("/api/people", json={"username": name, "password": LISTENER_PW})
+        people[name] = TestClient(env["app"])
+        assert people[name].post("/api/auth/login", json={"username": name, "password": LISTENER_PW}).status_code == 200
+    album = owner.get("/api/yours", params={"view": "albums"}).json()["albums"][0]["id"]
+    page = lambda who: people[who].get("/api/yours", params={"view": "album", "album": album}).json()  # noqa: E731
+    share = lambda who, on=True: people[who].put("/api/yours/rating/sharing", params={"on": on}).json()  # noqa: E731
+    for who, stars in (("owner", 5), ("sam", 4), ("alex", 2), ("robin", 1)):
+        assert people[who].put("/api/yours/rating", json={"album": album, "rating": stars}).status_code == 200
+    assert sam.get("/api/yours/rating/sharing").json() == {"on": False, "others": True}
+    assert all(page(w)["household"] is None for w in people)  # nobody shares yet
+    assert share("sam") == {"on": True, "others": True}
+    assert all(page(w)["household"] is None for w in people)  # one: everyone would know whose
+    share("alex")
+    assert page("owner")["household"] == page("robin")["household"] == {"average": 3.0, "people": 2}
+    assert page("sam")["household"] is None and page("alex")["household"] is None  # for each of them, that's one other person
+    share("owner")
+    assert page("sam")["household"] == {"average": 3.7, "people": 3} and page("sam")["rating"] == 4
+    assert page("robin")["household"] == {"average": 3.7, "people": 3}  # robin's own isn't in it: not shared
+    # Nothing in the answer says who, and rating answers with the new average.
+    assert "sam" not in json.dumps(page("owner")["household"])
+    assert sam.put("/api/yours/rating", json={"album": album, "rating": 5}).json()["household"] == {"average": 4.0, "people": 3}
+    # Stopped sharing, a rating taken away, or a person gone: out of the average.
+    share("sam", False)
+    assert page("robin")["household"] == {"average": 3.5, "people": 2}
+    pid = next(p["id"] for p in owner.get("/api/people").json()["people"] if p["username"] == "alex")
+    assert owner.delete(f"/api/people/{pid}").status_code == 200
+    assert page("robin")["household"] is None

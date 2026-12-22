@@ -952,3 +952,35 @@ def test_top_songs_switch_between_popular_and_yours(page):
     top.locator(".yours-song").first.wait_for()
     page.wait_for_timeout(500)
     assert first() in paths[:4] and top.locator(".order-toggle").count() == 0
+
+
+@pytest.mark.parametrize("page", ["phone", "desktop"], indirect=True)
+def test_the_households_average_and_the_choice_to_share(page):
+    """The average of the people here sits under your stars, and only when there is one; sharing yours is a
+    switch in Settings, off to begin with, and only there when there's someone to share with."""
+    page.route("**/api/yours?view=album&*", lambda r: r.fulfill(json={**r.fetch().json(), "household": {"average": 4.3, "people": 3}}))
+    page.evaluate("location.hash = '#yours/albums'")
+    page.locator('#browser [data-name="Quiet Harbour"]').first.click()
+    line = page.locator(".rate-here")
+    line.wait_for()
+    page.wait_for_timeout(500)
+    assert line.inner_text().replace("\u00a0", " ") == "★ 4.3 · 3 people here"
+    stars = rect(page.locator(".yours-album-text .rate"))
+    assert rect(line)["top"] >= stars["bottom"] - 1
+    others = {"yes": False}
+    page.route("**/api/yours/rating/sharing", lambda r: r.fulfill(json={"on": False, "others": others["yes"]}))
+    settings = """async () => { const src = document.querySelector('script[type=module]').src.replace(/app\\.js.*/, 'js/settings.js'); (await import(src)).openSettings('listening'); }"""
+    page.evaluate(settings)
+    page.wait_for_timeout(1200)
+    row = page.locator("#set-share-ratings")
+    assert row.locator(".set-row").count() == 0 and row.evaluate("(e) => e.offsetHeight") <= 1  # alone here: nothing, not even a gap
+    page.evaluate("document.querySelectorAll('dialog[open]').forEach((d) => d.close())")
+    others["yes"] = True
+    page.wait_for_timeout(400)
+    page.evaluate(settings)
+    row.locator(".set-row").wait_for()
+    assert not row.locator("input[role=switch]").is_checked()
+    row.evaluate("(e) => e.scrollIntoView({ block: 'center' })")
+    if os.environ.get("LAYOUT_SHOTS"):
+        page.wait_for_timeout(300)
+        page.screenshot(path=os.path.join(os.environ["LAYOUT_SHOTS"], f"share-{page.layout}.png"))

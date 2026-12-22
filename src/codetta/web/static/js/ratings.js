@@ -3,7 +3,7 @@
 // playlists use; mixes lean towards four and five stars and leave one-star songs out. Only you see them.
 // Part of Codetta's page; app.js is the entry point (see the note at its top).
 
-import { h, icon } from "./dom.js";
+import { h, icon, setKids } from "./dom.js";
 import { api } from "./api.js";
 import { plural, state, toast } from "./state.js";
 import { YOURS, folderCache } from "./browse.js";
@@ -37,13 +37,23 @@ function stars(value, save) {
   return Object.assign(box, { show });
 }
 
-/** An album's stars, on its page in Home. */
-export function albumStars(album, rating) {
-  return stars(rating || 0, async (n) => {
-    await api("PUT", "/api/yours/rating", { album: album.id, rating: n });
-    if (state.folder?.yours?.album?.id === album.id) state.folder.yours.rating = n;
+/** What the people here who share theirs give it, on average (never whose is whose: the server only
+ *  answers once there are enough of them). */
+function householdLine(line, d) {
+  line.hidden = !d;
+  if (d) setKids(line, h("span", { "aria-hidden": "true" }, "★ "), d.average.toLocaleString(undefined, { minimumFractionDigits: 1 }), "\u00a0· ", h("span", {}, `${d.people} people here`));
+}
+
+/** An album's stars, on its page in Home, with the household's average under them. */
+export function albumStars(album, rating, household) {
+  const line = h("p", { class: "rate-here" });
+  householdLine(line, household);
+  return h("div", { class: "rate-album" }, stars(rating || 0, async (n) => {
+    const d = await api("PUT", "/api/yours/rating", { album: album.id, rating: n });
+    householdLine(line, d.household);
+    if (state.folder?.yours?.album?.id === album.id) Object.assign(state.folder.yours, { rating: n, household: d.household });
     for (const key of [...folderCache.keys()]) if (key.startsWith(YOURS) && key !== state.path) folderCache.delete(key); // Albums, sorted by rating
-  });
+  }), line);
 }
 
 /** A song's stars, for the top of its menu: asked for as the menu opens. */
