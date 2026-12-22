@@ -5895,7 +5895,15 @@ html.desk.side-art-open .heard-side { display: none; }
 .heard-get { display: flex; justify-content: center; min-height: 48px; margin: 14px 0 10px; text-decoration: none; }
 .heard-on { display: grid; justify-items: start; gap: 8px; margin: 4px 0 10px; }
 .heard-byhand { margin-top: 12px; border-top: 1px solid var(--border); }
-.heard-byhand summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; color: var(--muted); font-weight: 600; }
+.heard-byhand summary { min-height: 48px; display: flex; align-items: center; justify-content: space-between; gap: 12px; cursor: pointer; color: var(--muted); font-weight: 600; list-style: none;
+  -webkit-tap-highlight-color: transparent; }
+.heard-byhand summary::-webkit-details-marker { display: none; }
+.heard-byhand summary svg { flex: none; width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round;
+  transition: transform 240ms var(--spring); }
+.heard-byhand[open] summary, .heard-byhand summary:active { color: var(--text); }
+.heard-byhand[open] summary svg { transform: rotate(90deg); }
+@media (hover: hover) { .heard-byhand summary:hover { color: var(--text); } }
+@media (prefers-reduced-motion: reduce) { .heard-byhand summary svg { transition: none; } }
 .heard-shot { display: block; width: 100%; max-width: 360px; height: auto; margin: 6px auto 12px; border-radius: 14px; }
 
 /* ---- A playlist's page (js/playlistpage.js): laid out as an album's ---- */

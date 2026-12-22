@@ -1003,7 +1003,12 @@ def test_the_iphone_shortcuts_setup_is_two_copies_and_a_button(page):
     assert rect(get)["bottom"] <= rect(get)["h"]  # no scrolling to reach it
     assert sheet.evaluate("(d) => d.scrollWidth <= d.clientWidth")
     assert not sheet.locator(".heard-shot").is_visible()
+    arrow = sheet.locator("summary svg")
+    turned = "(s) => new DOMMatrix(getComputedStyle(s).transform).b"
+    assert rect(sheet.locator("summary"))["right"] - rect(arrow)["right"] < 2 and arrow.evaluate(turned) == 0
     sheet.locator("summary").click()
+    page.wait_for_timeout(500)
+    assert arrow.evaluate(turned) > 0.99  # pointing down: it's open
     shot = sheet.locator(".heard-shot")
     shot.evaluate("(i) => i.scrollIntoView()")
     page.wait_for_timeout(700)

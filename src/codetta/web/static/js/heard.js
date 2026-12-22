@@ -42,7 +42,7 @@ async function passwordStep(box) {
 function iphoneSteps() {
   const password = h("div", {}, h("p", { class: "hint" }, "Loading…"));
   passwordStep(password);
-  const byHand = h("details", { class: "heard-byhand" }, h("summary", {}, "Or build it yourself"),
+  const byHand = h("details", { class: "heard-byhand" }, h("summary", {}, h("span", {}, "Or build it yourself"), icon("chevron")),
     h("ol", { class: "heard-ol" },
       h("li", {}, "In the Shortcuts app, tap +, and add Recognize Music."),
       h("li", {}, "Under it, add Get Contents of URL, with your address and /hooks/heard after it, and the method POST."),
