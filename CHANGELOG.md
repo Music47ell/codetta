@@ -8,8 +8,6 @@ All notable changes to Codetta. Versions follow [Semantic Versioning](https://se
 
 - **Top songs, by everyone or by you.** An artist's page now opens with their most popular songs, of the ones you have, in a strip you swipe sideways (See all lays them out). A switch shows your own most played instead, and it remembers which you like. It uses the Popular songs connection; with that off, or offline, it's your plays, as before.
 
-- **Settings never load forever.** Opening Settings just as the server restarted (an update, say) could leave "Loading…" up for good on a phone. It now asks again by itself after a few seconds, and offers Try again if that fails too.
-
 - **Playlists with a page of their own.** A playlist now opens like an album: its cover up front, its name, a description if you add one, how long it is, and Play and Shuffle. The cover is a mosaic of the albums inside, or a photo of yours, or one of its songs' covers (tap it to change it), and it shows in Home, the sidebar and your music apps. Reorder, Rename and Delete are in the ⋯ menu.
 
 - **Rate your music.** Five stars on every album's page in Home, and at the top of a song's menu: tap a star to rate, the same one again to take it away. They're the same ratings your music apps show and smart playlists use, and Albums and Songs can be sorted by them. Mixes lean towards songs you give four or five stars, and one star keeps a song out of mixes and Autoplay for good (it's still on its album). Only you see yours. Sharing Codetta with others? Anyone can choose to share their album ratings (Settings → Listening), and albums then show the average of the people here, never who gave what.
@@ -64,9 +62,13 @@ All notable changes to Codetta. Versions follow [Semantic Versioning](https://se
 
 - **Rules after every match.** Fill tags your way every time an album is matched, on Match on MusicBrainz, in the Inbox and by Auto-match: `albumartistsort` = `$swapprefix({albumartist})` for proper sort names, `date` = `$left({date},4)` for only the year, or anything else Fill a tag can do. Set them up in Settings → Library → After every match. The match's review shows what your rules change before anything is written, a switch skips them for one album, and one Undo takes back the match and the rules together.
 
-## Unreleased
+## 0.23.5 (2026-12-22)
+
+Sort your albums and songs, nearly every Picard script function, and playlists with a Play button.
 
 - **Sort your albums and songs.** Home's Albums and Songs pages have a new chip beside the title: sort by artist, title, date added, release date or most played, either way round, as a grid or a list. Each page remembers its own, and playing from the list follows the order you see.
+- **Play and Shuffle on a playlist's page**, first in its row of buttons, as albums have them.
+- **Fix: Settings could say "Loading…" forever.** Opening Settings just as the server restarted (an update, say) could leave parts of it waiting for good, mostly on a phone. They now ask again by themselves after a few seconds, and offer Try again if that fails too.
 - **Fix: tagger scripts with `$datetime` were turned down** ([#53](https://github.com/gavndev/codetta/issues/53)). Codetta now knows it, and nearly every other Picard function it was missing: 30 in all, among them `$dateformat`, `$year`, `$join`, `$slice`, `$sortmulti`, `$unique`, `$map`, `$foreach`, `$while`, `$ne`, `$eq_any` and `$max`, in tagger scripts, naming patterns and Fill a tag alike. The few that need what Codetta doesn't keep (`$performer`, `$countryname`, `$is_complete`, `$matchedtracks`) say so by name.
 
 ## 0.23.4 (2026-12-22)
