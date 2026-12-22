@@ -5,8 +5,8 @@ from __future__ import annotations
 
 import dataclasses
 import heapq
-import re
 import json
+import re
 import threading
 import time
 from pathlib import Path
