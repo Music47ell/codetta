@@ -1,6 +1,7 @@
 // An artist's page in Home (Apple Music style): their picture big with the name over it; Play (an artist
 // mix), Shuffle and Show in Library, as an album's page has them; their bio and similar artists, as their
-// Library folder has them; Top songs from your plays; their albums, singles and EPs, and the albums
+// Library folder has them; Top songs (what
+// everyone plays most, of those you have, or your own plays); their albums, singles and EPs, and the albums
 // they're on; then "Not in your library" (missing.js).
 // Server: routes/listening.py ``artist_page``, core/artistpages.py, /api/artists/about.
 // Part of Codetta's page; app.js is the entry point (see the note at its top).
@@ -77,18 +78,71 @@ function shelf(key, title, items, card, row, count) {
     shelfOf(key, items, card, row, { cls: "yours-genre-albums" }));
 }
 
+// ---- Top songs -----------------------------------------------------------------------------------------
+// Two lists of the songs you have: Popular (what everyone plays most, through /api/popular/artist: only
+// with the Popular songs connection on) and Your plays. Popular first, unless you last picked the other;
+// whichever there is when there's only one, and then with nothing to switch.
+
+const TOP_KEY = "codetta-artist-top"; // "yours", or nothing for Popular
+const popular = new Map(); // artist ID -> their popular songs ([] when nobody could say)
+let popularOff = 0; // the connection is off: not asked again for a minute (Settings may change it)
+const GIVE_UP = 6000; // ms before your plays show instead, if they haven't come
+
+const wantsYours = () => { try { return localStorage.getItem(TOP_KEY) === "yours"; } catch { return false; } };
+
+/** Their popular songs: an array when known, or a Promise of one. */
+function popularOf(id) {
+  if (popular.has(id)) return popular.get(id);
+  if (Date.now() < popularOff) return [];
+  const p = api("GET", `/api/popular/artist?id=${encodeURIComponent(id)}`).then((d) => {
+    if (!d.on) { popularOff = Date.now() + 60000; popular.delete(id); return []; }
+    popular.set(id, d.tracks);
+    return d.tracks;
+  }).catch(() => { popular.delete(id); return []; });
+  popular.set(id, p);
+  if (popular.size > 100) popular.delete(popular.keys().next().value);
+  return p;
+}
+
+function topSongs(f) {
+  const a = f.yours.artist, plays = f.yours.plays || {};
+  const mine = (f.yours.mine ??= f.yours.top); // kept apart: ``top`` grows to hold both lists
+  const box = h("section", { class: "yours-sec artist-top" });
+  let all = false; // See all: every one of them in rows, instead of a strip swiped sideways
+  const draw = (everyone) => {
+    f.yours.top = [...new Map([...mine, ...everyone].map((t) => [t.path, t])).values()]; // so each one's menu finds it
+    const both = mine.length > 0 && everyone.length > 0;
+    const showMine = mine.length > 0 && (!everyone.length || wantsYours());
+    const list = showMine ? mine : everyone;
+    box.hidden = !list.length;
+    if (!list.length) return;
+    const pick = (v) => { try { if (v) localStorage.setItem(TOP_KEY, "yours"); else localStorage.removeItem(TOP_KEY); } catch { /* private mode */ } draw(everyone); };
+    // On their own page the artist goes without saying: the album, and (in yours) how often you've played it.
+    const rows = list.map((t) => songRow(t, list, [first(t, "album"), showMine && plays[t.path] ? plural(plays[t.path], "play") : ""].filter(Boolean).join("\u00a0· ")));
+    setKids(box,
+      h("div", { class: "yours-sec-head" }, h("h2", {}, "Top songs"),
+        both ? null : h("span", { class: "yours-sec-count" }, !showMine ? "Popular" : a.total_plays ? "By your plays" : "Your favourites"),
+        h("span", { class: "spacer" }),
+        list.length > 3 ? h("button", { class: "yours-all link-btn", type: "button", "aria-expanded": String(all), onclick: () => { all = !all; draw(everyone); } }, all ? "Show less" : "See all") : null),
+      both ? h("div", { class: "order-toggle", role: "group", "aria-label": "Popular songs, or the ones you play most" },
+        [[false, "Popular"], [true, a.total_plays ? "Your plays" : "Your favourites"]].map(([v, label]) => h("button", { type: "button", "aria-pressed": String(showMine === v),
+          onclick: () => { if (showMine !== v) pick(v); } }, label))) : null,
+      h("div", { class: all || list.length <= 3 ? "yours-rows artist-top-rows" : "yours-strip" }, rows));
+  };
+  const known = popularOf(a.id);
+  if (Array.isArray(known)) { draw(known); return box; }
+  if (mine.length && wantsYours()) draw([]); // yours was picked: there already, and the switch joins it
+  else setKids(box, h("div", { class: "yours-sec-head" }, h("h2", {}, "Top songs")), lookingFor("Looking up their popular songs…"));
+  const late = setTimeout(() => { if (box.isConnected) draw([]); }, GIVE_UP);
+  known.then((songs) => { clearTimeout(late); draw(songs); });
+  return box;
+}
+
 /** Top songs and the albums, on the page's shelves. */
 export function renderYoursArtist(f) {
   const a = f.yours.artist;
-  const top = f.yours.top;
-  const plays = f.yours.plays || {};
   setKids(els.folders,
-    top.length ? h("section", { class: "yours-sec artist-top" },
-      h("div", { class: "yours-sec-head" }, h("h2", {}, "Top songs"),
-        h("span", { class: "yours-sec-count" }, a.total_plays ? "By your plays" : "Your favourites")),
-      // On their own page the artist goes without saying: the album, and how often you've played it.
-      h("div", { class: "yours-rows artist-top-rows" }, top.map((t) => songRow(t, top,
-        [first(t, "album"), plays[t.path] ? plural(plays[t.path], "play") : ""].filter(Boolean).join("\u00a0· "))))) : null,
+    topSongs(f),
     a.albums.length ? shelf("artistalbums", "Albums", a.albums.map(theirs), albumCard, albumRow, plural(a.albums.length, "album")) : null,
     a.singles.length ? shelf("artistsingles", "Singles & EPs", a.singles.map(theirs), albumCard, albumRow, plural(a.singles.length, "release")) : null,
     a.appears.length ? shelf("artistappears", "Appears on", a.appears, albumCard, albumRow, plural(a.appears.length, "album")) : null);

@@ -3667,8 +3667,8 @@
   "On an album's page in Home, a small star can mark the songs most people play, the way music apps do. Codetta asks ListenBrainz's public listening counts (or Deezer's chart, if Deezer is on), once a month at most per album, and only for albums you open.": "En la página de un álbum en Inicio, una pequeña estrella puede marcar las canciones que más gente escucha, como hacen las apps de música. Codetta consulta las escuchas públicas de ListenBrainz (o la lista de Deezer, si Deezer está activado), como mucho una vez al mes por álbum, y solo para los álbumes que abres.",
   "Only the songs' MusicBrainz IDs are sent (to Deezer: the album and artist names). Nothing about you or what you play.": "Solo se envían los ID de MusicBrainz de las canciones (a Deezer: los nombres del álbum y del artista). Nada sobre ti ni sobre lo que escuchas.",
   "Show popular songs": "Mostrar canciones populares",
-  "A star beside an album's most popular songs in Home, from ListenBrainz's public listening counts (or Deezer's chart for songs without MusicBrainz IDs, when Deezer is on too). No account needed.": "Una estrella junto a las canciones más populares de un álbum en Inicio, a partir de las escuchas públicas de ListenBrainz (o la lista de Deezer para canciones sin ID de MusicBrainz, si Deezer también está activado). No hace falta cuenta.",
-  "The MusicBrainz recording IDs of the songs on an album you open in Home, once a month at most (to Deezer: the album and artist names instead).": "Los ID de grabación de MusicBrainz de las canciones de un álbum que abres en Inicio, como mucho una vez al mes (a Deezer: los nombres del álbum y del artista).",
+  "A star beside an album's most popular songs in Home, and an artist's most popular songs on their page, from ListenBrainz's public listening counts (or Deezer's chart for songs without MusicBrainz IDs, when Deezer is on too). No account needed.": "Una estrella junto a las canciones más populares de un álbum en Inicio, y las canciones más populares de cada artista en su página, a partir de las escuchas públicas de ListenBrainz (o la lista de Deezer para canciones sin ID de MusicBrainz, si Deezer también está activado). No hace falta cuenta.",
+  "The MusicBrainz recording IDs of the songs on an album you open in Home, or of the artist whose page you open, once a month at most (to Deezer: the album and artist names instead).": "Los ID de grabación de MusicBrainz de las canciones de un álbum que abres en Inicio, o del artista cuya página abres, como mucho una vez al mes (a Deezer: los nombres del álbum y del artista).",
   "Fill in this folder's tags from a Tag Preset, or make and edit presets": "Rellenar las etiquetas de esta carpeta con una plantilla, o crear y editar plantillas",
   "Player colours": "Colores del reproductor",
   "The full player in the colours of the song's cover. Solid is one colour, Gradient blends a few, Fluid moves them slowly (a little more battery). Off is plain dark grey.": "El reproductor completo con los colores de la portada de la canción. Sólido es un color, Degradado mezcla varios, Fluido los mueve despacio (gasta algo más de batería). Desactivado es un gris oscuro liso.",
@@ -3895,6 +3895,10 @@
   "Rate": "Valorar",
   "By artist": "Por artista",
   "Highest rated": "Mejor valorados",
-  "Rate a song or an album.": "Valora una canción o un álbum."
+  "Rate a song or an album.": "Valora una canción o un álbum.",
+  "Looking up their popular songs…": "Buscando sus canciones populares…",
+  "Your plays": "Tus escuchas",
+  "Popular songs, or the ones you play most": "Canciones populares, o las que más escuchas",
+  "Show less": "Mostrar menos"
  }
 }

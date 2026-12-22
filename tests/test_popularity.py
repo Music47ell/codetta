@@ -87,3 +87,59 @@ def test_the_route_is_off_until_switched_on(album_dir, tmp_path):  # noqa: F811
         got = c.get("/api/popular", params={"album": aid}).json()
         assert got["on"] is True and isinstance(got["paths"], list)
         assert c.get("/api/popular", params={"album": "nope"}).status_code == 404
+
+
+def test_an_artists_most_popular_songs_among_yours(tmp_path):
+    """Everything of theirs you have, the most played first, each song once; kept for a month."""
+    songs = album() + [Song("Best of/01.flac", IDS[8], "Song 3 (Remastered)", "Band", "Best of", 1)]
+    asked = []
+
+    def post(url, body):
+        asked.append(body)
+        n = {IDS[0]: 50, IDS[2]: 900, IDS[5]: 400, IDS[8]: 100}
+        return [{"recording_mbid": m, "total_listen_count": n.get(m, 0)} for m in body["recording_mbids"]]
+
+    pop = Popularity(tmp_path / "p.json", post, None)
+    want = ["A/03.flac", "A/06.flac", "A/01.flac"]  # song 3 once, where it's played most
+    assert pop.artist("r1", "Band", songs, listenbrainz=True, deezer=False) == want
+    assert Popularity(tmp_path / "p.json", post, None).artist("r1", "Band", songs, listenbrainz=True, deezer=False) == want and len(asked) == 1
+    pop.artist("r1", "Band", songs[:-1], listenbrainz=True, deezer=False)  # their songs changed: asked again
+    assert len(asked) == 2
+    assert pop.artist("r2", "Band", songs[:2], listenbrainz=True, deezer=False) == []  # one song known is no chart
+
+
+def test_an_artists_popular_songs_from_deezer_without_ids(tmp_path):
+    urls = []
+
+    def get(url):
+        urls.append(url)
+        if "/search/artist" in url:
+            return {"data": [{"id": 5, "name": "Band of Others"}, {"id": 6, "name": "BAND"}]}
+        return {"data": [{"title": t} for t in ("Not yours", "Song 4", "Song 2 (Live)", "Song 1")]}
+
+    def down(*_):
+        raise OSError("offline")
+    pop = Popularity(tmp_path / "p.json", None, get)
+    assert pop.artist("r1", "Band", album(ids=False), listenbrainz=True, deezer=True) == ["A/04.flac", "A/02.flac", "A/01.flac"]
+    assert "/artist/6/top" in urls[1]  # the artist of that name, not the first result
+    assert Popularity(tmp_path / "q.json", down, down).artist("r1", "Band", album(), listenbrainz=True, deezer=True) == []
+
+
+def test_top_songs_route_only_asks_when_its_on(album_dir, tmp_path):  # noqa: F811
+    asked = []
+
+    def post(url, body):
+        asked.append(body)
+        return []
+    with TestClient(create_app(Settings(music_dir=album_dir, config_dir=tmp_path / "config"), post_json=post)) as c:
+        c.post("/api/auth/setup", json={"username": "owner", "password": PASSWORD})
+        for _ in range(200):
+            found = c.get("/api/artists", params={"credit": "Coda Tester"}).json()["artists"]
+            if found and found[0].get("page"):
+                break
+            time.sleep(0.05)
+        who = {"id": found[0]["page"]}
+        assert c.get("/api/popular/artist", params=who).json() == {"on": False, "tracks": []} and not asked
+        c.put("/api/connections", json={"enabled": {"popular": True}})
+        assert c.get("/api/popular/artist", params=who).json() == {"on": True, "tracks": []}
+        assert c.get("/api/popular/artist", params={"id": "r-nope"}).status_code == 404

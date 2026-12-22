@@ -146,10 +146,10 @@ CONNECTIONS: tuple[Connection, ...] = (
     ),
     Connection(
         "popular", "Popular songs",
-        "A star beside an album's most popular songs in Home, from ListenBrainz's public listening counts "
+        "A star beside an album's most popular songs in Home, and an artist's most popular songs on their page, from ListenBrainz's public listening counts "
         "(or Deezer's chart for songs without MusicBrainz IDs, when Deezer is on too). No account needed.",
-        "The MusicBrainz recording IDs of the songs on an album you open in Home, once a month at most "
-        "(to Deezer: the album and artist names instead).",
+        "The MusicBrainz recording IDs of the songs on an album you open in Home, or of the artist whose page you open, "
+        "once a month at most (to Deezer: the album and artist names instead).",
         ("api.listenbrainz.org", "api.deezer.com"), "POPULAR",
     ),
     Connection(

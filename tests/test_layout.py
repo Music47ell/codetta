@@ -915,3 +915,40 @@ def test_rating_an_album_and_a_song(page):
     page.wait_for_timeout(500)
     stars.nth(3).click()  # as it was, for the tests after this one
     page.wait_for_timeout(300)
+
+
+@pytest.mark.parametrize("page", ["phone", "desktop"], indirect=True)
+def test_top_songs_switch_between_popular_and_yours(page):
+    """An artist's Top songs: Popular first, your own plays a tap away and remembered, See all lays them out;
+    with the connection off (or offline) it's your plays alone, with nothing to switch."""
+    from codetta.core.subsonic import make_id
+    on = {"is": True}
+    paths = [f"{ALBUM}/{n:02d} Song {n}.flac" for n in range(1, SONGS + 1)]
+    song = lambda p: {"path": p, "name": p.rsplit("/", 1)[1], "tags": {"title": [p.rsplit(" ", 1)[1][:-5].join(["Song ", ""])], "album": ["Quiet Harbour"]}, "duration": 1}  # noqa: E731
+    page.route("**/api/popular/artist*", lambda r: r.fulfill(json={"on": True, "tracks": [song(p) for p in reversed(paths)]} if on["is"] else {"on": False, "tracks": []}))
+    page.evaluate("async (ps) => { for (const path of ps) await fetch('/api/played', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ path }) }); }", paths[:4])
+    page.evaluate(f"location.hash = '#yours/artist/{make_id('r', 'northern lights')}'")
+    top = page.locator(".artist-top")
+    top.locator(".yours-song").first.wait_for()
+    page.wait_for_timeout(500)
+    first = lambda: top.locator(".yours-song").first.get_attribute("data-path")  # noqa: E731
+    assert first() == paths[-1] and top.locator(".order-toggle button").count() == 2
+    strip = top.locator(".yours-strip")
+    assert strip.evaluate("(s) => s.scrollWidth > s.clientWidth")  # swiped sideways
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    top.locator("button", has_text="See all").click()
+    assert strip.count() == 0 and top.locator(".yours-song").count() == SONGS
+    top.locator(".order-toggle button", has_text="Your plays").click()
+    assert first() in paths[:4]
+    page.evaluate("location.hash = '#yours'")
+    page.locator(".yours-shelf, .yours-rows").first.wait_for()
+    page.evaluate("history.back()")
+    top.locator(".yours-song").first.wait_for()
+    page.wait_for_timeout(500)
+    assert first() in paths[:4]  # remembered
+    page.evaluate("localStorage.removeItem('codetta-artist-top')")
+    on["is"] = False
+    page.reload()
+    top.locator(".yours-song").first.wait_for()
+    page.wait_for_timeout(500)
+    assert first() in paths[:4] and top.locator(".order-toggle").count() == 0

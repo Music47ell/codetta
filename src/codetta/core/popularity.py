@@ -8,10 +8,16 @@ What's popular is relative to the album, as Apple Music shows it: its most playe
 five at most), and only those played at least a quarter as much as its biggest song. A single or a
 two-song release gets no stars. Answers are kept for a month (a failed lookup for a day), so an album
 is asked about once in a long while, and never while nobody opens it.
+
+An artist's page has the same for all of theirs that you own (``Popularity.artist``): your songs of theirs,
+the ones most people play first, a song on two albums once. By recording ID again (asking ListenBrainz for
+an artist's whole list instead is over a megabyte and takes it many seconds), or Deezer's own top list for
+the artist, matched to your songs by title.
 """
 
 from __future__ import annotations
 
+import hashlib
 import json
 import re
 import threading
@@ -29,6 +35,9 @@ DEEZER = "https://api.deezer.com"
 KEEP = 30 * 86400
 KEEP_FAILED = 86400
 MAX_ALBUMS = 20000
+ARTIST_TOP = 20  # songs in an artist's Top songs
+ARTIST_SONGS = 1000  # of theirs asked about, at most
+ARTIST_ENOUGH = 3  # fewer known than this isn't a chart
 BATCH = 100
 _MBID = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
 
@@ -120,6 +129,61 @@ class Popularity:
         finally:
             with self._lock:
                 self._busy.discard(key)
+
+    def artist(self, key: str, name: str, songs: list[Song], listenbrainz: bool, deezer: bool) -> list[str]:
+        """The artist's most popular songs among ``songs`` (paths, the most popular first), looked up (and
+        kept) when they aren't known yet. [] when nobody could say."""
+        songs = songs[:ARTIST_SONGS]
+        key = f"artist:{key}"
+        sig = hashlib.sha1(self.signature(songs).encode(), usedforsecurity=False).hexdigest()
+        with self._lock:
+            hit = self._albums.get(key)
+            if hit and hit.get("sig") == sig and time.time() - hit.get("at", 0) <= (KEEP if hit.get("top") else KEEP_FAILED):
+                return list(hit.get("top") or [])
+            if key in self._busy:
+                return []
+            self._busy.add(key)
+        try:
+            top: list[str] = []
+            with_ids = [s for s in songs if _MBID.match(s.mbid.lower())]
+            if listenbrainz and self.post_json and len(with_ids) * 2 >= len(songs):
+                top = self._chart(self._listenbrainz(with_ids), songs)
+            if not top and deezer and self.get_json:
+                top = self._chart(self._deezer_artist(name, songs), songs)
+            with self._lock:
+                self._albums[key] = {"at": time.time(), "sig": sig, "top": top}
+                self._save()
+            return top
+        finally:
+            with self._lock:
+                self._busy.discard(key)
+
+    @staticmethod
+    def _chart(counts: dict[str, float], songs: list[Song]) -> list[str]:
+        """Most played first, a song that's on two albums only once (where it's played most)."""
+        title = {s.path: fold(s.title) or s.path for s in songs}
+        seen, out = set(), []
+        for p in sorted(counts, key=lambda p: (-counts[p], p)):
+            if title[p] not in seen:
+                seen.add(title[p])
+                out.append(p)
+        return out[:ARTIST_TOP] if len(out) >= ARTIST_ENOUGH else []
+
+    def _deezer_artist(self, name: str, songs: list[Song]) -> dict[str, float]:
+        """Deezer's top list for the artist of exactly this name, as counts for the songs you have on it."""
+        try:
+            found = self.get_json(f"{DEEZER}/search/artist?q={urllib.parse.quote(name)}&limit=10") or {}
+            who = next((a for a in found.get("data", []) if isinstance(a, dict) and a.get("id") and fold(str(a.get("name", ""))) == fold(name)), None)
+            if not who:
+                return {}
+            tracks = (self.get_json(f"{DEEZER}/artist/{int(who['id'])}/top?limit=100") or {}).get("data", [])
+        except Exception:  # noqa: BLE001 - offline, busy: asked again tomorrow
+            return {}
+        place: dict[str, float] = {}
+        for i, t in enumerate(tracks if isinstance(tracks, list) else []):
+            if isinstance(t, dict):
+                place.setdefault(fold(str(t.get("title_short") or t.get("title") or "")), float(1000 - i))
+        return {s.path: place[k] for s in songs if (k := fold(s.title)) and k in place}
 
     def _listenbrainz(self, songs: list[Song]) -> dict[str, float]:
         out: dict[str, float] = {}
