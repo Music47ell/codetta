@@ -3809,9 +3809,6 @@ dialog.confirm.wipe-final-step .sheet-head h2 { width: 100%; }
 .folders.yours-host { display: block; border-top: 0; }
 .yours-head h1 { font-size: 44px; }
 .yours-head p { color: var(--muted); margin-top: 6px; }
-.yours-tools { display: flex; gap: 8px; margin-top: 12px; }
-.yours-tools .btn { display: inline-flex; align-items: center; gap: 6px; }
-.yours-tools .btn svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 .yours-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; margin: 8px 0 28px; }
 .yours-tile { display: flex; align-items: center; gap: 14px; padding: 14px; border-radius: 16px; border: 1px solid var(--border);
   background: var(--surface); color: var(--text); text-decoration: none; transition: transform var(--dur) var(--ease-out), border-color var(--dur); }
@@ -5900,3 +5897,14 @@ html.desk.side-art-open .heard-side { display: none; }
 .heard-byhand { margin-top: 12px; border-top: 1px solid var(--border); }
 .heard-byhand summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; color: var(--muted); font-weight: 600; }
 .heard-shot { display: block; width: 100%; max-width: 360px; height: auto; margin: 6px auto 12px; border-radius: 14px; }
+
+/* ---- A playlist's page (js/playlistpage.js): laid out as an album's ---- */
+button.pl-cover { cursor: pointer; }
+@media (hover: hover) { button.pl-cover:hover img { filter: brightness(0.88); } }
+.yours-pl-by { font-weight: 600; margin-top: 6px; }
+.yours-pl-page .yours-mix-note { overflow-wrap: anywhere; white-space: pre-line; }
+.pl-pick { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 10px; max-height: 50vh; overflow-y: auto; padding: 4px; }
+.pl-pick-one { padding: 0; border: 0; background: none; border-radius: 10px; overflow: hidden; aspect-ratio: 1; cursor: pointer; outline: 3px solid transparent; outline-offset: 1px; }
+.pl-pick-one img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.pl-pick-one[aria-checked="true"] { outline-color: var(--accent); }
+@media (max-width: 760px) { .yours-pl-page .yours-mix-note { margin-inline: auto; } }

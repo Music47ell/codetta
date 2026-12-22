@@ -1,0 +1,125 @@
+"""Playlist covers: the mosaic, a picture of your own, and where they show (core/playlistcovers.py)."""
+
+import io
+import shutil
+import time
+
+import pytest
+from fastapi.testclient import TestClient
+from PIL import Image
+
+from codetta.core import playlistcovers as pc
+from codetta.core.engine import MetadataEngine
+from codetta.web.app import Settings, create_app
+from tests.conftest import FIXTURES_DIR
+from tests.test_musicbrainz import PASSWORD
+
+COLOURS = [(200, 20, 20), (20, 200, 20), (20, 20, 200), (200, 200, 20), (200, 20, 200)]
+
+
+def picture(rgb, size=(400, 300), fmt="JPEG", **kw):
+    buf = io.BytesIO()
+    Image.new("RGB", size, rgb).save(buf, fmt, **kw)
+    return buf.getvalue()
+
+
+def corners(data):
+    with Image.open(io.BytesIO(data)) as im:
+        assert im.format == "JPEG" and im.width == im.height
+        w = im.width
+        return [im.convert("RGB").getpixel(at) for at in ((w // 4, w // 4), (3 * w // 4, w // 4), (w // 4, 3 * w // 4), (3 * w // 4, 3 * w // 4))]
+
+
+def near(a, b):
+    return all(abs(x - y) < 24 for x, y in zip(a, b, strict=True))
+
+
+@pytest.fixture
+def client(tmp_path):
+    engine = MetadataEngine()
+    for i, rgb in enumerate(COLOURS):
+        d = tmp_path / "music" / "Artist" / f"Album {i}"
+        d.mkdir(parents=True)
+        shutil.copy2(FIXTURES_DIR / "sample.flac", d / "01.flac")
+        engine.update_tags(d / "01.flac", {"title": f"Song {i}", "artist": "Artist", "albumartist": "Artist", "album": f"Album {i}", "tracknumber": "1"})
+        engine.update_artwork(d / "01.flac", picture(rgb))
+    with TestClient(create_app(Settings(music_dir=tmp_path / "music", config_dir=tmp_path / "config"))) as c:
+        c.post("/api/auth/setup", json={"username": "owner", "password": PASSWORD})
+        for _ in range(200):
+            if len(c.get("/api/yours", params={"view": "albums"}).json()["albums"]) == len(COLOURS):
+                break
+            time.sleep(0.05)
+        yield c
+
+
+def song(i):
+    return f"Artist/Album {i}/01.flac"
+
+
+def listed(c, pid):
+    return next(p for p in c.get("/api/yours").json()["playlists"] if p["id"] == pid)
+
+
+def test_a_mosaic_of_the_first_four_albums_or_the_first_whole(client):
+    c = client
+    pid = c.post("/api/playlists", json={"name": "Mine", "paths": []}).json()["id"]
+    assert listed(c, pid)["cover"] == "" and c.get(f"/api/playlists/{pid}/cover").status_code == 404  # nothing in it yet
+    c.put(f"/api/playlists/{pid}", json={"add": [song(0), song(1), song(2)]})
+    three = listed(c, pid)["cover"]
+    assert all(near(p, COLOURS[0]) for p in corners(c.get(f"/api/playlists/{pid}/cover").content))  # fewer than four: the first
+    c.put(f"/api/playlists/{pid}", json={"add": [song(3), song(4)]})
+    assert listed(c, pid)["cover"] != three  # another address, so browsers and apps fetch it
+    got = corners(c.get(f"/api/playlists/{pid}/cover", params={"size": 600}).content)
+    assert all(near(p, want) for p, want in zip(got, COLOURS, strict=False))
+    page = c.get("/api/yours", params={"view": "playlist", "id": pid}).json()
+    assert page["cover"] == listed(c, pid)["cover"] and page["own_cover"] is False
+
+
+def test_a_picture_of_your_own_or_a_songs(client):
+    c = client
+    pid = c.post("/api/playlists", json={"name": "Mine", "paths": [song(i) for i in range(4)]}).json()["id"]
+    mosaic = listed(c, pid)["cover"]
+    url = f"/api/playlists/{pid}/cover"
+    where = Image.Exif()
+    where[0x010E] = "my home address"
+    assert c.put(url, content=picture((10, 120, 130), fmt="PNG", exif=where)).status_code == 200
+    data = c.get(url).content
+    assert all(near(p, (10, 120, 130)) for p in corners(data)) and b"my home address" not in data
+    assert listed(c, pid)["cover"] != mosaic and c.get("/api/yours", params={"view": "playlist", "id": pid}).json()["own_cover"] is True
+    assert c.put(url, params={"path": song(2)}).status_code == 200 and all(near(p, COLOURS[2]) for p in corners(c.get(url).content))
+    # Music apps get it, under an ID that changes with it.
+    pw = c.put("/api/subsonic", json={"enabled": True}).json()["password"]
+    ask = {"u": "owner", "p": pw, "f": "json"}
+    art = c.get("/rest/getPlaylist", params={**ask, "id": pid}).json()["subsonic-response"]["playlist"]["coverArt"]
+    assert art == f"pl-{pid}~{listed(c, pid)['cover']}"
+    assert all(near(p, COLOURS[2]) for p in corners(c.get("/rest/getCoverArt", params={**ask, "id": art, "size": 300}).content))
+    # Not pictures, nor songs without one.
+    assert c.put(url, content=b"<svg onload=alert(1)>").status_code == 422 and c.put(url, content=b"").status_code == 422
+    assert c.put(url, params={"path": "../../etc/passwd"}).status_code == 400
+    assert c.put(url, content=b"x" * (2 * 1024 * 1024)).status_code == 413
+    assert all(near(p, COLOURS[2]) for p in corners(c.get(url).content))  # the one there stays
+    assert c.delete(url).status_code == 200 and listed(c, pid)["cover"] == mosaic
+    # Gone with its playlist: the next one never inherits it.
+    c.put(url, content=picture((1, 2, 3)))
+    c.delete(f"/api/playlists/{pid}")
+    again = c.post("/api/playlists", json={"name": "Next", "paths": []}).json()["id"]
+    assert listed(c, again)["cover"] == "" and c.put("/api/playlists/9999/cover", content=picture((1, 2, 3))).status_code == 404
+
+
+def test_a_description_and_each_persons_own(client):
+    c = client
+    pid = c.post("/api/playlists", json={"name": "Mine", "paths": [song(0)]}).json()["id"]
+    assert c.put(f"/api/playlists/{pid}", json={"comment": "For the road"}).status_code == 200
+    d = c.get("/api/yours", params={"view": "playlist", "id": pid}).json()
+    assert d["comment"] == "For the road" and d["name"] == "Mine" and len(d["tracks"]) == 1
+    c.post("/api/people", json={"username": "sam", "password": "correct horse 2"})
+    sam = TestClient(c.app)
+    sam.post("/api/auth/login", json={"username": "sam", "password": "correct horse 2"})
+    url = f"/api/playlists/{pid}/cover"
+    assert sam.get(url).status_code == 404 and sam.put(url, content=picture((1, 2, 3))).status_code == 404 and sam.delete(url).status_code == 404
+
+
+def test_pictures_too_large_to_open_are_refused(monkeypatch):
+    monkeypatch.setattr(pc, "MAX_PIXELS", 1000)
+    with pytest.raises(pc.CoverError):
+        pc.own(picture((1, 2, 3)))

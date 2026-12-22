@@ -31,7 +31,8 @@ import { albumBackdrop } from "./albumbg.js";
 import { pickImport, quickImportFolder } from "./files.js";
 import { scrubber } from "./scrubber.js";
 import { loadPopular, popularStar } from "./popular.js";
-import { badgesOn, markPlace, openRecreateMenu, qualityBadge, scrobbleItem, yoursLink, renderYoursBody, renderYoursFavourites, renderYoursGenre, renderYoursLibrary, reorderGrip, yoursHead, yoursView } from "./yours.js";
+import { badgesOn, markPlace, openRecreateMenu, qualityBadge, scrobbleItem, yoursLink, renderYoursBody, renderYoursFavourites, renderYoursGenre, renderYoursLibrary, reorderGrip, yoursHead, yoursView, playlistTools, reordering, setReorder } from "./yours.js";
+import { playlistCoverUrl } from "./playlistpage.js";
 import { renderYoursStats } from "./stats.js";
 import { heartButton } from "./hearts.js";
 import { copySelected, pasteSelected } from "./selection.js";
@@ -448,12 +449,15 @@ export function renderFolderHead() {
   if (f.yours) {
     // An album's page also has "Scrobbling…" (everyone's, listeners too: it's about their own plays).
     const album = f.yours.view === "album" ? f.yours.album : null;
-    const tools = [album?.id ? scrobbleItem(album.id, album.name) : null, ...folderTools(f)].filter(Boolean);
-    els.folderHead.replaceChildren(yoursHead(f), ...!f.tracks.length ? [] : [h("div", { class: "folder-actions" },
+    const playlist = f.yours.view === "playlist";
+    const tools = [album?.id ? scrobbleItem(album.id, album.name) : null, ...playlist ? playlistTools(f) : [],
+      ...!f.tracks.length ? [] : playlist ? folderTools(f).map((t) => ({ ...t, primary: false })) : folderTools(f)].filter(Boolean);
+    els.folderHead.replaceChildren(yoursHead(f), ...!f.tracks.length && !playlist ? [] : [h("div", { class: "folder-actions" },
       ...tools.filter((t) => t.primary).map((t) => iconButton(t.icon, t.label, t.run, { title: t.title, cls: "tool-desktop tool-labelled" })),
       tools.some((t) => !t.primary) ? iconButton("more", "More", (e) => openToolsMenu(e.currentTarget, [...tools.filter((t) => !t.primary), ...motionTools(f)]),
         { title: "More for these songs", cls: "tool-desktop tool-labelled" }) : null,
       tools.length ? iconButton("more", "More", (e) => openToolsMenu(e.currentTarget, [...tools, ...motionTools(f)]), { cls: "tool-more" }) : null,
+      reordering() ? h("button", { class: "btn primary", type: "button", onclick: () => setReorder(false) }, icon("check"), "Done") : null,
       // A mix's page: draw it again, or give it its own length and leanings.
       f.yours.view === "mix" && f.yours.mix?.recreate ? iconButton("refresh", "Recreate", (e) => openRecreateMenu(e.currentTarget, f.yours.mix),
         { title: "Fresh picks now, or this mix's own length and leanings", cls: "tool-labelled" }) : null,
@@ -613,7 +617,8 @@ export function renderFolders() {
   else clearMissing();
   scrubber(null);
   const album = state.folder?.yours?.view === "album" ? state.folder.yours.album : null;
-  albumBackdrop(album?.cover ? `/api/art?path=${encodeURIComponent(album.cover.path)}${album.cover.hash ? `&v=${album.cover.hash}` : ""}&size=600` : null);
+  const pl = state.folder?.yours?.view === "playlist" ? state.folder.yours : null; // a playlist's page takes its cover's colours too
+  albumBackdrop(pl?.cover ? playlistCoverUrl(pl.id, pl.cover, 600) : album?.cover ? `/api/art?path=${encodeURIComponent(album.cover.path)}${album.cover.hash ? `&v=${album.cover.hash}` : ""}&size=600` : null);
   els.folders.classList.toggle("mbx-host", !!state.folder?.mb);
   if (state.folder?.mb) { renderMbBody(state.folder); return; }
   const yv = state.folder?.yours?.view;

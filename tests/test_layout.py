@@ -1029,3 +1029,59 @@ def test_settings_ask_again_when_an_answer_never_comes(page):
     assert page.locator("#set-mixes .loading").count() == 1 and len(asked) == 1
     page.locator("#set-mixes .set-row").first.wait_for(timeout=9000)
     assert len(asked) == 2 and page.locator("#set-mixes .loading").count() == 0
+
+
+@pytest.mark.parametrize("page", ["phone", "phone-app", "desktop"], indirect=True)
+def test_a_playlists_page_is_laid_out_like_an_albums(page):
+    """The cover up front, Play in reach above the player, and the rest in the ⋯ menu: reordering, a
+    description, a photo of your own for the cover, and back to the mosaic."""
+    import io
+
+    from PIL import Image
+    paths = [f"{ALBUM}/{n:02d} Song {n}.flac" for n in range(1, 6)]
+    pid = page.evaluate("""async (paths) => { const r = await fetch('/api/playlists', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: 'Road trip', paths }) }); return (await r.json()).id; }""", paths)
+    try:
+        page.evaluate(f"location.hash = '#yours/playlist/{pid}'")
+        head = page.locator(".yours-pl-page")
+        head.wait_for()
+        page.wait_for_timeout(600)
+        play = head.locator("button", has_text="Play")
+        assert covered(play) == "" and "5 songs" in head.inner_text() and "Updated today" in head.inner_text()
+        cover = head.locator(".pl-cover")
+        assert rect(cover)["top"] < rect(head.locator("h1"))["top"] + 1
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        more = page.locator(".folder-actions button:visible", has_text="More").first
+        if not more.count():
+            more = page.locator(".folder-actions button[aria-label='More']:visible").first
+
+        def menu(label):
+            more.click()
+            page.locator(".tools-menu .tools-item", has_text=label).click()
+            page.wait_for_timeout(300)
+        menu("Add a description")
+        page.locator("dialog[open] textarea").fill("Windows down")
+        page.locator("dialog[open] button", has_text="Save").click()
+        head.get_by_text("Windows down").wait_for()
+        # A photo: cropped here, sent, and shown.
+        buf = io.BytesIO()
+        Image.new("RGB", (900, 500), (200, 60, 30)).save(buf, "PNG")
+        cover.click()
+        with page.expect_file_chooser() as chooser:
+            page.locator(".tools-menu .tools-item", has_text="Choose a photo").click()
+        chooser.value.set_files({"name": "photo.png", "mimeType": "image/png", "buffer": buf.getvalue()})
+        cover.locator("img").wait_for()
+        page.wait_for_timeout(800)
+        assert cover.locator("img").evaluate("(i) => i.complete && i.naturalWidth === 1000")
+        if os.environ.get("LAYOUT_SHOTS"):
+            page.screenshot(path=os.path.join(os.environ["LAYOUT_SHOTS"], f"pl-{page.layout}.png"))
+        # Reordering has a way out in sight.
+        menu("Reorder")
+        assert page.locator(".reorder-grip").count() == 5
+        page.locator(".folder-actions button", has_text="Done").click()
+        assert page.locator(".reorder-grip").count() == 0
+        cover.click()
+        page.locator(".tools-menu .tools-item", has_text="Back to the mosaic").click()
+        page.wait_for_timeout(600)
+        assert cover.locator("img").count() == 0  # these songs have no covers: a note
+    finally:
+        page.evaluate("(id) => fetch(`/api/playlists/${id}`, { method: 'DELETE' })", pid)

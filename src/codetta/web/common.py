@@ -188,7 +188,7 @@ LISTENER_ROUTES = frozenset({
     ("GET", "/api/mixes/custom"), ("GET", "/api/mixes/options"), ("POST", "/api/mixes/preview"),
     ("PUT", "/api/mixes/custom/{slot}"), ("PUT", "/api/mixes/custom/{slot}/on"), ("DELETE", "/api/mixes/custom/{slot}"),
     ("GET", "/api/wrapped"), ("POST", "/api/wrapped/playlist"), ("PUT", "/api/wrapped/hidden"),
-    ("POST", "/api/playlists"), ("PUT", "/api/playlists/{pid}"), ("DELETE", "/api/playlists/{pid}"),
+    ("POST", "/api/playlists"), ("PUT", "/api/playlists/{pid}"), ("DELETE", "/api/playlists/{pid}"), ("GET", "/api/playlists/{pid}/cover"), ("PUT", "/api/playlists/{pid}/cover"), ("DELETE", "/api/playlists/{pid}/cover"),
     ("POST", "/api/playlists/spotify"), ("POST", "/api/playlists/import-songs"), ("POST", "/api/heard"),
     ("GET", "/api/smart-playlists"), ("POST", "/api/smart-playlists"), ("DELETE", "/api/smart-playlists/{key}"), ("POST", "/api/smart-playlists/check"), ("GET", "/api/smart-playlists/{sid}/text"), ("PUT", "/api/smart-playlists/{key}"),
     ("GET", "/api/listenbrainz"), ("PUT", "/api/listenbrainz"), ("POST", "/api/listenbrainz/test"),
@@ -743,6 +743,7 @@ class SpotifyImportIn(BaseModel):
 
 class PlaylistChangeIn(BaseModel):
     name: str | None = Field(default=None, max_length=200)
+    comment: str | None = Field(default=None, max_length=1000)  # its description, as music apps show it
     add: list[Annotated[str, Field(max_length=MAX_PATH_CHARS)]] = Field(default=[], max_length=MAX_PATHS_PER_REQUEST)
     remove: list[Annotated[str, Field(max_length=MAX_PATH_CHARS)]] = Field(default=[], max_length=MAX_PATHS_PER_REQUEST)  # every copy of these songs
     # The same songs in a new order (dragged on the page). Refused when the playlist changed meanwhile.

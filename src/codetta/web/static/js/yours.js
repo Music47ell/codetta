@@ -19,6 +19,7 @@ import { currentLanguage, t as tr } from "./i18n.js";
 import { heartButton, markSongs, seedSongs } from "./hearts.js";
 import { albumBio, albumCredits, artistAvatar, artistButton, bioTop } from "./artists.js";
 import { openPlaylistImport } from "./playlistfiles.js";
+import { coverMenu, describePlaylist, playlistCover, playlistHead } from "./playlistpage.js";
 import { statsHead, statsQuery } from "./stats.js";
 import { appMode, onLayoutChange } from "./appmode.js";
 import { festiveHello } from "./festive.js";
@@ -88,7 +89,8 @@ export async function fetchYours(path) {
         albums: d.albums, plays: d.plays, starred: d.starred, total: d.total } };
   }
   return { path, name: d.name, breadcrumbs: [...crumbs(), { name: d.name, path, ui: view !== "playlist" }], folders: [], tracks: d.tracks, skipped: 0,
-    yours: { view, id, plays: d.plays, starred: d.starred, total: d.total, albums: d.albums || [], artists: d.artists || [] } };
+    yours: { view, id, plays: d.plays, starred: d.starred, total: d.total, albums: d.albums || [], artists: d.artists || [],
+      comment: d.comment || "", changed: d.changed, cover: d.cover || "", own_cover: !!d.own_cover } }; // a playlist's own
 }
 
 export const yours = { summary: null };
@@ -577,21 +579,14 @@ export function yoursHead(f) {
     return h("div", { class: "yours-head" }, h("h1", {}, f.name),
       h("p", {}, parts.length ? parts.join("\u00a0· ") : "No favourites yet. Tap the ♥ on an album's page or next to a song."));
   }
-  const n = f.tracks.length;
-  const tools = [];
   if (y.view === "playlist") {
     if (ro.id !== y.id) ro.on = false; // another playlist: reordering starts off
-    const filtered = !!state.filter || state.tagFilters.length > 0;
-    tools.push(h("button", { class: `btn${ro.on ? " primary" : ""}`, type: "button", disabled: n < 2 || (filtered && !ro.on),
-      title: filtered ? "Clear the search box and tag filter to reorder" : "Drag songs into a new order",
-      onclick: () => { ro.on = !ro.on; ro.id = y.id; renderFolderHead(); renderTracks(); } }, icon("grip"), ro.on ? "Done" : "Reorder"));
-    tools.push(h("button", { class: "btn", type: "button", onclick: () => renamePlaylist(y.id, f.name) }, icon("rename"), "Rename"),
-      h("button", { class: "btn danger", type: "button", onclick: () => deletePlaylist(y.id, f.name) }, icon("trash"), "Delete"));
+    return playlistHead(f);
   }
+  const n = f.tracks.length;
   return h("div", { class: "yours-head" },
-    y.view === "playlist" ? h("h1", { dir: "auto" }, f.name) : h("h1", {}, f.name), // a playlist's name is the user's; Favourites, Most played are Codetta's
-    h("p", {}, n ? plural(n, "song") : y.view === "playlist" ? "This playlist is empty. Select songs anywhere and use Add to…" : "Nothing played yet."),
-    tools.length ? h("div", { class: "yours-tools" }, tools) : null);
+    h("h1", {}, f.name),
+    h("p", {}, n ? plural(n, "song") : "Nothing played yet."));
 }
 
 // ---- A genre's bio, from Wikipedia (the Wikipedia connection) ------------------------------------------
@@ -1172,9 +1167,7 @@ export function renderYoursBody(f) {
         h("button", { class: "btn small", type: "button", onclick: () => newPlaylist([]) }, icon("plus"), "New playlist"))),
     y.playlists.length ? h("div", { class: "yours-playlists" }, y.playlists.map((p) => h("a", {
       class: "folder yours-pl", href: hashFor(yoursKey("playlist", p.id)), "data-path": yoursKey("playlist", p.id) },
-    h("span", { class: "folder-cover" }, p.first
-      ? h("img", { src: `/api/art?path=${encodeURIComponent(p.first)}&size=${TILE}`, alt: "", loading: "lazy", decoding: "async",
-        onerror: (e) => e.currentTarget.replaceWith(icon("note")) }) : icon("note")),
+    h("span", { class: "folder-cover" }, playlistCover(p, TILE)),
     h("span", { class: "folder-text" }, h("span", { class: "folder-name", dir: "auto" }, p.name),
       h("span", { class: "folder-meta" }, plural(p.tracks, "song"))))))
       : h("p", { class: "hint yours-empty" }, "No playlists yet. Make one here, or in any music app connected to Codetta."),
@@ -1303,6 +1296,25 @@ export function setupYours() {
 // ---- Reordering a playlist: drag a song by its grip (mouse or finger), or use the arrow keys -----------
 
 const ro = { on: false, id: 0 };
+
+/** What a playlist's ⋯ menu starts with, before the tools for its songs. */
+export function playlistTools(f) {
+  const y = f.yours, filtered = !!state.filter || state.tagFilters.length > 0;
+  const group = "Playlist";
+  return [
+    f.tracks.length > 1 && !filtered ? { icon: "grip", label: "Reorder", group, run: () => setReorder(true), title: "Drag songs into a new order" } : null,
+    { icon: "rename", label: "Rename", group, run: () => renamePlaylist(y.id, f.name) },
+    { icon: "pencil", label: y.comment ? "Edit description" : "Add a description", group, run: () => describePlaylist(f) },
+    { icon: "note", label: "Change the cover…", group, run: () => coverMenu(document.querySelector(".pl-cover"), f) },
+    { icon: "trash", label: "Delete playlist", group, danger: true, run: () => deletePlaylist(y.id, f.name) },
+  ].filter(Boolean);
+}
+
+export function setReorder(on) {
+  ro.on = on;
+  ro.id = state.folder.yours.id;
+  renderFolderHead(); renderTracks();
+}
 
 export const reordering = () => ro.on && state.folder?.yours?.view === "playlist" && state.folder.yours.id === ro.id
   && !state.filter && !state.tagFilters.length;
