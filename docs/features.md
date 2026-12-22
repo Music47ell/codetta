@@ -102,6 +102,7 @@ Everything Codetta does. First the whole list, a line each; tap one to read more
 - Genres as families: Trap and Drill under Hip-Hop
 - [Playlists](#home-favourites-plays-genres-and-playlists), reordered by hand
 - Playlist pages with a cover mosaic or your own photo
+- [Share playlists](#sharing-playlists) with the people on your Codetta, or keep them out of music apps
 - Make a playlist from a Spotify, Apple Music or Deezer link, from the songs you have
 - [Smart playlists](#smart-playlists) that follow your rules
 - [Import playlists](#home-favourites-plays-genres-and-playlists) from Spotify and other players
@@ -731,6 +732,20 @@ added, or only a group you choose). People in an admin group become library mana
 favourites, playlists, play history, music-app password and ListenBrainz token (Codetta asks first).
 When you move or rename files, everyone's favourites and playlists follow them. Sign-in has to be
 on for this (it is unless you set `CODETTA_AUTH=off`).
+
+### Sharing playlists
+
+Every playlist is private until you share it. **Private** on its page opens Sharing:
+
+- **Who can see it:** only you, or everyone here. Shared ones are under **Shared with you** on the others'
+  Home and in their music apps, with your name on them. They can play one or **Save a copy**, which is
+  theirs from then on. Only you can change yours, and what they play of it stays theirs.
+- **Where it shows:** in Codetta and music apps, or only in Codetta. That works for each mix and smart
+  playlist too.
+
+Mixes can't be shared as they are, because they'd show what you've been listening to. **Share today's
+songs** on a mix's page makes a shared playlist of them. A music app can't share a playlist for you
+either: some mark every playlist they make as public.
 
 ## Covers of every shape
 

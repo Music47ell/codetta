@@ -5919,3 +5919,15 @@ button.pl-cover { cursor: pointer; }
 .pl-pick-one img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .pl-pick-one[aria-checked="true"] { outline-color: var(--accent); }
 @media (max-width: 760px) { .yours-pl-page .yours-mix-note { margin-inline: auto; } }
+
+/* ---- Sharing a list (js/sharing.js) ---- */
+.share-parts { display: grid; gap: 18px; }
+.share-part { display: grid; gap: 8px; justify-items: start; }
+.share-part .segmented { width: 100%; }
+.share-part .segmented button { flex: 1; }
+.share-part .hint { margin: 0; }
+.share-btn { display: inline-flex; align-items: center; gap: 6px; }
+@media (max-width: 760px) {
+  .share-part .btn, .share-btn { min-height: 44px; }
+  .yours-pl-page .yours-album-actions .btn:nth-child(3) { grid-column: 1 / -1; }
+}

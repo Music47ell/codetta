@@ -462,7 +462,10 @@ class Listening:
         with self._transaction():
             gone = self.db.execute("DELETE FROM playlists WHERE id = ?", (pid,)).rowcount
             self.db.execute("DELETE FROM playlist_entries WHERE playlist = ?", (pid,))
-            self.db.execute("DELETE FROM playlist_covers WHERE playlist = ?", (pid,))  # a new playlist can get this number again
+            self.db.execute("DELETE FROM playlist_covers WHERE playlist = ?", (pid,))  # a new playlist can get this number again,
+            lists = dict(self.pref("lists", {}) or {})  # and mustn't be shared because this one was (routes/sharing.py)
+            if lists.pop(str(pid), None) is not None:
+                self.set_pref("lists", lists)
             self.version += 1
             return bool(gone)
 

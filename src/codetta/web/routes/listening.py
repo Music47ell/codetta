@@ -999,7 +999,7 @@ def register(app, shared) -> None:
         smart_cache[who] = (sig, now, out, counts)
         return [m for m in out if m.paths], counts
 
-    shared.share(rescan_smart=lambda: look_for_nsp(True))
+    shared.share(rescan_smart=lambda: look_for_nsp(True), smart_mixes=lambda: smart_mixes()[0])
 
     def smart_out() -> dict:
         _mixes, counts = smart_mixes()
@@ -1223,7 +1223,7 @@ def register(app, shared) -> None:
     def mix_summary(m, cat) -> dict:
         out = {"id": m.id, "family": m.family, "name": m.name, "subject": m.subject, "description": m.description,
                "note": m.note or m.description, "updated": mixes_mod.UPDATED.get(m.updated, ""), "count": len(m.paths),
-               "cover": mix_cover_key(m, cat)}
+               "cover": mix_cover_key(m, cat), "shared": list_shared(m.id)}
         if m.family == "custom":  # what it's made of, so the page can say it in the listener's language
             out["recipe"] = next((r.dump() for r in recipes() if f"custom-{r.slot}" == m.id), None)
         else:  # Recreate: what this mix can change, and what's chosen now
@@ -1246,6 +1246,8 @@ def register(app, shared) -> None:
         cfg = mix_settings()
         return cfg["on"] and "custom" not in cfg["off"] and len(recipes()) < mixes_mod.CUSTOM_SLOTS
 
+    list_shared = shared.later("list_shared")
+    shared_cards = shared.later("shared_cards")  # routes/sharing.py: playlists the others here share
     wrapped_teaser = shared.later("wrapped_teaser")  # routes/stats.py: Codetta Wrapped, while it's open
 
     def mix_by_id(mix_id: str):
@@ -1554,7 +1556,7 @@ def register(app, shared) -> None:
                         # every genre (one cover each), so the page can sort them any way and show the first few
                         "genres": len(lib["genres"]), "top_genres": genres_with_plays(lib, covers=1),
                         "top_families": families_with_plays(lib, covers=1),
-                        "mixes": mixes_for_page(), "make_mix": make_mix_room(),
+                        "mixes": mixes_for_page(), "make_mix": make_mix_room(), "shared": shared_cards(),
                         "wrapped": wrapped_teaser()}
             if view == "albums":
                 rated = {k: m.rating for k, m in listening.marks().get("a", {}).items() if m.rating}
@@ -1594,7 +1596,8 @@ def register(app, shared) -> None:
             if pl is None:
                 raise HTTPException(404, "That playlist is gone")
             paths, name = pl.paths, pl.name
-            extra = {"comment": pl.comment, "changed": pl.changed, "cover": playlist_cover_key(pl), "own_cover": pl.id in listening.playlist_cover_keys()}
+            extra = {"comment": pl.comment, "changed": pl.changed, "cover": playlist_cover_key(pl), "own_cover": pl.id in listening.playlist_cover_keys(),
+                     "shared": list_shared(str(pl.id))}
         else:
             raise HTTPException(404, "Nothing here")
         paths = existing(paths)

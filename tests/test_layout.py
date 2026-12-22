@@ -1168,3 +1168,54 @@ def test_a_playlists_page_can_be_played(page):
         assert paths[2] in queued and set(queued) <= set(paths)  # this playlist, and only it (the first is playing, not waiting)
     finally:
         page.evaluate("(id) => fetch(`/api/playlists/${id}`, { method: 'DELETE' })", pid)
+
+
+@pytest.mark.parametrize("page", ["phone", "phone-app", "desktop"], indirect=True)
+def test_sharing_a_playlist_and_opening_one_shared_with_you(page):
+    """A playlist's page says Private; its Sharing sheet turns that round and keeps a list out of music apps.
+    What someone else shares is on Home, with a page to play it and save a copy, and nothing to change it."""
+    paths = [f"{ALBUM}/{n:02d} Song {n}.flac" for n in range(1, 6)]
+    pid = page.evaluate("""async (paths) => { const r = await fetch('/api/playlists', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: 'Road trip', paths }) }); return (await r.json()).id; }""", paths)
+    page.route("**/api/lists/*/sharing", lambda r: r.fulfill(json={**r.fetch().json(), "others": True}))  # as if there were others here
+    theirs = {"who": "0123456789abcdef", "key": "7", "name": "Sunday morning", "by": "Sam", "tracks": 5, "cover": ""}
+    page.route("**/api/yours", lambda r: r.fulfill(json={**r.fetch().json(), "shared": [theirs]}))
+    page.route(f"**/api/shared/{theirs['who']}/7", lambda r: r.fulfill(json={**theirs, "comment": "Slow ones", "changed": time.time(), "smart": False, "total": 5, "plays": {}, "starred": [],
+               "tracks": page.request.get(f"{page.url.split('#')[0]}api/yours?view=playlist&id={pid}").json()["tracks"]}))
+    try:
+        page.evaluate(f"location.hash = '#yours/playlist/{pid}'")
+        button = page.locator(".share-btn")
+        button.wait_for()
+        page.wait_for_timeout(500)
+        assert button.inner_text().strip() == "Private" and covered(page.locator(".yours-pl-page button", has_text="Play")) == ""
+        button.click()
+        sheet = page.locator("dialog[open]")
+        everyone = sheet.locator("button", has_text="Everyone here")
+        everyone.click()
+        page.wait_for_timeout(400)
+        assert everyone.get_attribute("aria-checked") == "true" and sheet.evaluate("(d) => d.scrollWidth <= d.clientWidth")
+        if os.environ.get("LAYOUT_SHOTS"):
+            page.screenshot(path=os.path.join(os.environ["LAYOUT_SHOTS"], f"share-{page.layout}.png"))
+        sheet.locator("button", has_text="Only in Codetta").click()
+        page.wait_for_timeout(300)
+        sheet.locator("button", has_text="Done").click()
+        page.wait_for_timeout(800)
+        assert button.inner_text().strip() == "Shared"
+        assert page.evaluate(f"fetch('/api/lists/{pid}/sharing').then((r) => r.json()).then((d) => [d.shared, d.apps])") == [True, False]
+        # Someone else's, from Home.
+        page.evaluate("location.hash = '#yours'")
+        card = page.locator(".yours-pl", has_text="Sunday morning")
+        card.wait_for()
+        assert "By Sam" in card.inner_text()
+        card.click()
+        head = page.locator(".yours-pl-page")
+        head.locator("button", has_text="Save a copy").wait_for()
+        page.wait_for_timeout(600)
+        assert "By Sam" in head.inner_text() and "Slow ones" in head.inner_text() and covered(head.locator("button", has_text="Play")) == ""
+        assert page.locator(".track-row:not(.head)").count() == 5 and page.locator(".share-btn, button.pl-cover").count() == 0
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        if os.environ.get("LAYOUT_SHOTS"):
+            page.screenshot(path=os.path.join(os.environ["LAYOUT_SHOTS"], f"theirs-{page.layout}.png"))
+        page.reload()  # its address stands on its own
+        head.locator("button", has_text="Save a copy").wait_for()
+    finally:
+        page.evaluate("(id) => fetch(`/api/playlists/${id}`, { method: 'DELETE' })", pid)

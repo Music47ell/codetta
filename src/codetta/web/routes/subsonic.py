@@ -413,6 +413,11 @@ def register(app, shared) -> None:
                 raise SubsonicError(NOT_FOUND, "No cover art")
             return Response(shared.mix_cover(m, cat, size), media_type="image/jpeg",
                             headers={**CORS, "Cache-Control": "private, max-age=86400"})
+        if raw.startswith(SHARED_PREFIX):
+            data = shared_one(raw).cover(size)
+            if data is None:
+                raise SubsonicError(NOT_FOUND, "No cover art")
+            return Response(data, media_type="image/jpeg", headers={**CORS, "Cache-Control": "private, max-age=86400"})
         if raw.startswith("pl-"):  # a playlist's ("pl-3~<key>")
             number_ = raw[3:].split("~")[0]
             pl = listening.playlist(int(number_)) if number_.isdigit() else None
@@ -499,7 +504,7 @@ def register(app, shared) -> None:
     def playlist_out(cat, pl, marks, with_songs=False) -> dict:
         songs = [cat.songs[make_id("s", p)] for p in pl.paths if make_id("s", p) in cat.songs]
         out = {"id": str(pl.id), "name": pl.name, "comment": pl.comment, "owner": username() or "codetta",
-               "public": pl.public, "songCount": len(songs), "duration": sum(int(s.track.get("duration") or 0) for s in songs),
+               "public": shared.list_shared(str(pl.id)), "songCount": len(songs), "duration": sum(int(s.track.get("duration") or 0) for s in songs),
                "created": _iso(pl.created), "changed": _iso(pl.changed)}
         if (key := shared.playlist_cover_key(pl)):  # the key changes with the cover, so apps that keep covers by ID fetch the new one
             out["coverArt"] = f"pl-{pl.id}~{key}"
@@ -512,9 +517,32 @@ def register(app, shared) -> None:
     def app_mixes() -> list:
         """This person's mixes, if they want them in music apps."""
         cfg = shared.mix_settings()
-        if cfg["on"] and cfg["apps"]:
-            return shared.mixes()
-        return [m for m in shared.mixes() if m.family == "smart"]  # smart playlists are playlists: always there
+        found = shared.mixes()
+        if not (cfg["on"] and cfg["apps"]):
+            found = [m for m in found if m.family == "smart"]  # smart playlists are playlists: there whether mixes are or not
+        return [m for m in found if shared.list_in_apps(m.id)]  # less the ones kept only in Codetta
+
+    SHARED_PREFIX = "sh."  # a playlist someone else here shares: "sh.<who>.<which>"
+
+    def shared_one(raw: str):
+        """The shared playlist an app's ID (or cover ID, "…~<key>") means, if it's still shared and in apps."""
+        _, _, rest = raw.split("~")[0].partition(".")
+        who, _, key = rest.partition(".")
+        x = shared.shared_list(who, key)
+        if x is None or not x.apps:
+            raise SubsonicError(NOT_FOUND, "Playlist not found")
+        return x
+
+    def shared_out(cat, x, marks, with_songs=False) -> dict:
+        songs = [cat.songs[i] for p in x.paths if (i := make_id("s", p)) in cat.songs]
+        raw = f"{SHARED_PREFIX}{x.who}.{x.key}"
+        out = {"id": raw, "name": x.name, "comment": x.comment, "owner": x.by, "public": True, "readonly": True, "songCount": len(songs),
+               "duration": sum(int(s.track.get("duration") or 0) for s in songs), "created": _iso(x.created), "changed": _iso(x.changed)}
+        if x.cover_key:
+            out["coverArt"] = f"{raw}~{x.cover_key}"
+        if with_songs:
+            out["entry"] = [cat.song_out(s, marks) for s in songs]
+        return out
 
     def mix_out(cat, m, marks, with_songs=False) -> dict:
         songs = [cat.songs[make_id("s", p)] for p in m.paths if make_id("s", p) in cat.songs]
@@ -530,6 +558,8 @@ def register(app, shared) -> None:
         return out
 
     def refuse_mix(raw: str) -> None:
+        if raw.startswith(SHARED_PREFIX):
+            raise SubsonicError(NOT_AUTHORIZED, "That's someone else's playlist: save a copy in Codetta to change it")
         if raw.startswith(MIX_PREFIX):
             raise SubsonicError(NOT_AUTHORIZED, "Mixes update themselves: add its songs to a playlist of your own to change them")
 
@@ -827,10 +857,13 @@ def register(app, shared) -> None:
                                 "minutesAgo": int((now - since) / 60), "playerId": 1, "playerName": client})
             return {"nowPlaying": {"entry": entries} if entries else {}}  # no empty list: Homepage's widget reads one as playing
         if m == "getPlaylists":
-            return {"playlists": {"playlist": [playlist_out(cat, pl, marks) for pl in listening.playlists()]
+            return {"playlists": {"playlist": [playlist_out(cat, pl, marks) for pl in listening.playlists() if shared.list_in_apps(str(pl.id))]
+                                  + [shared_out(cat, x, marks) for x in shared.shared_with_me(apps_only=True)]
                                   + [mix_out(cat, mx, marks) for mx in app_mixes()]}}
         if m == "getPlaylist":
             raw = need(params, "id")
+            if raw.startswith(SHARED_PREFIX):
+                return {"playlist": shared_out(cat, shared_one(raw), marks, with_songs=True)}
             if raw.startswith(MIX_PREFIX):
                 mx = next((x for x in app_mixes() if MIX_PREFIX + x.id == raw), None)
                 if mx is None:

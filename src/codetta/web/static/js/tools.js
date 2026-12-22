@@ -33,6 +33,7 @@ import { scrubber } from "./scrubber.js";
 import { loadPopular, popularStar } from "./popular.js";
 import { badgesOn, markPlace, openRecreateMenu, qualityBadge, scrobbleItem, yoursLink, renderYoursBody, renderYoursFavourites, renderYoursGenre, renderYoursLibrary, reorderGrip, yoursHead, yoursView, playlistTools, reordering, setReorder } from "./yours.js";
 import { playlistCoverUrl } from "./playlistpage.js";
+import { sharedCoverUrl, sharingButton } from "./sharing.js";
 import { renderYoursStats } from "./stats.js";
 import { heartButton } from "./hearts.js";
 import { copySelected, pasteSelected } from "./selection.js";
@@ -449,15 +450,17 @@ export function renderFolderHead() {
   if (f.yours) {
     // An album's page also has "Scrobbling…" (everyone's, listeners too: it's about their own plays).
     const album = f.yours.view === "album" ? f.yours.album : null;
-    const playlist = f.yours.view === "playlist";
+    const playlist = f.yours.view === "playlist", mix = f.yours.view === "mix" ? f.yours.mix : null;
     const tools = [album?.id ? scrobbleItem(album.id, album.name) : null, ...playlist ? playlistTools(f) : [],
-      ...!f.tracks.length ? [] : playlist ? folderTools(f).map((t) => ({ ...t, primary: false })) : folderTools(f)].filter(Boolean);
+      ...!f.tracks.length ? [] : playlist || f.yours.view === "shared" ? folderTools(f).map((t) => ({ ...t, primary: false })) : folderTools(f)].filter(Boolean);
     els.folderHead.replaceChildren(yoursHead(f), ...!f.tracks.length && !playlist ? [] : [h("div", { class: "folder-actions" },
       ...tools.filter((t) => t.primary).map((t) => iconButton(t.icon, t.label, t.run, { title: t.title, cls: "tool-desktop tool-labelled" })),
       tools.some((t) => !t.primary) ? iconButton("more", "More", (e) => openToolsMenu(e.currentTarget, [...tools.filter((t) => !t.primary), ...motionTools(f)]),
         { title: "More for these songs", cls: "tool-desktop tool-labelled" }) : null,
       tools.length ? iconButton("more", "More", (e) => openToolsMenu(e.currentTarget, [...tools, ...motionTools(f)]), { cls: "tool-more" }) : null,
       reordering() ? h("button", { class: "btn primary", type: "button", onclick: () => setReorder(false) }, icon("check"), "Done") : null,
+      playlist ? sharingButton(String(f.yours.id), f.name, { shared: f.yours.shared })
+        : mix ? sharingButton(mix.id, mix.name, { shared: mix.shared, mix: mix.family !== "smart" }) : null,
       // A mix's page: draw it again, or give it its own length and leanings.
       f.yours.view === "mix" && f.yours.mix?.recreate ? iconButton("refresh", "Recreate", (e) => openRecreateMenu(e.currentTarget, f.yours.mix),
         { title: "Fresh picks now, or this mix's own length and leanings", cls: "tool-labelled" }) : null,
@@ -618,7 +621,8 @@ export function renderFolders() {
   scrubber(null);
   const album = state.folder?.yours?.view === "album" ? state.folder.yours.album : null;
   const pl = state.folder?.yours?.view === "playlist" ? state.folder.yours : null; // a playlist's page takes its cover's colours too
-  albumBackdrop(pl?.cover ? playlistCoverUrl(pl.id, pl.cover, 600) : album?.cover ? `/api/art?path=${encodeURIComponent(album.cover.path)}${album.cover.hash ? `&v=${album.cover.hash}` : ""}&size=600` : null);
+  const theirs = state.folder?.yours?.view === "shared" ? state.folder.yours.list : null;
+  albumBackdrop(pl?.cover ? playlistCoverUrl(pl.id, pl.cover, 600) : theirs?.cover ? sharedCoverUrl(theirs, 600) : album?.cover ? `/api/art?path=${encodeURIComponent(album.cover.path)}${album.cover.hash ? `&v=${album.cover.hash}` : ""}&size=600` : null);
   els.folders.classList.toggle("mbx-host", !!state.folder?.mb);
   if (state.folder?.mb) { renderMbBody(state.folder); return; }
   const yv = state.folder?.yours?.view;

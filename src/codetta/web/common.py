@@ -188,7 +188,8 @@ LISTENER_ROUTES = frozenset({
     ("GET", "/api/mixes/custom"), ("GET", "/api/mixes/options"), ("POST", "/api/mixes/preview"),
     ("PUT", "/api/mixes/custom/{slot}"), ("PUT", "/api/mixes/custom/{slot}/on"), ("DELETE", "/api/mixes/custom/{slot}"),
     ("GET", "/api/wrapped"), ("POST", "/api/wrapped/playlist"), ("PUT", "/api/wrapped/hidden"),
-    ("POST", "/api/playlists"), ("PUT", "/api/playlists/{pid}"), ("DELETE", "/api/playlists/{pid}"), ("GET", "/api/playlists/{pid}/cover"), ("PUT", "/api/playlists/{pid}/cover"), ("DELETE", "/api/playlists/{pid}/cover"),
+    ("POST", "/api/playlists"), ("PUT", "/api/playlists/{pid}"), ("DELETE", "/api/playlists/{pid}"), ("GET", "/api/playlists/{pid}/cover"), ("PUT", "/api/playlists/{pid}/cover"), ("DELETE", "/api/playlists/{pid}/cover"), ("GET", "/api/lists/{key}/sharing"), ("PUT", "/api/lists/{key}/sharing"), ("POST", "/api/mixes/{mix_id}/share"),
+    ("GET", "/api/shared/{who}/{key}"), ("GET", "/api/shared/{who}/{key}/cover"), ("POST", "/api/shared/{who}/{key}/copy"),
     ("POST", "/api/playlists/spotify"), ("POST", "/api/playlists/import-songs"), ("POST", "/api/heard"),
     ("GET", "/api/smart-playlists"), ("POST", "/api/smart-playlists"), ("DELETE", "/api/smart-playlists/{key}"), ("POST", "/api/smart-playlists/check"), ("GET", "/api/smart-playlists/{sid}/text"), ("PUT", "/api/smart-playlists/{key}"),
     ("GET", "/api/listenbrainz"), ("PUT", "/api/listenbrainz"), ("POST", "/api/listenbrainz/test"),
@@ -530,6 +531,12 @@ class MediaServerSettingsIn(BaseModel):
     username: str = Field("", max_length=200)
     password: str | None = Field(default=None, max_length=500)  # None: keep the saved one
     token: str | None = Field(default=None, max_length=500)  # None: keep the saved one
+
+
+class ListSharingIn(BaseModel):
+    """A list of yours (routes/sharing.py): shared with the people here or not, in music apps or only in Codetta."""
+    shared: bool | None = None
+    apps: bool | None = None
 
 
 class DashboardIn(BaseModel):

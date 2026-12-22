@@ -23,7 +23,7 @@ export function playlistCover(p, size) {
 }
 
 /** "Updated today", "Updated 3 days ago", then the date. */
-function updated(at) {
+export function updated(at) {
   if (!at) return "";
   const days = Math.floor((new Date().setHours(0, 0, 0, 0) - new Date(at * 1000).setHours(0, 0, 0, 0)) / 86400000);
   if (days <= 0) return tr("Updated today");
@@ -32,7 +32,7 @@ function updated(at) {
   return tr("Updated {date}", { date: new Date(at * 1000).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" }) });
 }
 
-function length(tracks) {
+export function lengthOf(tracks) {
   const mins = Math.round(tracks.reduce((n, t) => n + (t.duration || 0), 0) / 60);
   if (!mins) return "";
   return mins < 60 ? tr("{n} min", { n: mins }) : tr("{h} hr {m} min", { h: Math.floor(mins / 60), m: mins % 60 });
@@ -48,7 +48,7 @@ export function playlistHead(f) {
       h("h1", { dir: "auto", translate: "no" }, f.name),
       state.auth?.username ? h("p", { class: "yours-pl-by" }, tr("By {name}", { name: state.auth.username })) : null,
       y.comment ? h("p", { class: "yours-mix-note", dir: "auto", translate: "no" }, y.comment) : null,
-      h("p", { class: "yours-album-meta" }, n ? [plural(n, "song"), length(f.tracks), updated(y.changed)].filter(Boolean).join("\u00a0· ")
+      h("p", { class: "yours-album-meta" }, n ? [plural(n, "song"), lengthOf(f.tracks), updated(y.changed)].filter(Boolean).join("\u00a0· ")
         : "This playlist is empty. Select songs anywhere and use Add to…"),
       h("div", { class: "yours-album-actions" },
         h("button", { class: "btn primary", type: "button", disabled: !n, onclick: () => playAll(f.tracks) }, icon("play"), "Play"),

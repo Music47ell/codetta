@@ -20,6 +20,7 @@ import { heartButton, markSongs, seedSongs } from "./hearts.js";
 import { albumBio, albumCredits, artistAvatar, artistButton, bioTop } from "./artists.js";
 import { openPlaylistImport } from "./playlistfiles.js";
 import { coverMenu, describePlaylist, playlistCover, playlistHead } from "./playlistpage.js";
+import { sharedHead, sharedShelf } from "./sharing.js";
 import { statsHead, statsQuery } from "./stats.js";
 import { appMode, onLayoutChange } from "./appmode.js";
 import { festiveHello } from "./festive.js";
@@ -28,7 +29,7 @@ import { openMixMaker } from "./mixmaker.js";
 import { openSmartEditor } from "./smartlists.js";
 import { wrappedCard } from "./wrapped.js";
 
-export const yoursKey = (view = "", id = "") => YOURS + (["playlist", "genre", "family", "album", "mix", "artist"].includes(view) ? `${view}:${id}` : view);
+export const yoursKey = (view = "", id = "") => YOURS + (["playlist", "genre", "family", "album", "mix", "artist", "shared"].includes(view) ? `${view}:${id}` : view);
 const parse = (key) => {
   const at = key.indexOf(":"); // a genre's name may have ":" in it: only the first one separates
   const view = at < 0 ? key.slice(1) : key.slice(1, at);
@@ -50,6 +51,12 @@ export async function fetchYours(path) {
     const d = await api("GET", statsQuery());
     return { path, name: "Stats", breadcrumbs: [...crumbs(), { name: "Stats", path, ui: true }], folders: [], tracks: [], skipped: 0,
       yours: { view, stats: d } };
+  }
+  if (view === "shared") { // a playlist someone else here shares: "shared:<who>:<which>" (sharing.js)
+    const d = await api("GET", `/api/shared/${album.split(":").map(encodeURIComponent).join("/")}`);
+    seedSongs(d.tracks.map((t) => t.path), d.starred);
+    return { path, name: d.name, breadcrumbs: [...crumbs(), { name: d.name, path }], folders: [], tracks: d.tracks, skipped: 0,
+      yours: { view, list: d, plays: d.plays, starred: d.starred, total: d.total } };
   }
   const extra = view === "playlist" ? `&id=${id}` : view === "genre" || view === "family" ? `&genre=${encodeURIComponent(genre)}`
     : view === "album" || view === "mix" || view === "artist" ? `&album=${encodeURIComponent(album)}`
@@ -91,7 +98,7 @@ export async function fetchYours(path) {
   }
   return { path, name: d.name, breadcrumbs: [...crumbs(), { name: d.name, path, ui: view !== "playlist" }], folders: [], tracks: d.tracks, skipped: 0,
     yours: { view, id, plays: d.plays, starred: d.starred, total: d.total, albums: d.albums || [], artists: d.artists || [],
-      comment: d.comment || "", changed: d.changed, cover: d.cover || "", own_cover: !!d.own_cover } }; // a playlist's own
+      comment: d.comment || "", changed: d.changed, cover: d.cover || "", own_cover: !!d.own_cover, shared: !!d.shared } }; // a playlist's own
 }
 
 export const yours = { summary: null };
@@ -512,6 +519,7 @@ async function openRecreate(m) {
 export function yoursHead(f) {
   const y = f.yours;
   if (y.view === "mix") return mixHead(f);
+  if (y.view === "shared") return sharedHead(f);
   if (y.view === "artist") return artistPageHead(f);
   if (y.view === "stats") return statsHead(f);
   if (y.view === "album") return albumHead(f);
@@ -1193,7 +1201,8 @@ export function renderYoursBody(f) {
     h("span", { class: "folder-cover" }, playlistCover(p, TILE)),
     h("span", { class: "folder-text" }, h("span", { class: "folder-name", dir: "auto" }, p.name),
       h("span", { class: "folder-meta" }, plural(p.tracks, "song"))))))
-      : h("p", { class: "hint yours-empty" }, "No playlists yet. Make one here, or in any music app connected to Codetta."));
+      : h("p", { class: "hint yours-empty" }, "No playlists yet. Make one here, or in any music app connected to Codetta."),
+    sharedShelf(y.shared));
 }
 
 // ---- Adding to favourites and playlists ------------------------------------------------------------
