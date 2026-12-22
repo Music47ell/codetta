@@ -4,10 +4,6 @@ All notable changes to Codetta. Versions follow [Semantic Versioning](https://se
 
 ## 1.0.0 (unreleased)
 
-- **Your favourites, the same in Navidrome and Codetta** ([#50](https://github.com/gavndev/codetta/issues/50)). Using both? Link your Navidrome account in Settings → Listening → Favourites in sync, and favourite songs, albums and artists follow each other both ways, whichever app you hearted them in. The first sync only adds, on both sides. After that, taking one away in either takes it away in the other. If a lot of them go at once, Codetta asks before it changes anything. Everyone in the household links their own account.
-
-- **Activity has a page of its own.** Every change Codetta makes to your files, day by day, is now in the sidebar (on a phone, in the account menu and the Library's ⋯ menu): the cover, what happened, and where. Open one to see each value before and after and the files it touched. Every change that can be undone has its Undo right there. Filter by tags, covers, files, imports or problems, or search for a song, a tag or a value. The tag editor keeps its short list, with a way to the whole page.
-
 - **Replace a song's file.** Found a better copy? Right-click a song (or press and hold it on a phone) and choose **Replace file…**. Codetta shows the two side by side first, and says when the new one looks like another song or isn't as good. Your tags and cover go onto it (or keep its own), and its plays, hearts, ratings and playlists stay, even when an MP3 becomes a FLAC. The old file waits in Recently deleted for 30 days, and one Undo brings it back.
 
 - **Artist names lead to the artist.** On a computer, click an artist's name in the player bar, Up next, or a song or album in Home to go to them: their page in Home, their folder in the Library. Everywhere else on the row still plays the song. Song menus have **Go to artist** too, which is the way on a phone.
@@ -79,6 +75,14 @@ All notable changes to Codetta. Versions follow [Semantic Versioning](https://se
 - **Export your library.** Every song with its tags as a spreadsheet (CSV, for Excel, Numbers or Google Sheets) or as JSON for scripts, from Settings → Backup, or one folder at a time from its menu with **Download tags**. It's read from Codetta's search index, so even a big library comes out in seconds without touching a file.
 
 - **Rules after every match.** Fill tags your way every time an album is matched, on Match on MusicBrainz, in the Inbox and by Auto-match: `albumartistsort` = `$swapprefix({albumartist})` for proper sort names, `date` = `$left({date},4)` for only the year, or anything else Fill a tag can do. Set them up in Settings → Library → After every match. The match's review shows what your rules change before anything is written, a switch skips them for one album, and one Undo takes back the match and the rules together.
+
+## 0.24.0 (2026-12-22)
+
+Your favourites kept the same in Navidrome and Codetta, and a page for everything Codetta changed.
+
+- **Your favourites, the same in Navidrome and Codetta** ([#50](https://github.com/gavndev/codetta/issues/50)). Using both? Link your Navidrome account in Settings → Listening → Favourites in sync, and favourite songs, albums and artists follow each other both ways, whichever app you hearted them in. The first sync only adds, on both sides. After that, taking one away in either takes it away in the other. If a lot of them go at once, Codetta asks before it changes anything. Everyone in the household links their own account.
+
+- **Activity has a page of its own.** Every change Codetta makes to your files, day by day, is now in the sidebar (on a phone, in the account menu and the Library's ⋯ menu): the cover, what happened, and where. Open one to see each value before and after and the files it touched. Every change that can be undone has its Undo right there. Filter by tags, covers, files, imports or problems, or search for a song, a tag or a value. The tag editor keeps its short list, with a way to the whole page.
 
 ## 0.23.5 (2026-12-22)
 
