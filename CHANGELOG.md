@@ -4,6 +4,8 @@ All notable changes to Codetta. Versions follow [Semantic Versioning](https://se
 
 ## 1.0.0 (unreleased)
 
+- **Activity has a page of its own.** Every change Codetta makes to your files, day by day, is now in the sidebar (on a phone, in the account menu and the Library's ⋯ menu): the cover, what happened, and where. Open one to see each value before and after and the files it touched. Every change that can be undone has its Undo right there. Filter by tags, covers, files, imports or problems, or search for a song, a tag or a value. The tag editor keeps its short list, with a way to the whole page.
+
 - **Replace a song's file.** Found a better copy? Right-click a song (or press and hold it on a phone) and choose **Replace file…**. Codetta shows the two side by side first, and says when the new one looks like another song or isn't as good. Your tags and cover go onto it (or keep its own), and its plays, hearts, ratings and playlists stay, even when an MP3 becomes a FLAC. The old file waits in Recently deleted for 30 days, and one Undo brings it back.
 
 - **Artist names lead to the artist.** On a computer, click an artist's name in the player bar, Up next, or a song or album in Home to go to them: their page in Home, their folder in the Library. Everywhere else on the row still plays the song. Song menus have **Go to artist** too, which is the way on a phone.

@@ -35,6 +35,7 @@ import { badgesOn, markPlace, openRecreateMenu, qualityBadge, scrobbleItem, your
 import { playlistCoverUrl } from "./playlistpage.js";
 import { sharedCoverUrl, sharingButton } from "./sharing.js";
 import { renderYoursStats } from "./stats.js";
+import { activityKey, renderActivityPage } from "./activitypage.js";
 import { heartButton } from "./hearts.js";
 import { copySelected, pasteSelected } from "./selection.js";
 import { openCoverView } from "./coverview.js";
@@ -109,6 +110,8 @@ function folderTools(f) {
     f.tracks.length && !f.mb ? { icon: "trash", label: "Wipe all tags", group: "Danger", danger: true, run: () => wipeTags(target),
       title: "Remove every tag from these songs (asks twice; Activity can undo it)" } : null,
     state.path && !(f.search || f.yours) && !f.mb ? { icon: "rename", label: "Rename folder", group: "Folder", run: renameFolder, title: "Rename this folder" } : null,
+    !state.path && !f.mb ? { icon: "history", label: "Activity", group: "Folder", run: () => navigate(activityKey()),
+      title: "Every change Codetta made, with Undo" } : null,
     (f.tracks.length || f.folders.length) && !(f.search || f.yours) && !f.mb
       ? { icon: "download", label: "Download tags", group: "Folder", run: () => exportFolder(state.path),
         title: "Every song in this folder with its tags, as a spreadsheet (CSV)" } : null,
@@ -627,10 +630,11 @@ export function renderFolders() {
   if (state.folder?.mb) { renderMbBody(state.folder); return; }
   const yv = state.folder?.yours?.view;
   const overview = !!state.folder?.yours && !yv;
-  els.folders.classList.toggle("yours-host", overview || yv === "genre" || yv === "family" || yv === "starred" || yv === "stats" || yv === "artist");
+  els.folders.classList.toggle("yours-host", overview || yv === "genre" || yv === "family" || yv === "starred" || yv === "stats" || yv === "artist" || yv === "activity");
   if (yv === "artist") { els.folders.classList.remove("as-list", "yours-lib", "yours-grid", "yours-list"); renderYoursArtist(state.folder); return; }
   if (overview) { els.folders.classList.remove("as-list"); renderYoursBody(state.folder); return; }
   if (yv === "genre" || yv === "family") { els.folders.classList.remove("as-list", "yours-lib", "yours-grid", "yours-list"); renderYoursGenre(state.folder); return; }
+  if (yv === "activity") { els.folders.classList.remove("as-list", "yours-lib", "yours-grid", "yours-list"); renderActivityPage(state.folder); return; }
   if (yv === "stats") { els.folders.classList.remove("as-list", "yours-lib", "yours-grid", "yours-list"); renderYoursStats(state.folder); return; }
   if (yv === "starred") { els.folders.classList.remove("as-list", "yours-lib", "yours-grid", "yours-list"); renderYoursFavourites(state.folder); return; }
   const shelf = yv === "albums" || yv === "genres" || (yv === "songs" && yoursView("songs") === "grid");

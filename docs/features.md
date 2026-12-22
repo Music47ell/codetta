@@ -81,6 +81,7 @@ Everything Codetta does. First the whole list, a line each; tap one to read more
 - Damaged audio found for you: songs cut short, or that click and skip
 - [ReplayGain](#batch-tools): even out the volume, without touching the audio
 - [Undo anything](#undo-anything), even whole albums, and redo it
+- [Activity](#and-the-rest): every change Codetta made, day by day, with search and Undo
 - [Recently deleted](#and-the-rest): deleted files wait 30 days
 - [Replace a song's file](#and-the-rest) with a better copy: tags, cover, plays, hearts and playlists stay
 - [Every save checked before it replaces a file](#how-codetta-keeps-your-files-safe)
@@ -384,6 +385,9 @@ once. Tokens and webhook addresses stay on your server and are never shown again
   Codetta compares the two first, then puts your tags and cover on the new file, or keeps its own.
   Plays, hearts, ratings and playlists stay with the song, even when the format changes. The old file
   goes to Recently deleted, and one Undo brings it back.
+- **Activity.** Every change Codetta makes to your files, in the sidebar (on a phone, in the account
+  menu). Open one to see the values before and after and the files it touched, and undo it there.
+  Filter by tags, covers, files, imports or problems, or search. It keeps the last 1,000 changes.
 - **Recently deleted.** Deleted files are kept for 30 days in your account
   menu, where you can restore them.
 - **Report a problem** (in Settings → About) gathers your version, setup and
