@@ -1219,3 +1219,198 @@ def test_sharing_a_playlist_and_opening_one_shared_with_you(page):
         head.locator("button", has_text="Save a copy").wait_for()
     finally:
         page.evaluate("(id) => fetch(`/api/playlists/${id}`, { method: 'DELETE' })", pid)
+
+
+@pytest.mark.parametrize("page", ["desktop"], indirect=True)
+def test_a_sideways_row_glides_with_a_mouse(page):
+    """The wheel over a shelf moves it smoothly; a drag carries on a little when let go;
+    at its end the page scrolls instead; a click on a card is still a click."""
+    page.add_style_tag(content=".yours-shelf { grid-auto-columns: 640px !important; }")  # a small library: rows long enough to scroll
+    page.evaluate("location.hash = '#yours'")
+    page.locator(".yours-shelf").first.wait_for()
+    page.wait_for_timeout(800)
+    shelf = page.evaluate_handle("[...document.querySelectorAll('#browser .yours-shelf')].find((e) => e.scrollWidth > e.clientWidth + 100)").as_element()
+    assert shelf, "no shelf long enough"
+    shelf.evaluate("(s) => s.scrollIntoView({ block: 'center' })")
+    page.wait_for_timeout(300)
+    box = shelf.bounding_box()
+    x, y = box["x"] + box["width"] / 2, box["y"] + 60
+    page.mouse.move(x, y)
+    shelf.evaluate("(s) => { window.__at = [s.scrollLeft]; const see = () => { window.__at.push(s.scrollLeft); window.__see = requestAnimationFrame(see); }; see(); }")
+    top = page.evaluate("document.getElementById('browser').scrollTop")
+    page.mouse.wheel(0, 100)
+    page.wait_for_timeout(1200)
+    at = page.evaluate("cancelAnimationFrame(window.__see), window.__at")
+    steps = [b - a for a, b in zip(at, at[1:], strict=False) if abs(b - a) > 0.01]
+    assert at[-1] > 0 and len(steps) >= 5 and max(map(abs, steps)) < 90, (at[-1], steps[:12])  # many small moves, no jump
+    assert all(s > 0 for s in steps)  # one way: never yanked back
+    assert page.evaluate("document.getElementById('browser').scrollTop") == top
+    assert shelf.evaluate("(s) => !s.classList.contains('gliding')")
+    # A quick drag back, let go while moving.
+    here = shelf.evaluate("(s) => s.scrollLeft")
+    page.mouse.down()
+    for i in range(1, 6):
+        page.mouse.move(x + i * 14, y)
+        page.wait_for_timeout(12)
+    page.mouse.up()
+    dragged = shelf.evaluate("(s) => s.scrollLeft")
+    page.wait_for_timeout(1000)
+    assert shelf.evaluate("(s) => s.scrollLeft") <= dragged < here and "#yours" in page.url and "album" not in page.url  # not a click
+    # All the way to the end: then the wheel is the page's again.
+    shelf.evaluate("(s) => { s.scrollLeft = s.scrollWidth; }")
+    page.wait_for_timeout(300)
+    page.mouse.wheel(0, 240)
+    page.wait_for_timeout(600)
+    moved = page.evaluate("(t) => { const b = document.getElementById('browser'); return b.scrollTop > t || b.scrollTop >= b.scrollHeight - b.clientHeight - 1; }", top)
+    assert moved
+
+
+@pytest.mark.parametrize("page", ["desktop"], indirect=True)
+def test_an_artists_name_leads_to_them(page):
+    """With a mouse: in the player bar, Up next and Home's rows and cards. Home opens their page, the Library
+    their folder; anywhere else on the row still plays or opens it."""
+    def went(js):  # (wait_for_function needs eval in Firefox, which the page's CSP forbids)
+        for _ in range(60):
+            if page.evaluate(js):
+                return
+            page.wait_for_timeout(100)
+        raise AssertionError(page.url)
+    bar = page.locator("#now-playing .np-artist")
+    bar.click()  # in the Library
+    went("decodeURIComponent(location.hash) === '#/Northern Lights'")
+    page.evaluate("location.hash = '#yours'")
+    page.locator(".yours-shelf, .yours-rows").first.wait_for()
+    if page.locator('#now-playing .np-play[aria-label="Pause"]').count():
+        page.locator("#now-playing .np-play").click()  # the test's songs last a second: hold it on this one
+    page.wait_for_timeout(300)
+    playing = page.locator("#now-playing .np-title").inner_text()
+    bar.click()  # in Home
+    went("location.hash.includes('artist')")
+    assert page.locator("#player-dialog[open]").count() == 0
+    page.evaluate("location.hash = '#yours/albums'")
+    name = page.locator(".yours-card .name-link", has_text="Northern Lights").first
+    name.click()
+    went("location.hash.includes('artist')")
+    assert page.locator("#now-playing .np-title").inner_text() == playing  # nothing started
+    # Up next, in the panel beside the page.
+    page.evaluate("location.hash = '#yours'")
+    if not page.locator(".ps-item-artist:visible").count():
+        page.locator("#now-playing .np-panel-btn").click()
+        page.wait_for_timeout(500)
+    link = page.locator(".ps-item-artist.name-link:visible").first
+    link.click()
+    went("location.hash.includes('artist')")
+    assert page.locator("#now-playing .np-title").inner_text() == playing
+    page.locator(".ps-item-title:visible").first.click()  # the rest of the row plays it
+    page.wait_for_timeout(400)
+    assert page.locator("#now-playing .np-title").inner_text() != playing
+
+
+@pytest.mark.parametrize("page", ["phone", "desktop"], indirect=True)
+def test_recent_searches_in_the_empty_box(page):
+    """What you picked or typed is at the top of the empty search box's menu; each can be removed, or all."""
+    box = page.locator(".topbar .search input")
+    box.click()
+    box.fill("quiet harbour")
+    page.locator("#bang-suggest .sg-top, #bang-suggest .sg-row").first.click()  # the album
+    page.wait_for_timeout(700)
+    box.click()
+    box.fill("artist: Northern")
+    page.wait_for_timeout(200)
+    box.press("Enter")
+    page.wait_for_timeout(700)
+    page.evaluate("location.hash = '#yours'")
+    page.wait_for_timeout(700)
+    box.fill("")
+    box.click()
+    rows = page.locator("#bang-suggest .sg-recent")
+    rows.first.wait_for()
+    assert [t.split("\n")[0] for t in rows.all_inner_texts()] == ["artist: Northern", "Quiet Harbour"]
+    page.wait_for_timeout(350)
+    menu, size = page.locator("#bang-suggest").bounding_box(), page.viewport_size
+    assert menu["x"] >= 0 and menu["x"] + menu["width"] <= size["width"] + 1 and menu["y"] + menu["height"] <= size["height"]
+    rows.first.locator(".sg-forget").click()
+    page.wait_for_timeout(200)
+    assert rows.count() == 1
+    rows.first.locator(".sg-row").click()
+    page.wait_for_timeout(700)
+    assert "Quiet" in page.locator("#folder-head h1").first.inner_text()
+    box.click()
+    page.locator("#bang-suggest .sg-recent-head .link-btn").click()
+    page.wait_for_timeout(200)
+    assert rows.count() == 0 and page.locator("#bang-suggest .bang-suggest-item").count() > 0
+
+
+@pytest.mark.parametrize("page", ["phone", "desktop"], indirect=True)
+def test_replace_file_compares_first(page):
+    """Replace file…: pick, see both, cancel. The window fits, and its buttons are on screen."""
+    row = page.locator(".track-row:not(.head)").nth(2)
+    row.evaluate("""(r) => { const b = r.getBoundingClientRect();
+      r.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: b.x + 60, clientY: b.y + 20 })); }""")
+    with page.expect_file_chooser() as chooser:
+        page.get_by_role("menuitem", name="Replace file…").click()
+    chooser.value.set_files(FIXTURES_DIR / "sample.mp3")
+    page.locator("#confirm-dialog.swap-dialog[open]").wait_for()
+    page.wait_for_timeout(400)
+    assert page.locator(".swap-side").count() == 2 and page.locator(".swap-warning").count() >= 1  # an MP3 for a FLAC: said
+    box = page.locator("#confirm-dialog").bounding_box()
+    size = page.viewport_size
+    assert box["x"] >= 0 and box["x"] + box["width"] <= size["width"] + 1 and box["y"] >= 0
+    assert page.locator("#confirm-body").evaluate("(b) => b.scrollWidth <= b.clientWidth + 1")
+    ok = page.locator("#confirm-ok").bounding_box()
+    assert ok["y"] + ok["height"] <= size["height"]
+    page.locator("#confirm-cancel").click()
+    page.wait_for_timeout(400)
+    assert page.locator("#confirm-dialog[open]").count() == 0
+
+
+@pytest.mark.parametrize("page", ["phone", "desktop"], indirect=True)
+def test_the_line_under_an_albums_title_is_level(page):
+    """The artist (with their picture), the year and the length sit on one line of text."""
+    feet = """[...document.querySelectorAll('.album-meta')].filter((p) => p.querySelector('.artist-link') && p.getClientRects().length).map((p) => {
+      const base = (el) => { const m = document.createElement('span'); m.style.display = 'inline-block'; el.append(m); const y = m.getBoundingClientRect().bottom; m.remove(); return y; };
+      const av = p.querySelector('.artist-av')?.getBoundingClientRect(), t = p.querySelector('.artist-link-text').getBoundingClientRect();
+      const probe = document.createElement('span'); probe.textContent = 'x'; p.querySelector('.artist-link').closest('b, .album-meta > *').after(probe);
+      const y = base(probe); probe.remove();
+      return [base(p.querySelector('.artist-link-text')), y, av ? (av.top + av.bottom) / 2 - (t.top + t.bottom) / 2 : 0]; })"""
+    def with_cover(route):  # that line is drawn for an album with a cover
+        res = route.fetch()
+        d = res.json()
+        for t in d.get("tracks", []):
+            t["art"] = {"hash": "x", "mime": "image/png", "size": 1}
+        route.fulfill(response=res, json=d)
+    page.route("**/api/browse*", with_cover)
+    page.reload()
+    page.locator(".album-meta .artist-av").first.wait_for()
+    page.wait_for_timeout(900)
+    got = page.evaluate(feet)
+    assert got and all(abs(a - b) <= 0.6 and abs(c) <= 1.5 for a, b, c in got), got
+
+
+@pytest.mark.parametrize("page", ["phone", "desktop"], indirect=True)
+def test_a_long_row_of_genres_stays_on_the_page(page):
+    """A genre family's genres: the row ends where the page does, scrolls, and fades only where there's more."""
+    names = [f"Some Genre {n}" for n in range(30)]
+
+    def family(route):
+        res = route.fetch(url=route.request.url.split("?")[0] + "?view=genres")
+        route.fulfill(response=res, json={"name": "Hip-Hop", "members": [{"name": n, "songs": 3} for n in names], "albums": [], "tracks": [], "plays": {}, "starred": [], "total": 0})
+    page.route("**/api/yours?view=family*", family)
+    page.evaluate("location.hash = '#yours/family/Hip-Hop'")
+    row = page.locator(".family-genres")
+    row.wait_for()
+    page.wait_for_timeout(500)
+    at = lambda: row.evaluate("(r) => ({ w: r.clientWidth, all: r.scrollWidth, x: r.scrollLeft, right: r.getBoundingClientRect().right, cls: r.className })")  # noqa: E731
+    a = at()
+    edge = page.locator("#browser").bounding_box()
+    assert a["all"] > a["w"] + 200 and a["right"] <= edge["x"] + edge["width"] + 1 and a["w"] <= 1200
+    assert "more-after" in a["cls"] and "more-before" not in a["cls"]
+    if page.layout == "desktop":  # the wheel turns it
+        box = row.bounding_box()
+        page.mouse.move(box["x"] + 200, box["y"] + 15)
+        page.mouse.wheel(0, 300)
+        page.wait_for_timeout(900)
+        assert at()["x"] > 200 and "more-before" in at()["cls"]
+    row.evaluate("(r) => { r.scrollLeft = r.scrollWidth; }")
+    page.wait_for_timeout(500)
+    assert "more-after" not in at()["cls"] and "more-before" in at()["cls"]

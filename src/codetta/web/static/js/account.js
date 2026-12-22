@@ -7,6 +7,7 @@ import { api } from "./api.js";
 import { els, state, toast, isListener, isManager, isPerson } from "./state.js";
 import { applyTheme, getTheme, THEME_ICON } from "./theme.js";
 import { isSearch, loadFolder, navigate, pathFromHash, prefetchFolder, renderFilterChips } from "./browse.js";
+import { forgetSearches } from "./suggest.js";
 import { bang, loadSearchIdeas, renderBangSuggestions, setBang, syncRoll } from "./search.js";
 import { isPhone, renderFolderHead, renderFolders, renderTracks } from "./tools.js";
 import { isDirty } from "./editor.js";
@@ -269,6 +270,7 @@ async function signOut() {
   if (isDirty() && !(await ask({ title: "Sign out?", message: "Your unsaved tag changes will be lost.",
     confirmLabel: "Sign out", danger: true }))) return;
   try { await api("POST", "/api/auth/logout"); } catch { /* signing out anyway */ }
+  forgetSearches();
   state.editor = null; // already confirmed; don't ask again on unload
   location.reload(); // fresh start: the page comes back on the sign-in screen
 }

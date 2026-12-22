@@ -10,7 +10,7 @@ import {
   prefetchFolder, renderFilterChips, renderSelectionBar, SEARCH, searchQuery, updateRowStates,
 } from "./browse.js";
 import { bang, BANGS, iconButton, renderBangSuggestions, setBang, syncRoll, takeBang } from "./search.js";
-import { cancelLiveSuggestions, hideSuggestPanel, moveSuggestion, pickSuggestion } from "./suggest.js";
+import { cancelLiveSuggestions, hideSuggestPanel, moveSuggestion, pickSuggestion, rememberSearch } from "./suggest.js";
 import {
   downloadSelection, openActions, openReplace, openToolsMenu, refreshLibrary, renderFolders, renderTracks,
 } from "./tools.js";
@@ -28,6 +28,7 @@ import { setupSettings } from "./settings.js";
 import { openAddTo, setupYours } from "./yours.js";
 import { compareSelected, copySelected, matchSelected, pasteSelected, setupSelectionTools, syncSelectionTools } from "./selection.js";
 import { placeAccount, setPasswordOpen, syncAccountTiles } from "./account.js";
+import { setupArtistNames } from "./artists.js";
 import { openReport, openTrash, pickImport, quickImportFolder, quickImportName, setupContextMenu, setupDropImport } from "./files.js";
 import { applyFestive } from "./festive.js";
 import { setupBarTitle } from "./bartitle.js";
@@ -99,6 +100,7 @@ export function bindEvents() {
       renderFilterChips();
     }, 120);
   });
+  els.filter.addEventListener("click", () => { if ($("#bang-suggest").hidden) renderBangSuggestions(); }); // already in it: its menu comes back
   els.filter.addEventListener("keydown", (e) => {
     if ((e.key === "ArrowDown" || e.key === "ArrowUp") && !e.altKey && !e.metaKey && !e.ctrlKey) {
       if (moveSuggestion(e.key === "ArrowDown" ? 1 : -1)) e.preventDefault();
@@ -106,14 +108,14 @@ export function bindEvents() {
     }
     if (e.key === "Enter" && !e.isComposing && pickSuggestion()) { e.preventDefault(); return; }
     if (bang.kind) {
-      if (e.key === "Enter") { e.preventDefault(); BANGS[bang.kind].run(els.filter.value); }
+      if (e.key === "Enter") { e.preventDefault(); rememberSearch({ kind: "text", q: els.filter.value.trim(), bang: bang.kind }); BANGS[bang.kind].run(els.filter.value); }
       else if (e.key === "Backspace" && !els.filter.value) { e.preventDefault(); setBang(false); }
       else if (e.key === "Escape") { els.filter.value = ""; setBang(false); }
       return;
     }
     if (e.key !== "Enter") return;
     const q = els.filter.value.trim();
-    if (q && !isSearch()) { e.preventDefault(); clearTimeout(filterTimer); navigate(SEARCH + q); cancelLiveSuggestions(); hideSuggestPanel(); }
+    if (q && !isSearch()) { e.preventDefault(); clearTimeout(filterTimer); rememberSearch({ kind: "text", q }); navigate(SEARCH + q); cancelLiveSuggestions(); hideSuggestPanel(); }
   });
   els.filter.addEventListener("search", () => { // the ✕ in the search box
     if (bang.kind && !els.filter.value) { setBang(false); return; }
@@ -143,6 +145,7 @@ export function bindEvents() {
   });
 
   setupContextMenu();
+  setupArtistNames();
   setupBarTitle(); // a phone: the page's title goes small into the bar as you scroll
   setupPress(); // rows and cards give a little under a finger
   setupRowSwipes(); // Home's songs: right plays it next, left adds it to the queue

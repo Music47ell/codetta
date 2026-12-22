@@ -17,7 +17,7 @@ import { deskMode } from "./desk.js";
 import { playAll, togglePlay } from "./player.js";
 import { currentLanguage, t as tr } from "./i18n.js";
 import { heartButton, markSongs, seedSongs } from "./hearts.js";
-import { albumBio, albumCredits, artistAvatar, artistButton, bioTop } from "./artists.js";
+import { albumBio, albumCredits, artistAvatar, artistButton, artistName, bioTop } from "./artists.js";
 import { openPlaylistImport } from "./playlistfiles.js";
 import { coverMenu, describePlaylist, playlistCover, playlistHead } from "./playlistpage.js";
 import { sharedHead, sharedShelf } from "./sharing.js";
@@ -570,8 +570,8 @@ export function yoursHead(f) {
     const songs = y.total > n ? `The first ${n.toLocaleString()} of ${y.total.toLocaleString()} songs` : plural(n, "song");
     return h("div", { class: "yours-head" }, h("h1", { dir: "auto", translate: "no" }, f.name),
       h("p", {}, [songs, y.albums.length ? plural(y.albums.length, "album") : "", plural(y.members.length, "genre")].filter(Boolean).join("\u00a0· ")),
-      h("div", { class: "album-tags family-genres" }, y.members.map((m) => h("a", { class: "album-tag", href: hashFor(yoursKey("genre", m.name)),
-        translate: "no", dir: "auto", title: plural(m.songs, "song") }, icon("tag"), m.name))));
+      dragScroll(h("div", { class: "album-tags family-genres" }, y.members.map((m) => h("a", { class: "album-tag", href: hashFor(yoursKey("genre", m.name)),
+        translate: "no", dir: "auto", title: plural(m.songs, "song") }, icon("tag"), m.name)))));
   }
   if (y.view === "albums" || y.view === "songs") {
     const n = y.view === "albums" ? y.albums.length : f.tracks.length;
@@ -755,9 +755,11 @@ const artImg = (path, hash) => animateLater(fitCover(h("img", { src: `/api/art?p
   alt: "", loading: "lazy", decoding: "async", onerror: (e) => e.currentTarget.replaceWith(icon("note")) })), path);
 const albumArt = (a) => (a.cover ? artImg(a.cover.path, a.cover.hash) : icon("note"));
 const songArt = (t) => (t.art ? artImg(t.path, t.art.hash) : icon("note"));
-const albumMeta = (a) => [a.stars ? "★".repeat(a.stars) : "", a.artist, a.year].filter(Boolean).join("\u00a0· "); // stars: only when sorted by them
+/** Texts and elements with a dot between them; the empty ones left out. */
+const dotted = (...parts) => parts.filter(Boolean).flatMap((x, i) => (i ? ["\u00a0· ", x] : [x]));
+const albumMeta = (a) => dotted(a.stars ? "★".repeat(a.stars) : "", a.artist && artistName(a.artist, [a.artist]), a.year); // stars: only when sorted by them
 const songTitle = (t) => first(t, "title") || t.name;
-const songMeta = (t) => [first(t, "artist"), first(t, "album")].filter(Boolean).join("\u00a0· ");
+const songMeta = (t) => dotted(first(t, "artist") && artistName(first(t, "artist"), t.tags.artist), first(t, "album"));
 
 // Albums open their own page in Your music (data-path keeps the folder, for the long-press menu).
 const albumHref = (a) => (a.id ? hashFor(yoursKey("album", a.id)) : hashFor(a.folder));
@@ -769,14 +771,14 @@ export const albumCard = (a) => h("a", { class: "folder yours-card", href: album
 export const albumRow = (a) => h("a", { class: "yours-row", href: albumHref(a), "data-path": a.folder },
   h("span", { class: "yours-thumb" }, albumArt(a)),
   h("span", { class: "yours-row-text" }, h("span", { class: "yours-row-name", dir: "auto", translate: "no" }, a.name),
-    h("span", { class: "yours-row-meta", dir: "auto", translate: "no" }, a.artist)),
+    h("span", { class: "yours-row-meta", dir: "auto", translate: "no" }, artistName(a.artist, [a.artist]))),
   h("span", { class: "yours-row-end" }, [a.year, plural(a.songs, "song")].filter(Boolean).join("\u00a0· ")));
 
 const songCard = (t, list) => h("button", { class: "folder yours-card yours-song", type: "button", "data-path": t.path,
   title: songTitle(t), onclick: () => togglePlay(t, list) },
   h("span", { class: "folder-cover" }, songArt(t), h("span", { class: "yours-play" }, icon("play"))),
   h("span", { class: "folder-text" }, h("span", { class: "folder-name", dir: "auto", translate: "no" }, songTitle(t)),
-    h("span", { class: "folder-meta", dir: "auto", translate: "no" }, first(t, "artist"))));
+    h("span", { class: "folder-meta", dir: "auto", translate: "no" }, artistName(first(t, "artist"), t.tags.artist))));
 
 export const songRow = (t, list, meta = songMeta(t)) => h("button", { class: "yours-row yours-song", type: "button", "data-path": t.path, onclick: () => togglePlay(t, list) },
   h("span", { class: "yours-thumb" }, songArt(t), h("span", { class: "yours-play" }, icon("play"))),

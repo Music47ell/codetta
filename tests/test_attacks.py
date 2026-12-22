@@ -136,6 +136,8 @@ def test_symlinked_folder_outside_library_is_followed_only_as_documented(env):
     # album folder, after checking it really is a video: never a link, never a name from the request.
     assert {p for p in routes if "file" in p} == {"/api/art/file", "/api/motion/file",
                                                   "/api/files/move", "/api/files/rename", "/api/files/delete", "/api/files/info",
+                                                  # A song's new file: its name only gives the extension (routes/replace.py)
+                                                  "/api/files/replacement", "/api/files/replacement/{token}", "/api/files/replace",
                                                   "/api/files/download", "/api/files/zip", "/api/files/zip/{token}",
                                                   "/api/playlist-files", "/api/playlist-files/import", "/api/playlist-files/settings"}
 

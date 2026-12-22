@@ -4,7 +4,7 @@
 import { $, ask, closeDialog, floatMenu, h, icon, replay, setKids } from "./dom.js";
 import { api } from "./api.js";
 import { t as tr } from "./i18n.js";
-import { els, first, fmtDuration, isListener, isSpecialPath, plural, state, toast } from "./state.js";
+import { els, first, fmtBytes, fmtDuration, isListener, isSpecialPath, plural, state, toast } from "./state.js";
 import { YOURS, folderCache, isSearch, loadFolder, navigate, renderSelectionBar, toggleSelect, trackByPath } from "./browse.js";
 import { setBang } from "./search.js";
 import { downloadFile, downloadSelection, downloadZip, folderCovers, isLibraryRoot, isPhone, makeFolder, openActions, setSelectMode } from "./tools.js";
@@ -24,6 +24,8 @@ import { loadQuiet, openAddTo, openCredits, scrobbleItem } from "./yours.js";
 import { leaveSearchBox, suggestCell } from "./suggest.js";
 import { songStars } from "./ratings.js";
 import { heartSong, songHearted } from "./hearts.js";
+import { replaceFile } from "./replacefile.js";
+import { visitArtist } from "./artists.js";
 
 // ---- Context menu: right-click on a computer, a long press on a phone ---------------------------------
 //
@@ -123,6 +125,7 @@ function trackMenu(t) {
     "-",
     many ? null : { icon: "rename", label: "Rename…", run: () => renameEntry(t.path, false) },
     { icon: "move", label: "Move to…", run: () => moveEntries(paths, label) },
+    many ? null : { icon: "swap", label: "Replace file…", run: () => replaceFile(t) },
     many ? null : { icon: "select", label: "Select", run: () => { if (isPhone()) setSelectMode(true); toggleSelect(t.path, true, false); } },
     "-",
     ...tagClipboard(() => paths),
@@ -173,12 +176,20 @@ function playerSongMenu(t, el, at) {
     favouriteItem(t),
     { icon: "plus", label: "Add to…", run: () => openAddTo(el, [t.path]) },
     { icon: "folder", label: first(t, "album") ? "Go to album" : "Show in Library", run: () => goToTrack(t.path) },
-    { icon: "user", label: "Song credits", run: () => openCredits(t) },
+    artistItem(t, at),
+    { icon: "info", label: "Song credits", run: () => openCredits(t) },
     { icon: "download", label: "Download", run: () => downloadFile(t.path) },
     isListener() ? null : "-",
     isListener() ? null : { icon: "pencil", label: "Edit tags", run: () => openEditor([t.path]) },
+    isListener() ? null : { icon: "swap", label: "Replace file…", run: () => replaceFile(t) },
     isListener() ? null : { icon: "more", label: "More…", run: () => openContextMenu(at.x, at.y, trackMenu(t)) },
   ];
+}
+
+/** "Go to artist": their page, or (several on the song) a pick of them where the menu was. */
+function artistItem(t, at) {
+  const anchor = { getBoundingClientRect: () => new DOMRect(at.x, at.y, 0, 0), closest: () => null };
+  return t.tags.artist?.length ? { icon: "user", label: "Go to artist", run: () => visitArtist(anchor, t.tags.artist) } : null;
 }
 
 /** A song waiting in Up next (``qi`` is its place in the player's queue): what a song's menu has in
@@ -196,7 +207,8 @@ function queueSongMenu(t, qi, panel, at) {
     favouriteItem(t),
     { icon: "plus", label: "Add to…", run: () => openAddTo(here, [t.path]) },
     { icon: "folder", label: first(t, "album") ? "Go to album" : "Show in Library", run: away(() => goToTrack(t.path)) },
-    { icon: "user", label: "Song credits", run: () => openCredits(t) },
+    artistItem(t, at),
+    { icon: "info", label: "Song credits", run: () => openCredits(t) },
     { icon: "download", label: "Download", run: () => downloadFile(t.path) },
     isListener() ? null : "-",
     isListener() ? null : { icon: "pencil", label: "Edit tags", run: away(() => openEditor([t.path])) },
@@ -383,7 +395,6 @@ async function deleteEntries(paths, label) {
   } catch (err) { toast(err.message, "error"); }
 }
 
-const fmtBytes = (n) => (n >= 1e9 ? `${(n / 1e9).toFixed(2)} GB` : n >= 1e6 ? `${(n / 1e6).toFixed(1)} MB` : n >= 1e3 ? `${Math.round(n / 1e3)} KB` : `${n} bytes`);
 
 async function showInfo(path) {
   let d;

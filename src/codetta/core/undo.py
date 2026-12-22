@@ -10,6 +10,7 @@ file, the exact values before and after the change:
 
     {"type": "multi", "parts": [<tags record>, <art record>]}   (e.g. a MusicBrainz match)
     {"type": "moves", "moves": [["old/path.flac", "new/path.flac"], ...]}   (Organize)
+    {"type": "replace", "was": "A/01.mp3", "now": "A/01.flac", "kept": "@deleted/<when>/A/01.mp3"}   (Replace file)
     {"type": "folder", "path": "Artist/New", "made": true}   (New folder: undo removes it while it's empty)
     {"type": "files", "files": {"Artist/Album/cover.jpg": {"before": "<sha256 or null>", "after": "<sha256>"}}}
         (plain files Codetta wrote, like exported covers: undo puts back what was there, or removes them)
@@ -111,6 +112,8 @@ def undo_change(
         return _undo_multi(engine, resolve, art, record)
     if kind == "moves":
         return _undo_moves(resolve, record)
+    if kind == "replace":
+        return _undo_replace(resolve, record)
     if kind == "folder":
         return _undo_folder(resolve, record)
     if kind == "files":
@@ -176,6 +179,21 @@ def _undo_multi(engine: MetadataEngine, resolve: Callable[[str], Path], art: Art
     reverse = [p.reverse for p in reversed(parts) if p.reverse]
     if reverse:
         outcome.reverse = {"type": "multi", "parts": reverse}
+    return outcome
+
+
+def _undo_replace(resolve: Callable[[str], Path], record: dict) -> UndoOutcome:
+    """The file that was replaced takes its place back (core/replacefile.py)."""
+    from codetta.core.replacefile import unswap
+
+    was, outcome = str(record.get("was") or ""), UndoOutcome()
+    try:
+        outcome.reverse = unswap(resolve, record)
+        outcome.results.append(UndoResult(was, ok=True))
+    except (FileNotFoundError, FileExistsError) as exc:
+        outcome.results.append(UndoResult(was, ok=False, skipped=True, error=exc.strerror or str(exc)))
+    except OSError as exc:
+        outcome.results.append(UndoResult(was, ok=False, error=exc.strerror or str(exc)))
     return outcome
 
 

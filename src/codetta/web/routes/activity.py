@@ -93,6 +93,8 @@ def register(app, shared) -> None:
         rev = outcome.reverse or {}
         moves = [m for part in (rev.get("parts") or [rev]) if isinstance(part, dict) and part.get("type") == "moves"
                  for m in part.get("moves") or []]
+        if rev.get("type") == "replace":
+            moves.append([rev["was"], rev["now"]])
         if moves:
             lib_index.mark_dirty(p for pair in moves for p in pair if not is_special(p))
             art_cache.clear()

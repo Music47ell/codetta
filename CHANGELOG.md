@@ -4,6 +4,16 @@ All notable changes to Codetta. Versions follow [Semantic Versioning](https://se
 
 ## 1.0.0 (unreleased)
 
+- **Replace a song's file.** Found a better copy? Right-click a song (or press and hold it on a phone) and choose **Replace file…**. Codetta shows the two side by side first, and says when the new one looks like another song or isn't as good. Your tags and cover go onto it (or keep its own), and its plays, hearts, ratings and playlists stay, even when an MP3 becomes a FLAC. The old file waits in Recently deleted for 30 days, and one Undo brings it back.
+
+- **Artist names lead to the artist.** On a computer, click an artist's name in the player bar, Up next, or a song or album in Home to go to them: their page in Home, their folder in the Library. Everywhere else on the row still plays the song. Song menus have **Go to artist** too, which is the way on a phone.
+
+- **Recent searches.** Tap the empty search box and the artists, albums, songs and words you looked for last are at the top, a tap away. Remove one with its ✕, or clear them all. They stay in that browser, and signing out forgets them.
+
+- **Long rows of genres stay on the page.** A genre family with many genres stretched its row past the edge of the page, where it couldn't be scrolled. The row now ends with the page and scrolls, and rows of tags fade only on a side where there's more to see.
+
+- **Shelves that glide.** On a computer, turning the wheel over a row of covers, or dragging it, now moves it smoothly instead of a card at a time.
+
 - **Song recognition (beta).** Hear a song you like? Shazam it on your phone and it comes to Codetta: in your Shazamed playlist if you have it; if not, Codetta finds the album it's from, and with Soulseek on fetches the whole album, and the song joins Shazamed once it's filed. On an iPhone it's a ready-made Shortcut with iOS's own Recognize Music (add it, paste your address and app password, done); on Android, Share → Codetta from the Shazam app. A card at the top of Home shows how, and once closed it's in Settings → Music apps. [How to set it up](docs/song-recognition.md).
 
 - **Top songs, by everyone or by you.** An artist's page now opens with their most popular songs, of the ones you have, in a strip you swipe sideways (See all lays them out). A switch shows your own most played instead, and it remembers which you like. It uses the Popular songs connection; with that off, or offline, it's your plays, as before.

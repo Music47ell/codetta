@@ -30,6 +30,7 @@ MB = 1024 * KB
 BODY_LIMITS = {
     "/api/art": MAX_ART_BYTES,
     "/api/account/avatar": MAX_AVATAR_BYTES,
+    "/api/files/replacement": MAX_IMPORT_BYTES,  # a song's new file, streamed to disk (routes/replace.py)
     "/api/import": MAX_IMPORT_BYTES,  # one music file per request, streamed to disk
     "/api/playlists/spotify": 16 * MB,  # every playlist in a Spotify export, as artist/title/album
     "/api/navidrome/db": 4 * 1024 * MB,  # a copy of Navidrome's database, streamed to disk (routes/navidrome.py)

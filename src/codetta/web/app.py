@@ -168,6 +168,7 @@ from codetta.web.routes import (
     stats as stats_routes,
     dashboard as dashboard_routes,
     sharing as sharing_routes,
+    replace as replace_routes,
     status,
     support,
     tags,
@@ -178,7 +179,7 @@ from codetta.web.security import GuardMiddleware, SelectiveGZip
 # The order matters a little: an area can use what earlier areas share right away,
 # and reaches later ones through shared.later(...).
 ROUTES = (status, heard_routes, popular_routes, push_routes, library, musicbrainz, tags, organize, onboarding, inbox, care, soulseek, lidarr_routes, mediaserver_routes, replaygain_routes, discogs_routes, acoustid_routes, autoplay_routes, artists_routes, listening_routes, sharing_routes, people_routes, playlists_routes, subsonic_routes, stats_routes, explore, health, dashboard_routes, tools,
-          files, cue_routes, support, activity, presets, motion_routes, navidrome_routes, backup_routes)
+          files, replace_routes, cue_routes, support, activity, presets, motion_routes, navidrome_routes, backup_routes)
 # Also importable from here, as before the split.
 __all__ = ["ACTIVITY_VALUE_CHARS", "VERSION", "Settings", "_is_public_address", "_to_track_out", "app", "create_app"]
 

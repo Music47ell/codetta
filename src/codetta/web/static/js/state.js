@@ -61,6 +61,7 @@ export const fmtDuration = (s) => {
 };
 export const first = (track, key) => (track.tags[key] || [])[0] || "";
 const FORMAT_LABELS = { wavpack: "WV", oggflac: "Ogg FLAC", speex: "SPX", wma: "WMA", ape: "APE", mpc: "MPC", dff: "DFF" };
+export const fmtBytes = (n) => (n >= 1e9 ? `${(n / 1e9).toFixed(2)} GB` : n >= 1e6 ? `${(n / 1e6).toFixed(1)} MB` : n >= 1e3 ? `${Math.round(n / 1e3)} KB` : `${n} bytes`);
 export const fmtLabel = (format) => FORMAT_LABELS[format] || (format || "").toUpperCase();
 export const runtime = (tracks) => {
   const secs = tracks.reduce((sum, t) => sum + (t.duration || 0), 0);

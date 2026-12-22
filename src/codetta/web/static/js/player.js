@@ -6,7 +6,7 @@ import { api } from "./api.js";
 import { THUMB, els, first, fmtDuration, state, toast, isListener } from "./state.js";
 import { discInfo, navigate, visibleTracks } from "./browse.js";
 import { artUrlFor, openEditor } from "./editor.js";
-import { artistButton } from "./artists.js";
+import { aimAtArtist, artistButton, artistName } from "./artists.js";
 import { heartButton } from "./hearts.js";
 import { lineAt, lyricsFound, lyricsSave, parseLrc, wordAt } from "./lyrics.js";
 import { coverColour, coverTone } from "./theme.js";
@@ -1145,6 +1145,7 @@ function npRender(playing) {
   const e = np.els;
   e.title.textContent = first(t, "title") || t.name;
   e.artist.textContent = (t.tags.artist || []).join(", ") || first(t, "album");
+  aimAtArtist(e.artist, t.tags.artist);
   setKids(e.art, t.art ? h("img", { src: artUrlFor(t, THUMB), alt: "" }) : icon("note"));
   animate(e.art, t.path); // with Animated covers set to Everywhere
   if (np.path !== t.path) { np.path = t.path; document.dispatchEvent(new CustomEvent("codetta:track", { detail: t })); } // the sidebar's big cover follows
@@ -1569,7 +1570,7 @@ function drawQueue(e) {
   const row = (qi, k) => {
     const x = player.queue[qi];
     const name = first(x, "title") || x.name;
-    const text = [h("span", { class: "ps-item-title", dir: "auto" }, name), h("span", { class: "ps-item-artist", dir: "auto" }, (x.tags.artist || []).join(", "))];
+    const text = [h("span", { class: "ps-item-title", dir: "auto" }, name), artistName((x.tags.artist || []).join(", "), qs.picked ? [] : x.tags.artist, "ps-item-artist")];
     if (qs.picked) {
       const on = qs.picked.has(qi);
       return h("li", { class: `ps-item picking${on ? " picked" : ""}`, dataset: { qi: String(qi) } },

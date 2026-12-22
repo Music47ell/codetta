@@ -9,6 +9,7 @@ Everything Codetta does. First the whole list, a line each; tap one to read more
 **Find your music**
 
 - [Search as you type](#search-your-whole-library): artists, albums, songs, genres, playlists and mixes, typos and accents forgiven
+- [Recent searches](#search-your-whole-library), a tap away in the empty search box
 - [Search by any tag](#search-your-whole-library), and combine them: `genre: rap year: 2024`
 - [Search elsewhere from the same box](#bangs-search-somewhere-else-from-the-same-box): MusicBrainz, Deezer, iTunes, Discogs and Soulseek
 - [Filter a folder by any tag](#and-the-rest)
@@ -81,6 +82,7 @@ Everything Codetta does. First the whole list, a line each; tap one to read more
 - [ReplayGain](#batch-tools): even out the volume, without touching the audio
 - [Undo anything](#undo-anything), even whole albums, and redo it
 - [Recently deleted](#and-the-rest): deleted files wait 30 days
+- [Replace a song's file](#and-the-rest) with a better copy: tags, cover, plays, hearts and playlists stay
 - [Every save checked before it replaces a file](#how-codetta-keeps-your-files-safe)
 
 **Listen**
@@ -378,6 +380,10 @@ once. Tokens and webhook addresses stay on your server and are never shown again
   ("beyonce" finds "Beyoncé") and right-to-left names display correctly.
 - **Light and dark themes** that follow your device, with smooth, subtle
   animations (off when your system asks for reduced motion).
+- **Replace file…** Right-click a song (press and hold on a phone) to put a better copy in its place.
+  Codetta compares the two first, then puts your tags and cover on the new file, or keeps its own.
+  Plays, hearts, ratings and playlists stay with the song, even when the format changes. The old file
+  goes to Recently deleted, and one Undo brings it back.
 - **Recently deleted.** Deleted files are kept for 30 days in your account
   menu, where you can restore them.
 - **Report a problem** (in Settings → About) gathers your version, setup and

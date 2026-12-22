@@ -553,6 +553,9 @@ def moves_in(undo: dict | None) -> list[tuple[str, str]]:
                 for pair in node.get("moves") or []:
                     if isinstance(pair, (list, tuple)) and len(pair) == 2 and all(isinstance(x, str) for x in pair):
                         out.append((pair[0], pair[1]))
+            elif node.get("type") == "replace":  # another file in its place: its history stays with the song
+                if isinstance(node.get("was"), str) and isinstance(node.get("now"), str) and node["was"] != node["now"]:
+                    out.append((node["was"], node["now"]))
             for v in node.values():
                 if isinstance(v, (dict, list)):
                     walk(v)

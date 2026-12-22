@@ -5,7 +5,8 @@
 
 import { h, icon, playOut, replay, setKids } from "./dom.js";
 import { api } from "./api.js";
-import { THUMB, els, plural, state } from "./state.js";
+import { t as tr } from "./i18n.js";
+import { THUMB, els, plural, state, toast } from "./state.js";
 import { SEARCH, isSearch, navigate } from "./browse.js";
 import { artistAvatar, goTo } from "./artists.js";
 import { playAll, playNow } from "./player.js";
@@ -106,6 +107,77 @@ function topCard(e, onPick) {
     h("span", { class: "sg-sub" }, h("b", {}, KIND[e.kind]), subOf(e) ? ` · ${subOf(e)}` : ""))), e);
 }
 
+// ---- Recent searches: in the empty search box --------------------------------------------------------
+// What you picked (an artist, an album…) or searched for in words, newest first. Kept in this browser only,
+// apart for each account, and forgotten when you sign out.
+
+const RECENT = "codetta-recent-searches";
+const KEEP_RECENT = 12, SHOW_RECENT = 5;
+const recentKey = () => `${RECENT}:${state.auth?.username || ""}`;
+const recentId = (e) => (e.kind === "text" ? `text:${e.bang || ""}:${e.q.toLowerCase()}` : `${e.kind}:${e.kind === "song" ? e.path : e.id ?? e.folder ?? e.name}`);
+
+function recents() {
+  try { const list = JSON.parse(localStorage.getItem(recentKey()) || "[]"); return Array.isArray(list) ? list.filter((e) => e?.kind) : []; } catch { return []; }
+}
+function keepRecents(list) {
+  try { if (list.length) localStorage.setItem(recentKey(), JSON.stringify(list.slice(0, KEEP_RECENT))); else localStorage.removeItem(recentKey()); } catch { /* private mode, or full */ }
+}
+
+/** Remember something picked, or words searched for ({ kind: "text", q, bang }). */
+export function rememberSearch(e) {
+  if (e.kind === "text" && [...e.q].filter((c) => /[\p{L}\p{N}]/u.test(c)).length < 2) return;
+  let kept = { ...e };
+  if (e.kind === "song" && e.track) { // only what its row and menu need
+    const { path, name, format, duration, art } = e.track;
+    const tags = Object.fromEntries(["title", "artist", "albumartist", "album"].filter((k) => e.track.tags?.[k]).map((k) => [k, e.track.tags[k]]));
+    kept = { ...e, track: { path, name, format, duration, art, tags } };
+  }
+  keepRecents([kept, ...recents().filter((x) => recentId(x) !== recentId(e))]);
+}
+
+/** Signing out: whoever uses this browser next doesn't see what you looked for. */
+export function forgetSearches() {
+  try { for (const k of Object.keys(localStorage)) if (k.startsWith(RECENT)) localStorage.removeItem(k); } catch { /* private mode */ }
+}
+
+/** A song from before may have moved or been replaced since: look for it as it is now. */
+async function playRecent(e) {
+  let songs = [];
+  try { songs = (await suggestions(e.title || e.name || "")).songs || []; } catch (err) { toast(err.message, "error"); return; }
+  const now = songs.find((s) => s.path === e.path) || songs.find((s) => s.title === e.title && s.artist === e.artist);
+  if (now?.track) playAll([now.track]);
+  else navigate(SEARCH + (e.title || e.name));
+}
+
+/** The "Recent searches" part of the menu. ``bangs``: the places outside your library, by name;
+ *  ``searchIn(kind, words)`` searches one; ``redraw`` after something is removed. */
+export function recentSearches({ bangs, searchIn, redraw }) {
+  const list = recents().filter((e) => !e.bang || bangs[e.bang]?.available()).slice(0, SHOW_RECENT);
+  if (!list.length) return [];
+  const hold = (ev) => ev.preventDefault(); // keep the keyboard open
+  const pick = (e) => {
+    rememberSearch(e); // back to the top
+    if (e.kind === "text" && e.bang) { searchIn(e.bang, e.q); return; }
+    leaveBox();
+    if (e.kind === "text") navigate(SEARCH + e.q);
+    else if (e.kind === "song") playRecent(e);
+    else open(e);
+  };
+  const textRow = (e) => h("button", { class: "sg-row sg-text-row", type: "button", role: "option", onpointerdown: hold, onclick: () => pick(e) },
+    h("span", { class: "sg-thumb sg-icon", "aria-hidden": "true" }, icon(e.bang ? bangs[e.bang].icon : "search")),
+    h("span", { class: "sg-text" }, h("span", { class: "sg-name", dir: "auto", translate: "no" }, e.q),
+      e.bang ? h("span", { class: "sg-sub", translate: "no" }, bangs[e.bang].label) : null));
+  return [
+    h("div", { class: "sg-recent-head" }, h("p", { class: "bang-suggest-head" }, "Recent searches"),
+      h("button", { class: "link-btn", type: "button", "aria-label": "Clear recent searches", onpointerdown: hold,
+        onclick: () => { keepRecents([]); redraw(); } }, "Clear")),
+    ...list.map((e) => h("div", { class: "sg-recent" }, e.kind === "text" ? textRow(e) : row(e, pick),
+      h("button", { class: "icon-btn sg-forget", type: "button", title: "Remove", onpointerdown: hold,
+        "aria-label": tr("Remove {x} from recent searches", { x: e.kind === "text" ? e.q : e.name || e.title }),
+        onclick: () => { keepRecents(recents().filter((x) => recentId(x) !== recentId(e))); redraw(); } }, icon("close")))),
+  ];
+}
+
 const same = (a, b) => a && b && a.kind === b.kind && (a.kind === "song" ? a.path === b.path : (a.id ?? a.name) === (b.id ?? b.name));
 
 function sections(d, onPick, { top = true } = {}) {
@@ -142,10 +214,10 @@ export async function showLiveSuggestions(q) {
   try { d = await suggestions(q); } catch { return; }
   if (mine !== asked || els.filter.value.trim() !== q.trim() || document.activeElement !== els.filter || isSearch()) return;
   const box = panel();
-  const pick = (e) => { leaveBox(); open(e); };
+  const pick = (e) => { rememberSearch(e); leaveBox(); open(e); };
   const found = sections(d, pick);
   const all = h("button", { class: "sg-all", type: "button", onpointerdown: (ev) => ev.preventDefault(),
-    onclick: () => { const text = els.filter.value.trim(); hidePanel(); navigate(SEARCH + text); } },
+    onclick: () => { const text = els.filter.value.trim(); rememberSearch({ kind: "text", q: text }); hidePanel(); navigate(SEARCH + text); } },
   icon("search"), h("span", {}, "See all results for ", h("b", { dir: "auto", translate: "no" }, `“${q.trim()}”`)), h("kbd", {}, "Enter"));
   setKids(box, found.length ? found : h("p", { class: "sg-none" }, "Nothing in your library matches that yet."), all);
   box.classList.add("live");

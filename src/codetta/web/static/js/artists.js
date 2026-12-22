@@ -2,7 +2,7 @@
 // their pictures next to their names, and the artist menu. See core/artists.py and core/artistart.py.
 // Part of Codetta's page; app.js is the entry point (see the note at its top).
 
-import { dragScroll, h, icon, lookingFor, setKids } from "./dom.js";
+import { $, closeDialog, dragScroll, h, icon, lookingFor, setKids } from "./dom.js";
 import { api } from "./api.js";
 import { isListener, plural, state, toast } from "./state.js";
 import { currentLanguage } from "./i18n.js";
@@ -25,10 +25,11 @@ function artistsOf(credits) {
   return resolved.get(key);
 }
 
-/** Where an artist lives: in Home and the player (``home``), their artist page; in the Library, their
- *  folder at the top of the library, or a search for every song they're on. */
+/** Where an artist lives, in the mode you're in: in Home, their artist page (also for listeners, who only have
+ *  Home, and with ``home``); in the Library, their folder at the top of the library, or a search for every
+ *  song they're on. */
 export function goTo(a, home = false) {
-  if (a.page && (home || isYoursKey(state.path))) navigate(`${YOURS}artist:${a.page}`);
+  if (a.page && (home || isListener() || isYoursKey(state.path))) navigate(`${YOURS}artist:${a.page}`);
   else if (a.folder) navigate(a.folder);
   else navigate(SEARCH + `artist: ${a.name.replace(/[,;]/g, " ").replace(/\s+/g, " ").trim()}`);
 }
@@ -69,7 +70,7 @@ function artistMenu(anchor, artists, before, plain = false) {
   const menu = h("div", { class: "tools-menu artist-menu", role: "menu", "aria-label": plural(artists.length, "artist") },
     h("p", { class: "artist-menu-head", "aria-hidden": "true" }, plural(artists.length, "artist")), artists.map((a) => h("button", {
     class: "artist-item", type: "button", role: "menuitem",
-    onclick: () => { menu.remove(); before(); goTo(a, plain); },
+    onclick: () => { menu.remove(); before(); goTo(a); },
   }, artistAvatar(a, plain ? 32 : 40), h("span", { class: "artist-item-text" },
     h("span", { class: "artist-item-name", dir: "auto", translate: "no" }, a.name),
     plain ? null : h("span", { class: "artist-item-sub" }, subLine(a))))));
@@ -82,7 +83,7 @@ export async function openArtist(anchor, credits, before = () => {}, plain = fal
   let found;
   try { found = await artistsOf(credits); } catch (err) { toast(err.message, "error"); return; }
   if (!found.length) return;
-  if (found.length === 1) { before(); goTo(found[0], plain); return; }
+  if (found.length === 1) { before(); goTo(found[0]); return; }
   artistMenu(anchor, found, before, plain);
 }
 
@@ -107,6 +108,39 @@ export function artistButton(text, credits, { cls = "", before, pictures = 0, fa
   // one artist with no picture): the song's own list of artists.
   if (pictures) addArtistPictures(btn, faces?.length > 1 ? faces : credits, pictures === true ? 22 : pictures);
   return btn;
+}
+
+// ---- Names inside something that's a button itself (a song's row, a card, the player bar) ----------------
+// With a mouse the name is a target of its own: a click on it goes to the artist, anywhere else still plays
+// or opens the row. A finger can't aim at a name that small, so on touch the row keeps the whole tap, and
+// "Go to artist" is in the long-press menu (which is also the way from a keyboard).
+
+const canAim = window.matchMedia("(hover: hover) and (pointer: fine)");
+
+/** Mark ``el`` (already showing the name) as leading to the artists in ``credits``. */
+export function aimAtArtist(el, credits) {
+  el.credits = (credits || []).filter(Boolean);
+  el.classList.toggle("name-link", el.credits.length > 0);
+  return el;
+}
+
+/** The artist's name as text, for a row or a card. */
+export const artistName = (text, credits, cls = "") => aimAtArtist(h("span", { class: cls || null, dir: "auto", translate: "no" }, text), text ? credits : []);
+
+/** To the artist from anywhere; the full player closes first when it's in the way. */
+export function visitArtist(anchor, credits) {
+  openArtist(anchor, credits, () => { const d = $("#player-dialog"); if (d?.open) closeDialog(d); }, isYoursKey(state.path) || isListener());
+}
+
+export function setupArtistNames() {
+  document.addEventListener("click", (e) => {
+    const name = e.target.closest?.(".name-link");
+    if (!name || !canAim.matches || e.button || e.ctrlKey || e.metaKey || e.shiftKey) return;
+    if (name.closest(".side-row")?.wasDragged?.()) return; // the end of a drag, not a click
+    e.preventDefault();
+    e.stopPropagation();
+    visitArtist(name, name.credits);
+  }, true); // before the row's own click
 }
 
 // ---- An artist's folder: their picture, a bio and similar artists (a little like Last.fm) -------------

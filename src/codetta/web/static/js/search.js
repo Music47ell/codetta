@@ -20,7 +20,7 @@ import {
   etaText, loadSlskd, progressBar, refreshInboxBadge, sk, SK_ACTIVE, SK_LABELS, skReady, skSize,
 } from "./inbox.js";
 import { openSettings } from "./settings.js";
-import { cancelLiveSuggestions, showLiveSuggestions } from "./suggest.js";
+import { cancelLiveSuggestions, recentSearches, showLiveSuggestions } from "./suggest.js";
 
 // ---- Explore MusicBrainz (the !mb bang): search results, artists, releases ---------------------------
 
@@ -326,7 +326,9 @@ export function renderBangSuggestions() {
     if (!box.hidden && !box.classList.contains("closing")) playOut(box, "closing", () => { box.hidden = true; });
     return;
   }
-  setKids(box, items.length ? h("p", { class: "bang-suggest-head" }, "Search elsewhere") : null,
+  const recent = value === "" ? recentSearches({ bangs: BANGS, redraw: renderBangSuggestions,
+    searchIn: (kind, words) => { els.filter.value = words; setBang(kind); BANGS[kind].run(words); } }) : [];
+  setKids(box, recent, items.length ? h("p", { class: "bang-suggest-head" }, "Search elsewhere") : null,
     items.map(([kind, b]) => h("button", { class: "bang-suggest-item", type: "button", role: "option",
       onpointerdown: (e) => e.preventDefault(), // keep the keyboard open
       onclick: () => { els.filter.value = els.filter.value.startsWith("!") ? "" : els.filter.value; setBang(kind); els.filter.focus(); } },

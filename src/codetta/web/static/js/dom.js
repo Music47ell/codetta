@@ -415,39 +415,101 @@ export function drawInBatches(container, items, build, { head = [], first = 120,
 // iPhone Safari only shows :active (the pressed look) on a tap when the page listens for touches.
 document.addEventListener("touchstart", () => {}, { passive: true });
 
+// ---- Rows that scroll sideways -------------------------------------------------------------------------
+
+const GLIDE = 95; // ms: how quickly a row catches up with where it's going (smaller: snappier)
+const COAST = 260; // ms of a drag's speed it keeps when you let go
+
+/** Moves a row smoothly: ``to(x)`` heads for ``x`` from wherever it is now, and may be called again on the way. */
+function glider(el) {
+  let at = 0, goal = 0, last = 0, frame = 0;
+  const rtl = getComputedStyle(el).direction === "rtl"; // there, a row starts at 0 and goes below it
+  const room = () => el.scrollWidth - el.clientWidth;
+  const clamp = (x) => (rtl ? Math.max(-room(), Math.min(0, x)) : Math.min(room(), Math.max(0, x)));
+  const stop = () => { cancelAnimationFrame(frame); frame = 0; el.classList.remove("gliding"); };
+  const step = (now) => {
+    const dt = Math.min(64, Math.max(0, now - last));
+    last = now;
+    at += (goal - at) * (1 - Math.exp(-dt / GLIDE));
+    if (Math.abs(goal - at) < 0.5) { el.scrollLeft = goal; stop(); return; }
+    el.scrollLeft = at;
+    frame = requestAnimationFrame(step);
+  };
+  return {
+    stop,
+    get moving() { return frame !== 0; },
+    get goal() { return frame ? goal : el.scrollLeft; },
+    /** Can it go further by ``by``? */
+    more(by) { return Math.abs(clamp(this.goal + by) - this.goal) >= 1; },
+    /** A wheel turned down goes on through the row, whichever way it reads. */
+    onward: (by) => (rtl ? -by : by),
+    to(x) {
+      goal = clamp(x);
+      if (reducedMotion()) { stop(); el.scrollLeft = goal; return; }
+      if (frame) return;
+      el.classList.add("gliding"); // no snapping while it moves (app.css)
+      at = el.scrollLeft;
+      last = performance.now();
+      frame = requestAnimationFrame(step);
+    },
+  };
+}
+
 /** A row that scrolls sideways (tags, shelves, similar artists) works the same everywhere: a finger
- *  swipes it (the browser's own scrolling), and with a mouse you drag it, or turn the wheel. A drag
- *  doesn't count as a click on what it started on; a plain click still does. Returns ``el``. */
+ *  swipes it (the browser's own scrolling), and with a mouse you drag it, or turn the wheel; both glide.
+ *  A drag doesn't count as a click on what it started on; a plain click still does. Returns ``el``. */
 export function dragScroll(el) {
-  let start = null, moved = false;
+  let start = null, moved = false, speed = 0;
+  const glide = glider(el);
+  el.classList.add("side-row");
+  // Which sides have more to scroll to (a row of tags fades out there, app.css).
+  const edges = () => {
+    const at = Math.abs(el.scrollLeft), room = el.scrollWidth - el.clientWidth;
+    el.classList.toggle("more-before", at > 2);
+    el.classList.toggle("more-after", at < room - 2);
+  };
+  el.addEventListener("scroll", edges, { passive: true });
+  new ResizeObserver(edges).observe(el); // measured once it's on the page, and whenever it resizes
   el.addEventListener("pointerdown", (e) => {
-    if (e.pointerType !== "mouse" || e.button !== 0 || el.scrollWidth <= el.clientWidth) return;
-    start = { x: e.clientX, left: el.scrollLeft, id: e.pointerId };
+    if (e.pointerType !== "mouse") { glide.stop(); return; } // a finger takes over
+    if (e.button !== 0 || el.scrollWidth <= el.clientWidth) return;
+    glide.stop();
+    start = { x: e.clientX, left: el.scrollLeft, id: e.pointerId, lastX: e.clientX, lastT: e.timeStamp };
     moved = false;
+    speed = 0;
   });
   el.addEventListener("pointermove", (e) => {
     if (!start || e.pointerId !== start.id) return;
     const dx = e.clientX - start.x;
     if (!moved && Math.abs(dx) < 6) return; // a click wobbles a little: not a drag yet
     if (!moved) { moved = true; el.setPointerCapture(e.pointerId); el.classList.add("dragging"); }
+    const dt = e.timeStamp - start.lastT;
+    if (dt > 0) speed = speed * 0.4 + ((e.clientX - start.lastX) / dt) * 0.6;
+    start.lastX = e.clientX;
+    start.lastT = e.timeStamp;
     el.scrollLeft = start.left - dx;
   });
   const end = (e) => {
     if (!start || e.pointerId !== start.id) return;
+    const still = e.timeStamp - start.lastT > 80; // held in place before letting go
     start = null;
+    if (moved) glide.to(el.scrollLeft - (still ? 0 : speed * COAST)); // carries on a little
     el.classList.remove("dragging");
   };
   el.addEventListener("pointerup", end);
   el.addEventListener("pointercancel", end);
+  el.wasDragged = () => moved;
   // The click that ends a drag isn't one: the chip or card it started on doesn't open.
   el.addEventListener("click", (e) => { if (moved) { e.preventDefault(); e.stopPropagation(); moved = false; } }, true);
   el.addEventListener("dragstart", (e) => { if (start) e.preventDefault(); }); // links and pictures don't get picked up
   // A mouse wheel turns up and down: over a row with more to the side, it goes sideways.
   el.addEventListener("wheel", (e) => {
-    if (e.ctrlKey || Math.abs(e.deltaX) > Math.abs(e.deltaY) || el.scrollWidth <= el.clientWidth) return;
-    const before = el.scrollLeft;
-    el.scrollLeft += e.deltaY;
-    if (el.scrollLeft !== before) e.preventDefault(); // at either end, the page scrolls on as usual
+    if (e.ctrlKey || Math.abs(e.deltaX) > Math.abs(e.deltaY) || el.scrollWidth <= el.clientWidth) { if (e.deltaX) glide.stop(); return; }
+    const by = glide.onward(e.deltaY * (e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? el.clientWidth : 1)); // Firefox may count in lines
+    const more = glide.more(by);
+    if (!more && !glide.moving) return; // at either end, the page scrolls on as usual
+    e.preventDefault();
+    if (more) glide.to(glide.goal + by);
   }, { passive: false });
   return el;
 }

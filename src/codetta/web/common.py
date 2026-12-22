@@ -227,7 +227,7 @@ MANAGER_ROUTES = LISTENER_ROUTES | frozenset({
     # Files and folders
     ("GET", "/api/files/info"), ("GET", "/api/files/download"), ("GET", "/api/export"),
     ("GET", "/api/artists/missing"), ("POST", "/api/artists/missing/dismiss"), ("POST", "/api/artists/missing/have"),
-    ("POST", "/api/artists/missing/restore"), ("POST", "/api/library/refresh"), ("POST", "/api/files/rename"), ("POST", "/api/files/move"),
+    ("POST", "/api/artists/missing/restore"), ("POST", "/api/library/refresh"), ("POST", "/api/files/rename"), ("POST", "/api/files/move"), ("PUT", "/api/files/replacement"), ("DELETE", "/api/files/replacement/{token}"), ("POST", "/api/files/replace"),
     ("POST", "/api/files/delete"), ("POST", "/api/files/zip"), ("GET", "/api/files/zip/{token}"),
     ("POST", "/api/folders/new"), ("POST", "/api/folders/rename"), ("GET", "/api/folders/zip"),
     ("PUT", "/api/import"), ("POST", "/api/import/done"), ("GET", "/api/cue"), ("POST", "/api/cue/split"),
@@ -531,6 +531,13 @@ class MediaServerSettingsIn(BaseModel):
     username: str = Field("", max_length=200)
     password: str | None = Field(default=None, max_length=500)  # None: keep the saved one
     token: str | None = Field(default=None, max_length=500)  # None: keep the saved one
+
+
+class FileReplaceIn(BaseModel):
+    """Replace a song's file with the one just uploaded (routes/replace.py)."""
+    path: str = Field(max_length=MAX_PATH_CHARS)
+    token: str = Field(pattern=r"^[0-9a-f]{24}$")
+    tags: Literal["yours", "file"] = "yours"  # the tags and cover it had, or the new file's own
 
 
 class ListSharingIn(BaseModel):
