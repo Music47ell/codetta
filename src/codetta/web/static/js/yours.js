@@ -1144,6 +1144,7 @@ export function renderYoursBody(f) {
   const quick = (view, label, ico) => h("a", { class: "yours-quick-btn", href: hashFor(yoursKey(view)), "data-path": yoursKey(view) },
     h("span", { class: "yours-ico", "data-kind": view }, icon(ico)), h("span", {}, label));
   setKids(els.folders,
+    deskMode() ? null : heardCard("home"), // right under the greeting, until it's closed (a desktop has it in the sidebar)
     appMode() ? h("div", { class: "yours-quick" },
       quick("albums", "Albums", "disc"), quick("songs", "Songs", "note"), quick("starred", "Favourites", "heart"), quick("most", "Most played", "pulse"))
     : h("div", { class: "yours-tiles" },
@@ -1170,8 +1171,7 @@ export function renderYoursBody(f) {
     h("span", { class: "folder-cover" }, playlistCover(p, TILE)),
     h("span", { class: "folder-text" }, h("span", { class: "folder-name", dir: "auto" }, p.name),
       h("span", { class: "folder-meta" }, plural(p.tracks, "song"))))))
-      : h("p", { class: "hint yours-empty" }, "No playlists yet. Make one here, or in any music app connected to Codetta."),
-    deskMode() ? null : heardCard("home")); // a desktop has it in the sidebar
+      : h("p", { class: "hint yours-empty" }, "No playlists yet. Make one here, or in any music app connected to Codetta."));
 }
 
 // ---- Adding to favourites and playlists ------------------------------------------------------------

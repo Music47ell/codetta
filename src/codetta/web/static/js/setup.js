@@ -10,6 +10,7 @@ import { loadLidarr, renderLidarrSettings, renderLidarrStep } from "./lidarr.js"
 import { loadAudioMuse, renderAudioMuseSettings, renderAutoplayStep } from "./autoplay.js";
 import { renderSubsonicSettings } from "./subsonic.js";
 import { renderDashboardSettings } from "./dashboard.js";
+import { renderHeardSettings } from "./heard.js";
 import { loadListenBrainz, renderListenBrainzSettings } from "./listenbrainz.js";
 import { loadLastfm, renderLastfmSettings } from "./lastfm.js";
 import { loadDiscogs, renderDiscogsSettings } from "./discogs.js";
@@ -132,6 +133,7 @@ export function renderConnections() {
   loadAudioMuse().then(renderAudioMuseSettings);
   renderSubsonicSettings();
   renderDashboardSettings();
+  renderHeardSettings();
   loadListenBrainz().then(renderListenBrainzSettings);
   loadLastfm().then(renderLastfmSettings);
   loadDiscogs().then(renderDiscogsSettings);

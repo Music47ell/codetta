@@ -22,7 +22,7 @@ SYNCED = frozenset({
     "codetta-advanced", "codetta-album-bg", "codetta-player-bg", "codetta-mark-heart", "codetta-mark-star", "codetta-mark-badge", "codetta-lyrics-found", "codetta-lyrics-save", "codetta-motion", "codetta-autoplay", "codetta-autoplay-mode",
     "codetta-smart-shuffle", "codetta-quality-badges", "codetta-festive", "codetta-festive-snow",
     "codetta-stats-period", "codetta-yours-played",
-    "codetta-missing-off", "codetta-missing-show", "codetta-acoustid-notice",
+    "codetta-missing-off", "codetta-missing-show", "codetta-acoustid-notice", "codetta-heard-card",
 })
 MAX_VALUE = 64
 _VALUE = re.compile(r"^[\w .:,+-]*$")  # short words and numbers: these are choices, never text

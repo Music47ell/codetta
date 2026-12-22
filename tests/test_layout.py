@@ -1090,3 +1090,26 @@ def test_a_playlists_page_is_laid_out_like_an_albums(page):
         assert cover.locator("img").count() == 0  # these songs have no covers: a note
     finally:
         page.evaluate("(id) => fetch(`/api/playlists/${id}`, { method: 'DELETE' })", pid)
+
+
+@pytest.mark.parametrize("page", ["phone-app", "phone"], indirect=True)
+def test_the_song_recognition_card_greets_you_until_its_closed(page):
+    """Right under Home's greeting, so it's seen; closed, it stays closed, and Settings always has it."""
+    page.evaluate("localStorage.removeItem('codetta-heard-card'); location.hash = '#yours'")
+    card = page.locator("#browser .heard-card")
+    card.wait_for()
+    page.wait_for_timeout(500)
+    below = page.locator(".yours-quick, .yours-tiles").first
+    assert rect(page.locator("#folder-head h1"))["bottom"] <= rect(card)["top"] and rect(card)["bottom"] <= rect(below)["top"]
+    if os.environ.get("LAYOUT_SHOTS"):
+        page.screenshot(path=os.path.join(os.environ["LAYOUT_SHOTS"], f"card-{page.layout}.png"))
+    card.locator(".heard-close").click()
+    page.locator(".toast", has_text="Settings").wait_for()
+    page.reload()
+    page.locator(".yours-quick, .yours-tiles").first.wait_for()
+    page.wait_for_timeout(500)
+    assert card.count() == 0
+    page.evaluate("""async () => { const src = document.querySelector('script[type=module]').src.replace(/app\\.js.*/, 'js/settings.js'); (await import(src)).openSettings('apps'); }""")
+    page.locator("#set-heard button", has_text="iPhone Shortcut").click()
+    page.locator(".heard-get").wait_for()
+    page.evaluate("localStorage.removeItem('codetta-heard-card')")

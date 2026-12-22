@@ -11,7 +11,7 @@ import { isPerson, toast } from "./state.js";
 import { playNow } from "./player.js";
 import { copyText } from "./account.js";
 
-const HIDE_KEY = "codetta-heard-card"; // "hidden": the card was dismissed on this device
+const HIDE_KEY = "codetta-heard-card"; // "hidden": the card was closed, for good, on every device (prefsync.js)
 // The shared Shortcut (an iCloud link: Shortcuts can only be shared that way). It holds nobody's details:
 // it asks for this Codetta's address and an app password as it's added. A link is a snapshot, so a
 // changed Shortcut needs a new one here.
@@ -74,17 +74,30 @@ function androidSteps() {
 /** The card. ``place``: "side" (the desktop sidebar) or "home" (Home on a phone). null once dismissed. */
 export function heardCard(place = "home") {
   if (hidden()) return null;
+  const close = () => {
+    try { localStorage.setItem(HIDE_KEY, "hidden"); } catch { /* private mode */ }
+    card.remove();
+    toast("It's in Settings → Music apps whenever you want it");
+  };
   const card = h("section", { class: `heard-card heard-${place}`, "aria-label": "Song recognition (beta)" },
     h("button", { class: "heard-close", type: "button", "aria-label": "Hide this", title: "Hide this",
-      onclick: () => { try { localStorage.setItem(HIDE_KEY, "hidden"); } catch { /* private mode */ } card.remove(); } }, icon("close")),
+      onclick: close }, icon("close")),
     h("div", { class: "heard-top" }, h("span", { class: "heard-beta" }, "Beta"), h("span", { class: "heard-icon" }, icon("listen"))),
     h("h3", {}, "Try song recognition"),
-    h("p", {}, place === "side" ? "Hear a song you like? Shazam it on your phone, and it comes here."
-      : "Hear a song you like? Your phone's Shazam sends it to Codetta: it's in your Shazamed playlist if you have it, or Codetta finds the album (and fetches it, with Soulseek on)."),
-    h("div", { class: "heard-buttons" },
-      h("button", { class: "btn small", type: "button", onclick: iphoneSteps }, place === "side" ? "iPhone" : "iPhone Shortcut"),
-      h("button", { class: "btn small", type: "button", onclick: androidSteps }, "Android")));
+    h("p", {}, "Hear a song you like? Shazam it on your phone, and it comes here."),
+    buttons(place === "side" ? "iPhone" : "iPhone Shortcut"));
   return card;
+}
+
+const buttons = (iphone) => h("div", { class: "heard-buttons" },
+  h("button", { class: "btn small", type: "button", onclick: iphoneSteps }, iphone),
+  h("button", { class: "btn small", type: "button", onclick: androidSteps }, "Android"));
+
+/** Settings → Music apps → Song recognition: always there, whether or not the card was closed. */
+export function renderHeardSettings() {
+  const box = document.getElementById("set-heard");
+  if (box) setKids(box, h("p", { class: "hint" }, "Hear a song you like? Your phone's Shazam sends it to Codetta: it's in your Shazamed playlist if you have it, or Codetta finds the album (and fetches it, with Soulseek on)."),
+    buttons("iPhone Shortcut"));
 }
 
 /** Is a song being shared in (the page opened by Android's Share → Codetta)? */

@@ -3938,6 +3938,7 @@
   "Send a picture.": "Envía una imagen.",
   "That picture is too large.": "Esa imagen es demasiado grande.",
   "That isn't a picture Codetta can open. Try JPEG, PNG or WebP.": "Codetta no puede abrir esa imagen. Prueba con JPEG, PNG o WebP.",
-  "{n} min": "{n} min"
+  "{n} min": "{n} min",
+  "It's in Settings → Music apps whenever you want it": "Lo tienes en Ajustes → Apps de música cuando quieras"
  }
 }

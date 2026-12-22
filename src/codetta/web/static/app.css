@@ -5762,7 +5762,10 @@ html.st-scrubber .browser { padding-right: max(36px, env(safe-area-inset-right))
 .heard-side { margin: 12px 10px 4px; }
 .heard-side { padding: 12px 12px 10px; gap: 6px; }
 .heard-side .heard-buttons .btn { padding-inline: 8px; }
-.heard-home { margin: 28px 0 8px; max-width: 520px; }
+.heard-home { margin: 4px 0 20px; max-width: 520px; }
+.set-heard { display: grid; gap: 12px; padding: 14px 16px; }
+.set-heard p { margin: 0; }
+.set-heard .btn { min-height: 44px; }
 .heard-home h3 { font-size: 17px; }
 .heard-home p { font-size: 14px; }
 @media (max-width: 760px) {

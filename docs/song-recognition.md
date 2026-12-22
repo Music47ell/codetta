@@ -14,7 +14,8 @@ does the recognising, and Codetta only reads the title and artist it sends.
 
 iOS has Shazam built in, as the **Recognize Music** action in the Shortcuts app.
 
-1. In Codetta, press **iPhone** on the song recognition card, under Mixes & playlists. It has your
+1. In Codetta, press **iPhone Shortcut** on the song recognition card at the top of Home (closed it? It's in
+   Settings → Music apps). It has your
    address and app password, ready to copy, and the Shortcut.
 2. Add **[Send to Codetta](https://www.icloud.com/shortcuts/3a26e2a80699449fa4cce9fd343248d4)** to your
    iPhone. It asks for those two things.

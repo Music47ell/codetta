@@ -148,7 +148,7 @@ def test_moving_from_navidrome(client, tmp_path, millis):
     yours = c.get("/api/yours").json()
     assert yours["starred"] == 2 and yours["starred_albums"] == 1 and yours["starred_artists"] == 1
     road = next(p for p in yours["playlists"] if p["name"] == "Road trip")
-    assert road["tracks"] == 2 and road["first"] == TWO  # in Navidrome's order, without the song that isn't here
+    assert road["tracks"] == 2 and c.get("/api/yours", params={"view": "playlist", "id": road["id"]}).json()["tracks"][0]["path"] == TWO  # in Navidrome's order, without the song that isn't here
     assert not any(p["name"] == "Smart one" for p in yours["playlists"])  # not a fixed list of songs: a smart playlist
     smart = c.get("/api/smart-playlists").json()["playlists"]
     assert [(p["name"], p["from"], p["count"]) for p in smart] == [("Smart one", "navidrome", 3)]  # its rules, worked out here

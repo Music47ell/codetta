@@ -4,7 +4,7 @@ All notable changes to Codetta. Versions follow [Semantic Versioning](https://se
 
 ## 1.0.0 (unreleased)
 
-- **Song recognition (beta).** Hear a song you like? Shazam it on your phone and it comes to Codetta: in your Shazamed playlist if you have it; if not, Codetta finds the album it's from, and with Soulseek on fetches the whole album, and the song joins Shazamed once it's filed. On an iPhone it's a ready-made Shortcut with iOS's own Recognize Music (add it, paste your address and app password, done); on Android, Share → Codetta from the Shazam app. A card under Mixes & playlists shows how. [How to set it up](docs/song-recognition.md).
+- **Song recognition (beta).** Hear a song you like? Shazam it on your phone and it comes to Codetta: in your Shazamed playlist if you have it; if not, Codetta finds the album it's from, and with Soulseek on fetches the whole album, and the song joins Shazamed once it's filed. On an iPhone it's a ready-made Shortcut with iOS's own Recognize Music (add it, paste your address and app password, done); on Android, Share → Codetta from the Shazam app. A card at the top of Home shows how, and once closed it's in Settings → Music apps. [How to set it up](docs/song-recognition.md).
 
 - **Top songs, by everyone or by you.** An artist's page now opens with their most popular songs, of the ones you have, in a strip you swipe sideways (See all lays them out). A switch shows your own most played instead, and it remembers which you like. It uses the Popular songs connection; with that off, or offline, it's your plays, as before.
 
