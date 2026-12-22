@@ -5746,10 +5746,6 @@ html.st-scrubber .browser { padding-right: max(36px, env(safe-area-inset-right))
 .genre-part-of a:hover { text-decoration: underline; }
 .genre-part-of svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linejoin: round; }
 .family-genres { margin-top: 10px; }
-/* Swipe back from the left edge (js/swipeback.js): the page follows the finger, with a soft shadow on its
-   edge, over the app's own background. */
-html.swiping-back .browser { box-shadow: -14px 0 28px -10px rgba(0, 0, 0, 0.35); overflow: hidden; }
-html.swiping-back body { overflow-x: hidden; }
 /* Song recognition (beta, js/heard.js): a card under Mixes & playlists (the sidebar; Home on a phone). */
 .heard-card { position: relative; border: 1px solid var(--border); border-radius: 14px; background: var(--surface-raised, var(--hover));
   padding: 14px 14px 12px; display: flex; flex-direction: column; gap: 8px; }
@@ -5783,8 +5779,22 @@ html.swiping-back body { overflow-x: hidden; }
 /* Screens that slide in (js/browse.js showSliding, a phone or tablet): only the page moves, as one
    snapshot; the bars, player and tab bar stay put. Forward: the new page slides in from the right over the
    old one, which drifts left and dims. Back: the reverse, the old page sliding away on top. */
-html.vt-nav::view-transition-old(root), html.vt-nav::view-transition-new(root) { animation: none; }
-html.vt-nav .browser { view-transition-name: page; }
+html.vt-nav::view-transition-old(root) { display: none; }
+html.vt-nav::view-transition-new(root) { animation: none; }
+/* Solid while it moves: an album's page is see-through (its colour is a layer behind it), and the browser
+   adds the two pages' light together where they overlap. Either way they'd blend into each other. */
+html.vt-nav .browser { view-transition-name: page; background: var(--bg); }
+html.vt-nav.album-bg .browser { background: var(--abg-slide, var(--abg-page)); }
+html.vt-nav::view-transition-old(*), html.vt-nav::view-transition-new(*) { mix-blend-mode: normal; }
+html.vt-nav #album-bg, html.vt-nav .abg-blob, html.nav-cut #album-bg, html.nav-cut .abg-blob { transition: none; }
+/* What floats over the page is lifted out with it, or the moving page would be drawn on top of it. */
+html.vt-nav .tabbar { view-transition-name: tabbar; }
+html.vt-nav .now-playing { view-transition-name: playing; }
+html.vt-nav .resume-pill { view-transition-name: resume; }
+html.vt-nav .toasts { view-transition-name: toasts; }
+html.vt-nav::view-transition-group(tabbar), html.vt-nav::view-transition-group(playing), html.vt-nav::view-transition-group(resume), html.vt-nav::view-transition-group(toasts),
+html.vt-nav::view-transition-new(tabbar), html.vt-nav::view-transition-new(playing), html.vt-nav::view-transition-new(resume), html.vt-nav::view-transition-new(toasts) { animation: none; }
+html.vt-nav::view-transition-old(tabbar), html.vt-nav::view-transition-old(playing), html.vt-nav::view-transition-old(resume), html.vt-nav::view-transition-old(toasts) { display: none; }
 html.vt-nav::view-transition-group(page) { animation-duration: 340ms; }
 html.vt-nav[data-slide="forward"]::view-transition-new(page) { animation: vt-from-right 340ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
   box-shadow: -14px 0 28px -10px rgba(0, 0, 0, 0.35); }

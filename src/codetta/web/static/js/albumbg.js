@@ -144,6 +144,16 @@ export const luminanceOf = ([r, g, b]) => {
   return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
 };
 
+/** The same colours as one plain background, for the page to carry while it slides (app.css, .vt-nav): the
+ *  layer itself stays behind, and through a see-through page the other one would show. */
+function slideColours(choice, dark, { base, deep, c1, c2, c3 }) {
+  const veil = `rgb(${dark ? "0 0 0" : "255 255 255"} / 0.15)`;
+  const flat = `linear-gradient(${veil}, ${veil})`;
+  if (choice === "solid") return `${flat}, linear-gradient(180deg, ${css(base)}, ${css(deep)})`;
+  const pool = (c, x, y) => { const at = c.map(Math.round).join(" "); return `radial-gradient(circle 45vmax at ${x} ${y}, rgb(${at} / 0.85), rgb(${at} / 0))`; };
+  return `${flat}, ${pool(c3, "20vmax", "calc(100% + 5vmax)")}, ${pool(c2, "calc(100% - 5vmax)", "40vmax")}, ${pool(c1, "10vmax", "5vmax")}, linear-gradient(${css(base)}, ${css(base)})`;
+}
+
 function ensureLayer() {
   if (layer?.isConnected) return layer;
   layer = document.createElement("div");
@@ -175,6 +185,7 @@ export async function albumBackdrop(cover) {
   const box = ensureLayer();
   for (const [k, v] of [["--abg-base", base], ["--abg-deep", deep], ["--abg-1", c1], ["--abg-2", c2], ["--abg-3", c3]]) box.style.setProperty(k, css(v));
   root.style.setProperty("--abg-page", css(base));
+  root.style.setProperty("--abg-slide", slideColours(choice, p.dark, { base, deep, c1, c2, c3 }));
   root.dataset.theme = p.dark ? "dark" : "light"; // borrowed while the page shows: text, buttons, chips follow
   root.classList.remove("abg-solid", "abg-gradient", "abg-fluid");
   root.classList.add("album-bg", `abg-${choice}`);

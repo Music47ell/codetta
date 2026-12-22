@@ -5,7 +5,7 @@
 // The row's contents follow the finger, and the space they leave shows what will happen; past ARM px it
 // lights up, and letting go there does it. Anything less springs back. The row itself stays put: long
 // lists clip each row to itself (content-visibility), so nothing could show beside a row that moved.
-// The screen's edges belong to swiping back (js/swipeback.js, Safari's own, Android's).
+// The screen's edges belong to swiping back (the phone's own gesture).
 // Part of Codetta's page; app.js is the entry point (see the note at its top).
 
 import { h, icon, onSwipe, reducedMotion } from "./dom.js";

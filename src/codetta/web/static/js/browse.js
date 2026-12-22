@@ -89,16 +89,29 @@ let navTarget = null; // the folder we're currently heading to
 // Screens that slide in (on a phone or tablet): opening something slides the new page in from the right,
 // going back slides it away again, like an iPhone app. Only the page moves: the bars, the player and the
 // tab bar stay put. The slide starts when the next page is ready to draw (never a blank half-slide), and
-// not with Reduce Motion, on a desktop, from the tab bar (a new start), or after a swipe back (your
-// finger already moved it).
-let slide = null; // "forward" | "back" | null: how the next page arrives
-let noSlideNext = false;
+// not with Reduce Motion, on a desktop, from the tab bar (a new start), or after the phone's own swipe
+// back, which has already moved it: then the page is just there, at once, exactly as the swipe showed it.
+let slide = null; // "forward" | "back" | "swiped" | null: how the next page arrives
 const wideScreen = window.matchMedia("(min-width: 1100px)");
 
-/** The next page appears without a slide (a swipe back has just moved this one away). */
-export function skipNextSlide() { noSlideNext = true; }
+// The phone's swipe says so itself (hasUAVisualTransition, Safari 18 and Chrome); failing that, it shows as
+// a touch from the screen's edge that the system took over.
+let edgeTouch = 0, edgeTaken = 0;
+document.addEventListener("touchstart", (e) => {
+  const x = e.touches[0]?.clientX ?? -1;
+  edgeTouch = e.touches.length === 1 && (x < 30 || x > innerWidth - 30) ? e.timeStamp : 0;
+}, { passive: true, capture: true });
+document.addEventListener("touchcancel", (e) => { if (edgeTouch) edgeTaken = e.timeStamp; edgeTouch = 0; }, { passive: true, capture: true });
+const swiped = (e) => e?.hasUAVisualTransition ?? (!!e && !!edgeTaken && e.timeStamp - edgeTaken < 1500);
 
 function showSliding(data, scroll, dir) {
+  if (dir === "swiped") {
+    const html = document.documentElement;
+    html.classList.add("nav-cut"); // no fades (app.css): the album's colour goes with its page
+    showFolder(data, scroll);
+    requestAnimationFrame(() => requestAnimationFrame(() => html.classList.remove("nav-cut")));
+    return;
+  }
   if (!dir || !document.startViewTransition || reducedMotion() || wideScreen.matches) {
     showFolder(data, scroll);
     return;
@@ -130,14 +143,14 @@ export async function navigate(path, { fresh = false } = {}) {
   const back = !fresh && !upward && state.folder ? pageHere() : null;
   if (!(await confirmDiscard())) return;
   navTarget = path;
-  slide = noSlideNext || fresh || !state.folder ? null : upward ? "back" : "forward";
-  noSlideNext = false;
+  slide = fresh || !state.folder ? null : upward ? "back" : "forward";
   history.pushState({ path, back }, "", hashFor(path));
   loadFolder(path);
 }
 
 /** Back/forward buttons, or a hand-edited URL. */
-export async function onHistoryChange() {
+export async function onHistoryChange(e) {
+  const moved = swiped(e);
   const path = pathFromHash();
   if (path === (navTarget ?? state.path) && state.folder) return;
   if (!(await confirmDiscard())) {
@@ -145,8 +158,7 @@ export async function onHistoryChange() {
     return;
   }
   navTarget = path;
-  slide = noSlideNext || !state.folder ? null : "back"; // the browser's back (or the back link's history.back())
-  noSlideNext = false;
+  slide = !state.folder ? null : moved ? "swiped" : "back"; // the browser's back (or the back link's history.back())
   loadFolder(path);
 }
 
@@ -163,6 +175,7 @@ export function folderLinkPath(event) {
 // something actually changed (e.g. edited on another device).
 export const folderCache = new Map();   // folder path -> /api/browse response
 const scrollMemory = new Map();  // folder path -> scroll position
+const shelfMemory = new Map();   // folder path -> how far along each sideways row was (Recently played, Mixes…)
 const MAX_CACHED_FOLDERS = 60;
 
 function rememberFolder(data) {
@@ -236,7 +249,10 @@ export async function loadFolder(path, { keepScroll = false } = {}) {
   let dir = slide; // this navigation's slide, taken now: a refresh later never slides
   slide = null;
   const navigating = !state.folder || path !== state.path;
-  if (state.folder && navigating) scrollMemory.set(state.path, els.browser.scrollTop);
+  if (state.folder && navigating) {
+    scrollMemory.set(state.path, els.browser.scrollTop);
+    shelfMemory.set(state.path, shelvesNow());
+  }
 
   const cached = navigating ? folderCache.get(path) : null;
   if (keepScroll) inflight.delete(path); // a refresh after a change: never reuse a request from before it
@@ -306,10 +322,21 @@ function restoreScroll(target) {
   requestAnimationFrame(again);
 }
 
+const shelves = () => [...els.browser.querySelectorAll(".yours-shelf")]
+  .map((el, i) => [el.closest("section")?.querySelector("h2")?.textContent || String(i), el]);
+const shelvesNow = () => new Map(shelves().filter(([, el]) => el.scrollLeft > 0).map(([k, el]) => [k, el.scrollLeft]));
+
 function showFolder(data, scrollTop) {
   if (navTarget === data.path) navTarget = null;
   const sameFolder = state.folder && data.path === state.path;
-  if (!sameFolder) {
+  const along = sameFolder ? shelvesNow() : shelfMemory.get(data.path);
+  const moving = document.documentElement.classList;
+  if (moving.contains("vt-nav") || moving.contains("nav-cut")) { // the page itself moves, or has: nothing in it does
+    for (const el of [els.folderHead, els.folders, els.tracks]) {
+      clearTimeout(el.navTimer);
+      el.classList.remove("nav-forward", "nav-back", "nav-fade");
+    }
+  } else if (!sameFolder) {
     const prev = state.folder ? state.path : null;
     const deeper = prev !== null && (prev === "" ? data.path !== "" : data.path.startsWith(prev + "/"));
     const shallower = prev !== null && (data.path === "" ? prev !== "" : prev.startsWith(data.path + "/"));
@@ -342,6 +369,7 @@ function showFolder(data, scrollTop) {
   if (!bang.kind) els.filter.placeholder = roll.on ? "" : filterPlaceholder();
   syncRoll();
   renderBrowser();
+  if (along?.size) for (const [k, el] of shelves()) if (along.has(k)) el.scrollLeft = along.get(k);
   restoreScroll(scrollTop);
   updateSpot();
   syncTabbar();

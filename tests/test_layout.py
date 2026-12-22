@@ -615,47 +615,6 @@ SWIPE = """async ([x0, y0, x1, y1, steps, ms]) => {
 }"""
 
 
-@pytest.mark.parametrize("installed", [True, False])
-def test_swipe_back_from_the_edge_in_the_installed_iphone_app(browser, server, installed):
-    """Installed on an iPhone's Home Screen there's no browser swipe-back: Codetta's own takes its place.
-    A swipe from the left edge goes back as the back link does; a short slow one springs back; one
-    that starts mid-screen, or goes up and down, isn't one. A browser tab (with its own) is left alone."""
-    ctx = browser.new_context(viewport={"width": 390, "height": 844}, has_touch=True)
-    from codetta import __version__
-    ctx.add_init_script(f"try {{ localStorage.setItem('codetta-seen-version', '{__version__}') }} catch {{}}")
-    if installed:
-        ctx.add_init_script("Object.defineProperty(navigator, 'standalone', { value: true })")
-    ctx.route("**/api/account/prefs", lambda route: route.fulfill(json={"prefs": {}}))
-    pg = ctx.new_page()
-    errors = []
-    pg.on("pageerror", lambda e: errors.append(str(e)))
-    pg.goto(f"{server}/#/Northern%20Lights")
-    pg.locator(".folder").first.wait_for()
-    pg.evaluate("document.querySelectorAll('dialog[open]').forEach((d) => d.close()); const w = document.getElementById('welcome'); if (w) w.hidden = true")
-    pg.locator(f'.folder[data-path="{ALBUM}"]').first.click()
-    pg.locator(".track-row:not(.head)").first.wait_for()
-    album = pg.evaluate("location.hash")
-    assert "Quiet" in album
-    pg.evaluate(SWIPE, [4, 500, 90, 505, 8, 400])  # short and slow: springs back
-    pg.wait_for_timeout(500)
-    assert pg.evaluate("location.hash") == album and pg.evaluate("getComputedStyle(document.getElementById('browser')).translate") in ("none", "")
-    pg.evaluate(SWIPE, [200, 500, 380, 500, 8, 200])  # from the middle: not a swipe back
-    pg.evaluate(SWIPE, [4, 300, 10, 700, 8, 200])  # up and down from the edge: scrolling
-    pg.wait_for_timeout(500)
-    assert pg.evaluate("location.hash") == album
-    pg.evaluate(SWIPE, [4, 500, 260, 505, 8, 240])  # most of the way: back
-    pg.wait_for_timeout(900)
-    if installed:
-        assert pg.evaluate("location.hash") == "#/Northern%20Lights"
-        pg.locator(".folder").first.wait_for()
-        assert pg.evaluate("getComputedStyle(document.getElementById('browser')).translate") in ("none", "")  # in place again
-        assert not pg.evaluate("document.documentElement.classList.contains('swiping-back')")
-    else:
-        assert pg.evaluate("location.hash") == album  # Safari has its own: Codetta's stays out of the way
-    assert not errors, errors
-    ctx.close()
-
-
 @pytest.mark.parametrize("where", ["phone", "desktop", "reduced"])
 def test_screens_slide_in_and_back_on_a_phone(browser, server, where):
     """Opening an album slides it in from the right; going back slides the other way. Not on a desktop,
@@ -828,3 +787,31 @@ def test_the_big_title_shrinks_into_the_bar_on_a_phone(page):
     page.evaluate("document.getElementById('browser').scrollTop = 500")
     page.wait_for_timeout(400)
     assert small.inner_text() == page.locator("#folder-head h1").inner_text().strip()
+
+
+@pytest.mark.parametrize("page", ["phone-app"], indirect=True)
+def test_the_phones_own_swipe_back_isnt_animated_again(page):
+    """The phone's swipe back has already moved the page (hasUAVisualTransition): Codetta shows the page at
+    once, without its own slide or any fade on top, with every row as far along as it was left."""
+    page.evaluate("location.hash = '#yours'")
+    page.locator(".yours-shelf").first.wait_for()
+    page.wait_for_timeout(800)
+    page.add_style_tag(content=".yours-shelf { grid-auto-columns: 320px !important; }")  # a small library: rows long enough to scroll
+    left = page.evaluate("""() => { const s = [...document.querySelectorAll('.yours-shelf')].find((e) => e.scrollWidth > e.clientWidth + 150);
+      s.scrollLeft = 140; return s.scrollLeft; }""")
+    assert left > 100
+    page.evaluate(f"location.hash = '#/{ALBUM.replace(' ', '%20')}'")
+    page.locator(".track-row:not(.head)").first.wait_for()
+    page.wait_for_timeout(400)
+    page.evaluate("""() => { window.__seen = [];
+      Object.defineProperty(PopStateEvent.prototype, 'hasUAVisualTransition', { configurable: true, get: () => true });
+      new MutationObserver(() => window.__seen.push(document.documentElement.className)).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] }); }""")
+    page.go_back()
+    page.locator(".yours-shelf").first.wait_for()
+    page.wait_for_timeout(500)
+    seen = page.evaluate("window.__seen")
+    assert any("nav-cut" in c for c in seen) and not any("vt-nav" in c for c in seen)
+    assert "nav-cut" not in page.evaluate("document.documentElement.className")
+    assert not page.locator("#browser .nav-back, #browser .nav-forward, #browser .nav-fade").count()
+    along = page.evaluate("Math.max(...[...document.querySelectorAll('.yours-shelf')].map((e) => e.scrollLeft))")
+    assert abs(along - left) <= 1
