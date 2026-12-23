@@ -498,10 +498,13 @@ export function mdInline(text) {
 export async function openNews({ latestOnly = false } = {}) {
   try { newsData = newsData || await api("GET", "/api/changelog"); } catch (err) { toast(err.message, "error"); return; }
   const versions = newsData.versions;
+  // A big version comes in groups, each with a heading; what's before the first one has none.
+  const parts = (v) => [{ title: null, start: 0 }, ...(v.groups || [])]
+    .map((g, i, all) => [g.title, v.items.slice(g.start, all[i + 1]?.start)]).filter(([, items]) => items.length);
   const section = (v) => h("section", { class: "news-version" },
     h("h3", {}, v.unreleased ? (/\d/.test(v.version) ? `Coming in ${v.version}` : "Coming next") : `Version ${v.version}`,
       v.date ? h("span", { class: "news-date" }, new Date(`${v.date}T12:00:00`).toLocaleDateString([], { day: "numeric", month: "long", year: "numeric" })) : null),
-    h("ul", {}, v.items.map((item) => h("li", {}, mdInline(item)))));
+    parts(v).map(([title, items]) => [title ? h("h4", { translate: "no" }, title) : null, h("ul", {}, items.map((item) => h("li", {}, mdInline(item))))]));
   const body = $("#news-body");
   const renderAll = () => setKids(body, versions.map(section));
   if (!versions.length) setKids(body, h("p", { class: "hint" }, "The changelog isn't available on this server."));

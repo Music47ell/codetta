@@ -345,7 +345,13 @@ def test_changelog_parser(tmp_path):
     changelog.load.cache_clear()
     assert v[0]["version"] == "1.1.0" and v[0]["unreleased"] and v[0]["items"] == ["New thing that wraps"]
     assert v[1] == {"title": "1.0.0 (2026-01-02)", "version": "1.0.0", "date": "2026-01-02", "unreleased": False,
-                    "items": ["First"], "text": []}
+                    "items": ["First"], "groups": [], "text": []}
+    # A big version's entries in groups: every item still in one list, and where each group starts.
+    f.write_text("## 2.0.0\n\n- Loose\n\n### Listening\n\n- One\n- Two\n\n### Library\n\n- Three\n")
+    v = changelog.load(f)
+    changelog.load.cache_clear()
+    assert v[0]["items"] == ["Loose", "One", "Two", "Three"] and v[0]["text"] == []
+    assert v[0]["groups"] == [{"title": "Listening", "start": 1}, {"title": "Library", "start": 3}]
 
 
 # --- Notifications -----------------------------------------------------------------------------------

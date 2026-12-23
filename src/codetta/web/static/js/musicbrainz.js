@@ -502,7 +502,7 @@ function renderMbReview() {
           h("span", { class: "mb-diff-val", dir: "auto" },
             f.changes[k].old.length ? [h("span", { class: "mb-old" }, mbValue(f.changes[k].old)), " → "] : null,
             h("span", { class: "mb-new" }, mbValue(f.changes[k].new)),
-            // An Action that runs on every match (Settings → Library → After every match) made this one.
+            // An Action that runs on every match (Settings → Library → Clean up after every match) made this one.
             f.changes[k].by ? h("span", { class: "mb-by" }, ` · ${f.changes[k].by}`) : null))),
         f.cover ? h("div", { class: "mb-diff-row" }, h("span", { class: "mb-diff-key" }, "Cover"),
           h("span", { class: "mb-diff-val" }, mb.coverPick?.release === mb.release && mb.coverPick.image

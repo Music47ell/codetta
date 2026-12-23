@@ -645,7 +645,7 @@ export async function taggerSettings() {
     list, h("div", { class: "set-actions" }, add, save));
 }
 
-/** Settings → Library → After every match: Actions that run by themselves whenever an album is matched
+/** Settings → Library → Clean up after every match: Actions that run by themselves whenever an album is matched
  *  (Match on MusicBrainz, the Inbox, Auto-match), in the same write and the same undo as the match. */
 export async function autoActionSettings() {
   let d;

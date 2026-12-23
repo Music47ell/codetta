@@ -1082,7 +1082,7 @@ Activity that **Undo** reverses. On phones they're in the **…** menu.
   from the search index, so no file is opened. A tag that starts like a
   spreadsheet formula (`=`, `+`, `-`, `@`) is written as text in the CSV, so
   opening it can never run anything.
-- **Rules after every match** (Settings → Library → After every match) are
+- **Rules after every match** (Settings → Library → Rules after every match) are
   Fill a tag rules that run on their own every time an album is matched: Match
   on MusicBrainz, the Inbox and Auto-match (Picard's tagger scripts, beets'
   import plugins). They run in order, so a later rule sees what an earlier one

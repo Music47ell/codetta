@@ -17,12 +17,14 @@ CANDIDATES = (
     Path(__file__).resolve().parents[1] / "CHANGELOG.md",  # installed package (pipx, Homebrew, snap...)
 )
 _HEADING = re.compile(r"^##\s+(.+?)\s*$")
+_GROUP = re.compile(r"^###\s+(.+?)\s*$")  # a big version's entries, in groups
 _VERSION = re.compile(r"^(?:Unreleased\s*\()?v?(\d+(?:\.\d+)*)\)?(?:\s*\((\d{4}-\d{2}-\d{2})\))?")
 
 
 @lru_cache(maxsize=1)
 def load(path: Path | None = None) -> list[dict]:
-    """[{version, date, unreleased, items: [markdown text per bullet]}], newest first."""
+    """[{version, date, unreleased, items: [markdown text per bullet],
+    groups: [{title, start}] (which item each "###" heading comes before)}], newest first."""
     for candidate in ([path] if path else CANDIDATES):
         try:
             text = candidate.read_text("utf-8")
@@ -39,10 +41,12 @@ def load(path: Path | None = None) -> list[dict]:
             v = _VERSION.match(title)
             current = {"title": title, "version": v.group(1) if v else title,
                        "date": (v.group(2) if v else None) or "", "unreleased": title.lower().startswith("unreleased"),
-                       "items": [], "text": []}
+                       "items": [], "groups": [], "text": []}
             versions.append(current)
         elif current is not None:
-            if line.startswith("- "):
+            if g := _GROUP.match(line):
+                current["groups"].append({"title": g.group(1), "start": len(current["items"])})
+            elif line.startswith("- "):
                 current["items"].append(line[2:].strip())
             elif line.startswith("  ") and current["items"]:
                 current["items"][-1] += " " + line.strip()

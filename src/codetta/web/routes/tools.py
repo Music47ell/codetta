@@ -57,7 +57,7 @@ def register(app, shared) -> None:
     auto_file = settings.config_dir / "auto-actions.json"
 
     def auto_actions() -> list[str]:
-        """The Actions that run by themselves on every match (Settings → Library → After every match),
+        """The Actions that run by themselves on every match (Settings → Library → Clean up after every match),
         in the order they're listed; ones whose plugin is gone are skipped."""
         try:
             ids = json.loads(auto_file.read_text("utf-8")).get("actions") or []
