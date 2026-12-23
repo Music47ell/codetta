@@ -7,7 +7,7 @@ import { api } from "./api.js";
 import { plural, state, toast, isListener, isPerson } from "./state.js";
 import { LYRICS_FOUND, LYRICS_SAVE, lyricsFound, lyricsSave, setLyricsFound, setLyricsSave } from "./lyrics.js";
 import { t as tr } from "./i18n.js";
-import { getTheme, setTheme } from "./theme.js";
+import { getTheme, pureBlack, setPureBlack, setTheme } from "./theme.js";
 import { ALBUM_BG, PLAYER_BG, albumBgChoice, playerBgChoice, setAlbumBg, setPlayerBg } from "./albumbg.js";
 import { layoutChoice, setLayout } from "./appmode.js";
 import { setYoursMenu, yoursMenu } from "./files.js";
@@ -101,6 +101,8 @@ function drawGeneral() {
       row("Theme", "Automatic follows your device.",
         pickOne("Theme", [["system", "Automatic"], ["light", "Light"], ["dark", "Dark"]], getTheme(),
           (v) => { setTheme(v); syncAccountTiles(); }), { keys: "theme dark light mode appearance" }),
+      row("Pure black", "Dark turns truly black and flat, for OLED screens.",
+        toggle(pureBlack(), setPureBlack), { keys: "theme dark black oled amoled flat true pure appearance" }),
       row("Album colours", "Album pages in the colours of their cover. Fluid moves, and uses a little more battery.",
         pickOne("Album colours", ALBUM_BG, albumBgChoice(), (v) => {
           setAlbumBg(v);

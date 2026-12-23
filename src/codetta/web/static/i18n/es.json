@@ -179,6 +179,8 @@
   ]
  },
  "strings": {
+    "Pure black": "Negro puro",
+    "Dark turns truly black and flat, for OLED screens.": "El tema oscuro pasa a ser negro de verdad y plano, para pantallas OLED.",
   "Everyone gets their own favourites, playlists and play history, here and in music apps, and nobody sees what they play. A library manager can also fix, organize and delete music.": "Cada persona tiene sus propios favoritos, listas e historial, aquí y en las apps de música, y nadie ve lo que escucha. Quien gestiona la biblioteca también puede corregir, organizar y borrar música.",
   "Every match": "En cada coincidencia",
   "Which one to pick, and how artists are named": "Cuál elegir y cómo se nombran los artistas",

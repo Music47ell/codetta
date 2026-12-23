@@ -22,8 +22,21 @@ export function setTheme(theme) {
   else applyTheme(theme);
 }
 
+/** Pure black: dark, with the page truly black (an OLED screen's pixels are off) and everything on it flat.
+ *  A switch beside the theme, not a fourth theme, so Automatic can be light by day and black by night. */
+export function pureBlack() {
+  try { return localStorage.getItem("codetta-black") === "1"; } catch { return false; }
+}
+
+export function setPureBlack(on) {
+  try { if (on) localStorage.setItem("codetta-black", "1"); else localStorage.removeItem("codetta-black"); } catch { /* private mode */ }
+  setTheme(getTheme());
+}
+
 export function applyTheme(theme) {
   const root = document.documentElement;
+  root.toggleAttribute("data-black", pureBlack());
+  const night = pureBlack() ? "#000000" : "#131418";
   if (theme === "system") delete root.dataset.theme;
   else root.dataset.theme = theme;
   const btn = $("#theme-btn");
@@ -33,7 +46,7 @@ export function applyTheme(theme) {
   // Browser chrome / iOS status bar colour.
   for (const meta of document.querySelectorAll('meta[name="theme-color"]')) {
     const dark = meta.media.includes("dark");
-    const color = theme === "system" ? (dark ? "#131418" : "#f7f8f8") : theme === "dark" ? "#131418" : "#f7f8f8";
+    const color = theme === "system" ? (dark ? night : "#f7f8f8") : theme === "dark" ? night : "#f7f8f8";
     meta.content = color;
   }
   requestAnimationFrame(refitSpot); // the spot colour is fitted to the background's contrast

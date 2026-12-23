@@ -410,7 +410,7 @@ once. Tokens and webhook addresses stay on your server and are never shown again
 - **Any language, any script.** Japanese, Hindi, Korean, Thai, Arabic, accented
   names and emoji are saved exactly as typed. Search ignores accents
   ("beyonce" finds "Beyoncé") and right-to-left names display correctly.
-- **Light and dark themes** that follow your device, with smooth, subtle
+- **Light and dark themes** (and a pure black one for OLED screens) that follow your device, with smooth, subtle
   animations (off when your system asks for reduced motion).
 - **Replace file…** Right-click a song in the Library (press and hold on a phone) to put a better copy in its place.
   Codetta compares the two first, then puts your tags and cover on the new file, or keeps its own.

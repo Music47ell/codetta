@@ -46,6 +46,8 @@ All notable changes to Codetta. Versions follow [Semantic Versioning](https://se
 
 - **The A–Z bar keeps out of the way.** The letters beside a long list glide in while you scroll and away again after, or when your mouse nears the edge of the list. Prefer them always there? Settings → General → A–Z bar.
 
+- **Pure black.** For OLED screens: Settings → General → **Pure black** makes the dark theme truly black and flat. With the theme on Automatic, it's light by day and black at night.
+
 - **Recent searches.** Tap the empty search box for the artists, albums and songs you looked for last. They stay in that browser, and signing out forgets them.
 
 - **Smaller touches.** Rows of covers glide when you scroll or drag them on a computer, long titles no longer break in the middle of a word, and Home's Genres has a tidier header.

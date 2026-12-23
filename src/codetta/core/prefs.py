@@ -18,7 +18,7 @@ from codetta.core.atomicwrite import atomic_write
 
 # The page's names for them (localStorage keys).
 SYNCED = frozenset({
-    "codetta-theme", "codetta-lang", "codetta-folder-view", "codetta-layout", "codetta-yours-menu", "codetta-az",
+    "codetta-theme", "codetta-black", "codetta-lang", "codetta-folder-view", "codetta-layout", "codetta-yours-menu", "codetta-az",
     "codetta-advanced", "codetta-album-bg", "codetta-player-bg", "codetta-mark-heart", "codetta-mark-star", "codetta-mark-badge", "codetta-lyrics-found", "codetta-lyrics-save", "codetta-motion", "codetta-autoplay", "codetta-autoplay-mode",
     "codetta-smart-shuffle", "codetta-quality-badges", "codetta-festive", "codetta-festive-snow",
     "codetta-stats-period", "codetta-yours-played",

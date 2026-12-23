@@ -614,6 +614,23 @@ def test_the_a_to_z_scrubber_stays_clear_of_the_player_and_jumps(page):
     assert seen, "the first Q artist isn't on screen after tapping Q"
 
 
+def test_pure_black_is_black_whenever_its_dark_and_never_when_its_light(page):
+    bg = "() => getComputedStyle(document.body).backgroundColor"
+    page.evaluate("""async () => { const src = document.querySelector('script[type=module][src*="app.js"]').src;
+      const m = await import(src.replace(/app\\.js.*/, 'js/theme.js')); m.setTheme('system'); m.setPureBlack(true); }""")
+    for scheme, want in (("dark", "rgb(0, 0, 0)"), ("light", "rgb(247, 248, 248)")):
+        page.emulate_media(color_scheme=scheme)
+        page.wait_for_timeout(500)
+        assert page.evaluate(bg) == want, scheme
+    page.evaluate("""async () => { const src = document.querySelector('script[type=module][src*="app.js"]').src;
+      const m = await import(src.replace(/app\\.js.*/, 'js/theme.js')); m.setTheme('dark'); }""")
+    page.wait_for_timeout(500)
+    assert page.evaluate(bg) == "rgb(0, 0, 0)"
+    page.reload()  # kept, and there before the first thing is drawn
+    page.wait_for_timeout(500)
+    assert page.evaluate(bg) == "rgb(0, 0, 0)"
+
+
 def test_back_from_an_album_goes_up_and_never_loops(page):
     """An album opened straight away (a link, Home's "Show in Library"): its back link goes up to the
     artist, and the artist's goes up to the Library, not back down to the album and round again."""

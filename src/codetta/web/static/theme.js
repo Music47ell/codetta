@@ -9,5 +9,6 @@ try {
   }
   const t = localStorage.getItem("codetta-theme");
   if (t === "light" || t === "dark") document.documentElement.dataset.theme = t;
+  if (localStorage.getItem("codetta-black") === "1") document.documentElement.dataset.black = ""; // pure black, whenever it's dark
   if (localStorage.getItem("codetta-festive") === "1") document.documentElement.dataset.festive = ""; // Settings → Holidays
 } catch {}

@@ -6,7 +6,7 @@
 
 // The same names as core/prefs.py SYNCED. Where you left off on a device (volume, the queue) isn't here.
 export const SYNCED = new Set([
-  "codetta-theme", "codetta-lang", "codetta-folder-view", "codetta-layout", "codetta-yours-menu",
+  "codetta-theme", "codetta-black", "codetta-lang", "codetta-folder-view", "codetta-layout", "codetta-yours-menu", "codetta-az",
   "codetta-advanced", "codetta-album-bg", "codetta-player-bg", "codetta-mark-heart", "codetta-mark-star", "codetta-mark-badge", "codetta-lyrics-found", "codetta-lyrics-save", "codetta-motion", "codetta-autoplay", "codetta-autoplay-mode",
   "codetta-smart-shuffle", "codetta-quality-badges", "codetta-festive", "codetta-festive-snow",
   "codetta-stats-period", "codetta-yours-played",
@@ -83,6 +83,7 @@ function applyEarly(changed) {
     if (t === "light" || t === "dark") document.documentElement.dataset.theme = t;
     else delete document.documentElement.dataset.theme;
   }
+  if (changed.includes("codetta-black")) document.documentElement.toggleAttribute("data-black", localStorage.getItem("codetta-black") === "1");
   if (changed.includes("codetta-festive")) {
     if (localStorage.getItem("codetta-festive") === "1") document.documentElement.dataset.festive = "";
     else delete document.documentElement.dataset.festive;
@@ -106,7 +107,7 @@ export async function startPrefs() {
     if (document.hidden) { away = Date.now(); if (pending.size) send(); return; }
     if (Date.now() - away < 20_000) return;
     const now = await pull();
-    if (now.includes("codetta-theme")) {
+    if (now.includes("codetta-theme") || now.includes("codetta-black")) {
       const { applyTheme, getTheme } = await import("./theme.js");
       applyTheme(getTheme());
     }
