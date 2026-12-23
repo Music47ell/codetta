@@ -14,7 +14,8 @@ const MIN_ITEMS = 40; // shorter lists scroll fine on their own
 const MIN_HEIGHT = 260; // less room than this (a phone on its side): no scrubber
 
 const STAY = 1400; // ms on screen after the last scroll
-const NEAR = 44; // px from the edge where a mouse brings it out
+const NEAR = 32; // px beside it where a mouse brings it out
+const WIDTH = 28, GAP = 12; // px: the letters, and the space between them and a list they stand beside
 const AZ_KEY = "codetta-az"; // "always", or nothing for while scrolling
 
 export const azBar = () => { try { return localStorage.getItem(AZ_KEY) === "always" ? "always" : "scroll"; } catch { return "scroll"; } };
@@ -41,8 +42,13 @@ function place() {
   el.classList.toggle("az-off", height < MIN_HEIGHT);
   el.style.top = `${top}px`;
   el.style.height = `${Math.max(0, height)}px`;
-  // Beside the scroll bar where it takes room of its own, never over it.
-  el.style.right = `${Math.max(0, innerWidth - r.right) + els.browser.offsetWidth - els.browser.clientWidth}px`;
+  // Beside the scroll bar where it takes room of its own, never over it. On a wide screen the list is a
+  // column in the middle: there the letters stand right beside it, not away at the screen's edge.
+  const edge = Math.max(0, innerWidth - r.right) + els.browser.offsetWidth - els.browser.clientWidth;
+  const list = els.folders.getBoundingClientRect();
+  const beside = (els.browser.clientWidth - list.width) / 2 >= WIDTH + 2 * GAP; // the same with or without room made for it
+  el.classList.toggle("az-beside", beside);
+  el.style.right = `${beside ? Math.max(edge, innerWidth - list.right - GAP - WIDTH) : edge}px`;
 }
 
 let leaving = 0, held = false; // held: a finger slides along it, or the mouse is there
@@ -132,8 +138,9 @@ function build() {
   els.browser.addEventListener("scroll", reveal, { passive: true });
   addEventListener("pointermove", (e) => {
     if (e.pointerType !== "mouse" || sliding !== null || bar.el.hidden) return;
-    const r = bar.el.getBoundingClientRect(), edge = parseFloat(bar.el.style.right) || 0;
-    hold(e.clientX > innerWidth - edge - NEAR && e.clientX <= innerWidth - edge && e.clientY >= r.top && e.clientY <= r.bottom);
+    const r = bar.el.getBoundingClientRect(), right = innerWidth - (parseFloat(bar.el.style.right) || 0);
+    const beyond = bar.el.classList.contains("az-beside") ? NEAR : 0; // from either side
+    hold(e.clientX > right - WIDTH - NEAR && e.clientX <= right + beyond && e.clientY >= r.top && e.clientY <= r.bottom);
   }, { passive: true });
   document.documentElement.addEventListener("pointerleave", () => { if (sliding === null) hold(false); });
 }

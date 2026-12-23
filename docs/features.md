@@ -396,7 +396,7 @@ once. Tokens and webhook addresses stay on your server and are never shown again
 - **Filter a folder by tag**, e.g. *Label: Independent*.
 - **A–Z letters** down the right edge of long lists, like your artists in the
   Library: tap or slide along them to jump to a letter. They appear while you
-  scroll, or when the mouse nears that edge, and keep out of the way otherwise;
+  scroll, or when the mouse nears the edge of the list, and keep out of the way otherwise;
   Settings → General → A–Z bar keeps them there always.
 - **Refresh library** (a folder's ⋯ menu) reads the music folder again at once,
   for files you've added or changed outside Codetta.

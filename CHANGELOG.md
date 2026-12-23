@@ -44,7 +44,7 @@ All notable changes to Codetta. Versions follow [Semantic Versioning](https://se
 
 - **Artist names lead to the artist.** On a computer, click the name in the player, Up next or Home. On a phone, **Go to artist** is in the song's menu.
 
-- **The A–Z bar keeps out of the way.** The letters beside a long list glide in while you scroll and away again after, or when your mouse nears that edge. Prefer them always there? Settings → General → A–Z bar.
+- **The A–Z bar keeps out of the way.** The letters beside a long list glide in while you scroll and away again after, or when your mouse nears the edge of the list. Prefer them always there? Settings → General → A–Z bar.
 
 - **Recent searches.** Tap the empty search box for the artists, albums and songs you looked for last. They stay in that browser, and signing out forgets them.
 

@@ -554,6 +554,16 @@ def test_the_a_to_z_scrubber_comes_out_while_scrolling(page):
         assert out.count()  # it stays while the mouse is there
         page.mouse.move(box["right"] - 400, 450)
         gone.wait_for(state="attached")
+        # On a very wide screen the list is a column in the middle: the letters stand right beside it.
+        page.set_viewport_size({"width": 2400, "height": 1000})
+        page.wait_for_timeout(500)
+        row = rect(page.locator("#folders .folder").first)
+        page.mouse.move(row["right"] - 5, 450)
+        out.wait_for(state="attached")
+        page.wait_for_timeout(400)
+        assert 0 < rect(bar)["left"] - row["right"] < 30, (rect(bar), row)
+        m.click()  # the way there from the list never lets go of it
+        assert out.count()
 
 
 @pytest.mark.parametrize("page", ["phone", "desktop"], indirect=True)

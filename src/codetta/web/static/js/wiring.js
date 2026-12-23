@@ -273,7 +273,7 @@ function watchLayoutState() {
     for (const [cls, el] of Object.entries(fixed)) root.classList.toggle(cls, !!el && !el.hidden);
     const found = document.querySelector(".az-scrubber");
     if (found && found !== az) { az = found; watch.observe(az, { attributes: true, attributeFilter: ["hidden", "class"] }); }
-    root.classList.toggle("st-scrubber", !!az && az.isConnected && !az.hidden && !az.classList.contains("az-off") && !az.classList.contains("az-auto"));
+    root.classList.toggle("st-scrubber", !!az && az.isConnected && !az.hidden && !az.classList.contains("az-off") && !az.classList.contains("az-auto") && !az.classList.contains("az-beside"));
   };
   const watch = new MutationObserver(sync); // runs before the next paint: the room is made in the same frame
   for (const el of Object.values(fixed)) if (el) watch.observe(el, { attributes: true, attributeFilter: ["hidden"] });
