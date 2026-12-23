@@ -2087,8 +2087,9 @@ html.st-player .browser { padding-bottom: 120px; }
 .news-version { padding: 4px 0 14px; border-bottom: 1px solid var(--rule); margin-bottom: 12px; }
 .news-version:last-of-type { border-bottom: 0; }
 .news-version h3 { font-size: 15px; font-weight: 800; display: flex; align-items: baseline; gap: 10px; margin-bottom: 6px; }
-.news-version h4 { margin: 18px 0 8px; font-size: 12px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
-.news-version h3 + h4 { margin-top: 8px; }
+.news-version h4 { margin: 28px 0 10px; font-size: 20px; font-weight: 750; letter-spacing: -0.015em; line-height: 1.2; }
+.news-version h3 + h4 { margin-top: 12px; }
+.news-version h3:has(+ h4) { font-size: 14px; font-weight: 600; color: var(--muted); } /* the groups lead; the version sits above them */
 .news-version h4 + ul { gap: 10px; }
 .news-date { font-size: 12px; font-weight: 500; color: var(--muted); }
 .news-version ul { margin: 0; padding-left: 18px; display: grid; gap: 6px; }
