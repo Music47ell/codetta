@@ -59,7 +59,7 @@ export async function pushSettings() {
       h("span", { class: "switch-text" },
         h("span", { class: "switch-title" }, "Send to your phone"),
         h("span", { class: "switch-sub" }, d.locked_by ? `Set on the server (${d.locked_by}).`
-          : "Notifications on your lock screen through ntfy (free app, no account needed), Gotify or a webhook, even with Codetta closed.")),
+          : "On your lock screen, through ntfy (a free app), Gotify or a webhook.")),
       sw);
     if (!d.enabled) return [head];
     return [head, form()];

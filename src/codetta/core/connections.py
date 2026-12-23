@@ -55,8 +55,7 @@ CONNECTIONS: tuple[Connection, ...] = (
     ),
     Connection(
         "applemotion", "Apple Music animated covers",
-        "Moving covers in the player and on album pages. Apple has no official way to get these, so they "
-        "could stop working; a cover.mp4 of your own always works.",
+        "Moving covers in the player and on album pages. Unofficial, so they could stop working.",
         "The album and artist names of albums you play or open, and requests for the album's page and "
         "its video on Apple Music.",
         ("itunes.apple.com", "music.apple.com", "mvod.itunes.apple.com"), "APPLE_MOTION",
@@ -69,8 +68,7 @@ CONNECTIONS: tuple[Connection, ...] = (
     ),
     Connection(
         "acoustid", "AcoustID: identify by sound",
-        "Recognises songs by how they sound, even without tags. Works with MusicBrainz, and needs your "
-        "own free AcoustID account from 2027.",
+        "Recognises songs by how they sound, even without tags. Needs a free AcoustID account from 2027.",
         "A fingerprint of each track's sound (a short code, never the audio itself) and its length, "
         "when you press Listen, with your AcoustID account's key.",
         ("api.acoustid.org",), "ACOUSTID",
@@ -84,8 +82,7 @@ CONNECTIONS: tuple[Connection, ...] = (
     ),
     Connection(
         "playlistlinks", "Playlist links",
-        "Paste a Deezer, Spotify or Apple Music playlist link to make it here from your own music. "
-        "Nothing is downloaded, and no account is needed.",
+        "Paste a Deezer, Spotify or Apple Music playlist link to make it from your own music. Nothing is downloaded.",
         "The ID of a playlist you paste, to the service it's from, only when you import it.",
         ("api.deezer.com", "open.spotify.com", "music.apple.com", "link.deezer.com", "spotify.link"), "PLAYLIST_LINKS",
     ),
@@ -105,32 +102,27 @@ CONNECTIONS: tuple[Connection, ...] = (
     ),
     Connection(
         "mediaserver", "Music server",
-        "Already use Navidrome, Jellyfin, Emby, Plex or Lyrion? Codetta asks it for a quick scan after "
-        "changing files, so your edits show up there.",
+        "Asks Navidrome, Jellyfin, Emby, Plex or Lyrion for a quick scan when files change.",
         "Only a request to scan, sent to your own server when files change.",
         ("your music server",), "MEDIA_SERVER",
     ),
     Connection(
         "audiomuse", "AudioMuse-AI",
-        "Autoplay picks songs that sound like the one playing, using your own AudioMuse-AI server's "
-        "analysis of your library.",
+        "Autoplay finds songs that sound alike, using your own AudioMuse-AI server.",
         "The title and artist of the song playing, sent to your own AudioMuse-AI server when Autoplay "
         "needs more songs.",
         ("your AudioMuse-AI server",), "AUDIOMUSE",
     ),
     Connection(
         "listenbrainz", "ListenBrainz",
-        "Autoplay picks artists that people listen to together, from ListenBrainz, the open listening "
-        "database by the MusicBrainz team. No account needed. Add your ListenBrainz token to also keep "
-        "your listening history there (scrobbling).",
+        "Autoplay finds artists people play together. No account needed; add your token to scrobble there too.",
         "The MusicBrainz IDs of the artists on the song playing, when Autoplay needs more songs. With your token: what "
         "you play (in Codetta and your music apps), sent to your ListenBrainz account.",
         ("api.listenbrainz.org", "labs.api.listenbrainz.org"), "LISTENBRAINZ",
     ),
     Connection(
         "lastfm", "Last.fm",
-        "Keep your listening history on Last.fm too (scrobbling), next to ListenBrainz or instead of it. "
-        "Needs a Last.fm API key, then each person connects their own Last.fm account.",
+        "Scrobble what you play to Last.fm. Needs an API key, then each person connects their account.",
         "What you play (in Codetta and your music apps): the title, artist, album and when, sent to your "
         "Last.fm account. Nothing is sent until you connect your account.",
         ("ws.audioscrobbler.com",), "LASTFM",

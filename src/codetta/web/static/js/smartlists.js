@@ -139,7 +139,7 @@ export async function smartSettings() {
     h("div", { class: "switch-row set-row" },
       h("span", { class: "switch-text" },
         h("span", { class: "switch-title" }, "Smart playlists"),
-        h("span", { class: "switch-sub" }, "Navidrome's .nsp files: rules that pick the songs (loved, rated, played lately, a genre, a decade…). Codetta reads the ones in your music folder and any you add here, and keeps them up to date as you listen. They're on Home and in your music apps.")),
+        h("span", { class: "switch-sub" }, "Rules that pick the songs, kept up to date as you listen. Reads Navidrome's .nsp files too.")),
       h("span", { class: "smart-row-buttons" },
         h("button", { class: "btn small", type: "button", onclick: async () => { const got = await openSmartEditor(); if (got) { d = got; redraw(); } } },
           icon("plus"), "New"),
@@ -147,7 +147,7 @@ export async function smartSettings() {
           "Add .nsp file"))),
     d.playlists.map(item),
     !d.playlists.length ? h("p", { class: "hint set-pad" }, d.looking ? "Looking for .nsp files in your music folder…"
-      : "None yet. Add an .nsp file, put one in your music folder, or bring yours in from Navidrome (below).") : null,
+      : "None yet.") : null,
   ];
   return draw();
 }

@@ -32,6 +32,7 @@ All notable changes to Codetta. Versions follow [Semantic Versioning](https://se
 
 - **Mixes that do what they say.** Plays brought in from Last.fm or ListenBrainz now count in every mix, so Essentials really is your most played. The Daily Mix has some songs you've rarely or never played among the favourites, as its description says.
 
+- **Discovery finds you something new.** It used to bring back songs you loved long ago. Now it's songs you've hardly played, close to what you've been playing this past week, with new picks every day.
 - **Lyrics, kept your way.** Choose what happens to lyrics found online (ask, save, or just show them) and where they're saved: in the song, in a file beside it, or both. Search finds songs by a line of their lyrics, too.
 
 - **Player colours.** The full player can be a solid colour from the cover, a gradient, a slow fluid blend, or plain dark grey (Settings → General).

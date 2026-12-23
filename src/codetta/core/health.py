@@ -57,9 +57,9 @@ CHECKS: tuple[Check, ...] = (
     Check("split_albumartist", "splits", "Album artist differs",
           "Tracks in one folder have different album artists, so players split the album."),
     Check("no_albumartist", "splits", "No album artist",
-          "Tracks have different artists (often features) and no album artist to hold them together."),
+          "Tracks have different artists and no album artist to hold them together."),
     Check("split_year", "splits", "Year differs",
-          "Tracks in one album have different years, which some players treat as different releases."),
+          "Tracks in one album have different years, so some players split it."),
     Check("track_gaps", "tracks", "Missing tracks",
           "Gaps in the track numbers (1, 2, 4), or fewer tracks than the album says it has."),
     Check("track_dupes", "tracks", "Same track number twice",
@@ -67,12 +67,9 @@ CHECKS: tuple[Check, ...] = (
     Check("disc_numbers", "tracks", "Disc numbers missing",
           "A multi-disc album where some tracks have no disc number."),
     Check("rip_errors", "tracks", "Rip log reports errors",
-          "The log your CD ripper left beside the songs (EAC, XLD or whipper) says some tracks weren't read "
-          "cleanly, or don't match other people's copies of the same CD (AccurateRip). Rip them again, or find "
-          "a better copy."),
+          "Your CD ripper's log says some tracks didn't read cleanly. Rip them again, or find a better copy."),
     Check("cue_album", "tracks", "One file with a cue sheet",
-          "A whole album kept as one long file, with a .cue sheet listing where each track starts. Most "
-          "players show it as one track; open it and choose Split into tracks."),
+          "A whole album in one long file. Open it and choose Split into tracks."),
     Check("no_cover", "covers", "No cover",
           "No embedded cover and no cover image in the folder."),
     Check("small_cover", "covers", "Small cover",
@@ -82,41 +79,26 @@ CHECKS: tuple[Check, ...] = (
     Check("duplicate_album", "tags", "Album in two folders",
           "The same album (same album artist and name) lives in more than one folder."),
     Check("duplicate_track", "tags", "Same song twice",
-          "Two files on one album hold the same recording: identical audio (even under different titles), "
-          "or the same title and length in another format (often an MP3 next to a FLAC). Versions that share "
-          "a name, like a remix with a different guest, don't count."),
+          "One album has the same recording twice, often an MP3 next to a FLAC."),
     Check("unreadable", "tags", "Unreadable files",
           "Audio files Codetta couldn't read (damaged, or not what their name says)."),
     # Not from the index: found by core/damage.py, which plays each song through once in the background.
     Check("damaged_audio", "tags", "Damaged audio",
-          "Songs whose sound is broken: cut short (the sound stops before the song's length) or with a damaged "
-          "spot you'd hear as a click, a skip or silence. Codetta plays each song through once in the "
-          "background, gently, and again only when the file changes. Replace the damaged ones."),
+          "Songs cut short, or with a click, a skip or silence. Checked slowly in the background."),
     # Not from the index either: core/sourcecheck.py. Off until switched on: a big library takes hours.
     Check("lossy_source", "tags", "May not be really lossless",
-          "Lossless files (FLAC, ALAC, WAV...) that look made from an MP3 or an AAC. A strong hint, not proof. "
-          "Off until you switch it on: Codetta listens to every lossless song once, about 5 seconds each and "
-          "resting in between, so a big library takes a day or so. One album or song is quicker: Check quality "
-          "in its menu.", opt_in=True),
+          "Lossless files that look made from an MP3 or an AAC. A strong hint, not proof. A big library takes a day or so.", opt_in=True),
     Check("mixed_quality", "tags", "Mixed quality",
           "An album that mixes lossless files (FLAC, ALAC...) with lossy ones (MP3, AAC...)."),
     # Not from the index: found by core/mbrefresh.py's background check (needs MusicBrainz on).
     Check("mb_updates", "tags", "Updates on MusicBrainz",
-          "Matched albums whose details changed on MusicBrainz since they were tagged: a fixed title, "
-          "a corrected date, new credits. Codetta checks each album about once a month, slowly, "
-          "and never touches tags you changed by hand unless you ask."),
+          "Matched albums whose details changed on MusicBrainz since. Tags you edited by hand are left alone."),
     Check("compilation_flag", "server", "Various Artists not marked as a compilation",
-          "An album by Various Artists whose songs aren't marked as part of a compilation. Navidrome, Lyrion, "
-          "Plex and music apps use that mark to keep it together as one album, instead of filing it under "
-          "every artist on it."),
+          "Without that mark, some players file the album under every artist on it."),
     Check("album_gain", "server", "Album loudness differs",
-          "Songs on one album with a different album ReplayGain, or none on some. Players that level the "
-          "loudness by album (Lyrion keeps just one value per album) jump in volume between songs. Open the "
-          "album and work out its ReplayGain again, as one album."),
+          "Songs on one album with different album ReplayGain, so the volume can jump between them."),
     Check("split_release_id", "server", "Navidrome splits this album",
-          "Songs in one album folder with different MusicBrainz release IDs, or with one on some songs and "
-          "none on others. Navidrome groups albums by that ID, so it shows one album as several. Matching "
-          "the album on MusicBrainz again gives every song the same one.", servers=("subsonic",)),
+          "Its songs have different MusicBrainz release IDs. Match the album again to give them the same one.", servers=("subsonic",)),
 )
 BY_ID = {c.id: c for c in CHECKS}
 OPT_IN = {c.id for c in CHECKS if c.opt_in}

@@ -34,7 +34,7 @@ export async function playlistFileSettings() {
       h("label", { class: "switch-row set-row", "data-keys": "playlists files m3u m3u8 navidrome jellyfin plex export save" },
         h("span", { class: "switch-text" },
           h("span", { class: "switch-title" }, "Save playlists as files"),
-          h("span", { class: "switch-sub" }, "Each playlist becomes an .m3u8 file in your music folder, so Navidrome, Jellyfin, Plex and other players show it too. Codetta keeps the files up to date.")),
+          h("span", { class: "switch-sub" }, "Each one becomes an .m3u8 in your music folder, so other players show it too.")),
         sw),
       s.on ? h("div", { class: "set-row set-pl-folder" },
         h("label", { class: "field" }, h("span", { class: "field-label" }, "Folder in your music folder"),

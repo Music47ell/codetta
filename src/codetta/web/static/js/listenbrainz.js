@@ -38,7 +38,7 @@ export function renderListenBrainzSettings() {
     h("div", { class: "sk-fields" },
       h("label", { class: "field" }, h("span", { class: "field-label" }, "User token"), input),
       d.locked ? h("p", { class: "conn-lock" }, "Set on the server by CODETTA_LISTENBRAINZ_TOKEN.") : null,
-      h("p", { class: "hint" }, "Optional. With your token, what you play is kept in your ListenBrainz listening history (and improves its recommendations). Codetta keeps the token on this server and never shows it again."),
+      h("p", { class: "hint" }, "Optional: keeps what you play in your ListenBrainz history. The token stays on this server."),
       slot),
     h("div", { class: "inbox-settings-actions" },
       d.has_token && !d.locked ? h("button", { class: "btn", type: "button", onclick: async () => {

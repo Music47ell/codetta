@@ -112,7 +112,7 @@ function drawGeneral() {
         pickOne("Player colours", PLAYER_BG, playerBgChoice(), setPlayerBg),
         { keys: "player colours colors now playing background gradient solid fluid cover" })),
     group("Layout",
-      row("On a phone", "Listening opens on your mixes, Library on your folders. Automatic picks Listening on your Home Screen.",
+      row("On a phone", "What opens first. Automatic picks Listening on your Home Screen.",
         pickOne("Layout on a phone", [["auto", "Automatic"], ["app", "Listening"], ["library", "Library"]], layoutChoice(), setLayout),
         { keys: "layout phone app home screen listening mode installed pwa" }),
       row("Folders", "How the Library shows them.",
@@ -166,7 +166,7 @@ async function foldersSettings() {
         f.writable ? null : tr(" · read-only: Codetta plays it but can't change it"))))) : null,
     h("p", { class: "hint" }, own.length
       ? "Each is its own library inside the music folder: search, Home and Organize see them all, and Organize can move albums between them."
-      : "More than one library? Put each one inside the music folder (with Docker, one line per library in the compose file) and Codetta sees them all as one.",
+      : "More than one library? Put each one inside the music folder and Codetta sees them as one.",
     " ", h("a", { href: "https://github.com/gavndev/codetta/blob/main/docs/install.md#more-than-one-music-folder", target: "_blank", rel: "noopener noreferrer" }, "How")));
 }
 
@@ -221,6 +221,7 @@ function drawListening() {
         pickOne("Popular stars", MARK_PLACES, markPlace("star"), (v) => setMarkPlace("star", v)),
         { keys: "popular star song row position right column title align" }),
       h("div", { id: "set-share-ratings", "data-keys": "share album ratings stars household family people average" })),
+    h("h3", { class: "set-group" }, "Mixes"),
     h("div", { class: "set-card", id: "set-mixes", "data-keys": "mixes mix playlists automatic morning afternoon evening night rediscover on repeat essentials new gems genre artist covers discovery daily weekly monthly yearly make a mix custom own length songs hours" }));
   return Promise.all([fill("#set-mixes", mixSettings), fill("#set-share-ratings", shareRatings),
     isPerson() ? null : fill("#set-playlist-files", playlistFileSettings), // the owner's playlists, as files
@@ -244,7 +245,7 @@ const MIX_FAMILIES = {
   evening: ["Evening Mix", "What you play in the evening."],
   night: ["Night Mix", "What you play at night."],
   onrepeat: ["On Repeat", "What you've played again and again lately."],
-  rediscover: ["Discovery", "Songs you loved and haven't played in months."],
+  rediscover: ["Discovery", "Songs you've hardly played, close to what you've been playing."],
   essentials: ["Essentials", "Your most played of all time."],
   new: ["New in Your Library", "The newest music in your library."],
   gems: ["Forgotten Gems", "Songs you played once or twice, then left alone."],
@@ -298,10 +299,9 @@ async function mixSettings() {
     h("h4", { class: "set-subgroup" }, "Which mixes to make"),
     cfg.families.filter((id) => MIX_FAMILIES[id]).map(fam));
   return h("div", { class: "set-rows" },
-    h("h3", { class: "set-group" }, "Mixes"),
-    row("Mixes", "Playlists that build themselves from how you listen, each with its own cover, in Home. Everything stays on your server.",
+    row("Mixes", "Playlists that make themselves from how you listen. Everything stays on your server.",
       toggle(cfg.on, (on) => { which.hidden = !on; save({ on }); })),
-    row("Show mixes in music apps", "They appear as playlists you can play but not change. Their names never change, so a mix you pin stays pinned.",
+    row("Show mixes in music apps", "As playlists you can play but not change.",
       toggle(cfg.apps, (apps) => save({ apps }))),
     which);
 }
@@ -315,11 +315,11 @@ async function notificationSettings() {
     } catch (err) { toast(err.message, "error"); }
   });
   return [
-    row("Inbox", "When new albums are ready to file, or need a look. Albums that file themselves don't notify you.",
+    row("Inbox", "When new albums are ready to file, or need a look.",
       pick("inbox"), { keys: "notifications inbox albums ready review alert" }),
     connectionOn("slskd") ? row("Soulseek downloads", "When a download is ready to check, needs you to pick a source, or didn't work.",
       pick("soulseek"), { keys: "notifications soulseek slskd downloads alert" }) : null,
-    row("When something stops working", "Your music server or Lidarr can't be reached, or ListenBrainz no longer accepts your token. Once, until it works again.",
+    row("When something stops working", "Your music server, Lidarr or ListenBrainz can't be reached. Once, until it works again.",
       pick("problem"), { keys: "notifications problems errors broken connection music server lidarr listenbrainz alert" }),
   ];
 }

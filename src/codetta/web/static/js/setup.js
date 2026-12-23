@@ -436,7 +436,7 @@ export function inboxSettingsFields(s, folders, external = { available: false })
     h("label", { class: "switch-row" },
       h("span", { class: "switch-text" },
         h("span", { class: "switch-title" }, "File confident matches automatically"),
-        h("span", { class: "switch-sub" }, "Albums Codetta is sure about are tagged and filed without asking. Everything else waits for you.")),
+        h("span", { class: "switch-sub" }, "Files the albums it's sure about. Everything else waits for you.")),
       h("input", { type: "checkbox", role: "switch", name: "inbox-auto", checked: s.auto })),
     confidenceChooser("inbox"),
     h("label", { class: "switch-row" },

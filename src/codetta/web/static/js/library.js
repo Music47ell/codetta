@@ -52,7 +52,7 @@ export async function updateHealthSlot(force = false) {
 
 const CARE_MODES = [
   { mode: "off", title: "Leave my files alone", short: "Off", sub: "Codetta won't change anything on its own." },
-  { mode: "tags", title: "Fix tags only", short: "Fixing tags", sub: "Codetta looks up each album and fixes its tags (names, artists, years, covers). File names and folders stay the same." },
+  { mode: "tags", title: "Fix tags only", short: "Fixing tags", sub: "Names, artists, years and covers. File names and folders stay the same." },
   { mode: "full", title: "Fix tags, names and folders", short: "Fixing tags, names and folders", sub: "Codetta fixes the tags, then renames the files and puts each album in a tidy folder." },
 ];
 let care = null;
@@ -139,7 +139,7 @@ export async function careSettings() {
     updateCareSlot();
   });
   return h("div", { class: "set-pad" },
-    h("p", { class: "hint set-lead" }, "Goes through your music one album at a time, and only changes what it's sure about. You can undo anything in Activity."),
+    h("p", { class: "hint set-lead" }, "One album at a time, and only what it's sure about. Undo anything in Activity."),
     pick.box, h("div", { class: "set-actions" }, save));
 }
 
@@ -380,7 +380,7 @@ function healthMasterSwitch(inSettings = false, on = true, after = () => {}) {
   });
   return h("label", { class: "switch-row health-master" },
     h("span", { class: "switch-text" }, h("span", { class: "switch-title" }, "Library health"),
-      h("span", { class: "switch-sub" }, "Off: no card on the Library page and nothing is checked. Handy if your library is named exactly the way you want it.")),
+      h("span", { class: "switch-sub" }, "Finds missing tracks, covers, split albums and more.")),
     input);
 }
 
@@ -423,7 +423,7 @@ function checksFold(d, sections) {
   countChecks();
   const fold = h("details", { class: "set-fold health-checks", open: checksOpen || null },
     h("summary", {}, h("span", { class: "set-fold-title" }, "Choose which checks run"), count),
-    h("p", { class: "mb-lead" }, "Switched-off checks are skipped; you can switch them back on any time."),
+    h("p", { class: "mb-lead" }, "Turn off the ones you don't need."),
     sections);
   fold.addEventListener("toggle", () => { checksOpen = fold.open; });
   return fold;
@@ -644,7 +644,7 @@ export async function taggerSettings() {
     catch (err) { toast(err.message, "error"); save.disabled = false; }
   });
   return h("div", { class: "set-pad" },
-    h("p", { class: "hint set-lead" }, "They run on each song before your naming pattern, so %_name% values and $set_a/$get_a work in it. To write what they change into the files, use Run tagger scripts in a folder's ⋯ menu."),
+    h("p", { class: "hint set-lead" }, "They run on each song before your naming pattern. To write their changes into the files, use Run tagger scripts in a folder's ⋯ menu."),
     list, h("div", { class: "set-actions" }, add, save));
 }
 

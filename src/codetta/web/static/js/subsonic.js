@@ -87,7 +87,7 @@ function render(d) {
     h("h3", { class: "field-label sk-head" }, "Music apps"),
     h("label", { class: "switch-row" },
       h("span", { class: "switch-text" }, h("span", { class: "switch-title" }, "Listen in your music apps"),
-        h("span", { class: "switch-sub" }, `Play your library in ${APPS}, over the Subsonic API. Already run Navidrome? You don't need this.`)),
+        h("span", { class: "switch-sub" }, "Play your library in Symfonium, Narjo, Arpeggi, Feishin and other Subsonic apps.")),
       toggle),
     d.enabled ? details(d) : null));
 }

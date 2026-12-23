@@ -71,13 +71,13 @@ export async function favsyncSettings() {
   }
 
   function draw() {
-    const intro = h("p", {}, "Still using Navidrome too? Codetta can keep your favourite songs, albums and artists the same in both: add or remove one in either, and it follows in the other within a few minutes.");
+    const intro = h("p", {}, "Still using Navidrome too? Keep your favourites the same in both.");
     if (!d.on && !d.server && isPerson()) {
       return h("div", { class: "set-pad" }, intro, h("p", { class: "hint" }, "Ask whoever runs this Codetta to add Navidrome's address here first."));
     }
     if (!d.on || editing) {
       return h("div", { class: "set-pad" }, intro,
-        h("p", { class: "hint" }, "The first sync only adds, on both sides. Codetta talks to your own Navidrome and nothing else: it reads your favourites there, and adds or removes them."), form());
+        h("p", { class: "hint" }, "The first sync only adds, on both sides. After that, a change in one follows in the other within a few minutes."), form());
     }
     follow();
     const did = whatHappened(d.result || {});

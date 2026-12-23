@@ -119,12 +119,12 @@ export async function navidromeSettings() {
         rows.push(h("p", {}, tr("From Navidrome: {what}.", { what: whatsIn(d.imported) || tr("nothing that's still here") }),
           d.imported.history ? [" ", tr("{n} of its plays are in your history.", { n: num(d.imported.history) })] : null));
       } else {
-        rows.push(h("p", {}, "Used Navidrome before? Bring in your favourites, ratings, play counts, playlists and listening history, so Codetta knows your music from the start."));
+        rows.push(h("p", {}, "Bring in your favourites, ratings, plays, playlists and listening history."));
       }
       if (result) {
         rows.push(h("p", { class: "hint" }, tr("Found {found} of Navidrome's {total} songs in your library.", { found: num(result.found), total: num(result.total) })));
       }
-      rows.push(h("p", { class: "hint" }, "Choose navidrome.db from Navidrome's data folder. Stop Navidrome first (or pick one of the backups it makes), so the copy is whole. Codetta only reads it."),
+      rows.push(h("p", { class: "hint" }, "Stop Navidrome, then choose navidrome.db from its data folder. Codetta only reads it."),
         h("div", { class: "set-inline set-nd-actions" },
           h("button", { class: `btn${has ? "" : " primary"}`, type: "button", onclick: choose }, icon("upload"), has ? "Bring in again…" : "Choose navidrome.db…"),
           has ? h("button", { class: "btn", type: "button", onclick: takeOut }, icon("undo"), "Take it out") : null));

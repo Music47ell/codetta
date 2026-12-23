@@ -96,7 +96,7 @@ const buttons = (iphone) => h("div", { class: "heard-buttons" },
 /** Settings → Music apps → Song recognition: always there, whether or not the card was closed. */
 export function renderHeardSettings() {
   const box = document.getElementById("set-heard");
-  if (box) setKids(box, h("p", { class: "hint" }, "Hear a song you like? Your phone's Shazam sends it to Codetta: it's in your Shazamed playlist if you have it, or Codetta finds the album (and fetches it, with Soulseek on)."),
+  if (box) setKids(box, h("p", { class: "hint" }, "Shazam a song on your phone and it comes to Codetta: from your library, or as an album to get."),
     buttons("iPhone Shortcut"));
 }
 

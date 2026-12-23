@@ -121,7 +121,7 @@ export async function backupSettings() {
     const last = d.last_restore;
     return h("div", { class: "set-pad set-backup" },
       h("h4", {}, "Back up"),
-      h("p", {}, "Your account and household, favourites, plays, playlists, mixes, connections, presets and settings, in one file. Your music isn't in it."),
+      h("p", {}, "Your accounts, favourites, plays, playlists and settings in one file. Your music isn't in it."),
       h("p", { class: "hint" }, "It holds keys and passwords, so keep it somewhere private."),
       h("div", { class: "set-inline set-backup-actions" },
         h("button", { class: "btn primary", type: "button", onclick: (e) => download(e.currentTarget) }, icon("download"), "Download a backup")),

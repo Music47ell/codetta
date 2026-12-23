@@ -361,7 +361,7 @@ export async function editionSettings() {
     h("p", { class: "hint" }, "Some albums are only in some stores. The US one is tried when this one has nothing."),
     h("label", { class: "field" }, h("span", { class: "field-label" }, "Artist names"), names),
     langField,
-    h("p", { class: "hint" }, "“Their own name” writes Kanye West where a release says “Kanye”. For albums matched from now on: match an album again to rename its artists."));
+    h("p", { class: "hint" }, "“Their own name” writes Kanye West where a release says “Kanye”. For albums matched from now on."));
   form.addEventListener("change", async () => { // saved as you go, like the rest of Settings
     try {
       await api("PUT", "/api/editions", { original_year: $('[name="original_year"]', form).checked, format: format.value,
