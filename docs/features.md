@@ -1295,6 +1295,12 @@ or drag files onto the page. Whole folders work too, with the folders inside the
 matching and nothing renamed: into the folder you're in, or the top of your
 library from anywhere else.
 
+While music arrives, the Inbox shows it under **On the way**: its cover, album and
+artist as soon as the first song is in, a progress bar with the time left, and
+**Show songs** for how far each one is. Keep Codetta open on the phone or
+computer that's sending it (phones stop sending when you leave the page).
+What needs a decision is under **Needs you**, and what's done under **Filed**.
+
 <p align="center">
   <img src="media/inbox.webp" alt="The inbox with four downloaded songs: three matched to their albums, one of them already in the library, one not found. Reviewing Hyperballad and writing its tags from Björk's Post" width="900">
 </p>

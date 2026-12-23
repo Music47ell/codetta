@@ -573,6 +573,8 @@ async function importFiles(list, { to = null } = {}) {
   const batch = `${stamp}-${Math.random().toString(36).slice(2, 6)}`;
   const bar = h("div", { class: "import-progress", role: "status" }, h("span", {}, "Importing…"), h("span", { class: "import-bar" }, h("span", {})));
   document.body.append(bar);
+  // The Inbox shows it arriving, song by song (it works without this too, just not as nicely).
+  if (to === null) await api("POST", "/api/import/start", { batch, files: list.map((x) => ({ path: x.path, size: x.file.size })) }).catch(() => {});
   const done = [];
   let failed = 0, finished = 0, next = 0, signedOut = false;
   // Three at a time: on a phone each file's round trip, not the bytes, is most of the wait.

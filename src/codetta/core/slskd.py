@@ -268,7 +268,16 @@ def transfer_progress(transfers: list[dict], now: float | None = None) -> dict |
     complete = all("Completed" in str(t.get("state") or "") for t in transfers)
     return {"progress": round(min(done / total, 1.0), 3), "eta": round(eta) if eta is not None else None,
             "speed": round(speed) if speed else None, "files": len(transfers), "finished": finished,
-            "complete": complete}
+            "complete": complete,
+            "songs": [{"name": split_remote(t.get("filename") or "")[1], "state": _song_state(str(t.get("state") or "")),
+                       "progress": round(min(int(t.get("bytesTransferred") or 0) / (int(t.get("size") or 0) or 1), 1.0), 3)}
+                      for t in sorted(transfers, key=lambda t: t.get("filename") or "")]}
+
+
+def _song_state(state: str) -> str:
+    """slskd's transfer state in the Inbox's words (core/arriving.py)."""
+    return ("done" if "Succeeded" in state else "failed" if "Completed" in state
+            else "now" if "InProgress" in state else "waiting")
 
 
 def folder_progress(downloads: list[dict], names: set[str], now: float | None = None) -> dict | None:

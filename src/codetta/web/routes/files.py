@@ -26,6 +26,7 @@ from codetta.web.common import (
     FilesMoveIn,
     FolderRenameIn,
     ImportDoneIn,
+    ImportStartIn,
     OrganizeIn,
     TrashIn,
     _unique,
@@ -37,6 +38,7 @@ def register(app, shared) -> None:
     art_cache = shared.art_cache
     engine = shared.engine
     inbox = shared.inbox
+    arriving = shared.arriving
     inbox_start = shared.inbox_start
     lib_index = shared.lib_index
     library = shared.library
@@ -301,6 +303,12 @@ def register(app, shared) -> None:
             usable = False
         return f"{base if usable else 'Imported'}/Import {batch}"
 
+    @app.post("/api/import/start", status_code=204)
+    def import_start(body: ImportStartIn) -> None:
+        """What's about to be sent, so the Inbox can show it arriving. (Not needed: an import without it works.)"""
+        require_library()
+        arriving.start(body.batch, import_root(body.batch), [(f.path, f.size) for f in body.files])
+
     @app.put("/api/import")
     async def import_file(request: Request, batch: str = Query(..., max_length=40),
                           path: str = Query(..., max_length=MAX_PATH_CHARS, description="The file's name, or its path inside the folder you picked"),
@@ -308,13 +316,21 @@ def register(app, shared) -> None:
         """Add one file (the request body), streamed to disk. Names are cleaned and nothing is overwritten."""
         require_library()
         root = import_root(batch, to)
+
+        async def counted():
+            async for chunk in request.stream():
+                arriving.got(batch, path, len(chunk))
+                yield chunk
+        target = None
         try:
             parts = importer.clean_parts(path)
-            target = await importer.receive_stream(library.resolve(root), parts, request.stream())
+            target = await importer.receive_stream(library.resolve(root), parts, counted())
         except importer.ImportError_ as exc:
             raise HTTPException(413 if "bigger" in str(exc) else 422, str(exc)) from exc
         except OSError as exc:
             raise HTTPException(507 if getattr(exc, "errno", None) == 28 else 500, f"Couldn't save it: {exc.strerror or exc}") from exc
+        finally:
+            arriving.got(batch, path, state="done" if target else "failed")
         return {"path": library.relative(target), "audio": importer.is_audio(target.name)}
 
     @app.post("/api/import/done")
@@ -323,6 +339,7 @@ def register(app, shared) -> None:
         the inbox, or organize it in the library."""
         require_library()
         root = import_root(body.batch, body.to)
+        arriving.end(body.batch)
         rels = []
         for p in _unique(body.paths):
             try:

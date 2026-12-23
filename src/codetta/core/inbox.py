@@ -81,6 +81,12 @@ class Group:
     updated: float = 0.0
 
 
+def album_of(folder: str, inbox: str) -> str:
+    """The album a folder's songs belong to: itself, or its parent for a disc folder."""
+    parent, _, name = folder.rpartition("/")
+    return parent if parent and folder != inbox and DISC_FOLDER.match(name) else folder
+
+
 def find_groups(library: Library, inbox: str, limit: int = MAX_GROUPS) -> list[tuple[str, list[str]]]:
     """Albums in the inbox: each folder that holds audio files is one album,
     except disc folders ("CD1", "Disc 2"), which join their parent. Loose
@@ -101,10 +107,7 @@ def find_groups(library: Library, inbox: str, limit: int = MAX_GROUPS) -> list[t
             for rel in listing.files:  # loose tracks: usually unrelated singles, so one item each
                 groups[rel] = [rel]
         elif listing.files:
-            name = listing.path.rsplit("/", 1)[-1]
-            parent = listing.path.rsplit("/", 1)[0] if "/" in listing.path else ""
-            key = parent if DISC_FOLDER.match(name) and listing.path != inbox and parent else listing.path
-            groups.setdefault(key, []).extend(listing.files)
+            groups.setdefault(album_of(listing.path, inbox), []).extend(listing.files)
         pending.extend(listing.folders)
     return sorted(groups.items())[:limit]
 
@@ -188,6 +191,8 @@ class InboxStore:
         self.settings = InboxSettings()
         # Set by the app: does the downloader (slskd) say these files have all arrived?
         self.arrived: Callable[[list[str]], bool] | None = None
+        # Also set by the app: is an import still bringing songs into this album (core/arriving.py)?
+        self.importing: Callable[[str], bool] = lambda key: False
         self.groups: dict[str, Group] = {}
         self._load()
 
@@ -241,7 +246,7 @@ class InboxStore:
                     settled = True  # every file came through Codetta's own import: nothing more is coming
                 if not settled and (g is None or g.status == DOWNLOADING or not unchanged):
                     settled = self._arrived(paths)  # only asked about albums that look unfinished
-                importing = receiving(library, key)
+                importing = self.importing(key) or receiving(library, key)
                 writing = still_writing(library, key, inbox)  # a downloader's ".part" file: not yet, whatever the clock says
                 settled = settled and not importing and not writing
                 arriving = ARRIVING_IMPORT if importing else ARRIVING_WRITING if writing else ARRIVING

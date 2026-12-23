@@ -34,17 +34,19 @@ import { bellChanged, pushSettings } from "./push.js";
 import { festiveOn, setFestive, setSnow, snowOn } from "./festive.js";
 import { openMixMaker } from "./mixmaker.js";
 
+// In groups: yours, the music's, what Codetta works with, and Codetta itself. The line under each name
+// is short enough for a phone: it says what's in there, whole.
 const ALL_SECTIONS = [
-  { id: "general", title: "General", icon: "gear", sub: "Theme, folder view, language, your account" },
-  { id: "notifications", title: "Notifications", icon: "bell", sub: "When Codetta lets you know" },
-  { id: "library", title: "Library", icon: "folder", sub: "File names, Auto-match, editions, health" },
-  { id: "inbox", title: "Inbox", icon: "inbox", sub: "Where new music lands, automatic filing" },
-  { id: "listening", title: "Listening", icon: "autoplay", sub: "Autoplay, playlists, ListenBrainz" },
-  { id: "apps", title: "Music apps & server", icon: "note", sub: "Subsonic apps like Symfonium, and your Navidrome, Jellyfin or Plex" },
-  { id: "people", title: "People", icon: "user", sub: "Others who can listen, with their own favourites" },
-  { id: "connections", title: "Connections", icon: "spark", sub: "Tags, covers, lyrics and downloads from online" },
-  { id: "backup", title: "Backup", icon: "download", sub: "Save everything that's yours, or restore a backup" },
-  { id: "about", title: "About", icon: "info", sub: "Version, updates, help" },
+  { id: "general", group: "You", title: "General", icon: "gear", sub: "Theme, language, layout, account" },
+  { id: "listening", group: "You", title: "Listening", icon: "autoplay", sub: "Autoplay, lyrics, mixes, scrobbling" },
+  { id: "notifications", group: "You", title: "Notifications", icon: "bell", sub: "What Codetta tells you about" },
+  { id: "library", group: "Your music", title: "Library", icon: "folder", sub: "File names, matching, health" },
+  { id: "inbox", group: "Your music", title: "Inbox", icon: "inbox", sub: "Where new music lands" },
+  { id: "connections", group: "Works with", title: "Connections", icon: "spark", sub: "MusicBrainz, covers, lyrics, Soulseek" },
+  { id: "apps", group: "Works with", title: "Music apps & server", icon: "note", sub: "Phone apps, Navidrome, Plex" },
+  { id: "people", group: "Works with", title: "People", icon: "user", sub: "Accounts for your household" },
+  { id: "backup", group: "Codetta", title: "Backup", icon: "download", sub: "Save or restore your data" },
+  { id: "about", group: "Codetta", title: "About", icon: "info", sub: "Version, updates, help" },
 ];
 // A listener has their own account, listening and music-app sign-in; the rest is the owner's.
 const LISTENER_SECTIONS = new Set(["general", "listening", "apps", "about"]);
@@ -83,31 +85,36 @@ function toggle(on, onChange) {
 
 // ---- What each section draws (the rest is markup in index.html, filled by its own module) -------------
 
+/** A named group of rows, in a card of its own. */
+const group = (title, ...rows) => (rows.some(Boolean) ? [title ? h("h3", { class: "set-group" }, title) : null, h("div", { class: "set-card" }, rows)] : null);
+
 function drawGeneral() {
   setKids($("#set-general"),
-    row("Theme", "Automatic follows your device's light or dark mode.",
-      segmented("Theme", [["system", "Automatic"], ["light", "Light"], ["dark", "Dark"]], getTheme(),
-        (v) => { setTheme(v); syncAccountTiles(); }), { keys: "theme dark light mode appearance" }),
-    row("Album colours", "Home's album pages in the colours of their cover. Solid is one colour, Gradient blends a few. Fluid moves them slowly, which keeps the screen redrawing and uses more battery on a phone.",
-      segmented("Album colours", ALBUM_BG, albumBgChoice(), (v) => {
-        setAlbumBg(v);
-        if (v === "fluid") toast("Fluid moves while an album is open: it uses a little more battery. Reduce Motion turns the movement off.");
-      }), { keys: "album colours colors background gradient fluid cover adaptive" }),
-    row("Player colours", "The full player in the colours of the song's cover. Solid is one colour, Gradient blends a few, Fluid moves them slowly (a little more battery). Off is plain dark grey.",
-      segmented("Player colours", PLAYER_BG, playerBgChoice(), setPlayerBg),
-      { keys: "player colours colors now playing background gradient fluid cover" }),
-    row("Folders", "How folders are shown when you browse your library.",
-      segmented("Folders", [["list", "List"], ["grid", "Grid"]], folderView(), setFolderView),
-      { keys: "view list grid folders layout" }),
-    row("On a phone", "Listening puts your music first: a home with your mixes and what you played last, and Home, Library and Search along the bottom. Automatic uses it when Codetta is opened from your Home Screen.",
-      segmented("Layout on a phone", [["auto", "Automatic"], ["app", "Listening"], ["library", "Library"]], layoutChoice(), setLayout),
-      { keys: "layout phone app home screen listening mode installed pwa" }),
-    row("Menus in Home", "Right-click or long-press a song or album in Home. Player keeps it to playing and queueing, with More… for the rest; Everything shows the Library's full menu.",
-      segmented("Menus in Home", [["player", "Player"], ["full", "Everything"]], yoursMenu(), setYoursMenu),
-      { keys: "menu context right click long press your music player simple full" }),
-    row("Advanced", "Shows how each tag is stored in the file, and the server log (under About).",
-      toggle(state.advanced, (on) => { setAdvanced(on); syncAccountTiles(); toast(on ? "Advanced mode on" : "Advanced mode off"); }),
-      { keys: "advanced raw tags native names log debug" }));
+    group("Appearance",
+      row("Theme", "Automatic follows your device.",
+        segmented("Theme", [["system", "Automatic"], ["light", "Light"], ["dark", "Dark"]], getTheme(),
+          (v) => { setTheme(v); syncAccountTiles(); }), { keys: "theme dark light mode appearance" }),
+      row("Album colours", "Album pages in the colours of their cover. Fluid moves, and uses a little more battery.",
+        segmented("Album colours", ALBUM_BG, albumBgChoice(), (v) => {
+          setAlbumBg(v);
+          if (v === "fluid") toast("Fluid moves while an album is open: it uses a little more battery. Reduce Motion turns the movement off.");
+        }), { keys: "album colours colors background gradient solid fluid cover adaptive home" }),
+      row("Player colours", "The full player in the colours of the song's cover. Off is dark grey.",
+        segmented("Player colours", PLAYER_BG, playerBgChoice(), setPlayerBg),
+        { keys: "player colours colors now playing background gradient solid fluid cover" })),
+    group("Layout",
+      row("On a phone", "Listening opens on your mixes, Library on your folders. Automatic picks Listening on your Home Screen.",
+        segmented("Layout on a phone", [["auto", "Automatic"], ["app", "Listening"], ["library", "Library"]], layoutChoice(), setLayout),
+        { keys: "layout phone app home screen listening mode installed pwa" }),
+      row("Folders", "How the Library shows them.",
+        segmented("Folders", [["list", "List"], ["grid", "Grid"]], folderView(), setFolderView),
+        { keys: "view list grid folders layout" }),
+      row("Menus in Home", "Player keeps them to playing and queueing, with More… for the rest.",
+        segmented("Menus in Home", [["player", "Player"], ["full", "Everything"]], yoursMenu(), setYoursMenu),
+        { keys: "menu context right click long press your music player simple full" }),
+      row("Advanced", "Shows how each tag is stored, and the server log (under About).",
+        toggle(state.advanced, (on) => { setAdvanced(on); syncAccountTiles(); toast(on ? "Advanced mode on" : "Advanced mode off"); }),
+        { keys: "advanced raw tags native names log debug" })));
   syncAccountSettings();
 }
 
@@ -168,37 +175,41 @@ function drawLibrary() {
 
 function drawListening() {
   setKids($("#set-listening"),
-    row("Autoplay", "When your queue ends, similar songs keep playing. Codetta finds them with AudioMuse-AI or ListenBrainz (below) or Deezer (in Connections), whichever is on.",
-      toggle(autoplayOn(), setAutoplay), { keys: "autoplay similar radio keep playing queue" }),
-    row("How Autoplay picks", "Codetta Mix weighs the artist, everyone featured, similar artists, era and genre together. The others go by one thing only. Smart shuffle picks the same way.",
-      segmented("How Autoplay picks", autoplayModes().map((m) => [m, AUTOPLAY_MODES[m]]), autoplayMode(), setAutoplayMode),
-      { keys: "autoplay mode codetta mix audiomuse same artist same genre smart shuffle radio" }),
-    row("Animated covers", motionModes().includes("hover")
-      ? "Big covers: the player and an album's page. Everywhere: grids and lists too. On hover: a small cover moves while your pointer rests on it. (Apple Music's covers are in Connections; a cover.mp4 in an album folder always counts.)"
-      : "Big covers: the player and an album's page. Everywhere: grids and lists too. When scrolling stops: the small covers on screen move once you stop scrolling. (Apple Music's covers are in Connections; a cover.mp4 in an album folder always counts.)",
-      segmented("Animated covers", motionModes().map((m) => [m, MOTION_MODES[m]]), motionMode(), setMotionMode),
-      { keys: "animated covers motion video moving artwork apple music cover.mp4 everywhere hover scrolling off" }),
-    row("Audio quality badges", "On an album's page in Home: Hi-Res, Lossless, or the format and bitrate (like MP3 320), for the album and each song.",
-      toggle(badgesOn(), setBadgesOn), { keys: "audio quality badges hi-res hires lossless bitrate flac mp3 format" }),
+    group("When the queue ends",
+      row("Autoplay", "Similar songs keep playing, found with AudioMuse-AI, ListenBrainz or Deezer, whichever is on.",
+        toggle(autoplayOn(), setAutoplay), { keys: "autoplay similar radio keep playing queue" }),
+      row("How Autoplay picks", "Codetta Mix weighs artist, era and genre together. Smart shuffle picks the same way.",
+        segmented("How Autoplay picks", autoplayModes().map((m) => [m, AUTOPLAY_MODES[m]]), autoplayMode(), setAutoplayMode),
+        { keys: "autoplay mode codetta mix audiomuse same artist same genre smart shuffle radio" })),
+    group("Covers",
+      row("Animated covers", motionModes().includes("hover")
+        ? "Big covers: the player and album pages. Everywhere adds grids and lists. On hover: where your pointer rests."
+        : "Big covers: the player and album pages. Everywhere adds grids and lists.",
+        segmented("Animated covers", motionModes().map((m) => [m, MOTION_MODES[m]]), motionMode(), setMotionMode),
+        { keys: "animated covers motion video moving artwork apple music cover.mp4 everywhere hover scrolling off" })),
     // Saving lyrics writes files: for whoever looks after the music (the owner, library managers).
-    isListener() ? null : row("Lyrics found online", "When the player finds lyrics on LRCLIB for a song that has none. Save them only saves when it's surely the same recording (artist, title and length); anything less certain still asks.",
-      segmented("Lyrics found online", LYRICS_FOUND, lyricsFound(), setLyricsFound),
-      { keys: "lyrics lrclib save automatically found online synced embed" }),
-    isListener() ? null : row("Save lyrics", "In the song (its lyrics tag), as a file beside it named like the song (.lrc, which Navidrome and most players read, or .txt), or both. Word-by-word timings (enhanced LRC) are kept as they are.",
-      segmented("Save lyrics", LYRICS_SAVE, lyricsSave(), setLyricsSave),
-      { keys: "lyrics lrc txt elrc enhanced sidecar file embed tag save" }),
+    isListener() ? null : group("Lyrics",
+      row("Lyrics found online", "Save them only saves when it's surely the same recording. Anything less certain still asks.",
+        segmented("Lyrics found online", LYRICS_FOUND, lyricsFound(), setLyricsFound),
+        { keys: "lyrics lrclib save automatically found online synced embed" }),
+      row("Save lyrics", "Inside the song, or as a file beside it, which Navidrome and most players read.",
+        segmented("Save lyrics", LYRICS_SAVE, lyricsSave(), setLyricsSave),
+        { keys: "lyrics lrc txt elrc enhanced sidecar file embed tag save" })),
     // Each mark on its own: beside the title (Apple Music's way) or lined up on the right by the time.
-    row("Hearts in song lists", "Beside the title, or lined up on the right by the time.",
-      segmented("Hearts in song lists", MARK_PLACES, markPlace("heart"), (v) => setMarkPlace("heart", v)),
-      { keys: "heart favourite song row position right column title align" }),
-    row("Popular stars", "On an album's page in Home: beside the title, or lined up on the right.",
-      segmented("Popular stars", MARK_PLACES, markPlace("star"), (v) => setMarkPlace("star", v)),
-      { keys: "popular star song row position right column title align" }),
-    row("Quality badges in song lists", "On an album's page in Home: beside the title, or lined up on the right.",
-      segmented("Quality badges in song lists", MARK_PLACES, markPlace("badge"), (v) => setMarkPlace("badge", v)),
-      { keys: "quality badge lossless hi-res song row position right column title align" }),
-    h("div", { id: "set-share-ratings", "data-keys": "share album ratings stars household family people average" }),
-    h("div", { id: "set-mixes", "data-keys": "mixes mix playlists automatic morning afternoon evening night rediscover on repeat essentials new gems genre artist covers discovery daily weekly monthly yearly make a mix custom own length songs hours" }));
+    group("Song lists",
+      row("Audio quality badges", "Hi-Res, Lossless or the bitrate, on album pages.",
+        toggle(badgesOn(), setBadgesOn), { keys: "audio quality badges hi-res hires lossless bitrate flac mp3 format" }),
+      row("Quality badges in song lists", "",
+        segmented("Quality badges in song lists", MARK_PLACES, markPlace("badge"), (v) => setMarkPlace("badge", v)),
+        { keys: "quality badge lossless hi-res song row position right column title align" }),
+      row("Hearts in song lists", "",
+        segmented("Hearts in song lists", MARK_PLACES, markPlace("heart"), (v) => setMarkPlace("heart", v)),
+        { keys: "heart favourite song row position right column title align" }),
+      row("Popular stars", "",
+        segmented("Popular stars", MARK_PLACES, markPlace("star"), (v) => setMarkPlace("star", v)),
+        { keys: "popular star song row position right column title align" }),
+      h("div", { id: "set-share-ratings", "data-keys": "share album ratings stars household family people average" })),
+    h("div", { class: "set-card", id: "set-mixes", "data-keys": "mixes mix playlists automatic morning afternoon evening night rediscover on repeat essentials new gems genre artist covers discovery daily weekly monthly yearly make a mix custom own length songs hours" }));
   return Promise.all([fill("#set-mixes", mixSettings), fill("#set-share-ratings", shareRatings),
     isPerson() ? null : fill("#set-playlist-files", playlistFileSettings), // the owner's playlists, as files
     fill("#set-smart", smartSettings), // everyone's own, and the library's .nsp files
@@ -341,12 +352,17 @@ async function draw(id) {
 // ---- Showing a section --------------------------------------------------------------------------------
 
 function renderNav() {
-  setKids($("#set-nav-list"), SECTIONS.map((s) => h("button", {
-    type: "button", class: "set-nav-item", role: "listitem", "data-section": s.id,
+  const item = (s) => h("button", {
+    type: "button", class: "set-nav-item", "data-section": s.id,
     "aria-current": set.current === s.id ? "page" : null, onclick: () => go(s.id) },
   h("span", { class: "set-nav-ico", "aria-hidden": "true" }, icon(s.icon)),
   h("span", { class: "set-nav-text" }, h("span", { class: "set-nav-title" }, s.title), h("span", { class: "set-nav-sub" }, s.sub)),
-  icon("chevron"))));
+  icon("chevron"));
+  // A listener's few sections need no headings.
+  const groups = isPerson() ? [null] : [...new Set(SECTIONS.map((s) => s.group))];
+  setKids($("#set-nav-list"), groups.map((g) => h("div", { class: "set-nav-group", role: "group", "aria-label": g },
+    g ? h("h3", { class: "set-nav-head-line" }, g) : null,
+    h("div", { class: "set-nav-items" }, SECTIONS.filter((s) => !g || s.group === g).map(item)))));
 }
 
 function flash(el) {
@@ -365,7 +381,7 @@ async function showSection(id, target = null) {
   $("#set-results").hidden = true;
   for (const sec of d.querySelectorAll(".set-section")) sec.hidden = sec.dataset.section !== id;
   $("#set-title").textContent = id ? tr((SECTIONS.find((s) => s.id === id) || sectionOf(id)).title) : "";
-  for (const b of $("#set-nav-list").children) b.setAttribute("aria-current", b.dataset.section === id ? "page" : "false");
+  for (const b of $("#set-nav-list").querySelectorAll(".set-nav-item")) b.setAttribute("aria-current", b.dataset.section === id ? "page" : "false");
   if (!id) return;
   $("#set-body").scrollTop = 0;
   await draw(id);
@@ -395,7 +411,7 @@ export async function openSettings(section = null, target = null) {
   if (!d.open) {
     SECTIONS = isPerson() ? ALL_SECTIONS.filter((s) => LISTENER_SECTIONS.has(s.id)).map((s) => (s.id === "apps"
       ? { ...s, title: "Music apps", sub: "Listen in Subsonic apps like Symfonium" }
-      : s.id === "listening" ? { ...s, sub: "Autoplay, folder view, ListenBrainz" } : s)) : ALL_SECTIONS;
+      : s.id === "listening" ? { ...s, sub: "Autoplay, mixes, scrobbling" } : s)) : ALL_SECTIONS;
     set.drawn.clear();
     set.current = null;
     set.depth = 0;

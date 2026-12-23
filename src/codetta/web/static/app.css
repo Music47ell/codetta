@@ -2106,12 +2106,46 @@ html.st-player .browser { padding-bottom: 120px; }
 .inbox-note { font-size: 12px; color: var(--muted); }
 .inbox-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 6px; }
 .inbox-skip { font-size: 12px; min-height: 30px; }
+/* On the way, Needs you, Filed: each a heading and its albums. */
+.inbox-section { margin-top: 22px; }
+.inbox-section-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 32px; margin-bottom: 4px; }
+.inbox-section-head h3 { display: flex; align-items: baseline; gap: 8px; font-size: 17px; font-weight: 700; letter-spacing: -0.01em; }
+.inbox-n { font-size: 14px; font-weight: 500; color: var(--muted); font-variant-numeric: tabular-nums; }
+.inbox-section-head .link-btn { min-height: 44px; }
+.inbox-section .inbox-list { border-top: 1px solid var(--rule); }
+.inbox-section .inbox-item { align-items: start; }
+.inbox-section .inbox-item:last-child { border-bottom: 0; }
+.inbox-item .inbox-actions { flex-wrap: nowrap; }
+.inbox-more svg { width: 18px; height: 18px; fill: none; stroke: currentColor; }
+.inbox-item .inbox-note { margin: 4px 0 0; font-size: 13px; line-height: 1.4; overflow-wrap: anywhere; }
+.inbox-hint { margin: 2px 0 0; font-size: 12.5px; }
+.inbox-hint:empty { display: none; }
+.inbox-arriving .dl-progress { max-width: none; }
+.inbox-arriving .sk-progress { height: 6px; border-radius: 3px; }
+.inbox-arriving .dl-progress-text { font-size: 13px; }
+.inbox-section .inbox-chip { white-space: nowrap; }
+.inbox-section .inbox-toggle { min-height: 32px; margin-bottom: -6px; padding-left: 0; font-size: 13px; }
+.inbox-songs { grid-column: 1 / -1; }
+.inbox-songs ul { list-style: none; margin: 0; padding: 2px 12px; border-radius: 10px; background: var(--hover); }
+.inbox-songs li { display: flex; justify-content: space-between; gap: 12px; padding: 7px 0; font-size: 14px; }
+.inbox-songs li + li { border-top: 1px solid var(--rule); }
+.inbox-song { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.inbox-song-state { flex: none; color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
+.inbox-songs .waiting .inbox-song { color: var(--muted); }
+.inbox-songs .done .inbox-song-state { color: var(--success); }
+.inbox-songs .failed .inbox-song-state { color: var(--danger); }
+.inbox-where { margin: 8px 12px 0; overflow-wrap: anywhere; }
 .inbox-item.filed, .inbox-item.skipped { opacity: 0.7; }
 .inbox-settings-actions { display: flex; justify-content: flex-end; gap: 8px; }
 @media (max-width: 760px) {
   .inbox-item { grid-template-columns: 48px minmax(0, 1fr); }
   .inbox-item .mb-thumb { width: 48px; height: 48px; }
   .inbox-actions { grid-column: 1 / -1; justify-content: flex-start; }
+  .inbox-section .inbox-item { grid-template-columns: 56px minmax(0, 1fr) auto; }
+  .inbox-section .inbox-item .mb-thumb { width: 56px; height: 56px; }
+  .inbox-section .inbox-actions { grid-column: auto; }
+  .inbox-more { width: 44px; height: 44px; }
+  .inbox-section .inbox-toggle { min-height: 44px; margin-bottom: -12px; }
   .inbox-actions .btn.small { height: 40px; }
 }
 
@@ -3510,9 +3544,12 @@ dialog.settings::backdrop { background: var(--bg); }
 .set-nav-item:hover { background: var(--hover); }
 .set-nav-item[aria-current="page"] { background: var(--accent-soft); }
 .set-nav-item[aria-current="page"] .set-nav-title { color: var(--spot); }
-.set-nav-ico { display: grid; place-items: center; flex: none; width: 30px; height: 30px; border-radius: 8px;
-  background: var(--spot); color: var(--on-color, #fff); }
-.set-nav-ico svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.set-nav-group + .set-nav-group { margin-top: 12px; }
+.set-nav-items { display: grid; gap: 2px; }
+.set-nav-head-line { margin: 0 10px 4px; font-size: 12px; font-weight: 600; color: var(--muted); }
+/* Plain line icons: no tile, no shine. */
+.set-nav-ico { display: grid; place-items: center; flex: none; width: 24px; height: 24px; color: var(--spot); }
+.set-nav-ico svg { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .set-nav-text { display: grid; min-width: 0; flex: 1; }
 .set-nav-title { font-weight: 600; }
 .set-nav-sub { display: none; font-size: 12.5px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -3594,8 +3631,11 @@ dialog.settings::backdrop { background: var(--bg); }
   dialog.settings.in-section .set-nav { transform: translateX(-30%); }
   .set-nav-head h2 { font-size: 30px; }
   .set-search input { height: 40px; font-size: 16px; }
-  .set-nav-list { gap: 0; padding: 0 14px; border-radius: 14px; background: var(--surface); border: 1px solid var(--border); }
-  .set-nav-item { min-height: 58px; padding: 8px 0; border-radius: 0; }
+  .set-nav-list { align-content: start; }
+  .set-nav-items { gap: 0; padding: 0 14px; border-radius: 14px; background: var(--surface); border: 1px solid var(--border); }
+  .set-nav-head-line { margin: 0 15px 6px; font-size: 13px; }
+  .set-nav-group + .set-nav-group { margin-top: 16px; }
+  .set-nav-item { min-height: 52px; padding: 6px 0; border-radius: 0; }
   .set-nav-item + .set-nav-item { border-top: 1px solid var(--border); }
   .set-nav-item[aria-current="page"] { background: none; }
   .set-nav-item[aria-current="page"] .set-nav-title { color: inherit; }
@@ -5285,9 +5325,9 @@ select {
   border-radius: 10px;
 }
 
-/* Settings: its cards are raised, its icons glossy keys like the ones in Your music. */
+/* Settings: its cards are raised. */
 .set-card { background: linear-gradient(180deg, var(--card-top), var(--card-bottom)); box-shadow: inset 0 1px 0 var(--edge-hi), var(--lift-1); }
-.set-nav-ico, .cc-toggle:has(input:checked) .cc-ico, .cc-toggle.on .cc-ico, .st-empty-ico, .health-card-icon {
+.cc-toggle:has(input:checked) .cc-ico, .cc-toggle.on .cc-ico, .st-empty-ico, .health-card-icon {
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4), inset 0 -2px 3px rgba(0, 0, 0, 0.16), 0 4px 8px -4px rgba(0, 0, 0, 0.4);
 }
 .health-card-icon, .st-empty-ico { box-shadow: inset 0 1px 0 var(--edge-hi), inset 0 -1px 2px rgba(0, 0, 0, 0.08); }

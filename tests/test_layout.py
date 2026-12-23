@@ -1575,3 +1575,41 @@ def test_a_whole_folder_can_be_imported(page, tmp_path, quick):
         chooser.value.set_files(tmp_path / "New Album")
     assert sorted(q["path"][0] for q in sent) == ["New Album/CD1/01 One.flac", "New Album/CD2/01 Two.flac"]
     assert [q.get("to") for q in sent] == ([[ALBUM]] * 2 if quick else [None] * 2)
+
+
+def test_the_inbox_reads_at_a_glance(page):
+    """On the way, Needs you, Filed. While an album arrives only its bars move: nothing is redrawn under your finger."""
+    song = f"{ALBUM}/01 Song 1.flac"
+    base = {"files": 1, "paths": [song], "artist": "Northern Lights", "release": None, "score": None, "recordings": {}, "note": "",
+            "dest": "", "owned": None, "transfer": None}
+    songs = [{"name": "01 One.flac", "state": "done", "progress": 1}, {"name": "02 Two.flac", "state": "now", "progress": 0.2},
+             {"name": "03 Three.flac", "state": "waiting", "progress": 0}]
+    going = {"kind": "import", "paused": False, "files": 3, "finished": 1, "progress": 0.4, "eta": 200, "complete": False, "songs": songs}
+    inbox = {"external": {"available": False, "path": None}, "downloading": 1, "folder_exists": True, "online": False, "running": False, "counts": {},
+             "settings": {"folder": "Downloads", "auto": False, "organize": True, "watch": False},
+             "groups": [{**base, "key": "Downloads/Import 20261223102957-f3ni", "status": "downloading", "title": "Quiet Harbour", "transfer": going},
+                        {**base, "key": "Downloads/Import 20261222102957-ab12", "status": "nomatch", "title": "", "artist": "", "files": 2,
+                         "paths": [song, song], "note": "Couldn't find this online."},
+                        {**base, "key": "Downloads/B", "status": "review", "title": "A Rather Long Album Title That Goes On", "score": 72},
+                        {**base, "key": "Downloads/C", "status": "filed", "title": "Done", "dest": "Artist/Done"}]}
+    page.route("**/api/inbox", lambda r: r.fulfill(json=inbox))
+    page.evaluate("""async () => (await import(new URL('js/inbox.js', document.querySelector('script[type=module]').src).href)).openInbox()""")
+    page.locator(".inbox-section").first.wait_for()
+    assert [t.split("\n")[0].rstrip("0123456789") for t in page.locator(".inbox-section h3").all_inner_texts()] == ["On the way", "Needs you", "Filed"]
+    assert "20261222102957" not in page.locator("#inbox-body").inner_text()  # a time people can read
+    first = page.locator(".inbox-item").first
+    assert "40%" in first.inner_text() and "1 of 3 songs" in first.inner_text()
+    first.locator(".inbox-toggle").click()
+    assert first.locator(".inbox-song-state").all_inner_texts() == ["Done", "20%", "Waiting"]
+    first.evaluate("(el) => { el.dataset.same = 'yes'; }")
+    songs[1]["progress"], going["progress"] = 0.9, 0.7
+    page.wait_for_function("() => document.querySelector('.inbox-item .dl-progress-text').textContent.includes('70%')")
+    assert first.get_attribute("data-same") == "yes" and first.locator(".inbox-song-state").all_inner_texts()[1] == "90%"
+    first.locator(".inbox-toggle").click()
+    # Nothing sticks out of the sheet or runs into the buttons, and the menu is on screen.
+    assert page.evaluate("""() => { const b = document.getElementById('inbox-body'); return b.scrollWidth <= b.clientWidth; }""")
+    assert page.evaluate("""() => [...document.querySelectorAll('.inbox-item')].every((i) => {
+        const m = i.querySelector('.inbox-main').getBoundingClientRect(), a = i.querySelector('.inbox-actions').getBoundingClientRect();
+        return !a.width || [...i.querySelectorAll('.inbox-main *')].every((e) => e.getBoundingClientRect().right <= Math.max(m.right, 0) + 1) && m.right <= a.left; })""")
+    page.locator('[data-act="more:Downloads/B"]').click()
+    page.get_by_role("menuitem", name="Use this match").click(trial=True)

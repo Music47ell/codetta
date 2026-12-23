@@ -11,6 +11,7 @@ from fastapi import HTTPException
 
 from codetta.core.library import is_special
 from codetta.core.catalogs import is_catalog_id, release_id_from
+from codetta.core.arriving import Arriving
 from codetta.core.inbox import (
     DOWNLOADING,
     FILED,
@@ -22,6 +23,7 @@ from codetta.core.inbox import (
     SKIPPED,
     WAITING,
     InboxStore,
+    album_of,
     folder_stamp,
 )
 from codetta.core.inbox import (
@@ -81,6 +83,8 @@ def register(app, shared) -> None:
         return bool(t and t.get("complete"))
 
     inbox.arrived = downloads_complete
+    arriving = Arriving(lambda folder: album_of(folder, inbox.settings.folder))  # imports on their way
+    inbox.importing = arriving.waiting_for
     inbox_worker: dict = {"thread": None}
     inbox_wake = threading.Event()
 
@@ -419,8 +423,22 @@ def register(app, shared) -> None:
             inbox_owned_cache.clear()
         return out
 
+    arriving_names: dict[tuple, tuple[str, str]] = {}
+
+    def arriving_name(g) -> tuple[str, str]:
+        """An album still arriving isn't looked up yet: its name is what its first songs say."""
+        if g.title or not g.paths:
+            return g.title, g.artist
+        ck = (g.key, g.paths[0])
+        if ck not in arriving_names:
+            if len(arriving_names) > 200:
+                arriving_names.clear()
+            arriving_names[ck] = inbox_tags(g.paths[:3])
+        return arriving_names[ck]
+
     def inbox_out() -> dict:
         transfers = inbox_transfers()
+        imports = arriving.albums()
         with inbox.lock:
             groups = sorted(inbox.groups.values(), key=lambda g: (g.status == FILED, -g.updated if g.status == FILED else 0, g.key))
             counts = {}
@@ -432,22 +450,32 @@ def register(app, shared) -> None:
                 exists = bool(folder) and library.resolve(folder).is_dir()
             except LibraryPathError:
                 exists = False
+            def out(g) -> dict:
+                coming = g.status == DOWNLOADING
+                title, artist = arriving_name(g) if coming else (g.title, g.artist)
+                return {"key": g.key, "files": len(g.paths), "paths": g.paths[:1000], "status": g.status,
+                        "title": title, "artist": artist, "release": g.release, "score": g.score,
+                        "recordings": g.recordings, "note": g.note, "dest": g.dest,
+                        "owned": inbox_owned(g) if g.status not in (FILED, DOWNLOADING) else None,
+                        "transfer": (imports.get(g.key) or (folder_progress(transfers, {p.rsplit("/", 1)[-1] for p in g.paths})
+                                                            if transfers else None)) if coming else None}
+
+            # An import whose first song isn't in yet has no files to find: shown all the same.
+            known = {g.key for g in groups}
+            soon = [{"key": key, "files": 0, "paths": [], "status": DOWNLOADING, "title": "", "artist": "", "release": None,
+                     "score": None, "recordings": {}, "note": "", "dest": "", "owned": None, "transfer": t}
+                    for key, t in imports.items() if key not in known and folder and key.startswith(f"{folder}/")]
             return {
                 # A downloads folder mounted outside the music folder (e.g. slskd's), offered first.
                 "external": {"available": library.inbox_available(),
                              "path": str(settings.inbox_dir) if settings.inbox_dir else None},
-                "downloading": sum(g.status == DOWNLOADING for g in groups),
+                "downloading": sum(g.status == DOWNLOADING for g in groups) + len(soon),
                 "settings": {"folder": folder, "auto": inbox.settings.auto, "organize": inbox.settings.organize,
                              "watch": inbox.settings.watch},
                 "folder_exists": exists,
                 "online": connections.enabled("musicbrainz"),
                 "running": running, "counts": counts,
-                "groups": [{"key": g.key, "files": len(g.paths), "paths": g.paths[:1000], "status": g.status,
-                            "title": g.title, "artist": g.artist, "release": g.release, "score": g.score,
-                            "recordings": g.recordings, "note": g.note, "dest": g.dest,
-                            "owned": inbox_owned(g) if g.status not in (FILED, DOWNLOADING) else None,
-                            "transfer": folder_progress(transfers, {p.rsplit("/", 1)[-1] for p in g.paths})
-                                        if transfers and g.status == DOWNLOADING else None} for g in groups],
+                "groups": soon + [out(g) for g in groups],
             }
 
     @app.get("/api/inbox")
@@ -567,4 +595,4 @@ def register(app, shared) -> None:
         inbox_start()
         return inbox_out()
 
-    shared.share(confident_match=confident_match, inbox=inbox, inbox_file=inbox_file, inbox_start=inbox_start)
+    shared.share(confident_match=confident_match, inbox=inbox, arriving=arriving, inbox_file=inbox_file, inbox_start=inbox_start)

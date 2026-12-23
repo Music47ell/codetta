@@ -232,7 +232,7 @@ MANAGER_ROUTES = LISTENER_ROUTES | frozenset({
     ("POST", "/api/artists/missing/restore"), ("POST", "/api/library/refresh"), ("POST", "/api/files/rename"), ("POST", "/api/files/move"), ("PUT", "/api/files/replacement"), ("DELETE", "/api/files/replacement/{token}"), ("POST", "/api/files/replace"),
     ("POST", "/api/files/delete"), ("POST", "/api/files/zip"), ("GET", "/api/files/zip/{token}"),
     ("POST", "/api/folders/new"), ("POST", "/api/folders/rename"), ("GET", "/api/folders/zip"),
-    ("PUT", "/api/import"), ("POST", "/api/import/done"), ("GET", "/api/cue"), ("POST", "/api/cue/split"),
+    ("PUT", "/api/import"), ("POST", "/api/import/start"), ("POST", "/api/import/done"), ("GET", "/api/cue"), ("POST", "/api/cue/split"),
     ("GET", "/api/organize/settings"), ("POST", "/api/organize/preview"), ("POST", "/api/organize/example"),
     ("POST", "/api/organize/apply"), ("GET", "/api/tagger-scripts"), ("POST", "/api/tagger-scripts/run"),
     ("GET", "/api/deleted"), ("POST", "/api/deleted/restore"), ("POST", "/api/deleted/erase"),
@@ -796,6 +796,16 @@ class LibraryCareIgnoreIn(BaseModel):
 
 class LibraryCareFolderIn(BaseModel):
     folder: str = Field(max_length=MAX_PATH_CHARS)
+
+
+class ImportFileIn(BaseModel):
+    path: Annotated[str, Field(max_length=MAX_PATH_CHARS)]
+    size: int = Field(ge=0)
+
+
+class ImportStartIn(BaseModel):
+    batch: str = Field(max_length=40)
+    files: list[ImportFileIn] = Field(max_length=10_000)
 
 
 class ImportDoneIn(BaseModel):

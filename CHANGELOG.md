@@ -4,6 +4,10 @@ All notable changes to Codetta. Versions follow [Semantic Versioning](https://se
 
 ## 1.0.0 (unreleased)
 
+- **An Inbox you can read at a glance.** Three parts now: On the way, Needs you, and Filed. Music you import shows its cover, album and artist as soon as the first song is in, with a progress bar, a percentage and the time left, and **Show songs** says which ones are done, coming in or still waiting. If your phone stops sending, it says so. Every album has one clear button, with the rest behind ⋯.
+
+- **Settings that point the way.** The list is in four groups (You, Your music, Works with, Codetta) with plain line icons and short descriptions that fit on a phone. General and Listening are split into named cards, and say things in one line instead of three.
+
 - **Replace a song's file.** Found a better copy? Right-click a song (or press and hold it on a phone) and choose **Replace file…**. Codetta shows the two side by side first, and says when the new one looks like another song or isn't as good. Your tags and cover go onto it (or keep its own), and its plays, hearts, ratings and playlists stay, even when an MP3 becomes a FLAC. The old file waits in Recently deleted for 30 days, and one Undo brings it back.
 
 - **Artist names lead to the artist.** On a computer, click an artist's name in the player bar, Up next, or a song or album in Home to go to them: their page in Home, their folder in the Library. Everywhere else on the row still plays the song. Song menus have **Go to artist** too, which is the way on a phone.

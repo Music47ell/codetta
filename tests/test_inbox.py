@@ -740,3 +740,46 @@ def test_an_album_still_being_imported_waits_for_its_last_song(tmp_path):
         assert [g.status for g in store.sync(library)] == [WAITING]
         partial.unlink()
         store.groups.clear()
+
+
+def test_an_import_is_shown_arriving(make_client, music):
+    """The Inbox names an import by its songs' own tags and says how far it is, song by song."""
+    c = make_client()
+    c.put("/api/inbox/settings", json={"folder": "Downloads", "auto": False, "organize": True, "watch": False})
+    data = (FIXTURES_DIR / "sample.flac").read_bytes()
+    batch, names = "test-0100", ["01.flac", "CD2/02.flac", "cover.jpg", "../../03.flac"]
+    assert c.post("/api/import/start", json={"batch": batch, "files": [{"path": n, "size": len(data)} for n in names]}).status_code == 204
+    key = f"Downloads/Import {batch}"
+    mine = lambda: next((g for g in c.get("/api/inbox").json()["groups"] if g["key"] == key), None)  # noqa: E731
+    g = mine()
+    assert g["status"] == "downloading" and g["files"] == 0 and g["transfer"]["progress"] == 0  # before the first song is in
+    assert [s["name"] for s in g["transfer"]["songs"]] == ["01.flac", "03.flac", "02.flac"]  # songs only, in order
+    first = c.put("/api/import", params={"batch": batch, "path": names[0]}, content=data).json()
+    g = mine()
+    assert g["status"] == "downloading" and g["title"] and not g["title"].startswith("Import")
+    t = g["transfer"]
+    assert (t["finished"], t["files"], t["progress"], t["paused"]) == (1, 3, 0.333, False)
+    assert {s["name"]: s["state"] for s in t["songs"]} == {"01.flac": "done", "02.flac": "waiting", "03.flac": "waiting"}
+    paths = [first["path"]] + [c.put("/api/import", params={"batch": batch, "path": n}, content=data).json()["path"] for n in names[1:]]
+    assert c.post("/api/import/done", json={"batch": batch, "paths": paths}).json()["where"] == "inbox"
+    assert mine()["status"] != "downloading" and mine()["transfer"] is None
+
+
+def test_a_paused_import_says_so_and_is_let_go_in_the_end():
+    from codetta.core.arriving import GIVEN_UP, QUIET, Arriving
+    now = [100.0]
+    a = Arriving(lambda folder: folder, clock=lambda: now[0])
+    a.start("b1", "In/Import b1", [("Album/1.flac", 100), ("Album/2.flac", 100), ("Other/3.mp3", 200)])
+    now[0] += 10
+    a.got("b1", "Album/1.flac", 100)
+    a.got("b1", "Album/1.flac", state="done")
+    a.got("b1", "Nobody/knows.flac", 5)
+    album = a.albums()["In/Import b1/Album"]
+    assert (album["progress"], album["eta"], album["complete"]) == (0.5, 30, False)  # 10 bytes a second, 300 to go
+    assert a.waiting_for("In/Import b1/Album") and not a.waiting_for("In/Else")
+    now[0] += QUIET + 1
+    assert a.albums()["In/Import b1/Album"]["paused"] and a.albums()["In/Import b1/Album"]["eta"] is None
+    a.got("b1", "Album/2.flac", state="failed")
+    assert a.albums()["In/Import b1/Album"]["progress"] == 1.0 and not a.waiting_for("In/Import b1/Album")  # what failed isn't coming
+    now[0] += GIVEN_UP + 1
+    assert a.albums() == {}
