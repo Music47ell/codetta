@@ -57,7 +57,7 @@ All notable changes to Codetta. Versions follow [Semantic Versioning](https://se
 
 - **Recent searches.** Tap the empty search box for the artists, albums and songs you looked for last. They stay in that browser, and signing out forgets them.
 
-- **Smaller touches.** Rows of covers glide when you scroll or drag them on a computer, long titles no longer break in the middle of a word, and Home's Genres has a tidier header.
+- **Smaller touches.** Rows of covers glide when you scroll or drag them on a computer, long titles no longer break in the middle of a word, and Home's Genres has a tidier header. A genre's page has Play and Shuffle, in one row with its other buttons.
 
 - **Codetta on your dashboard.** Show your library's numbers, the Inbox and what's playing on [Homepage](https://gethomepage.dev), or any dashboard that reads JSON. It uses a key that can only read those. [How to set it up](docs/dashboard.md).
 

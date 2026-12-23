@@ -522,6 +522,9 @@ export function renderFolderHead() {
       selectButtons(f),
       f.yours.view === "album" && f.yours.album?.folder != null
         ? h("a", { class: "btn phone-only show-in-lib", href: hashFor(f.yours.album.folder), title: "Open the album's folder, to edit its tags" }, icon("folder"), "Show in Library") : null)]);
+    // A genre's page has a bio under its buttons: the tools go in the same row as Play, not beside the bio.
+    const row = els.folderHead.querySelector(".genre-actions"), actions = els.folderHead.querySelector(":scope > .folder-actions");
+    if (row && actions) row.append(actions);
     els.tracks.classList.toggle("selecting", state.selectMode);
     return;
   }

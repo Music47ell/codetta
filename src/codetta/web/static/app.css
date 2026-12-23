@@ -5940,6 +5940,18 @@ html.st-scrubber .browser { padding-right: max(36px, env(safe-area-inset-right))
   .artist-hero .yours-album-actions .show-in-lib { display: inline-flex; grid-column: 1 / -1; }
 }
 .artist-hero-text > .artist-extra { margin-top: 18px; }
+/* A genre's page: one row of buttons under the counts, then the bio, with the same room between each. */
+.yours-head:has(> .genre-actions) { flex: 1 1 100%; }
+.folder-head:has(.genre-actions) { margin-bottom: 28px; }
+.genre-actions { align-items: center; margin-top: 18px; }
+.genre-actions > .folder-actions { display: contents; }
+.yours-head > .genre-bio { margin-top: 24px; gap: 10px; }
+.yours-head > .genre-bio .genre-own-link { margin: 0; }
+.genre-own-link .link-btn { padding-inline: 0; }
+@media (max-width: 760px) {
+  .genre-actions > .btn.owner-only { font-size: 15px; }
+  .genre-actions > .folder-actions { grid-column: 2; display: flex; align-items: center; justify-content: flex-end; } /* at the edge, with or without Rename beside them */
+}
 /* A genre's page: the family it's part of (core/genretree.py), a link under its counts. */
 .genre-part-of { margin-top: 4px; }
 .genre-part-of a { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; color: var(--accent); font-weight: 600; text-decoration: none; }

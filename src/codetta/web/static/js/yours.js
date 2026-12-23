@@ -527,6 +527,14 @@ async function openRecreate(m) {
     keep: pick("recreate-keep") || "always" }));
 }
 
+/** The one row of buttons on a genre's (or a family's) page. The page's tools join it (tools.js, renderFolderHead). */
+function genreActions(f, ...more) {
+  return h("div", { class: "yours-album-actions genre-actions" },
+    h("button", { class: "btn primary", type: "button", disabled: !f.tracks.length, onclick: () => playAll(f.tracks) }, icon("play"), "Play"),
+    h("button", { class: "btn", type: "button", disabled: f.tracks.length < 2, onclick: () => playAll(f.tracks, true) }, icon("shuffle"), "Shuffle"),
+    ...more);
+}
+
 export function yoursHead(f) {
   const y = f.yours;
   if (y.view === "mix") return mixHead(f);
@@ -571,8 +579,8 @@ export function yoursHead(f) {
       others.length ? h("p", { class: "hint genre-spellings" },
         tr("Also spelled {names} in some files. They're shown together here, and Rename can write one spelling to all of them.",
           { names: others.map((s) => `“${s.name}”`).join(", ") })) : null,
-      h("div", { class: "yours-tools" },
-        h("button", { class: "btn", type: "button", title: "Rename this genre on every song, or merge it into another",
+      genreActions(f,
+        h("button", { class: "btn owner-only", type: "button", title: "Rename this genre on every song, or merge it into another",
           onclick: (e) => renameGenre(f.name, e.currentTarget, others.length > 0) }, icon("rename"), "Rename")),
       genreBio(f.name));
   }
@@ -583,7 +591,8 @@ export function yoursHead(f) {
     return h("div", { class: "yours-head" }, h("h1", { dir: "auto", translate: "no" }, f.name),
       h("p", {}, [songs, y.albums.length ? plural(y.albums.length, "album") : "", plural(y.members.length, "genre")].filter(Boolean).join("\u00a0· ")),
       dragScroll(h("div", { class: "album-tags family-genres" }, y.members.map((m) => h("a", { class: "album-tag", href: hashFor(yoursKey("genre", m.name)),
-        translate: "no", dir: "auto", title: plural(m.songs, "song") }, icon("tag"), m.name)))));
+        translate: "no", dir: "auto", title: plural(m.songs, "song") }, icon("tag"), m.name)))),
+      genreActions(f));
   }
   if (y.view === "albums" || y.view === "songs") {
     const n = y.view === "albums" ? y.albums.length : f.tracks.length;

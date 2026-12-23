@@ -2129,3 +2129,36 @@ def test_what_the_play_modes_are_is_always_said(page):
     assert ("Autoplay off" in line.inner_text()) != was
     page.wait_for_timeout(3200)
     assert pill.count() == 0
+
+
+@pytest.mark.parametrize("view", ["genre/test", "family/Hip-Hop"])
+def test_a_genres_buttons_are_one_tidy_group(page, view):
+    """Play, Shuffle and the page's tools together under the counts, with room above and below, then the bio."""
+    page.route("**/api/genres/info*", lambda r: r.fulfill(json={"own": "", "wiki": False, "bio": {
+        "text": "Sustained sounds, notes and tone clusters. " * 20, "url": "https://en.wikipedia.org", "lang": "en"}}))
+
+    def family(route):
+        res = route.fetch(url=route.request.url.split("?")[0] + "?view=genre&genre=test")
+        route.fulfill(response=res, json={**res.json(), "name": "Hip-Hop", "members": [{"name": "Trap", "songs": 3}]})
+    page.route("**/api/yours?view=family*", family)
+    page.evaluate("(v) => { location.hash = '#yours/' + v; }", view)
+    row = page.locator(".genre-actions")
+    row.wait_for()
+    page.wait_for_timeout(700)
+    head = rect(page.locator(".folder-head"))
+    box = rect(row)
+    counts = rect(page.locator(".yours-head > p").first)
+    buttons = [rect(b) for b in page.locator(".folder-head .btn:visible, .folder-head .icon-btn:visible").all()
+               if not b.evaluate("(b) => !!b.closest('.bio-card')")]
+    assert len(buttons) >= 4
+    for b in buttons:  # every one of them in the row, inside the page
+        assert b["top"] >= box["top"] - 1 and b["bottom"] <= box["bottom"] + 1, (b, box)
+        assert b["left"] >= head["left"] - 1 and b["right"] <= head["right"] + 1, (b, head)
+    assert not any(overlap(a, b) for i, a in enumerate(buttons) for b in buttons[i + 1:])
+    assert box["top"] - counts["bottom"] >= 12
+    if page.layout == "desktop":
+        assert max(b["top"] for b in buttons) - min(b["top"] for b in buttons) <= 4
+    if page.layout.startswith("phone"):  # the last line ends at the edge, never halfway
+        assert abs(max(b["right"] for b in buttons if b["bottom"] > box["bottom"] - 10) - box["right"]) <= 2
+    if view.startswith("genre"):
+        assert rect(page.locator(".bio-card"))["top"] - box["bottom"] >= 16
