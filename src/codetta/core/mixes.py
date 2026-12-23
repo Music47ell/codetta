@@ -70,7 +70,7 @@ ABOUT = {"genre": "Your favourites in this genre, and some you haven't played.",
 NOTES = {
     "onrepeat": "What you've played again and again in the last 30 days.",
     "onrepeat-learning": "Still learning what you play on repeat, so for now this is your most played music of the last 30 days. It gets sharper over the next week.",
-    "rediscover": "Songs you loved and haven't played in over three months, the longest forgotten first.",
+    "rediscover": "Songs you've hardly played, close to what you've been playing lately.",
     "essentials": "Your most played songs of all time.",
     "new": "The newest music in your library, newest first.",
     "gems": "Songs you played once or twice, then left alone for months.",
@@ -362,18 +362,10 @@ def build(songs: list[SongInfo], marks: dict[str, Mark], history: list[tuple[str
                 out.append(_mix("onrepeat", "onrepeat", "On Repeat", NOTES["onrepeat-learning"], "daily", lately[:size_of("onrepeat")]))
 
     if "rediscover" not in off:
-        # Discovery (it was called Rediscover, and keeps that id so app playlists and settings carry on).
-        # Loved (a favourite, or played 3+ times) and left alone for three months. A favourite that was
-        # never played counts from when it was starred: one starred this morning isn't forgotten.
-        since = lambda m: m.last_played or m.starred or 0  # noqa: E731
-        loved = [p for p, m in marks.items() if (m.starred or m.plays >= 3) and 0 < since(m) < now - 90 * DAY]
-        loved.sort(key=lambda p: (since(marks[p]), p))  # left alone longest first
-        if tw("rediscover").spin:  # fresh picks: another draw from the longest forgotten, not the same few first
-            head = loved[:size_of("rediscover") * 3]
-            rng("rediscover").shuffle(head)
-            loved = head + loved[len(head):]
-        if loved:
-            out.append(_mix("rediscover", "rediscover", "Discovery", NOTES["rediscover"], "daily", _spread(loved, album_of, size_of("rediscover"))))
+        # It was called Rediscover, and keeps that id so app playlists and settings carry on.
+        found = discovery(songs, marks, history, now, rng("rediscover"), size_of("rediscover"))
+        if found:
+            out.append(_mix("rediscover", "rediscover", "Discovery", NOTES["rediscover"], "daily", found))
 
     if "essentials" not in off and most_played:
         out.append(_mix("essentials", "essentials", "Essentials", NOTES["essentials"], "daily", most_played[:size_of("essentials")]))
@@ -599,6 +591,70 @@ def _time_of_day(history, most_played, album_of, by_path, tz, rng, now, size_of,
         if paths:
             out.append(Mix(key, "time", name, _describe(desc, "daily"), paths, note=desc, updated="daily"))
     return out
+
+
+# ---- Discovery -------------------------------------------------------------------------------------
+
+DISCOVERY_WINDOWS = (7 * DAY, 30 * DAY, 180 * DAY)  # what you're into: this week, or further back when that says too little
+DISCOVERY_PLAYS = 20  # plays that say enough
+DISCOVERY_ENOUGH = 10  # songs that make a mix
+DISCOVERY_HARDLY = 2  # played this often at most
+
+
+def discovery(songs: list[SongInfo], marks: dict[str, Mark], history: list[tuple[str, float]], now: float,
+              r: random.Random, size: int) -> list[str]:
+    """Songs you've hardly played (never, or once or twice and not this past month), closest to what you've
+    been playing: the same genres in about the same shares, with a nudge for the artists you're on."""
+    by_path = {s.path: s for s in songs}
+    plays: list[str] = []
+    for window in DISCOVERY_WINDOWS:
+        plays = [p for p, at in history if at >= now - window and p in by_path]
+        if len(plays) >= DISCOVERY_PLAYS:
+            break
+    if not plays:
+        return []
+    keys_of = {s.path: {k for g in s.genres if (k := genre_key(g))} for s in songs}
+    genres: Counter = Counter()
+    artists: Counter = Counter()
+    for p, n in Counter(plays).items():
+        n = math.sqrt(n)  # one song on repeat says less than ten different ones
+        artists[by_path[p].artist_key] += n
+        for k in keys_of[p]:
+            genres[k] += n / len(keys_of[p])
+    # A genre heard once in passing isn't what you're into.
+    top = max(genres.values(), default=0)
+    genres = Counter({k: v / top for k, v in genres.items() if v >= top * 0.1})
+    most = max(artists.values())
+
+    def close(s: SongInfo) -> float:
+        keys = keys_of[s.path]
+        style = sum(genres[k] for k in keys) / math.sqrt(len(keys)) if keys else 0.0
+        return style + 0.3 * artists[s.artist_key] / most
+
+    def hardly(p: str) -> bool:
+        m = marks.get(p)
+        return m is None or (not m.starred and m.plays <= DISCOVERY_HARDLY and (m.last_played or 0) < now - 30 * DAY)
+
+    score = {s.path: c - 0.1 * (marks[s.path].plays if s.path in marks else 0) + r.random() * 0.6
+             for s in songs if hardly(s.path) and (c := close(s)) > 0}
+    ranked = sorted(score, key=lambda p: (-score[p], p))
+    picked: list[str] = []
+    for per_album, per_artist in ((2, 3), (PER_ALBUM, 6), (6, 12)):  # looser only when the library is small
+        picked, albums, by = [], Counter(), Counter()
+        for p in ranked:
+            s = by_path[p]
+            if albums[s.album_key] < per_album and by[s.artist_key] < per_artist:
+                albums[s.album_key] += 1
+                by[s.artist_key] += 1
+                picked.append(p)
+                if len(picked) == size:
+                    break
+        if len(picked) == size:
+            break
+    if len(picked) < min(DISCOVERY_ENOUGH, size):
+        return []
+    r.shuffle(picked)
+    return _no_neighbours(picked, {p: by_path[p].artist_key for p in picked})
 
 
 # ---- Custom mixes ----------------------------------------------------------------------------------

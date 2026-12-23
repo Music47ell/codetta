@@ -87,7 +87,7 @@ def test_on_repeat_rediscover_essentials_and_gems():
     history = [(p[1], NOW - 20 * DAY), (p[1], NOW - 3 * DAY), (p[17], NOW - 2 * DAY)]
     mixes = {m.id: m for m in build(songs, marks, history, NOW)}
     assert mixes["onrepeat"].paths == [p[1]]  # twice in 30 days; p[17] only once
-    assert mixes["rediscover"].paths == [p[0]]
+    assert p[0] not in mixes["rediscover"].paths  # loved: nothing to discover there
     assert mixes["essentials"].paths[:2] == [p[0], p[1]]
     assert mixes["gems"].paths == [p[9]]
 
@@ -220,14 +220,6 @@ def test_mixes_count_plays_brought_in_from_elsewhere(client):  # noqa: F811
     assert ess["tracks"][0]["path"] == a
 
 
-def test_a_favourite_starred_today_isnt_forgotten():
-    songs = library()
-    p = [s.path for s in songs]
-    marks = {p[0]: Mark(starred=NOW - 3600), p[1]: Mark(starred=NOW - 200 * DAY), p[2]: Mark(plays=4, last_played=NOW - 100 * DAY)}
-    mixes = {m.id: m for m in build(songs, marks, [], NOW)}
-    assert set(mixes["rediscover"].paths) == {p[1], p[2]}
-
-
 def test_one_genre_however_it_is_spelled():
     songs = library(n_albums=8)
     for i, s in enumerate(songs):
@@ -236,16 +228,39 @@ def test_one_genre_however_it_is_spelled():
     assert sorted(m.subject for m in mixes) == ["Hip-Hop", "Jazz"]  # named the way most songs spell it (ties: first seen)
 
 
-def test_discovery_is_what_rediscover_was_and_keeps_its_id():
-    """Rediscover became Discovery: the same songs (loved, then left alone for three months), the same
-    id, so a playlist in a music app and a switch in Settings carry on."""
-    songs = library()
+def test_discovery_is_songs_youve_hardly_played_like_what_youre_playing():
+    """A week of hip hop brings hip hop you've never (or hardly) played, whatever you loved years ago."""
+    songs = library(n_albums=40)
+    by_path = {s.path: s for s in songs}
+    hiphop = [s.path for s in songs if s.genres == ["Hip hop"]]
+    jazz = [s.path for s in songs if s.genres == ["Jazz"]]
+    week = hiphop[::8][:5]  # a song from each of five albums
+    marks = {p: Mark(plays=6, last_played=NOW - DAY) for p in week}
+    marks |= {hiphop[1]: Mark(plays=9, last_played=NOW - 300 * DAY), hiphop[9]: Mark(starred=NOW - 300 * DAY),  # known already
+              hiphop[17]: Mark(plays=1, last_played=NOW - 3 * DAY), jazz[0]: Mark(plays=50, last_played=NOW - 100 * DAY)}
+    history = [(jazz[0], NOW - 100 * DAY)] * 50 + [(p, NOW - 2 * DAY) for p in week for _ in range(6)]
+    make = lambda now=NOW, off=(): {m.id: m for m in build(songs, marks, history, now, off=off)}  # noqa: E731
+    mix = make()["rediscover"]
+    assert mix.name == "Discovery" and len(mix.paths) >= 10
+    known = {*week, hiphop[1], hiphop[9], hiphop[17]}
+    assert not known & set(mix.paths)
+    assert {by_path[p].genres[0] for p in mix.paths} == {"Hip hop"}
+    assert mix.paths == make()["rediscover"].paths != make(NOW + DAY)["rediscover"].paths  # new every day
+    assert "rediscover" not in make(off={"rediscover"})  # the id it had as Rediscover
+
+
+def test_discovery_looks_further_back_after_a_quiet_week_and_works_without_genres():
+    songs = library(n_albums=40)
     p = [s.path for s in songs]
-    marks = {p[0]: Mark(plays=5, last_played=NOW - 200 * DAY), p[1]: Mark(plays=5, last_played=NOW - DAY)}
-    mix = {m.id: m for m in build(songs, marks, [], NOW)}["rediscover"]
-    assert mix.name == "Discovery" and mix.paths == [p[0]]
-    assert "discover" not in FAMILIES  # the never-played mix is gone
-    assert "rediscover" not in {m.id for m in build(songs, marks, [], NOW, off={"rediscover"})}
+    marks = {p[0]: Mark(plays=1, last_played=NOW - 2 * DAY), p[8]: Mark(plays=30, last_played=NOW - 20 * DAY)}
+    history = [(p[8], NOW - 20 * DAY)] * 30 + [(p[0], NOW - 2 * DAY)]
+    got = {m.id: m for m in build(songs, marks, history, NOW)}["rediscover"].paths
+    assert any("Jazz" in s.genres for s in songs if s.path in got)  # last month's jazz, not only one song this week
+    for s in songs:
+        s.genres = []
+    got = {m.id: m for m in build(songs, marks, history, NOW)}["rediscover"].paths
+    assert got and {x.split("/")[0] for x in got} <= {"Artist 0", "Artist 1"}  # more by who you play
+    assert "rediscover" not in {m.id for m in build(songs, {}, [], NOW)}  # nothing played: nothing to go by
 
 
 def test_weekly_monthly_and_yearly_mixes_are_last_week_last_month_and_this_year():
