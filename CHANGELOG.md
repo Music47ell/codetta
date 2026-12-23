@@ -39,8 +39,11 @@ All notable changes to Codetta. Versions follow [Semantic Versioning](https://se
 
 ### Getting around
 
-- **A sidebar you can arrange.** On a computer, drag your mixes and playlists into your own order, or sort them by last played, most played or name. Right-click one to play, rename, share or select it, and pick several to play together, combine or delete.
-- **Quick actions.** Right-click a place in the sidebar for shortcuts: play all your songs, undo the last change, rescan the library and more. Prefer your browser's menu there? Turn them off in Settings → General.
+- **Playlists in your own order.** Drag them where you want them, in the sidebar on a computer or on Home (on a phone, hold one and move it), or sort by last played, most played or name. Home shows them as covers or a list. Right-click or hold one to play, rename, share or select it, and pick several to play together, combine or delete.
+- **Quick actions.** Right-click a place, or hold it on a phone, for shortcuts: play all your songs, undo the last change, rescan the library and more. You can turn them off in Settings → General.
+- **Black covers on a black page.** A cover you couldn't tell from the page behind it gets a thin line around it: black ones in dark mode, white ones in light. All others stay as they are.
+- **Put "Resume playing from" away.** The pill for what was playing on another device has an × now. It comes back when something newer has played.
+- **Searching Settings works on a phone.** The search box stays in sight with the results right under it, the best match first. Small typos are fine, and Back returns to your results.
 - **Menus with what you use most on top.** Right-click a song or album, or press and hold it on a phone. In Home the menu is short, always with **Edit tags** and **Open in Library**. In the Library it has everything, with the rarer tools a page further in.
 
 - **Settings that are easier to read.** Four groups, plain icons and shorter descriptions, with the advanced settings folded until you want them. In Connections, **What it sends** under each service still lists exactly what goes where.

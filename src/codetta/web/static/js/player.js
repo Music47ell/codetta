@@ -1119,11 +1119,13 @@ function showHandoff(from) {
   const pill = $("#resume-pill");
   if (pill.dataset.from !== from) {
     pill.dataset.from = from;
-    setKids(pill, h("span", { class: "resume-dot", "aria-hidden": "true" }),
-      h("span", { class: "resume-text" }, tr("Resume playing from "), h("b", { class: "resume-from", dir: "auto", translate: "no" }, from)),
-      h("span", { class: "resume-play", "aria-hidden": "true" }, icon("play")));
-    pill.setAttribute("aria-label", tr("Resume playing from {from}", { from }));
-    pill.onclick = () => { if (player.track) togglePlay(player.track); };
+    setKids(pill,
+      h("button", { class: "resume-go", type: "button", "aria-label": tr("Resume playing from {from}", { from }), onclick: () => { if (player.track) togglePlay(player.track); } },
+        h("span", { class: "resume-dot", "aria-hidden": "true" }),
+        h("span", { class: "resume-text" }, tr("Resume playing from "), h("b", { class: "resume-from", dir: "auto", translate: "no" }, from)),
+        h("span", { class: "resume-play", "aria-hidden": "true" }, icon("play"))),
+      // Not now: gone from this device until something newer plays. The other one keeps its place.
+      h("button", { class: "resume-close", type: "button", "aria-label": "Dismiss", title: "Dismiss", onclick: () => stopPlayer() }, icon("close")));
   }
   pill.classList.remove("resume-leave");
   if (pill.hidden) { pill.hidden = false; replay(pill, "resume-enter"); }

@@ -179,6 +179,7 @@
   ]
  },
  "strings": {
+  "Clear search": "Borrar la búsqueda",
   "My order": "Mi orden",
   "Last played": "Escuchadas hace poco",
   "Sort mixes and playlists": "Ordenar mezclas y listas",
@@ -226,7 +227,7 @@
   "This month": "Este mes",
   "This year": "Este año",
   "Quick actions": "Acciones rápidas",
-  "On a computer, right-click a place in the sidebar for shortcuts, like Play all on Songs.": "En un ordenador, haz clic derecho en un lugar de la barra lateral para ver atajos, como Reproducir todo en Canciones.",
+  "Right-click a place, like Songs or Library, for shortcuts. On a phone, press and hold it.": "Haz clic derecho en un lugar, como Canciones o Biblioteca, para ver atajos. En el móvil, mantenlo pulsado.",
     "It looks made from an MP3 or an AAC, so it may not be really lossless.": "Parece hecho de un MP3 o un AAC, así que puede que no sea sin pérdida de verdad.",
     "It matched, but it looks made from a lossy copy, so it wasn't filed by itself.": "Coincide, pero parece hecho de una copia con pérdida, así que no se archivó solo.",
     "Check quality": "Comprobar calidad",

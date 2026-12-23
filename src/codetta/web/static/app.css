@@ -4460,20 +4460,10 @@ html.abg-paused dialog.player-sheet.ps-app::before { animation-play-state: pause
   .side-head { margin: 4px 10px -6px; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--faint); }
   .side-head-row { display: flex; align-items: center; gap: 2px; margin: -3px 2px -14px 0; height: 28px; } /* takes the room of the bare heading: .side-art-cover counts on it */
   .side-head-row .side-head { flex: 1; margin: 0 0 0 10px; }
-  .side-tool { display: grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 8px; background: none; color: var(--faint); cursor: pointer; }
-  .side-tool:hover { background: var(--hover); color: var(--text); }
-  .side-tool.on { color: var(--spot); }
-  .side-tool:disabled { opacity: 0.4; cursor: default; }
-  .side-tool svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-  .side-picked { flex: 1; margin-left: 10px; font-size: 13px; font-weight: 650; color: var(--spot); white-space: nowrap; }
-  .side-tick { flex: none; display: grid; place-items: center; width: 20px; height: 20px; margin-left: auto; border-radius: 50%; border: 1.5px solid var(--border-strong); }
   .side-list.picked { background: var(--accent-soft); }
-  .side-list.picked .side-tick { background: var(--spot); border-color: var(--spot); color: var(--on-color); }
-  .side-tick svg { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
   .side-lists.drag-active { cursor: grabbing; }
   .side-lists.drag-active .side-list { transition: transform var(--dur) var(--ease-out); pointer-events: none; }
   .side-lists.drag-active .side-list.dragging { transition: none; position: relative; z-index: 1; background: var(--surface-raised); box-shadow: var(--lift-1), 0 6px 18px rgba(0, 0, 0, 0.18); }
-  @media (pointer: coarse) { .side-tool { width: 44px; height: 44px; } }
   @media (prefers-reduced-motion: reduce) { .side-lists.drag-active .side-list { transition: none; } }
   .side-lists { display: grid; align-content: start; gap: 2px; flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
   .side-list { -webkit-user-select: none; user-select: none; -webkit-user-drag: none; -webkit-touch-callout: none; display: flex; align-items: center; gap: 10px; padding: 5px 8px; border-radius: 10px; color: var(--text); text-decoration: none; }
@@ -5782,13 +5772,19 @@ html.album-bg .spot-chip { background: color-mix(in oklab, var(--text) 9%, trans
    lit edge, lift). A green dot breathes slowly; only its glow moves (opacity on its own layer), and not at
    all with Reduce Motion. A tap plays, and the player crossfades in where the pill was. */
 .resume-pill { position: fixed; left: 50%; bottom: max(18px, env(safe-area-inset-bottom)); z-index: 90; transform: translateX(-50%);
-  display: inline-flex; align-items: center; gap: 10px; height: 42px; max-width: calc(100vw - 32px); padding: 0 14px 0 16px;
-  border-radius: 999px; border: 1px solid var(--glass-line); color: var(--muted); font: inherit; font-size: 14.5px; white-space: nowrap; cursor: pointer;
+  display: inline-flex; align-items: stretch; height: 44px; max-width: calc(100vw - 32px); box-sizing: border-box;
+  border-radius: 999px; border: 1px solid var(--glass-line); color: var(--muted); font: inherit; font-size: 14.5px; white-space: nowrap;
   background: color-mix(in oklab, var(--surface-raised) 88%, transparent); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur);
   box-shadow: inset 0 1px 0 var(--edge-hi), inset 0 -1px 0 var(--edge-lo), var(--lift-3); }
 .resume-pill[hidden] { display: none; }
-.resume-pill:active { transform: translateX(-50%) scale(0.97); }
-.resume-pill:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.resume-pill:has(.resume-go:active) { transform: translateX(-50%) scale(0.97); }
+.resume-go, .resume-close { border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
+.resume-go { display: flex; align-items: center; gap: 10px; min-width: 0; padding: 0 10px 0 16px; border-radius: 999px 0 0 999px; }
+.resume-close { position: relative; display: grid; place-items: center; flex: none; width: 44px; padding: 0 4px 0 0; border-radius: 0 999px 999px 0; }
+.resume-close::before { content: ""; position: absolute; left: 0; top: 11px; bottom: 11px; width: 1px; background: var(--glass-line); }
+.resume-close svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+@media (hover: hover) { .resume-close:hover { color: var(--text); } }
+.resume-go:focus-visible, .resume-close:focus-visible { outline: 2px solid var(--accent); outline-offset: -3px; }
 html:not(.st-selection) body .resume-pill { bottom: calc(max(14px, env(safe-area-inset-bottom)) + 70px); }
 @media (min-width: 761px) { html body .resume-pill { bottom: max(18px, env(safe-area-inset-bottom)); } }
 .resume-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
@@ -6335,3 +6331,55 @@ button.pl-cover { cursor: pointer; }
 
 /* Deleting several playlists at once (js/sidemenu.js): which ones. */
 .side-doomed { margin: 0; padding-inline-start: 20px; max-height: 30vh; overflow-y: auto; }
+
+/* ---- Mixes and playlists: arranged, and several picked at once (js/sidemenu.js) ------------------------ */
+.side-tool { display: grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 8px; background: none; color: var(--faint); cursor: pointer; }
+.side-tool:hover { background: var(--hover); color: var(--text); }
+.side-tool.on { color: var(--spot); }
+.side-tool:disabled { opacity: 0.4; cursor: default; }
+.side-tool svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.side-picked { flex: 1; margin-left: 10px; font-size: 13px; font-weight: 650; color: var(--spot); white-space: nowrap; }
+.side-tick { flex: none; display: grid; place-items: center; width: 20px; height: 20px; margin-left: auto; border-radius: 50%; border: 1.5px solid var(--border-strong); }
+.side-tick svg { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.picked .side-tick { background: var(--spot); border-color: var(--spot); color: var(--on-color); }
+[data-list], [data-place] { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; -webkit-user-drag: none; }
+.yours-pls .sort-chip { margin-left: auto; }
+.yours-pls .sort-chip svg { width: 12px; height: 12px; transform: rotate(90deg); fill: none; stroke: currentColor; stroke-width: 2; opacity: 0.6; }
+.yours-pl-picked { position: sticky; top: 0; z-index: 6; display: flex; align-items: center; gap: 4px; min-height: 44px; margin-bottom: 12px; padding: 2px 6px; border: 1px solid var(--border);
+  border-radius: 12px; background: var(--surface-raised); }
+.yours-pl-picked .side-picked { font-size: 15px; }
+.yours-pl-picked .side-tool { width: 40px; height: 40px; color: var(--text); }
+.yours-pl-picked .side-tool svg { width: 18px; height: 18px; }
+.yours-pl .folder-cover { position: relative; }
+.yours-pl .side-tick { position: absolute; top: 8px; right: 8px; width: 26px; height: 26px; margin: 0; border-color: #fff; background: rgba(0, 0, 0, 0.35); }
+.yours-pl.picked .side-tick { background: var(--spot); }
+.yours-pl.picked .folder-cover { outline: 3px solid var(--spot); outline-offset: 2px; }
+.yours-pl-row.picked { background: var(--accent-soft); }
+[data-lists="home"].drag-active > * { transition: transform var(--dur) var(--ease-out); pointer-events: none; }
+[data-lists="home"].drag-active > .dragging { transition: none; position: relative; z-index: 7; filter: drop-shadow(0 10px 18px rgba(0, 0, 0, 0.3)); }
+[data-lists="home"].drag-active > .yours-pl-row.dragging { background: var(--surface-raised); border-radius: 10px; }
+@media (prefers-reduced-motion: reduce) { [data-lists="home"].drag-active > * { transition: none; } }
+@media (pointer: coarse) { .side-tool, .yours-pl-picked .side-tool { width: 44px; height: 44px; } }
+@media (max-width: 760px) { .yours-pl-head .yours-pl-actions { flex-basis: 100%; } .yours-pl-head .yours-pl-actions .btn { flex: 1; justify-content: center; } }
+
+/* ---- Searching Settings (js/settings.js) ----------------------------------------------------------------- */
+.set-search { position: relative; display: block; flex: none; }
+.set-search input { padding-right: 44px; -webkit-appearance: none; appearance: none; }
+.set-search input::-webkit-search-cancel-button { display: none; }
+.set-clear { position: absolute; top: 0; right: 0; display: grid; place-items: center; width: 44px; height: 100%; padding: 0; border: 0; background: none; color: var(--muted); cursor: pointer; }
+.set-clear[hidden] { display: none; }
+.set-clear svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.set-result mark { background: none; color: var(--spot); }
+@media (max-width: 760px) {
+  dialog.settings.searching .set-nav-list { display: none; }
+  .set-nav > .set-results { flex: 1; min-height: 0; align-content: start; overflow-y: auto; overscroll-behavior: contain; padding-bottom: calc(var(--keyboard, 0px) + 60px); animation: none; }
+}
+.yours-pl .side-tick svg { width: 15px; height: 15px; color: #fff; stroke: #fff; fill: none; stroke-width: 2.6; opacity: 1; }
+
+/* ---- Covers that would melt into the page (js/coveredge.js): a thin line, only on those --------------- */
+:root { --melt-dark: transparent; --melt-light: rgba(0, 0, 0, 0.16); }
+:root[data-theme="dark"] { --melt-dark: rgba(255, 255, 255, 0.2); --melt-light: transparent; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme]) { --melt-dark: rgba(255, 255, 255, 0.2); --melt-light: transparent; } }
+img[data-edge] { outline: 1px solid var(--melt-dark); outline-offset: -1px; }
+img[data-edge="light"] { outline-color: var(--melt-light); }
+:not(.cover-shaped) > img[data-edge] { border-radius: inherit; }

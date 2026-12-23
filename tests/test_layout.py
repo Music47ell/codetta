@@ -511,19 +511,40 @@ def test_a_song_picked_up_from_another_device_waits_in_one_small_pill(page):
     pill = page.locator("#resume-pill")
     pill.wait_for(state="visible")
     page.wait_for_timeout(400)
-    assert "Narjo" in pill.inner_text() and pill.get_attribute("aria-label") == "Resume playing from Narjo"
+    assert "Narjo" in pill.inner_text() and pill.locator(".resume-go").get_attribute("aria-label") == "Resume playing from Narjo"
     assert player(page).is_hidden() and page.locator(".toast", has_text="Picked up").count() == 0
-    assert covered(pill) == ""
+    assert covered(pill.locator(".resume-go")) == "" and covered(pill.locator(".resume-close")) == ""
     if page.layout.startswith("phone"):
         tabbar = page.locator(".tabbar")
         if tabbar.is_visible():
             assert not overlap(rect(pill), rect(tabbar))
         assert rect(pill)["right"] - rect(pill)["left"] < 360  # it hugs its words
-    pill.click()
+    pill.locator(".resume-go").click()
     player(page).wait_for(state="visible")
     page.wait_for_timeout(400)
     assert pill.is_hidden()
     check_player(page)
+
+
+def test_the_resume_pill_can_be_put_away(page):
+    """× on the pill: it goes without playing anything, and doesn't come back for the same songs."""
+    get = """async () => { const src = document.querySelector('script[type=module]').src.replace(/app\\.js.*/, 'js/player.js'); return await import(src); }"""
+    page.evaluate(f"""async () => {{ const m = await ({get})(); m.pausePlayback(); }}""")
+    page.wait_for_timeout(1500)  # saved
+    page.evaluate("""() => { window.__at = Date.now() / 1000; const orig = window.fetch; window.fetch = (url, opts) => String(url).endsWith('/api/queue') && (!opts?.method || opts.method === 'GET')
+      ? orig(url, opts).then(async (r) => new Response(JSON.stringify({ ...await r.json(), device: 'Narjo', changed: window.__at }), { headers: { 'Content-Type': 'application/json' } }))
+      : orig(url, opts); }""")
+    page.locator(".now-playing [aria-label='Close player'], .now-playing .np-close").first.evaluate("(b) => b.click()")
+    page.wait_for_timeout(800)
+    page.evaluate(f"""async () => {{ localStorage.removeItem('codetta-queue-saved'); localStorage.removeItem('codetta-queue-closed'); await (await ({get})()).resumeQueue(); }}""")
+    pill = page.locator("#resume-pill")
+    pill.wait_for(state="visible")
+    pill.locator(".resume-close").click()
+    page.wait_for_timeout(800)
+    assert pill.is_hidden() and player(page).is_hidden()
+    page.evaluate(f"""async () => {{ await (await ({get})()).resumeQueue(); }}""")
+    page.wait_for_timeout(500)
+    assert pill.is_hidden()
 
 
 def test_the_a_to_z_scrubber_comes_out_while_scrolling(page):
@@ -1995,3 +2016,86 @@ def test_the_sidebars_menus_order_and_selection(page, server):
     finally:
         page.evaluate("""async (ids) => { for (const id of ids) await fetch(`/api/playlists/${id}`, { method: "DELETE" });
           await fetch("/api/yours/lists", { method: "PUT", headers: { "Content-Type": "application/json" }, body: '{"order": []}' }); }""", ids)
+
+
+def test_searching_settings_on_a_phone_keeps_the_box_in_sight(page):
+    """The results come under the search box, best first; Back from one finds them again."""
+    if page.layout not in {"phone", "phone-app"}:
+        pytest.skip("a computer has the box beside the results")
+    page.evaluate("document.querySelector('#open-settings').click()")
+    box = page.locator("#set-search")
+    box.wait_for()
+    page.wait_for_timeout(500)
+    box.tap()
+    box.fill("album")
+    first = page.locator(".set-result").first
+    first.wait_for()
+    page.wait_for_timeout(500)
+    assert covered(page.locator(".set-search")) == "" and rect(first)["top"] >= rect(box)["bottom"]
+    assert first.locator(".switch-title").inner_text().lower().startswith("album")
+    box.fill("albmu")  # a slip of the finger
+    page.wait_for_timeout(300)
+    assert first.locator(".switch-title").inner_text().lower().startswith("album")
+    first.tap()
+    page.wait_for_timeout(700)
+    assert covered(page.locator("#set-title")) == ""
+    page.locator("#set-back").tap()
+    page.wait_for_timeout(700)
+    assert box.input_value() == "albmu" and covered(first) == ""
+    page.locator("#set-clear").tap()
+    page.wait_for_timeout(300)
+    assert page.locator(".set-result").count() == 0 and covered(page.locator(".set-nav-item").first) == ""
+
+
+def test_homes_playlists_are_held_and_dragged_into_your_order(page):
+    """Hold a playlist for its menu; hold and move, and it goes where you put it. As covers or as a list."""
+    if page.layout not in {"phone", "phone-app"}:
+        pytest.skip("with a mouse it's the sidebar's test")
+    ids = page.evaluate("""async () => { const out = []; for (const name of ["Alpha", "Bravo", "Charlie"]) out.push((await (await fetch("/api/playlists", { method: "POST",
+      headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name, paths: [] }) })).json()).id); return out; }""")
+    fire = """([sel, x, y, type]) => (sel ? document.querySelector(sel) : document).dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true,
+      pointerId: 7, pointerType: "touch", isPrimary: true, button: type === "pointermove" ? -1 : 0, clientX: x, clientY: y }))"""
+    names = lambda: page.locator('[data-lists="home"] .folder-name, [data-lists="home"] .yours-row-name').all_inner_texts()  # noqa: E731
+    try:
+        page.reload()
+        page.locator("#tab-yours").tap()
+        rows = page.locator('[data-lists="home"] > [data-list]')
+        rows.first.wait_for()
+        for view in ("grid", "list"):
+            page.locator(f'.yours-pls .view-toggle [aria-label="Show as a {view}"]').tap()
+            page.wait_for_timeout(300)
+            rows.last.evaluate("(el) => el.scrollIntoView({ block: 'center' })")
+            page.wait_for_timeout(300)
+            before = names()
+            row, to = rect(rows.last), rect(rows.nth(rows.count() - 2))
+            sel = f'[data-lists="home"] [data-list="{rows.last.get_attribute("data-list")}"]'
+            x, y = row["left"] + 40, row["top"] + 20
+            page.evaluate(fire, [sel, x, y, "pointerdown"])
+            page.locator(".ctx-menu").wait_for()
+            for part in (0.5, 1):
+                page.evaluate(fire, [sel, x + (to["left"] - row["left"]) * part, y + (to["top"] - row["top"]) * part, "pointermove"])
+            assert page.locator(".ctx-menu").count() == 0, "the menu makes way for the drag"
+            page.evaluate(fire, [sel, x + to["left"] - row["left"], y + to["top"] - row["top"], "pointerup"])
+            page.wait_for_timeout(400)
+            assert names() == [*before[:-2], before[-1], before[-2]], view
+    finally:
+        page.evaluate("""async (ids) => { for (const id of ids) await fetch(`/api/playlists/${id}`, { method: "DELETE" });
+          await fetch("/api/yours/lists", { method: "PUT", headers: { "Content-Type": "application/json" }, body: '{"order": []}' }); }""", ids)
+
+
+def test_a_cover_that_melts_into_the_page_gets_a_line(page):
+    """Black covers on a dark page and white ones on a light page; never a cover you can see anyway."""
+    if page.layout not in {"phone", "desktop"}:
+        pytest.skip("the same everywhere")
+    def picture(fill, dot):
+        return f'<svg xmlns="http://www.w3.org/2000/svg" width="300" height="300"><rect width="300" height="300" fill="{fill}"/><circle cx="150" cy="150" r="30" fill="{dot}"/></svg>'
+    shown = {"black": picture("#000", "#fc0"), "white": picture("#fff", "#111"), "grey": picture("#333", "#fff")}
+    page.route("**/api/art?path=edge-*", lambda r: r.fulfill(body=shown[r.request.url.split("edge-")[1]], content_type="image/svg+xml"))
+    line = """(theme) => { document.documentElement.dataset.theme = theme;
+      return Object.fromEntries([...document.querySelectorAll('.edge-test img')].map((i) => [i.alt, !/rgba\\(\\d+, \\d+, \\d+, 0\\)|transparent/.test(getComputedStyle(i).outlineColor) && getComputedStyle(i).outlineStyle === 'solid'])); }"""
+    page.evaluate("""(names) => { const box = document.createElement('div'); box.className = 'edge-test'; document.body.append(box);
+      for (const n of names) { const i = new Image(); i.alt = n; i.src = `/api/art?path=edge-${n}`; box.append(i); } }""", list(shown))
+    page.locator('.edge-test img[alt="white"][data-edge]').wait_for(state="attached")
+    page.wait_for_timeout(200)
+    assert page.evaluate(line, "dark") == {"black": True, "white": False, "grey": False}
+    assert page.evaluate(line, "light") == {"black": False, "white": True, "grey": False}

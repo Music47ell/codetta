@@ -272,11 +272,12 @@ centre:
 
 - **A sidebar** on the left names every place: Home, Library, Albums, Songs, Genres,
   Favourites, Stats and the Inbox, with your mixes and playlists under them.
-- **Arrange the sidebar.** Drag your mixes and playlists into your own order (or Alt and an arrow key), or
-  sort them by last played, most played or name with the button beside their heading. Plays count from when
-  you start a playlist or mix in Codetta. Right-click one to play, queue, rename, share or delete it, or
-  **Select** several to play together, combine into one playlist or delete.
-- **Quick actions.** Right-click a place in the sidebar for a few shortcuts: **Play all** and **Play all
+- **Your own order.** Drag your mixes and playlists in the sidebar, or your playlists on Home (on a phone,
+  hold one and move it), or use Alt and an arrow key. The button beside their heading sorts them by last
+  played, most played or name instead; plays count from when you start one in Codetta. Home shows playlists
+  as covers or a list. Right-click or hold one to play, queue, rename, share or delete it, or **Select**
+  several to play together, combine into one playlist or delete.
+- **Quick actions.** Right-click a place (Library, Songs…), or hold it on a phone, for a few shortcuts: **Play all** and **Play all
   shuffled** on Albums, Songs and Favourites, a random genre, **Rescan library** and **Tidy up names and
   folders…** on Library, **Undo the last change** on Activity, and more. Switch them off in Settings →
   General for your browser's own menu (holding Shift gives you that at any time in most browsers).

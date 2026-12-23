@@ -1,19 +1,22 @@
-// The desktop sidebar's right-click menus, and its mixes and playlists: sorted, dragged into your own
-// order, and several picked at once. The sidebar itself is drawn by desk.js.
+// Your mixes and playlists, in the desktop sidebar and on Home: sorted, dragged into your own order, and
+// several picked at once, the same in both. And the menus of the places (Library, Songs...): a right-click,
+// or a long press on a phone. The sidebar itself is drawn by desk.js, Home by yours.js.
 // Part of Codetta's page; app.js is the entry point (see the note at its top).
 
 import { $, ask, h, icon, setKids } from "./dom.js";
 import { api } from "./api.js";
-import { isListener, plural, state, toast } from "./state.js";
+import { TILE, els, isListener, plural, state, toast } from "./state.js";
 import { YOURS, folderCache, hashFor, navigate } from "./browse.js";
-import { fetchYours, mixCover, newPlaylist, renamePlaylist, deletePlaylist, recreateItems, favouritesChanged, yours, yoursKey } from "./yours.js";
+import { fetchYours, mixCover, newPlaylist, renamePlaylist, deletePlaylist, recreateItems, favouritesChanged, viewToggle, yours, yoursKey, yoursView } from "./yours.js";
 import { coverMenu, describePlaylist, playlistCover } from "./playlistpage.js";
 import { openSharing } from "./sharing.js";
 import { openMixMaker } from "./mixmaker.js";
 import { playAll, queueTracks } from "./player.js";
 import { openHealth, openOrganize } from "./library.js";
 import { openToolsMenu, refreshLibrary } from "./tools.js";
-import { openTrash, pickImport } from "./files.js";
+import { closeContextMenu, openTrash, pickImport } from "./files.js";
+import { deskMode } from "./desk.js";
+import { openPlaylistImport } from "./playlistfiles.js";
 import { undoEntry } from "./activity.js";
 import { refreshInboxBadge } from "./inbox.js";
 import { activityKey } from "./activitypage.js";
@@ -33,8 +36,15 @@ export const quickActions = () => read(QUICK_KEY) !== "0";
 export const setQuickActions = (on) => write(QUICK_KEY, on ? null : "0");
 const sortNow = () => (SORTS.some(([id]) => id === read(SORT_KEY)) ? read(SORT_KEY) : "mine");
 
-let redraw = () => {};
-const side = { rows: [], from: null, order: [], played: {}, picked: null, dragging: false, moved: 0, scroll: 0 };
+let drawSidebar = () => {};
+/** Draw them again wherever they show: the sidebar, and Home's playlists. */
+function redraw() {
+  if (deskMode()) drawSidebar();
+  const home = $(".yours-pls");
+  if (home && state.path === YOURS) home.replaceWith(homePlaylists(state.folder.yours));
+}
+const seen = new WeakSet(); // the server's answers already taken in
+const side = { rows: [], order: [], played: {}, picked: null, dragging: false, moved: 0, scroll: 0 };
 /** Whether a row is being dragged: the sidebar isn't redrawn under it. */
 export const sideBusy = () => side.dragging;
 
@@ -54,21 +64,52 @@ function sorted(y) {
   return mine;
 }
 
+/** Take in what the server sent: once per answer, as what was moved or played here since is newer than it. */
+function feed(y) {
+  if (y.lists && !seen.has(y.lists)) { seen.add(y.lists); side.order = y.lists.order || []; side.played = y.lists.played || {}; }
+  side.rows = sorted(y);
+  if (side.picked) side.picked = new Set(side.rows.map((r) => r.key).filter((k) => side.picked.has(k)));
+}
+
 /** The heading and the rows, for desk.js. ``again`` draws the sidebar again. */
 export function sideLists(y, again) {
-  redraw = again;
-  // Taken in once per answer from the server: what was moved or played here since is newer than it.
-  if (y.lists && y.lists !== side.from) { side.from = y.lists; side.order = y.lists.order || []; side.played = y.lists.played || {}; }
-  side.rows = sorted(y);
+  drawSidebar = again;
+  feed(y);
   if (!side.rows.length) return null;
-  if (side.picked) {
-    side.picked = new Set(side.rows.map((r) => r.key).filter((k) => side.picked.has(k)));
-  }
   const old = $(".side-lists");
   if (old) side.scroll = old.scrollTop;
-  const box = h("div", { class: `side-lists${side.picked ? " picking" : ""}`, onscroll: () => { side.scroll = box.scrollTop; } }, side.rows.map(rowOf));
+  const box = h("div", { class: `side-lists${side.picked ? " picking" : ""}`, "data-lists": "side", onscroll: () => { side.scroll = box.scrollTop; } }, side.rows.map(rowOf));
   requestAnimationFrame(() => { box.scrollTop = side.scroll; });
-  return [side.picked ? pickedHead() : listHead(), box];
+  return [side.picked ? h("div", { class: "side-head-row picking" }, pickedTools()) : listHead(), box];
+}
+
+/** Home's playlists: covers or a list, in the same order as the sidebar's. */
+export function homePlaylists(y) {
+  feed(yours.summary?.playlists && y.playlists !== yours.summary.playlists ? { ...y, playlists: yours.summary.playlists } : y);
+  const rows = side.rows.filter((r) => r.list), by = SORTS.find(([id]) => id === sortNow());
+  const grid = yoursView("playlists") === "grid";
+  return h("section", { class: `yours-pls${side.picked ? " picking" : ""}` },
+    side.picked ? h("div", { class: "yours-pl-picked" }, pickedTools())
+      : h("div", { class: "yours-pl-head" }, h("h2", {}, "Playlists"),
+        rows.length > 1 ? h("button", { class: "sort-chip", type: "button", "aria-haspopup": "menu", "aria-label": tr("Sorted by: {order}", { order: tr(by[1]) }),
+          onclick: (e) => openToolsMenu(e.currentTarget, headItems()) }, h("span", {}, by[1]), icon("chevron")) : null,
+        rows.length ? viewToggle("playlists") : null,
+        h("span", { class: "yours-pl-actions" },
+          h("button", { class: "btn small", type: "button", "aria-haspopup": "menu",
+            onclick: (e) => openPlaylistImport(e.currentTarget, () => { yours.summary = null; favouritesChanged(null); }) }, icon("download"), "Import"),
+          h("button", { class: "btn small", type: "button", onclick: () => newPlaylist([]) }, icon("plus"), "New playlist"))),
+    rows.length ? h("div", { class: grid ? "yours-playlists" : "yours-rows yours-pl-rows", "data-lists": "home" }, rows.map((r) => homeRow(r, grid)))
+      : h("p", { class: "hint yours-empty" }, "No playlists yet. Make one here, or in any music app connected to Codetta."));
+}
+
+function homeRow(r, grid) {
+  const tick = side.picked ? h("span", { class: "side-tick", "aria-hidden": "true" }, side.picked.has(r.key) ? icon("check") : null) : null;
+  return listLink(r, grid ? "folder yours-pl" : "yours-row yours-pl-row", grid
+    ? [h("span", { class: "folder-cover" }, playlistCover(r.list, TILE), tick),
+      h("span", { class: "folder-text" }, h("span", { class: "folder-name", dir: "auto" }, r.name), h("span", { class: "folder-meta" }, r.sub))]
+    : [h("span", { class: "yours-thumb" }, playlistCover(r.list, 120)),
+      h("span", { class: "yours-row-text" }, h("span", { class: "yours-row-name", dir: "auto" }, r.name), h("span", { class: "yours-row-meta" }, r.sub)), tick],
+    { "data-path": r.path });
 }
 
 function listHead() {
@@ -87,33 +128,46 @@ const headItems = () => [
 ].filter(Boolean);
 
 function rowOf(r) {
+  return listLink(r, "side-list", [
+    h("span", { class: "side-cover" }, r.mix ? mixCover(r.mix.id, r.mix.cover, 96) : playlistCover(r.list, 96)),
+    h("span", { class: "side-list-text" }, h("b", { dir: "auto", translate: r.mix ? null : "no" }, r.name), h("i", { dir: r.mix?.subject ? "auto" : null }, r.sub)),
+    side.picked ? h("span", { class: "side-tick", "aria-hidden": "true" }, side.picked.has(r.key) ? icon("check") : null) : null],
+  { title: r.mix?.subject || r.name, "aria-current": state.path === r.path ? "page" : null });
+}
+
+/** The row of ``key`` in the same place (the sidebar or Home) as ``where``, after a redraw. */
+const focusRow = (where, key) => $(`[data-lists="${where}"] [data-list="${CSS.escape(key)}"]`)?.focus({ preventScroll: true });
+
+/** One list as a link: opens it, or picks it while selecting; dragged, it moves. */
+function listLink(r, cls, inside, attrs = {}) {
   const on = !!side.picked?.has(r.key);
-  const row = h("a", { class: `side-list${on ? " picked" : ""}`, href: hashFor(r.path), title: r.mix?.subject || r.name, draggable: "false", "data-list": r.key,
-    "aria-current": state.path === r.path ? "page" : null, "aria-label": side.picked ? tr(on ? "{name}, selected" : "{name}, not selected", { name: r.name }) : null,
+  const row = h("a", { class: `${cls}${on ? " picked" : ""}`, href: hashFor(r.path), draggable: "false", "data-list": r.key, ...attrs,
+    "aria-label": side.picked ? tr(on ? "{name}, selected" : "{name}, not selected", { name: r.name }) : null,
     onclick: (e) => {
       if (Date.now() - side.moved < 300) { e.preventDefault(); e.stopPropagation(); return; } // that was the end of a drag
       if (!side.picked) return;
       e.preventDefault(); e.stopPropagation();
+      const where = row.parentElement.dataset.lists;
       if (on) side.picked.delete(r.key); else side.picked.add(r.key);
       redraw();
-      $(`.side-list[data-list="${CSS.escape(r.key)}"]`)?.focus({ preventScroll: true });
+      focusRow(where, r.key);
     },
-    onpointerdown: (e) => startDrag(e, row, r),
+    onpointerdown: (e) => startDrag(e, row),
     onkeydown: (e) => { // Alt and an arrow moves it, as dragging does
-      if (!e.altKey || (e.key !== "ArrowUp" && e.key !== "ArrowDown") || side.picked) return;
+      const step = { ArrowUp: -1, ArrowLeft: -1, ArrowDown: 1, ArrowRight: 1 }[e.key];
+      if (!e.altKey || !step || side.picked) return;
       e.preventDefault();
-      const from = side.rows.indexOf(r);
-      moveTo(from, from + (e.key === "ArrowUp" ? -1 : 1));
-      $(`.side-list[data-list="${CSS.escape(r.key)}"]`)?.focus();
-    } },
-  h("span", { class: "side-cover" }, r.mix ? mixCover(r.mix.id, r.mix.cover, 96) : playlistCover(r.list, 96)),
-  h("span", { class: "side-list-text" }, h("b", { dir: "auto", translate: r.mix ? null : "no" }, r.name), h("i", { dir: r.mix?.subject ? "auto" : null }, r.sub)),
-  side.picked ? h("span", { class: "side-tick", "aria-hidden": "true" }, on ? icon("check") : null) : null);
-  for (const img of row.querySelectorAll("img")) img.draggable = false; // the row moves, not a copy of its picture
+      const box = row.parentElement, from = [...box.children].indexOf(row);
+      moveTo(box, from, from + step);
+      focusRow(box.dataset.lists, r.key);
+    } }, inside);
+  // The row moves, not a copy of its picture; and a held finger drags it instead of scrolling the page.
+  for (const img of row.querySelectorAll("img")) img.draggable = false;
+  row.addEventListener("touchmove", (e) => { if (side.dragging) e.preventDefault(); }, { passive: false });
   return row;
 }
 
-// ---- Your own order: drag a row with the mouse ------------------------------------------------------------
+// ---- Your own order: drag a row (on a phone: hold it, then move) ---------------------------------------------
 
 async function saveOrder(order) {
   side.order = order;
@@ -122,45 +176,54 @@ async function saveOrder(order) {
   try { await api("PUT", "/api/yours/lists", { order }); } catch (err) { toast(err.message, "error"); }
 }
 
-function moveTo(from, to) {
-  if (from < 0 || to < 0 || to >= side.rows.length || from === to) return;
-  const keys = side.rows.map((r) => r.key);
-  keys.splice(to, 0, ...keys.splice(from, 1));
+/** Move a row of ``box`` to another place in it. Home shows only the playlists: they change places among
+ *  themselves, and the mixes between them stay where they are. */
+function moveTo(box, from, to) {
+  const shown = [...box.children].map((el) => el.dataset.list);
+  if (from < 0 || to < 0 || to >= shown.length || from === to) return;
+  const here = new Set(shown);
+  shown.splice(to, 0, ...shown.splice(from, 1));
+  const keys = side.rows.map((r) => (here.has(r.key) ? shown.shift() : r.key));
   if (sortNow() !== "mine") { write(SORT_KEY, null); toast("Sorted your own way now"); } // starting from what was on screen
   // Lists that aren't on screen (a mix that isn't there today) keep their place at the end.
   saveOrder([...keys, ...side.order.filter((k) => !keys.includes(k))]);
 }
 
-function startDrag(e, row, r) {
-  if (e.button !== 0 || e.pointerType === "touch" || side.picked || side.rows.length < 2) return; // a finger scrolls
-  const box = row.parentElement, rows = [...box.children], from = side.rows.indexOf(r);
-  const y0 = e.clientY, scroll0 = box.scrollTop;
-  let y = y0, to = from, frame = 0, mids = null, step = 0;
+function startDrag(e, row) {
+  const box = row.parentElement, rows = [...box.children], from = rows.indexOf(row), touch = e.pointerType !== "mouse";
+  if (e.button !== 0 || side.picked || side.dragging || rows.length < 2) return;
+  const scroller = box.dataset.lists === "home" ? els.browser : box;
+  const x0 = e.clientX, y0 = e.clientY, id = e.pointerId;
+  let x = x0, y = y0, to = from, frame = 0, rects = null, scroll0 = 0;
   const update = () => {
-    const dy = y - y0 + box.scrollTop - scroll0, mid = mids[from] + dy;
-    row.style.setProperty("transform", `translateY(${dy}px)`);
-    to = from;
-    mids.forEach((m, i) => { if (i < from && mid < m) to = Math.min(to, i); if (i > from && mid > m) to = Math.max(to, i); });
+    const dx = scroller === box ? 0 : x - x0, dy = y - y0 + scroller.scrollTop - scroll0;
+    row.style.setProperty("transform", `translate(${dx}px, ${dy}px)`);
+    const far = (b) => Math.hypot(b.left - rects[from].left - dx, b.top - rects[from].top - dy);
+    to = rects.reduce((best, b, i) => (far(b) < far(rects[best]) ? i : best), from); // the place it's nearest to
     rows.forEach((el, i) => {
       if (i === from) return;
-      const shift = i > from && i <= to ? -step : i >= to && i < from ? step : 0;
-      el.style.setProperty("transform", shift ? `translateY(${shift}px)` : "");
+      const at = i > from && i <= to ? i - 1 : i >= to && i < from ? i + 1 : i; // the others make room
+      el.style.setProperty("transform", at === i ? "" : `translate(${rects[at].left - rects[i].left}px, ${rects[at].top - rects[i].top}px)`);
     });
   };
-  const edge = () => { // near the top or bottom of the list: scroll it
-    const b = box.getBoundingClientRect(), v = y < b.top + 30 ? -(b.top + 30 - y) / 4 : y > b.bottom - 30 ? (y - b.bottom + 30) / 4 : 0;
-    if (v) { box.scrollTop += v; update(); }
+  const edge = () => { // near the top or bottom: scroll
+    const b = scroller.getBoundingClientRect(), zone = scroller === box ? 30 : 90;
+    const top = Math.max(b.top, 0) + zone, bottom = Math.min(b.bottom, window.innerHeight) - zone;
+    const v = y < top ? -(top - y) / 5 : y > bottom ? (y - bottom) / 5 : 0;
+    if (v) { scroller.scrollTop += v; update(); }
     frame = requestAnimationFrame(edge);
   };
   const move = (ev) => {
-    y = ev.clientY;
+    if (ev.pointerId !== id) return;
+    x = ev.clientX; y = ev.clientY;
+    if (!row.isConnected) { end(null); return; } // drawn again just now
     if (!side.dragging) {
-      if (Math.abs(y - y0) < 6) return; // a click that wobbled
-      if (!row.isConnected) { end(null); return; } // the sidebar was drawn again just now
+      if (Math.hypot(x - x0, y - y0) < (touch ? 10 : 6)) return; // a click that wobbled
+      if (touch && !document.querySelector(".ctx-menu")) { end(null); return; } // not held: the finger is scrolling
+      closeContextMenu(); // held, and now it moves: like an app on a phone's Home Screen
       side.dragging = true;
-      const rects = rows.map((el) => el.getBoundingClientRect());
-      mids = rects.map((b) => b.top + b.height / 2);
-      step = rects[1].top - rects[0].top;
+      rects = rows.map((el) => el.getBoundingClientRect());
+      scroll0 = scroller.scrollTop;
       row.classList.add("dragging");
       box.classList.add("drag-active");
       frame = requestAnimationFrame(edge);
@@ -168,6 +231,7 @@ function startDrag(e, row, r) {
     update();
   };
   const end = (ev) => {
+    if (ev && ev.pointerId !== undefined && ev.pointerId !== id) return;
     document.removeEventListener("pointermove", move);
     document.removeEventListener("pointerup", end);
     document.removeEventListener("pointercancel", end);
@@ -176,11 +240,11 @@ function startDrag(e, row, r) {
     cancelAnimationFrame(frame);
     side.dragging = false;
     side.moved = Date.now();
-    side.scroll = box.scrollTop;
+    if (scroller === box) side.scroll = box.scrollTop;
     for (const el of rows) el.style.removeProperty("transform");
     row.classList.remove("dragging");
     box.classList.remove("drag-active");
-    if (ev?.type === "pointerup" && to !== from) moveTo(from, to); else redraw();
+    if (ev?.type === "pointerup" && to !== from) moveTo(box, from, to); else redraw();
   };
   const esc = (ev) => { if (ev.key === "Escape" && side.dragging) { ev.preventDefault(); ev.stopPropagation(); end(null); } };
   document.addEventListener("pointermove", move);
@@ -195,12 +259,13 @@ function pick(key) { side.picked = new Set(key ? [key] : []); redraw(); }
 function unpick() { side.picked = null; redraw(); }
 const pickedRows = () => side.rows.filter((r) => side.picked?.has(r.key));
 
-function pickedHead() {
+/** What stands in for the heading while selecting: how many, and what to do with them. */
+function pickedTools() {
   const n = side.picked.size;
   const tool = (ico, label, onclick, disabled = !n) => h("button", { class: "side-tool", type: "button", "aria-label": label, title: label, disabled, onclick }, icon(ico));
-  return h("div", { class: "side-head-row picking" }, h("span", { class: "side-picked", role: "status" }, tr("{n} selected", { n })),
+  return [h("span", { class: "side-picked", role: "status" }, tr("{n} selected", { n })),
     tool("play", "Play now", () => playLists(pickedRows())), tool("shuffle", "Play shuffled", () => playLists(pickedRows(), true)),
-    tool("more", "More", (e) => openToolsMenu(e.currentTarget, pickedItems().slice(3))), tool("close", "Done", unpick, false));
+    tool("more", "More", (e) => openToolsMenu(e.currentTarget, pickedItems().slice(3))), tool("close", "Done", unpick, false)];
 }
 
 function pickedItems() {
@@ -213,7 +278,7 @@ function pickedItems() {
     { icon: "queue", label: "Add to queue", run: () => queueLists(rows) },
     "-",
     { icon: "plus", label: "Make one playlist of them", run: async () => { const t = await songsOf(rows); if (t.length) { await newPlaylist([...new Set(t.map((x) => x.path))]); unpick(); } } },
-    { icon: "selectall", label: "Select all", run: () => { side.picked = new Set(side.rows.map((r) => r.key)); redraw(); } },
+    { icon: "selectall", label: "Select all", run: () => { side.picked = new Set(side.rows.filter((r) => r.list || deskMode()).map((r) => r.key)); redraw(); } },
     lists.length ? "-" : null,
     lists.length ? { icon: "trash", label: lists.length === 1 ? "Delete 1 playlist" : tr("Delete {n} playlists", { n: lists.length }), danger: true, run: () => deleteLists(lists) } : null,
   ].filter(Boolean);
@@ -282,25 +347,33 @@ export function setupSideLists() {
 
 // ---- The menus ---------------------------------------------------------------------------------------------
 
-/** What a right-click in the sidebar opens (files.js asks). Null: nothing of ours, so the browser's own menu. */
+/** What a right-click (or a long press) on a list or a place opens; files.js asks. Null: nothing of ours. */
 export function sideTarget(el) {
-  if (!el.closest?.("#side")) return null;
-  const at = el.closest(".side-list[data-list]");
+  if (!el.closest) return null;
+  const at = el.closest("[data-list]");
   if (at) {
-    const r = side.rows.find((x) => x.key === at.dataset.list);
+    const r = rowFor(at.dataset.list);
     if (!r) return null;
-    if (side.picked?.size && side.picked.has(r.key)) return { player: true, items: pickedItems };
+    if (side.picked?.has(r.key)) return { player: true, items: pickedItems };
     return { player: true, items: () => listItems(r, at) };
   }
-  if (el.closest(".side-head-row")) return side.picked ? null : { player: true, items: headItems };
+  if (el.closest(".side-head-row, .yours-pl-head h2")) return side.picked ? null : { player: true, items: headItems };
   const place = quickActions() ? el.closest("[data-place]")?.dataset.place : null;
   const items = place && PLACE_ITEMS[place]?.().filter(Boolean);
   return items?.length ? { player: true, items: () => items } : null;
 }
 
+/** A list by its key: one of the rows, or a mix that's only on Home's shelves. */
+function rowFor(key) {
+  if (!side.rows.length && yours.summary) feed(yours.summary);
+  const m = side.rows.some((r) => r.key === key) ? null : (state.folder?.yours?.mixes || yours.summary?.mixes || []).find((x) => x.id === key);
+  return m ? { key, mix: m, name: tr(m.name), path: yoursKey("mix", m.id) } : side.rows.find((r) => r.key === key);
+}
+
 function listItems(r, at) {
   const withPage = (fn) => async () => { try { fn(await pageOf(r.path)); } catch (err) { toast(err.message, "error"); } };
   const m = r.mix, smart = m?.family === "smart";
+  const box = at.closest("[data-lists]"); // null on Home's shelves of mixes: nothing to select or arrange there
   return [
     { icon: "play", label: "Play now", run: () => playLists([r]) },
     { icon: "shuffle", label: "Play shuffled", run: () => playLists([r], true) },
@@ -310,15 +383,15 @@ function listItems(r, at) {
     ...r.list ? [
       { icon: "rename", label: "Rename", run: () => renamePlaylist(r.list.id, r.name) },
       { icon: "pencil", label: "Description…", run: withPage(describePlaylist) },
-      { icon: "note", label: "Change the cover…", run: withPage((f) => coverMenu($(`.side-list[data-list="${CSS.escape(r.key)}"]`) || at, f)) },
+      { icon: "note", label: "Change the cover…", run: withPage((f) => coverMenu($(`[data-lists="${box?.dataset.lists}"] [data-list="${CSS.escape(r.key)}"]`) || at, f)) },
     ] : [
       m.recipe ? { icon: "pencil", label: "Edit this mix", run: () => openMixMaker(m.recipe) } : null,
       ...m.recreate && !smart ? recreateItems(m).map((x) => ({ ...x, group: undefined })) : [],
     ],
     { icon: "people", label: "Sharing…", run: () => openSharing(r.key, m ? m.name : r.name, { mix: !!m }) },
     "-",
-    { icon: "select", label: "Select", run: () => pick(r.key) },
-    side.rows[0] !== r ? { icon: "upload", label: "Move to the top", run: () => moveTo(side.rows.indexOf(r), 0) } : null,
+    box ? { icon: "select", label: "Select", run: () => pick(r.key) } : null,
+    box && box.firstElementChild !== at ? { icon: "upload", label: "Move to the top", run: () => moveTo(box, [...box.children].findIndex((x) => x.dataset.list === r.key), 0) } : null,
     m && !smart ? { icon: "gear", label: "Mix settings", run: () => openSettings("listening", "set-mixes") } : null,
     r.list ? "-" : null,
     r.list ? { icon: "trash", label: "Delete playlist", danger: true, run: () => deletePlaylist(r.list.id, r.name) } : null,
@@ -383,7 +456,7 @@ async function fileReady() {
   } catch (err) { toast(err.message, "error"); }
 }
 
-const homeMix = (id) => { const r = side.rows.find((x) => x.key === id); return r ? { icon: "play", label: tr("Play {name}", { name: r.name }), run: () => playLists([r], id === "onrepeat") } : null; };
+const homeMix = (id) => { const r = rowFor(id); return r ? { icon: "play", label: tr("Play {name}", { name: r.name }), run: () => playLists([r], id === "onrepeat") } : null; };
 const period = (id, label) => ({ icon: "chart", label, run: () => { setPeriod(id); navigate(yoursKey("stats")); } });
 const section = (id, ico, label) => ({ icon: ico, label, run: () => openSettings(id) });
 

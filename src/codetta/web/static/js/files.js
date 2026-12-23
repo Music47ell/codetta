@@ -42,7 +42,7 @@ const LONG_PRESS_MS = 500;
 // the press that opened the menu, not a new one.
 const echo = (e) => !!ctx.at && Date.now() - ctx.openedAt < 800 && Math.hypot(e.clientX - ctx.at.x, e.clientY - ctx.at.y) < 24;
 
-function closeContextMenu() {
+export function closeContextMenu() {
   ctx.off?.(); // its listeners go with it: a stale one would close the next menu under your finger
   ctx.off = null;
   ctx.menu?.remove();

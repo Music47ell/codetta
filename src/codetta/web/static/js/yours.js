@@ -14,11 +14,11 @@ import { isPhone, openToolsMenu, popMenu, renderFolderHead, renderFolders, rende
 import { artistPageHead } from "./artistpage.js";
 import { heardCard } from "./heard.js";
 import { deskMode } from "./desk.js";
+import { homePlaylists } from "./sidemenu.js";
 import { playAll, togglePlay } from "./player.js";
 import { currentLanguage, t as tr } from "./i18n.js";
 import { heartButton, markSongs, seedSongs } from "./hearts.js";
 import { albumBio, albumCredits, artistAvatar, artistButton, artistName, bioTop } from "./artists.js";
-import { openPlaylistImport } from "./playlistfiles.js";
 import { coverMenu, describePlaylist, playlistCover, playlistHead } from "./playlistpage.js";
 import { sharedHead, sharedShelf } from "./sharing.js";
 import { statsHead, statsQuery } from "./stats.js";
@@ -406,13 +406,13 @@ export function mixCover(id, key, size = 600) {
     onerror: (e) => e.currentTarget.replaceWith(icon("autoplay")) }));
 }
 
-const mixCard = (m) => h("a", { class: "folder yours-card yours-mix", href: hashFor(yoursKey("mix", m.id)), title: m.subject || tr(m.name) },
+const mixCard = (m) => h("a", { class: "folder yours-card yours-mix", "data-list": m.id, href: hashFor(yoursKey("mix", m.id)), title: m.subject || tr(m.name) },
   h("span", { class: "folder-cover" }, mixCover(m.id, m.cover, 300)),
   h("span", { class: "folder-text" },
     h("span", { class: "folder-name", dir: "auto" }, tr(m.name)),
     h("span", { class: "folder-meta", dir: "auto", translate: m.subject ? "no" : null }, m.subject || plural(m.count, "song"))));
 
-const mixRow = (m) => h("a", { class: "yours-row", href: hashFor(yoursKey("mix", m.id)) },
+const mixRow = (m) => h("a", { class: "yours-row", "data-list": m.id, href: hashFor(yoursKey("mix", m.id)) },
   h("span", { class: "yours-thumb" }, mixCover(m.id, m.cover, 120)),
   h("span", { class: "yours-row-text" },
     h("span", { class: "yours-row-name", dir: "auto" }, tr(m.name)),
@@ -729,7 +729,7 @@ const NO_SONGS = "Songs show up here once they have a title and an artist.";
 const NO_GENRES = "Genres show up here once your songs have a genre tag. Match on MusicBrainz can fill it in.";
 // Every shelf of covers can be a list instead; each remembers its own choice.
 const VIEW_KEYS = { albums: "codetta-yours-albums", songs: "codetta-yours-songs", played: "codetta-yours-played-view",
-  mixes: "codetta-yours-mixes-view", genres: "codetta-yours-genres-view", favartists: "codetta-yours-fav-artists-view",
+  mixes: "codetta-yours-mixes-view", playlists: "codetta-yours-playlists-view", genres: "codetta-yours-genres-view", favartists: "codetta-yours-fav-artists-view",
   favalbums: "codetta-yours-fav-albums-view", genrealbums: "codetta-yours-genre-albums-view",
   // An artist's page: one choice for its three shelves (albums, singles and EPs, appears on)
   artistalbums: "codetta-yours-artist-view", artistsingles: "codetta-yours-artist-view", artistappears: "codetta-yours-artist-view" };
@@ -740,7 +740,7 @@ export function yoursView(section) {
     const v = localStorage.getItem(VIEW_KEYS[section]);
     if (v === "grid" || v === "list") return v;
   } catch { /* private mode */ }
-  return section === "albums" || section.startsWith("artist") ? "grid" : "list";
+  return section === "albums" || section === "playlists" || section.startsWith("artist") ? "grid" : "list";
 }
 
 function setYoursView(section, v) {
@@ -1035,7 +1035,7 @@ function genreSortControls({ view = false } = {}) {
 function genreSection(count, items, families = []) {
   return h("section", { class: "yours-sec" },
     h("div", { class: "yours-sec-head" },
-      h("h2", {}, "Genres"),
+      h("h2", { "data-place": "genres" }, "Genres"),
       count ? h("span", { class: "yours-sec-count" }, plural(count, "genre")) : null,
       h("span", { class: "spacer" }),
       count ? genreSortControls({ view: true }) : null,
@@ -1111,7 +1111,7 @@ function section(kind, title, count, added, updated, empty) {
   const build = kind === "albums" ? (grid ? albumCard : albumRow) : (t) => (grid ? songCard : songRow)(t, items);
   return h("section", { class: "yours-sec" },
     h("div", { class: "yours-sec-head" },
-      h("h2", {}, title),
+      h("h2", { "data-place": kind }, title),
       count ? h("span", { class: "yours-sec-count" }, plural(count, kind === "albums" ? "album" : "song")) : null,
       h("span", { class: "spacer" }),
       count ? h("a", { class: "yours-all", href: hashFor(yoursKey(kind)) }, "See all") : null,
@@ -1181,11 +1181,11 @@ export function renderYoursLibrary(f) {
 /** The overview: three lists, your albums and songs, then every playlist with the cover of its first song. */
 export function renderYoursBody(f) {
   const y = f.yours;
-  const tile = (view, label, ico, sub) => h("a", { class: "yours-tile", href: hashFor(yoursKey(view)), "data-path": yoursKey(view) },
+  const tile = (view, label, ico, sub) => h("a", { class: "yours-tile", "data-place": view, href: hashFor(yoursKey(view)), "data-path": yoursKey(view) },
     h("span", { class: "yours-ico", "data-kind": view }, icon(ico)), h("span", { class: "folder-text" },
       h("span", { class: "folder-name" }, label), h("span", { class: "folder-meta" }, sub)));
   // The listening layout: four big buttons to the places you go most, not the manager's tiles.
-  const quick = (view, label, ico) => h("a", { class: "yours-quick-btn", href: hashFor(yoursKey(view)), "data-path": yoursKey(view) },
+  const quick = (view, label, ico) => h("a", { class: "yours-quick-btn", "data-place": view, href: hashFor(yoursKey(view)), "data-path": yoursKey(view) },
     h("span", { class: "yours-ico", "data-kind": view }, icon(ico)), h("span", {}, label));
   setKids(els.folders,
     deskMode() ? null : heardCard("home"), // right under the greeting, until it's closed (a desktop has it in the sidebar)
@@ -1205,17 +1205,7 @@ export function renderYoursBody(f) {
     section("albums", "Albums", y.albums || 0, y.recent_albums || [], y.updated_albums || y.recent_albums || [], NO_ALBUMS),
     section("songs", "Songs", y.songs || 0, y.recent_songs || [], y.updated_songs || y.recent_songs || [], NO_SONGS),
     genreSection(y.genres || 0, y.top_genres || [], y.top_families || []),
-    h("div", { class: "yours-pl-head" }, h("h2", {}, "Playlists"),
-      h("span", { class: "yours-pl-actions" },
-        h("button", { class: "btn small", type: "button", "aria-haspopup": "menu",
-          onclick: (e) => openPlaylistImport(e.currentTarget, () => { yours.summary = null; changed(null); }) }, icon("download"), "Import"),
-        h("button", { class: "btn small", type: "button", onclick: () => newPlaylist([]) }, icon("plus"), "New playlist"))),
-    y.playlists.length ? h("div", { class: "yours-playlists" }, y.playlists.map((p) => h("a", {
-      class: "folder yours-pl", href: hashFor(yoursKey("playlist", p.id)), "data-path": yoursKey("playlist", p.id) },
-    h("span", { class: "folder-cover" }, playlistCover(p, TILE)),
-    h("span", { class: "folder-text" }, h("span", { class: "folder-name", dir: "auto" }, p.name),
-      h("span", { class: "folder-meta" }, plural(p.tracks, "song"))))))
-      : h("p", { class: "hint yours-empty" }, "No playlists yet. Make one here, or in any music app connected to Codetta."),
+    homePlaylists(y),
     sharedShelf(y.shared));
 }
 
