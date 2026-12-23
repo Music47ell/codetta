@@ -1931,3 +1931,67 @@ def test_settings_pages_keep_inside_their_cards(page):
     more = page.locator("[data-conn=musicbrainz] .conn-more")
     assert "musicbrainz.org" in more.inner_text() and page.locator("#set-body [data-conn=push] .conn-row").count() == 1
     assert page.locator("#conn-list .conn-row").count() == 0  # every connection has a place of its own
+
+
+def test_the_sidebars_menus_order_and_selection(page, server):
+    """Right-click a playlist or a place, drag a playlist, sort, pick several; Quick actions off leaves places alone."""
+    if page.layout != "desktop":
+        pytest.skip("the sidebar is a computer's")
+    ids = page.evaluate("""async () => { const out = []; const song = (await (await fetch("/api/yours?view=songs")).json()).tracks;
+      for (const name of ["Alpha", "Bravo", "Charlie"]) out.push((await (await fetch("/api/playlists", { method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name, paths: song.slice(0, 3).map((t) => t.path) }) })).json()).id); return out; }""")
+    try:
+        page.reload()
+        rows = page.locator(".side-list")
+        page.locator(f'.side-list[data-list="{ids[2]}"]').wait_for()
+        page.wait_for_timeout(600)
+        names = lambda: [n for n in page.locator(".side-list b").all_inner_texts() if n in ("Alpha", "Bravo", "Charlie")]  # noqa: E731
+        first = names()
+        # Its menu, ours and reachable
+        row = lambda i: page.locator(f'.side-list[data-list="{ids[i]}"]')  # noqa: E731
+        row(0).click(button="right")
+        menu = page.locator(".ctx-menu")
+        menu.wait_for()
+        for label in ("Play now", "Play shuffled", "Rename", "Select", "Delete playlist"):
+            assert menu.get_by_role("menuitem", name=label, exact=True).count() == 1, label
+        assert covered(menu.locator(".tools-item.danger")) == ""
+        # Select, and a second one with a click: they aren't opened
+        at = page.evaluate("location.hash")
+        menu.get_by_role("menuitem", name="Select", exact=True).click()
+        row(1).click()
+        assert page.locator(".side-list.picked").count() == 2 and page.evaluate("location.hash") == at
+        assert page.locator(".side-picked").inner_text() == "2 selected"
+        page.keyboard.press("Escape")
+        assert page.locator(".side-list.picked, .side-tick").count() == 0
+        # Drag the last of them to the top: held at the edge, the list scrolls to it
+        moving = page.locator(".side-list", has_text=first[-1])
+        moving.scroll_into_view_if_needed()
+        last, lists = moving.bounding_box(), page.locator(".side-lists").bounding_box()
+        page.mouse.move(last["x"] + 80, last["y"] + 20)
+        page.mouse.down()
+        page.mouse.move(last["x"] + 80, last["y"] - 20, steps=4)
+        page.mouse.move(lists["x"] + 80, lists["y"] - 10, steps=6)
+        page.wait_for_timeout(1500)
+        page.mouse.up()
+        page.wait_for_timeout(400)
+        assert rows.first.locator("b").inner_text() == first[-1] and page.evaluate("location.hash") == at  # moved, not opened
+        page.reload()
+        rows.first.wait_for()
+        page.wait_for_timeout(600)
+        assert rows.first.locator("b").inner_text() == first[-1]  # kept
+        page.locator(".side-head-row .side-tool").click()
+        page.get_by_role("menuitem", name="Name", exact=True).click()
+        assert names() == ["Alpha", "Bravo", "Charlie"]
+        # A place's quick actions, until they're switched off
+        page.locator('[data-place="songs"]').click(button="right")
+        assert page.locator(".ctx-menu").get_by_role("menuitem").all_inner_texts() == ["Play all", "Play all shuffled"]
+        page.wait_for_timeout(100)  # the menu starts listening for keys a moment after it opens
+        page.keyboard.press("Escape")
+        assert page.locator(".ctx-menu").count() == 0
+        page.evaluate("localStorage.setItem('codetta-quick-actions', '0')")
+        page.locator('[data-place="songs"]').click(button="right")
+        page.wait_for_timeout(300)
+        assert page.locator(".ctx-menu").count() == 0
+    finally:
+        page.evaluate("""async (ids) => { for (const id of ids) await fetch(`/api/playlists/${id}`, { method: "DELETE" });
+          await fetch("/api/yours/lists", { method: "PUT", headers: { "Content-Type": "application/json" }, body: '{"order": []}' }); }""", ids)

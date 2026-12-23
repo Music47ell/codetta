@@ -481,6 +481,8 @@ const lengthOf = (k) => (!k ? null : k[0] === "m" ? { minutes: +k.slice(1) } : {
 async function mixAgain(path, fn) {
   try { await fn(); } catch (err) { toast(err.message, "error"); return; }
   for (const key of [...folderCache.keys()]) if (key.startsWith(YOURS)) folderCache.delete(key); // Home's cards follow
+  yours.summary = null;
+  document.dispatchEvent(new CustomEvent("codetta:yours-changed")); // and the sidebar's
   await loadFolder(path);
 }
 
@@ -490,16 +492,19 @@ function choice(name, options, now) {
     h("label", {}, h("input", { type: "radio", name, value: v, checked: v === now }), h("span", {}, label))));
 }
 
-export function openRecreateMenu(anchor, m) {
+export const openRecreateMenu = (anchor, m) => openToolsMenu(anchor, recreateItems(m));
+
+/** What Recreate offers for a mix (its page's ⟳, and its menu in the sidebar). */
+export function recreateItems(m) {
   const r = m.recreate || {};
   const path = state.path;
-  openToolsMenu(anchor, [
+  return [
     r.fresh ? { group: m.name, icon: "refresh", label: "Fresh picks now", title: "Draw this mix again today, from the same recipe",
       run: () => mixAgain(path, () => api("POST", `/api/mixes/${encodeURIComponent(m.id)}/fresh`)) } : null,
     { group: r.fresh ? undefined : m.name, icon: "wand", label: "Recreate…", run: () => openRecreate(m) },
     r.changed ? { icon: "undo", label: "Back to how Codetta makes it",
       run: () => mixAgain(path, () => api("DELETE", `/api/mixes/${encodeURIComponent(m.id)}/recreate`)) } : null,
-  ].filter(Boolean));
+  ].filter(Boolean);
 }
 
 async function openRecreate(m) {
@@ -1216,7 +1221,7 @@ export function renderYoursBody(f) {
 
 // ---- Adding to favourites and playlists ------------------------------------------------------------
 
-async function newPlaylist(paths) {
+export async function newPlaylist(paths) {
   const input = h("input", { type: "text", maxlength: "200", value: "", placeholder: "Road trip", autocomplete: "off" });
   setTimeout(() => input.focus(), 80);
   if (!await ask({ title: "New playlist", details: h("label", { class: "field" }, h("span", { class: "field-label" }, "Name"), input),
@@ -1229,7 +1234,7 @@ async function newPlaylist(paths) {
   } catch (err) { toast(err.message, "error"); }
 }
 
-async function renamePlaylist(id, name) {
+export async function renamePlaylist(id, name) {
   const input = h("input", { type: "text", maxlength: "200", value: name, autocomplete: "off" });
   setTimeout(() => { input.focus(); input.select(); }, 80);
   if (!await ask({ title: "Rename playlist", details: h("label", { class: "field" }, h("span", { class: "field-label" }, "Name"), input),
@@ -1237,13 +1242,14 @@ async function renamePlaylist(id, name) {
   try { changed(await api("PUT", `/api/playlists/${id}`, { name: input.value.trim() })); } catch (err) { toast(err.message, "error"); }
 }
 
-async function deletePlaylist(id, name) {
+export async function deletePlaylist(id, name) {
   if (!await ask({ title: `Delete “${name}”?`, message: "The playlist goes, in Codetta and your music apps. The songs stay in your library.",
     confirmLabel: "Delete playlist", danger: true })) return;
   try {
-    changed(await api("DELETE", `/api/playlists/${id}`), { reload: false }); // it's gone: go to Your music, not back to it
+    const open = state.path === yoursKey("playlist", id);
+    changed(await api("DELETE", `/api/playlists/${id}`), { reload: !open }); // it's gone: go to Your music, not back to it
     toast(`Deleted “${name}”`);
-    navigate(YOURS);
+    if (open) navigate(YOURS);
   } catch (err) { toast(err.message, "error"); }
 }
 

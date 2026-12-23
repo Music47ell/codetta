@@ -66,7 +66,7 @@ const shuffled = (list) => { const a = [...list]; for (let i = a.length - 1; i >
 const trackFolder = (t) => (t?.path ? t.path.split("/").slice(0, -1).join("/") : null);
 
 /** Play ``t`` with the rest of what's on screen queued after it (shuffled, if shuffle is on). */
-function buildQueue(t, from = null) {
+function buildQueue(t, from = null, page = null) {
   const list = (from || visibleTracks()).filter((x) => !x.error && canPlay(x.format));
   // By where the file is, not by being the very same object: a page redrawn since holds fresh copies
   // of its songs, and the one tapped must still find its place among them (or it would play alone).
@@ -76,8 +76,9 @@ function buildQueue(t, from = null) {
   const rest = player.queue.map((_, i) => i).filter((i) => i !== start);
   player.order = player.shuffle ? [start, ...shuffled(rest)] : player.queue.map((_, i) => i);
   player.pos = player.shuffle ? 0 : start;
-  player.folder = state.path;
-  player.folderName = state.folder?.name || "";
+  player.folder = page ? page.path : state.path;
+  player.folderName = page ? page.name : state.folder?.name || "";
+  if (list.length > 1) document.dispatchEvent(new CustomEvent("codetta:list-played", { detail: player.folder })); // sidemenu.js counts it
 }
 
 function playPos(pos) {
@@ -637,14 +638,15 @@ export function pausePlayback() {
 }
 
 /** Play / Shuffle on an album page: the whole list from the top, or shuffled from a random song
- * (Play turns shuffle off, Shuffle turns it on, like a music app). */
-export async function playAll(list, shuffle = false) {
+ * (Play turns shuffle off, Shuffle turns it on, like a music app). ``page`` ({path, name}): where the
+ * songs are from, when that isn't the page open. */
+export async function playAll(list, shuffle = false, page = null) {
   const playable = list.filter((x) => !x.error && canPlay(x.format));
   if (!playable.length) return;
   player.shuffle = shuffle;
   try { localStorage.setItem("codetta-shuffle", shuffle ? "1" : "0"); } catch { /* private mode */ }
   const t = shuffle ? playable[Math.floor(Math.random() * playable.length)] : playable[0];
-  buildQueue(t, playable);
+  buildQueue(t, playable, page);
   player.smartGen += 1;
   if (shuffle && player.smart) weaveIn();
   await startTrack(t);

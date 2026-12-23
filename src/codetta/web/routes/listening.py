@@ -26,7 +26,7 @@ from codetta.core.albumfacts import album_facts
 from codetta.core import mixes as mixes_mod
 from codetta.core import smartplaylists as smart
 from codetta.core.quality import album_quality, quality
-from codetta.web.common import MAX_PATH_CHARS, VERSION, FavouriteIn, MixesIn, MixRecreateIn, CustomMixIn, GenreRenameIn, QuietIn, HeartsIn, LastfmAppIn, ListenBrainzIn, PlayedIn, PlaylistChangeIn, QueueIn, MAX_PATHS_PER_REQUEST, PlaylistIn, SmartIn, RatingIn, StarIn
+from codetta.web.common import MAX_PATH_CHARS, VERSION, FavouriteIn, MixesIn, MixRecreateIn, CustomMixIn, GenreRenameIn, QuietIn, HeartsIn, LastfmAppIn, ListenBrainzIn, PlayedIn, ListOrderIn, PlaylistChangeIn, QueueIn, MAX_PATHS_PER_REQUEST, PlaylistIn, SmartIn, RatingIn, StarIn
 
 LIST_SIZE = 100  # most played / recently played
 SONGS_MAX = 10_000  # Your music → Songs lists this many at most (search finds the rest)
@@ -753,7 +753,8 @@ def register(app, shared) -> None:
         own_covers = listening.playlist_cover_keys()
         lists = [{"id": pl.id, "name": pl.name, "tracks": len(pl.paths), "changed": pl.changed, "cover": playlist_cover_key(pl, own_covers)}
                  for pl in listening.playlists()]
-        return {"starred": sum(1 for m in songs.values() if m.starred), "played": sum(1 for m in songs.values() if m.plays),
+        return {"lists": {"order": listening.pref("list_order", []) or [], "played": listening.pref("list_plays", {}) or {}},
+                "starred": sum(1 for m in songs.values() if m.starred), "played": sum(1 for m in songs.values() if m.plays),
                 "starred_albums": len(favourite_albums()), "starred_artists": len(starred_ids("r")), "playlists": lists}
 
     # ---- Household ratings: what the people here who share theirs give an album, on average ---------------
@@ -1808,6 +1809,25 @@ def register(app, shared) -> None:
                 else f"Merged genre “{old}” into “{new}”" if others else f"Renamed genre “{old}” to “{new}”")
         done, failed = apply_per_file(plan, f"{what}: {len(plan)} song{'s' if len(plan) != 1 else ''}")
         return {**out, "changed": len(done), "failed": len(failed), "errors": failed[:20]}
+
+    # The sidebar's mixes and playlists: this person's own order, and which ones they play. A list is
+    # named as in routes/sharing.py: a playlist's number, or a mix's (or smart playlist's) ID.
+    @app.put("/api/yours/lists")
+    def order_lists(body: ListOrderIn) -> dict:
+        """The order they dragged them into ([]: back to the usual one)."""
+        listening.set_pref("list_order", list(dict.fromkeys(body.order)))
+        return {"order": listening.pref("list_order", [])}
+
+    @app.post("/api/yours/lists/{key}/played")
+    def list_played(key: str) -> dict:
+        """Codetta's player started this playlist or mix (for sorting by last and most played)."""
+        there = listening.playlist(int(key)) if key.isascii() and key.isdigit() and len(key) < 10 else mix_by_id(key) if len(key) <= 40 else None
+        if there is None:
+            raise HTTPException(404, "That playlist is gone")
+        plays = dict(listening.pref("list_plays", {}) or {})
+        plays[key] = {"count": int((plays.get(key) or {}).get("count") or 0) + 1, "last": time.time()}
+        listening.set_pref("list_plays", plays)
+        return {"played": plays}
 
     @app.post("/api/playlists")
     def new_playlist(body: PlaylistIn) -> dict:

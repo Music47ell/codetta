@@ -33,7 +33,7 @@ function reload() {
   if (state.path === statsKey()) loadFolder(statsKey(), { keepScroll: true });
 }
 
-function setPeriod(v) {
+export function setPeriod(v) {
   try { localStorage.setItem(PERIOD_KEY, v); } catch { /* private mode */ }
   reload();
 }

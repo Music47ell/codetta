@@ -224,7 +224,7 @@ async function openCare() {
       list, ignored) });
 }
 
-async function openHealth(view = "issues") {
+export async function openHealth(view = "issues") {
   health.view = view;
   openDialog($("#health-dialog"));
   if (!health.data) setKids($("#health-body"), h("p", { class: "loading" }, "Checking your library…"));

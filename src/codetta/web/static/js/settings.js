@@ -34,6 +34,7 @@ import { myMusicApps, peopleSettings } from "./people.js";
 import { bellChanged, pushSettings } from "./push.js";
 import { festiveOn, setFestive, setSnow, snowOn } from "./festive.js";
 import { openMixMaker } from "./mixmaker.js";
+import { quickActions, setQuickActions } from "./sidemenu.js";
 
 // In groups: yours, the music's, what Codetta works with, and Codetta itself. The line under each name
 // is short enough for a phone: it says what's in there, whole.
@@ -124,6 +125,9 @@ function drawGeneral() {
       row("Menus in Home", "Player keeps them short: playing, queueing, and the way to the Library.",
         pickOne("Menus in Home", [["player", "Player"], ["full", "Everything"]], yoursMenu(), setYoursMenu),
         { keys: "menu context right click long press your music player simple full" }),
+      row("Quick actions", "On a computer, right-click a place in the sidebar for shortcuts, like Play all on Songs.",
+        toggle(quickActions(), setQuickActions),
+        { keys: "quick actions right click context menu sidebar shortcuts places play all" }),
       row("Advanced", "Shows how each tag is stored, and the server log (under About).",
         toggle(state.advanced, (on) => { setAdvanced(on); syncAccountTiles(); toast(on ? "Advanced mode on" : "Advanced mode off"); }),
         { keys: "advanced raw tags native names log debug" })));

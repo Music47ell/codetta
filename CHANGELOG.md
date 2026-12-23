@@ -39,6 +39,8 @@ All notable changes to Codetta. Versions follow [Semantic Versioning](https://se
 
 ### Getting around
 
+- **A sidebar you can arrange.** On a computer, drag your mixes and playlists into your own order, or sort them by last played, most played or name. Right-click one to play, rename, share or select it, and pick several to play together, combine or delete.
+- **Quick actions.** Right-click a place in the sidebar for shortcuts: play all your songs, undo the last change, rescan the library and more. Prefer your browser's menu there? Turn them off in Settings → General.
 - **Menus with what you use most on top.** Right-click a song or album, or press and hold it on a phone. In Home the menu is short, always with **Edit tags** and **Open in Library**. In the Library it has everything, with the rarer tools a page further in.
 
 - **Settings that are easier to read.** Four groups, plain icons and shorter descriptions, with the advanced settings folded until you want them. In Connections, **What it sends** under each service still lists exactly what goes where.

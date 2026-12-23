@@ -512,3 +512,18 @@ def test_songs_are_sorted_before_a_big_library_is_cut(tmp_path, monkeypatch):
         wait_for_index(c, 3)
         d = c.get("/api/yours", params={"view": "songs", "sort": "title", "turned": True}).json()
         assert [t["tags"]["title"][0] for t in d["tracks"]] == ["Zulu"] and d["total"] == 3
+
+
+def test_the_sidebars_order_and_what_was_played_are_kept(client):
+    a, b = (client.post("/api/playlists", json={"name": n, "paths": []}).json()["id"] for n in ("One", "Two"))
+    assert client.get("/api/yours").json()["lists"] == {"order": [], "played": {}}
+    assert client.put("/api/yours/lists", json={"order": [str(b), "morning", str(a), str(b)]}).json()["order"] == [str(b), "morning", str(a)]
+    for _ in range(2):
+        played = client.post(f"/api/yours/lists/{b}/played").json()["played"]
+    assert played[str(b)]["count"] == 2 and played[str(b)]["last"] > 0
+    for bad in ("999", "nope", "x" * 60, "²"):
+        assert client.post(f"/api/yours/lists/{bad}/played").status_code == 404
+    assert client.put("/api/yours/lists", json={"order": ["<b>"]}).status_code == 422
+    # A deleted playlist is forgotten: a new one can get its number.
+    left = client.delete(f"/api/playlists/{b}").json()["lists"]
+    assert left == {"order": ["morning", str(a)], "played": {}}

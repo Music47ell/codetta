@@ -27,6 +27,7 @@ import { heartSong, songHearted } from "./hearts.js";
 import { replaceFile } from "./replacefile.js";
 import { openQuality } from "./quality.js";
 import { visitArtist } from "./artists.js";
+import { sideTarget } from "./sidemenu.js";
 
 // ---- Context menu: right-click on a computer, a long press on a phone ---------------------------------
 //
@@ -540,9 +541,10 @@ export function setupContextMenu() {
   document.addEventListener("pointerdown", (e) => { if (ctx.suppressClick && !echo(e)) ctx.suppressClick = false; }, true);
   // The page's songs and folders, and (anywhere: the player is a window of its own) the songs in Up next.
   const pageTarget = (el) => (state.folder?.mb ? null : contextTarget(el));
-  const floating = (el) => queueTarget(el) || suggestTarget(el); // Up next in the player; the matches under the search box
+  const floating = (el) => queueTarget(el) || suggestTarget(el) || sideTarget(el); // Up next in the player; the matches under the search box; the sidebar
   for (const [host, find] of [[els.tracks, pageTarget], [els.folders, pageTarget], [document.body, floating]]) {
     host.addEventListener("contextmenu", (e) => {
+      if (e.shiftKey) return; // Shift: the browser's own menu, always
       const target = find(e.target);
       if (!target || (isListener() && !target.player)) return; // move, rename, delete: the owner's
       e.preventDefault();

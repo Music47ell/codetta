@@ -2,11 +2,11 @@
 // (while something plays) Up next and the lyrics in a panel on the right. Phones keep their own layout.
 // Part of Codetta's page; app.js is the entry point (see the note at its top).
 
-import { playlistCover } from "./playlistpage.js";
 import { $, h, icon, setKids } from "./dom.js";
-import { plural, state } from "./state.js";
+import { state } from "./state.js";
 import { YOURS, hashFor } from "./browse.js";
-import { mixCover, yoursKey, yoursSummary } from "./yours.js";
+import { yoursKey, yoursSummary } from "./yours.js";
+import { setupSideLists, sideBusy, sideLists } from "./sidemenu.js";
 import { openSettings } from "./settings.js";
 import { hostPanel } from "./player.js";
 import { artUrlFor } from "./editor.js";
@@ -24,52 +24,42 @@ const ART_KEY = "codetta-side-art"; // "1": the playing song's cover shown big a
 const artWanted = () => { try { return localStorage.getItem(ART_KEY) === "1"; } catch { return false; } };
 
 const PLACES = [
-  ["home", "Home", () => YOURS],
-  ["folder", "Library", () => ""],
-  ["disc", "Albums", () => yoursKey("albums")],
-  ["note", "Songs", () => yoursKey("songs")],
-  ["tag", "Genres", () => yoursKey("genres")],
-  ["heart", "Favourites", () => yoursKey("starred")],
-  ["chart", "Stats", () => yoursKey("stats")],
+  ["home", "Home", "home", () => YOURS],
+  ["folder", "Library", "library", () => ""],
+  ["disc", "Albums", "albums", () => yoursKey("albums")],
+  ["note", "Songs", "songs", () => yoursKey("songs")],
+  ["tag", "Genres", "genres", () => yoursKey("genres")],
+  ["heart", "Favourites", "starred", () => yoursKey("starred")],
+  ["chart", "Stats", "stats", () => yoursKey("stats")],
 ];
 
 /** Which place the open page belongs to: Your music's own pages, else the Library. */
 function placeOf(path) {
   if (!path.startsWith(YOURS)) return "";
   if (path === yoursKey("activity")) return path;
-  const hit = PLACES.find(([, , to]) => to() === path);
-  return hit ? hit[2]() : YOURS;
+  const hit = PLACES.find(([, , , to]) => to() === path);
+  return hit ? hit[3]() : YOURS;
 }
 
 let lists = null; // the sidebar's mixes and playlists, as last drawn
 
 function drawSide() {
   const side = $("#side");
-  if (!side) return;
+  if (!side || sideBusy()) return; // a row being dragged: drawn when it lands
   const at = placeOf(state.path || "");
-  const place = ([ico, label, to]) => h("a", { class: "side-link", href: hashFor(to()), "aria-current": to() === at ? "page" : null }, icon(ico), h("span", {}, label));
+  const place = ([ico, label, id, to]) => h("a", { class: "side-link", "data-place": id, href: hashFor(to()), "aria-current": to() === at ? "page" : null }, icon(ico), h("span", {}, label));
   const inboxCount = $("#inbox-count");
-  const y = lists || {};
-  const rows = [
-    ...(y.mixes || []).slice(0, 6).map((m) => h("a", { class: "side-list", href: hashFor(yoursKey("mix", m.id)), title: m.subject || tr(m.name) },
-      h("span", { class: "side-cover" }, mixCover(m.id, m.cover, 96)),
-      h("span", { class: "side-list-text" }, h("b", { dir: "auto" }, tr(m.name)), h("i", { dir: "auto" }, m.subject || plural(m.count, "song"))))),
-    ...(y.playlists || []).map((p) => h("a", { class: "side-list", href: hashFor(yoursKey("playlist", p.id)), title: p.name },
-      h("span", { class: "side-cover" }, playlistCover(p, 96)),
-      h("span", { class: "side-list-text" }, h("b", { dir: "auto", translate: "no" }, p.name), h("i", {}, plural(p.tracks, "song"))))),
-  ];
   setKids(side,
     h("a", { class: "side-brand", href: "#/", "aria-label": "Codetta" }, h("span", { class: "wordmark", "aria-hidden": "true" }, "codetta", h("span", { class: "spot-dot" }))),
     h("nav", { class: "side-nav", "aria-label": "Places" },
       PLACES.map(place),
-      h("button", { class: "side-link owner-only", type: "button", onclick: () => $("#inbox-btn").click() }, icon("inbox"), h("span", {}, "Inbox"),
+      h("button", { class: "side-link owner-only", type: "button", "data-place": "inbox", onclick: () => $("#inbox-btn").click() }, icon("inbox"), h("span", {}, "Inbox"),
         inboxCount && !inboxCount.hidden ? h("em", { class: "side-count" }, inboxCount.textContent) : null),
-      h("a", { class: "side-link owner-only", href: hashFor(yoursKey("activity")), "aria-current": at === yoursKey("activity") ? "page" : null }, icon("history"), h("span", {}, "Activity"))),
-    rows.length ? h("h2", { class: "side-head" }, "Mixes & playlists") : null,
-    rows.length ? h("div", { class: "side-lists" }, rows) : null,
+      h("a", { class: "side-link owner-only", "data-place": "activity", href: hashFor(yoursKey("activity")), "aria-current": at === yoursKey("activity") ? "page" : null }, icon("history"), h("span", {}, "Activity"))),
+    sideLists(lists || {}, drawSide),
     heardCard("side"),
     h("div", { class: "side-foot" },
-      h("button", { class: "side-link", type: "button", onclick: () => openSettings() }, icon("gear"), h("span", {}, "Settings"))),
+      h("button", { class: "side-link", type: "button", "data-place": "settings", onclick: () => openSettings() }, icon("gear"), h("span", {}, "Settings"))),
     sideArt());
 }
 
@@ -118,7 +108,7 @@ async function loadLists() {
   try {
     const d = await yoursSummary();
     // An answer to a favourite carries no mixes: keep the ones already shown.
-    lists = { mixes: d.mixes || lists?.mixes || [], playlists: d.playlists || [] };
+    lists = { mixes: d.mixes || lists?.mixes || [], playlists: d.playlists || [], lists: d.lists };
   } catch { /* the places still work */ }
   drawSide();
 }
@@ -162,6 +152,7 @@ function apply() {
 }
 
 export function setupDesk() {
+  setupSideLists();
   wide.addEventListener("change", apply);
   document.addEventListener("codetta:navigated", () => { if (deskMode()) drawSide(); syncPanel(); });
   document.addEventListener("codetta:yours-changed", () => { if (deskMode()) loadLists(); });

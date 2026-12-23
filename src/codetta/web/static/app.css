@@ -4458,9 +4458,27 @@ html.abg-paused dialog.player-sheet.ps-app::before { animation-play-state: pause
   .side-link[aria-current="page"] { background: var(--accent-soft); color: var(--spot); }
   .side-count { margin-left: auto; padding: 1px 7px; border-radius: 9px; background: var(--spot); color: var(--on-color); font-style: normal; font-size: 11px; font-weight: 700; }
   .side-head { margin: 4px 10px -6px; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--faint); }
+  .side-head-row { display: flex; align-items: center; gap: 2px; margin: -3px 2px -14px 0; height: 28px; } /* takes the room of the bare heading: .side-art-cover counts on it */
+  .side-head-row .side-head { flex: 1; margin: 0 0 0 10px; }
+  .side-tool { display: grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 8px; background: none; color: var(--faint); cursor: pointer; }
+  .side-tool:hover { background: var(--hover); color: var(--text); }
+  .side-tool.on { color: var(--spot); }
+  .side-tool:disabled { opacity: 0.4; cursor: default; }
+  .side-tool svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .side-picked { flex: 1; margin-left: 10px; font-size: 13px; font-weight: 650; color: var(--spot); white-space: nowrap; }
+  .side-tick { flex: none; display: grid; place-items: center; width: 20px; height: 20px; margin-left: auto; border-radius: 50%; border: 1.5px solid var(--border-strong); }
+  .side-list.picked { background: var(--accent-soft); }
+  .side-list.picked .side-tick { background: var(--spot); border-color: var(--spot); color: var(--on-color); }
+  .side-tick svg { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+  .side-lists.drag-active { cursor: grabbing; }
+  .side-lists.drag-active .side-list { transition: transform var(--dur) var(--ease-out); pointer-events: none; }
+  .side-lists.drag-active .side-list.dragging { transition: none; position: relative; z-index: 1; background: var(--surface-raised); box-shadow: var(--lift-1), 0 6px 18px rgba(0, 0, 0, 0.18); }
+  @media (pointer: coarse) { .side-tool { width: 44px; height: 44px; } }
+  @media (prefers-reduced-motion: reduce) { .side-lists.drag-active .side-list { transition: none; } }
   .side-lists { display: grid; align-content: start; gap: 2px; flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
-  .side-list { display: flex; align-items: center; gap: 10px; padding: 5px 8px; border-radius: 10px; color: var(--text); text-decoration: none; }
+  .side-list { -webkit-user-select: none; user-select: none; -webkit-user-drag: none; -webkit-touch-callout: none; display: flex; align-items: center; gap: 10px; padding: 5px 8px; border-radius: 10px; color: var(--text); text-decoration: none; }
   .side-list:hover { background: var(--hover); }
+  .side-list[aria-current="page"] { background: var(--hover); }
   .side-cover { flex: none; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 7px; overflow: hidden; background: var(--hover); color: var(--faint); }
   .side-cover img, .side-cover .mix-cover { width: 100%; height: 100%; object-fit: cover; display: block; }
   .side-cover svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.7; }
@@ -6314,3 +6332,6 @@ button.pl-cover { cursor: pointer; }
     --card-bottom: #0b0b0c;
   }
 }
+
+/* Deleting several playlists at once (js/sidemenu.js): which ones. */
+.side-doomed { margin: 0; padding-inline-start: 20px; max-height: 30vh; overflow-y: auto; }

@@ -468,6 +468,11 @@ class Listening:
             lists = dict(self.pref("lists", {}) or {})  # and mustn't be shared because this one was (routes/sharing.py)
             if lists.pop(str(pid), None) is not None:
                 self.set_pref("lists", lists)
+            order, plays = self.pref("list_order", []) or [], dict(self.pref("list_plays", {}) or {})
+            if str(pid) in order:
+                self.set_pref("list_order", [k for k in order if k != str(pid)])
+            if plays.pop(str(pid), None) is not None:
+                self.set_pref("list_plays", plays)
             self.version += 1
             return bool(gone)
 
