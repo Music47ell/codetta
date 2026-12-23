@@ -361,7 +361,7 @@ def test_disk_full_while_copying(engine, fixture_copy, monkeypatch):
     def disk_full(*args, **kwargs):
         raise OSError(28, "No space left on device")
 
-    monkeypatch.setattr("codetta.core.engine.shutil.copy2", disk_full)
+    monkeypatch.setattr("codetta.core.engine._fast_copy", disk_full)
 
     with pytest.raises(MetadataError, match="No space left"):
         engine.update_tags(path, {"title": "Changed"})
@@ -830,13 +830,13 @@ def test_a_move_across_disks_never_replaces_a_file_that_appears(tmp_path, monkey
     a.write_bytes(b"mine")
     b = tmp_path / "to" / "song.flac"
     b.parent.mkdir()
-    real_copy = organize.shutil.copy2
+    real_copy = organize._copy_file
 
     def copy_then_race(src, dst, **kwargs):  # the copy takes a while; a download lands meanwhile
         real_copy(src, dst, **kwargs)
         b.write_bytes(b"someone else's")
 
-    monkeypatch.setattr(organize.shutil, "copy2", copy_then_race)
+    monkeypatch.setattr(organize, "_copy_file", copy_then_race)
     with pytest.raises(FileExistsError):
         organize._copy_then_remove(a, b)
     assert b.read_bytes() == b"someone else's" and a.read_bytes() == b"mine"
