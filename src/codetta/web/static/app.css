@@ -3641,13 +3641,19 @@ dialog.settings::backdrop { background: var(--bg); }
   .set-nav-head h2 { font-size: 30px; }
   .set-search input { height: 40px; font-size: 16px; }
   .set-nav-list { align-content: start; }
-  .set-nav-items { gap: 0; padding: 0 14px; border-radius: 14px; background: var(--surface); border: 1px solid var(--border); }
+  .set-nav-items { gap: 0; overflow: clip; border-radius: 14px; background: var(--surface); border: 1px solid var(--border); }
   .set-nav-head-line { margin: 0 15px 6px; font-size: 13px; }
   .set-nav-group + .set-nav-group { margin-top: 16px; }
-  .set-nav-item { min-height: 52px; padding: 6px 0; border-radius: 0; }
-  .set-nav-item + .set-nav-item { border-top: 1px solid var(--border); }
+  /* A row goes from edge to edge, so its highlight fills the card; only the line between two is inset. */
+  .set-nav-item { position: relative; min-height: 52px; padding: 6px 14px; border-radius: 0; }
+  .set-nav-item + .set-nav-item::before { content: ""; position: absolute; top: 0; inset-inline: 14px; height: 1px; background: var(--border); }
+  .set-nav-item:focus-visible { outline-offset: -3px; }
   .set-nav-item[aria-current="page"] { background: none; }
   .set-nav-item[aria-current="page"] .set-nav-title { color: inherit; }
+  @media (hover: none) { /* a finger's highlight goes when it lifts, not at the next tap */
+    .set-nav-item:hover { background: none; }
+    .set-nav-item:active { background: var(--hover); }
+  }
   .set-nav-sub, .set-nav-item > svg { display: block; }
   .set-head { padding: 4px 16px 8px; display: grid; grid-template-columns: 1fr; }
   .set-back { display: inline-flex; align-items: center; gap: 2px; justify-self: start; min-height: 44px; margin-left: -8px; padding: 0 8px;

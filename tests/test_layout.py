@@ -1037,6 +1037,19 @@ def test_settings_ask_again_when_an_answer_never_comes(page):
     assert len(asked) == 2 and page.locator("#set-mixes .loading").count() == 0
 
 
+@pytest.mark.parametrize("page", ["phone"], indirect=True)
+def test_a_settings_row_highlights_from_edge_to_edge(page):
+    """The pressed row fills its card, side to side, instead of stopping short of its edges."""
+    page.evaluate("""async () => { const src = document.querySelector('script[type=module]').src.replace(/app\\.js.*/, 'js/settings.js'); (await import(src)).openSettings(); }""")
+    page.locator(".set-nav-item").first.wait_for()
+    page.wait_for_timeout(500)
+    for card in page.locator(".set-nav-items").all():
+        outer = card.bounding_box()
+        for row in card.locator(".set-nav-item").all():
+            inner = row.bounding_box()
+            assert abs(inner["x"] - outer["x"]) <= 1.5 and abs(inner["width"] - outer["width"]) <= 3
+
+
 @pytest.mark.parametrize("page", ["phone", "phone-app", "desktop"], indirect=True)
 def test_a_playlists_page_is_laid_out_like_an_albums(page):
     """The cover up front, Play in reach above the player, and the rest in the ⋯ menu: reordering, a
