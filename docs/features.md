@@ -1266,6 +1266,10 @@ It's a strong hint, not proof. Some songs are released with an MP3 in them, and 
 no trace. **This one's fine** settles a song until its sound changes. Nothing is ever changed or deleted for you,
 and it all happens on your server.
 
+New music is checked for you. In the Inbox, Codetta listens to a few songs of each lossless album (all of them once
+one looks odd) and marks the album **May not be really lossless**. Tap that to see why. An album that would have
+filed itself waits for you instead. **Replace file…** gives the same warning before a new file takes a song's place.
+
 To check everything, switch on **May not be really lossless** in Settings → Library → Library health.
 Codetta then works through your lossless songs in the background, resting between them, so a big library takes
 a day or so. Editing tags doesn't make it start again.

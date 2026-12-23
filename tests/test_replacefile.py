@@ -57,6 +57,15 @@ def undo_last(c):
     return c.post(f"/api/activity/{c.get('/api/activity', params={'limit': 1}).json()[0]['id']}/undo").json()
 
 
+def test_a_new_file_that_isnt_really_lossless_says_so(client, monkeypatch):
+    from codetta.core.sourcecheck import Helper
+    said = {"cliffs": [[55.0, 16000], [55.0, 16000]], "level": 10.0, "peak": 1.0, "crowd": 1.0}
+    monkeypatch.setattr(Helper, "measure", lambda self, path, rate: said)
+    assert "lossy" in upload(client).json()["warnings"]
+    said["cliffs"] = [[8.0, 21000], [8.0, 21000]]
+    assert "lossy" not in upload(client).json()["warnings"]
+
+
 def test_a_better_copy_takes_its_place_with_everything_attached(client):
     c = client
     before, had = (c.music / OLD).read_bytes(), c.engine.load_metadata(c.music / OLD).tags

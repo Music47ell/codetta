@@ -14,6 +14,7 @@ import { mbMeta, mbThumb, openMusicBrainzFor } from "./musicbrainz.js";
 import { pollNotifications } from "./notifications.js";
 import { pickImport } from "./files.js";
 import { openSettings } from "./settings.js";
+import { openQuality } from "./quality.js";
 
 // ---- Inbox: new music waiting to be filed -------------------------------------------------------------
 
@@ -274,7 +275,9 @@ function inboxItem(g, d) {
           h("span", { class: `inbox-chip ${g.status}` }, INBOX_LABELS[g.status] || g.status, g.score != null && !["skipped", "error"].includes(g.status) ? ` · ${g.score}%` : ""),
           g.owned ? h("button", { class: "inbox-chip owned", type: "button", title: `Open ${g.owned.folder}`,
             onclick: () => { closeDialog($("#inbox-dialog")); navigate(g.owned.folder); } },
-          `Already in your library (${plural(g.owned.tracks, "song")})`) : null),
+          `Already in your library (${plural(g.owned.tracks, "song")})`) : null,
+          g.lossy ? h("button", { class: "inbox-chip owned", type: "button", title: "See why",
+            onclick: () => openQuality({ paths: g.paths }, loadInbox) }, "May not be really lossless") : null),
       note ? h("p", { class: "inbox-note", dir: g.status === "filed" ? "auto" : null }, note) : null,
       showSongs),
     h("div", { class: "inbox-actions" }, main, extras ? h("button", { class: "icon-btn inbox-more", type: "button", "aria-label": tr("More for {name}", { name }), "data-act": `more:${g.key}`,

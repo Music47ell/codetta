@@ -197,6 +197,45 @@ def test_auto_files_confident_matches(make_client, music):
     assert (music / "Coda Tester" / "Fixture Album (2024)" / "02 Middle.mp3").exists()
 
 
+LOSSY = {"cliffs": [[55.0, 16000], [55.0, 16000]], "level": 10.0, "peak": 1.0, "crowd": 1.0}
+
+
+def test_an_album_that_isnt_really_lossless_waits_for_you(make_client, music, monkeypatch):
+    """It would have filed itself; you hear about it first, and saying it's fine settles it."""
+    from codetta.core.sourcecheck import Helper
+    monkeypatch.setattr(Helper, "measure", lambda self, path, rate: LOSSY)
+    c = make_client()
+    c.put("/api/inbox/settings", json={"folder": "Downloads", "auto": True})
+    g = settle(c)["groups"][0]
+    assert g["status"] == "review" and "lossy copy" in g["note"] and g["lossy"] == {"odd": 1, "of": 1, "flag": True}
+    assert (music / ALBUM_DIR).exists()  # nothing moved
+    song = next(p for p in g["paths"] if p.endswith(".flac"))
+    assert c.post("/api/quality/songs", json={"paths": g["paths"]}).json()["songs"][0]["result"]["verdict"] == "likely"
+    assert c.post("/api/quality/fine", json={"path": song}).json()["fine"] is True
+    assert settle(c)["groups"][0]["lossy"] is None
+    assert c.post("/api/inbox/accept", json={"key": g["key"]}).json()["status"] == "filed"
+
+
+def test_an_album_waiting_anyway_gets_its_warning_later(make_client, monkeypatch):
+    from codetta.core.sourcecheck import Helper
+    monkeypatch.setattr(Helper, "measure", lambda self, path, rate: LOSSY)
+    c = make_client()
+    c.put("/api/inbox/settings", json={"folder": "Downloads"})
+    g = settle(c)["groups"][0]
+    assert g["status"] == "ready" and g["lossy"]["flag"]
+
+
+def test_a_song_that_cant_be_checked_never_holds_an_album_up(make_client, monkeypatch):
+    from codetta.core.sourcecheck import Helper
+
+    def broken(self, path, rate):
+        raise OSError("no")
+    monkeypatch.setattr(Helper, "measure", broken)
+    c = make_client()
+    c.put("/api/inbox/settings", json={"folder": "Downloads", "auto": True})
+    assert settle(c)["groups"][0]["status"] == "filed"
+
+
 def test_an_album_with_songs_missing_says_so(make_client, music):
     """A download that stopped halfway: the card says how many of the album's songs are there,
     instead of only "not sure"."""

@@ -129,13 +129,13 @@ async function work(token, waiting) {
   }
 }
 
-/** ``target``: {paths} or {folder}, as the other tools take it. */
-export async function openQuality(target) {
+/** ``target``: {paths} or {folder}, as the other tools take it. ``after`` runs when the window closes. */
+export async function openQuality(target, after = null) {
   const token = ++cq.token;
   Object.assign(cq, { songs: [], open: null, left: 0 });
   const dialog = $("#cq-dialog");
   openDialog(dialog);
-  dialog.addEventListener("close", () => { if (token === cq.token) cq.token++; }, { once: true });
+  dialog.addEventListener("close", () => { if (token === cq.token) cq.token++; after?.(); }, { once: true });
   setKids($("#cq-body"), h("p", { class: "loading" }, "Loading…"));
   setKids($("#cq-foot"), h("span", { class: "spacer" }), h("button", { class: "btn", type: "button", "data-close": true }, "Close"));
   let d;

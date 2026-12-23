@@ -47,7 +47,7 @@ def describe(engine: MetadataEngine, file: Path) -> dict:
     q = quality(_track(meta)) or {}
     return {"quality": q.get("label", ""), "detail": q.get("detail", ""), "tier": q.get("tier", ""), "kbps": q.get("kbps", 0),
             "duration": meta.duration or 0, "size": file.stat().st_size, "title": first("title"), "artist": first("artist"),
-            "md5": meta.audio_md5, "cover": engine.read_artwork(file) is not None}
+            "track": _track(meta), "md5": meta.audio_md5, "cover": engine.read_artwork(file) is not None}
 
 
 def warnings(was: dict, now: dict) -> list[str]:

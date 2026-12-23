@@ -17,6 +17,7 @@ const WARNINGS = {
   same: "It's the very same sound as the file you have.",
   length: "The lengths differ, so it may be another version, or another song.",
   title: "Its own title is different. Is it the right song?",
+  lossy: "It looks made from an MP3 or an AAC, so it may not be really lossless.",
   lower: "It's lower quality than the file you have.",
 };
 

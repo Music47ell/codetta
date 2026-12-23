@@ -75,6 +75,8 @@ def register(app, shared) -> None:
     sk_set_aside = shared.later("sk_set_aside")  # defined in routes/soulseek.py
     soulseek_matched = shared.later("soulseek_matched")  # defined in routes/soulseek.py
 
+    album_quality = shared.later("album_quality")  # defined in routes/quality.py
+
     inbox = InboxStore(settings.config_dir / "inbox.json", settings.inbox_settle_seconds)
 
     def downloads_complete(paths: list[str]) -> bool:
@@ -163,11 +165,33 @@ def register(app, shared) -> None:
                              release=best, score=best["score"], recordings=recordings,
                              note="" if exact else why_unsure(best, files, title))
             if settled and exact and inbox_auto(key):
+                # The last moment to notice it isn't really lossless: after this nobody looks at it.
+                if (inbox_quality(g) or {}).get("flag"):
+                    with inbox.lock:
+                        if inbox.groups.get(key) is g and g.status == READY:
+                            inbox.update(key, status=REVIEW, note="It matched, but it looks made from a lossy copy, so it wasn't filed by itself.")
+                    return
                 inbox_file(key, automatic=True)
         except HTTPException as exc:
             if exc.status_code == 409 and key in inbox_filing:
                 return  # someone tapped "File" a moment earlier: that filing carries on
             settle(status=INBOX_ERROR, title=title, artist=artist, note=str(exc.detail))
+
+    def inbox_quality(g, measure: bool = True) -> dict | None:
+        """Check quality on an album in the Inbox, kept with it. None if the album changed meanwhile."""
+        paths = list(g.paths)
+        found = album_quality(paths, measure)
+        with inbox.lock:
+            if inbox.groups.get(g.key) is not g or g.paths != paths:
+                return None
+            g.lossy = found
+            inbox.save()
+        return found
+
+    def inbox_quality_again(rel: str) -> None:
+        """You said a song is fine (or took it back): its album's warning is worked out again."""
+        for g in [g for g in list(inbox.groups.values()) if rel in g.paths]:
+            inbox_quality(g, measure=False)
 
     def inbox_auto(key: str) -> bool:
         """File a confident match without asking? Soulseek downloads follow the
@@ -177,7 +201,7 @@ def register(app, shared) -> None:
             return not soulseek_store.settings.review
         return inbox.settings.auto
 
-    inbox_filing: set[str] = set()
+    inbox_filing = inbox.filing
     inbox_filing_lock = threading.Lock()
 
     def inbox_file(key: str, release: str | None = None, recordings: dict | None = None, automatic: bool = False,
@@ -291,8 +315,21 @@ def register(app, shared) -> None:
             with inbox.lock:
                 nxt = next((g.key for g in inbox.groups.values() if g.status == WAITING), None)
             if nxt is None:
-                inbox_summary(done)
-                return
+                if done:
+                    inbox_summary(done)
+                    done = []
+                # Matched and waiting for you: is it really lossless? Nothing waits for this, and new
+                # music goes first.
+                with inbox.lock:
+                    g = next((g for g in inbox.groups.values() if g.lossy is None and g.status in (READY, REVIEW, LOCAL, NO_MATCH)), None)
+                if g is None:
+                    return
+                try:
+                    inbox_quality(g)
+                except Exception as exc:  # noqa: BLE001 - never let one album stop the queue
+                    log.warning("Inbox: couldn't check the quality of %s: %s", g.key, exc)
+                    g.lossy = {}
+                continue
             done.append(nxt)
             try:
                 inbox_match(nxt)
@@ -456,6 +493,7 @@ def register(app, shared) -> None:
                 return {"key": g.key, "files": len(g.paths), "paths": g.paths[:1000], "status": g.status,
                         "title": title, "artist": artist, "release": g.release, "score": g.score,
                         "recordings": g.recordings, "note": g.note, "dest": g.dest,
+                        "lossy": g.lossy if (g.lossy or {}).get("flag") and g.status != FILED else None,
                         "owned": inbox_owned(g) if g.status not in (FILED, DOWNLOADING) else None,
                         "transfer": (imports.get(g.key) or (folder_progress(transfers, {p.rsplit("/", 1)[-1] for p in g.paths})
                                                             if transfers else None)) if coming else None}
@@ -463,7 +501,7 @@ def register(app, shared) -> None:
             # An import whose first song isn't in yet has no files to find: shown all the same.
             known = {g.key for g in groups}
             soon = [{"key": key, "files": 0, "paths": [], "status": DOWNLOADING, "title": "", "artist": "", "release": None,
-                     "score": None, "recordings": {}, "note": "", "dest": "", "owned": None, "transfer": t}
+                     "score": None, "recordings": {}, "note": "", "dest": "", "lossy": None, "owned": None, "transfer": t}
                     for key, t in imports.items() if key not in known and folder and key.startswith(f"{folder}/")]
             return {
                 # A downloads folder mounted outside the music folder (e.g. slskd's), offered first.
@@ -595,4 +633,4 @@ def register(app, shared) -> None:
         inbox_start()
         return inbox_out()
 
-    shared.share(confident_match=confident_match, inbox=inbox, arriving=arriving, inbox_file=inbox_file, inbox_start=inbox_start)
+    shared.share(confident_match=confident_match, inbox=inbox, arriving=arriving, inbox_file=inbox_file, inbox_start=inbox_start, inbox_quality_again=inbox_quality_again)

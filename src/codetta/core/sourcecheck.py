@@ -30,6 +30,7 @@ from codetta.core.damage import DamageChecker, ffmpeg
 
 DETECTOR = 1  # how songs are measured: a new one measures every song again
 TIMEOUT = 300  # seconds for one song
+SAMPLE = 4  # songs of a new album checked first (the Inbox); all of them once one looks odd
 PICTURES = 24  # kept in memory, most recently looked at
 
 # The cut-offs, from songs turned into MP3, AAC, Opus and Vorbis and back, against untouched ones.
@@ -53,6 +54,10 @@ def judge(m: dict) -> dict:
     if seen:
         return {"verdict": "likely" if sure else "maybe", "why": "cliff"} | where
     return {"verdict": "clean"}
+
+
+def odd(verdict: str | None) -> bool:
+    return verdict in ("maybe", "likely")
 
 
 def suspicious(verdicts: list[str]) -> bool:

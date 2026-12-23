@@ -179,6 +179,8 @@
   ]
  },
  "strings": {
+    "It looks made from an MP3 or an AAC, so it may not be really lossless.": "Parece hecho de un MP3 o un AAC, así que puede que no sea sin pérdida de verdad.",
+    "It matched, but it looks made from a lossy copy, so it wasn't filed by itself.": "Coincide, pero parece hecho de una copia con pérdida, así que no se archivó solo.",
     "Check quality": "Comprobar calidad",
     "Nothing suspicious": "Nada sospechoso",
     "Might be from a lossy copy": "Puede venir de una copia con pérdida",

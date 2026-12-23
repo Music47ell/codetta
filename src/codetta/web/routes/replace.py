@@ -74,7 +74,10 @@ def register(app, shared) -> None:
 
         def compare() -> dict:
             was, now = rf.describe(engine, library.resolve(rel)), rf.describe(engine, file)
-            return {"token": token, "was": was, "now": now, "warnings": rf.warnings(was, now)}
+            warnings = rf.warnings(was, now)
+            if "same" not in warnings and shared.upload_quality(file, now["track"]):
+                warnings.append("lossy")
+            return {"token": token, "was": was, "now": now, "warnings": warnings}
         try:
             return await run_in_threadpool(compare)
         except (MetadataError, FileNotFoundError) as exc:

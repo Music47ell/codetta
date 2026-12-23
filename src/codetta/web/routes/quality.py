@@ -9,14 +9,18 @@
 from __future__ import annotations
 
 import subprocess  # nosec B404: only for the name of its errors
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
 
 from fastapi import HTTPException, Query, Response
 
 from codetta.core import quality
 from codetta.core.describe import describe_file
-from codetta.core.library import LibraryPathError, TooManyFilesError, audio_files, is_special
-from codetta.core.sourcecheck import Helper, SourceChecker, SourceStore, identity, judge, lossless
+from codetta.core.library import INBOX, LibraryPathError, TooManyFilesError, audio_files, is_special
+from codetta.core.sourcecheck import SAMPLE, Helper, SourceChecker, SourceStore, identity, judge, lossless, odd, suspicious
 from codetta.web.common import MAX_PATH_CHARS, MAX_PATHS_PER_REQUEST, QualityCheckIn, QualityFineIn, QualitySongsIn, _unique
+
+LOSSY_ONLY = {".mp3", ".aac", ".ogg", ".opus", ".mpc", ".wma"}  # nothing to look for, so not even opened
 
 
 def register(app, shared) -> None:
@@ -48,9 +52,13 @@ def register(app, shared) -> None:
             raise HTTPException(409, "Check quality needs ffmpeg and numpy, which aren't installed on this server "
                                      "(both are included in the Docker image).")
 
+    def off_limits(rel: str) -> bool:
+        """Recently deleted and the like. The Inbox is fine: that's where a check matters most."""
+        return is_special(rel) and not rel.startswith(INBOX + "/")
+
     def look(rel: str) -> tuple[dict, str]:
         """A song's details as the file is now (not as the index last saw it), and whose sound it has."""
-        if is_special(rel):
+        if off_limits(rel):
             raise HTTPException(422, "Choose songs inside your music folder.")
         file = library.resolve(rel)
         if not file.is_file():
@@ -73,6 +81,47 @@ def register(app, shared) -> None:
                 "quality": badge.get("detail") or badge.get("label") or "", "rate": track.get("sample_rate") or 44100,
                 "lossless": lossless(track), "result": judge(found[0]) if found else None, "fine": bool(found and found[1])}
 
+    def known_or_measured(rel: str, measure: bool = True) -> str | None:
+        """A song's verdict ("clean" when you said it's fine), or None when there's none to give."""
+        try:
+            track, who = look(rel)
+            if not lossless(track):
+                return None
+            found = store.get(rel, who)
+            if found is None:
+                if not measure:
+                    return None
+                store.record(rel, who, helper.measure(library.resolve(rel), track.get("sample_rate") or 0))
+                found = store.get(rel, who)
+        except (HTTPException, LibraryPathError, OSError, ValueError, subprocess.SubprocessError):
+            return None  # gone, or not to be read: never a reason to stop
+        return "clean" if found is None or found[1] else judge(found[0])["verdict"]
+
+    def album_quality(rels: list[str], measure: bool = True) -> dict:
+        """New music (the Inbox): a few songs of the album, and all of them once one looks odd.
+        {} when there's nothing to say, else {"odd": n, "of": checked, "flag": worth a warning}."""
+        if not helper.available:
+            return {}
+        songs = [p for p in rels if Path(p).suffix.lower() not in LOSSY_ONLY]
+        some = songs[::max(1, len(songs) // SAMPLE)][:SAMPLE] if measure else songs
+        with ThreadPoolExecutor(2) as pool:
+            said = list(pool.map(lambda p: known_or_measured(p, measure), some))
+            if measure and any(odd(v) for v in said):
+                said += pool.map(known_or_measured, [p for p in songs if p not in set(some)])
+        said = [v for v in said if v]
+        return {"odd": sum(map(odd, said)), "of": len(said), "flag": suspicious(said)} if said else {}
+
+    def upload_quality(file: Path, track: dict) -> bool:
+        """Does a file that isn't in the library (Replace file) look made from a lossy copy?"""
+        if not helper.available or not lossless(track):
+            return False
+        try:
+            return odd(judge(helper.measure(file, track.get("sample_rate") or 0))["verdict"])
+        except (OSError, ValueError, subprocess.SubprocessError):
+            return False
+
+    shared.share(album_quality=album_quality, upload_quality=upload_quality)
+
     @app.post("/api/quality/songs")
     def quality_songs(body: QualitySongsIn) -> dict:
         ready()
@@ -88,7 +137,7 @@ def register(app, shared) -> None:
             try:
                 track, who = look(rel)
             except HTTPException:
-                if len(rels) == 1 or is_special(rel):
+                if len(rels) == 1 or off_limits(rel):
                     raise
                 continue  # one broken file among many: Library health says so
             out.append(answer(rel, track, store.get(rel, who)))
@@ -139,4 +188,5 @@ def register(app, shared) -> None:
             raise HTTPException(409, "Check that song first.")
         store.record(rel, who, found[0])
         store.set_fine([(rel, who)], body.fine)
+        shared.inbox_quality_again(rel)  # its album may be waiting in the Inbox with a warning
         return answer(rel, track, store.get(rel, who))

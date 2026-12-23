@@ -78,6 +78,7 @@ class Group:
     dest: str = ""  # where it was filed (a library folder)
     source: str = ""  # the Soulseek job that brought it ("" = it just appeared)
     upgrade: str = ""  # a library folder it replaces when filed (Find in slskd on an album)
+    lossy: dict | None = None  # Check quality: {"odd": songs that look made from a lossy copy, "of": songs checked}
     updated: float = 0.0
 
 
@@ -194,6 +195,7 @@ class InboxStore:
         # Also set by the app: is an import still bringing songs into this album (core/arriving.py)?
         self.importing: Callable[[str], bool] = lambda key: False
         self.groups: dict[str, Group] = {}
+        self.filing: set[str] = set()  # being filed right now: their files are changing and moving, so a re-read leaves them be
         self._load()
 
     def _load(self) -> None:
@@ -235,6 +237,8 @@ class InboxStore:
             now = time.time()
             for key, paths in found:
                 keys.add(key)
+                if key in self.filing:
+                    continue
                 sig, newest = signature(library, paths, now)
                 g = self.groups.get(key)
                 unchanged = g is not None and g.signature == sig
@@ -267,7 +271,7 @@ class InboxStore:
                         g.status, g.note = WAITING, ""
                     elif g.status == DOWNLOADING:
                         g.note = arriving
-            for key in [k for k, g in self.groups.items() if k not in keys and g.status != FILED]:
+            for key in [k for k, g in self.groups.items() if k not in keys and k not in self.filing and g.status != FILED]:
                 del self.groups[key]
             # Filed albums are kept for a while so the list can say where they went.
             filed = sorted((g for g in self.groups.values() if g.status == FILED), key=lambda g: -g.updated)
