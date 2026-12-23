@@ -55,7 +55,7 @@ function render(d) {
   setKids(box, h("div", { class: "sk-settings" },
     h("label", { class: "switch-row" },
       h("span", { class: "switch-text" }, h("span", { class: "switch-title" }, "Let a dashboard read Codetta's numbers"),
-        h("span", { class: "switch-sub" }, "With a key of its own that only reads these numbers: it can't play, search or change anything.")),
+        h("span", { class: "switch-sub" }, "How much music you have, what's playing and what needs a look, on your home page. Its key can only read these.")),
       toggle),
     d.on ? h("div", { class: "sk-fields" },
       h("p", { class: "hint" }, "For Homepage, paste this into services.yaml, under one of your groups:"),

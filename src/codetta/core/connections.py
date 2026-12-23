@@ -35,15 +35,13 @@ class Connection:
 CONNECTIONS: tuple[Connection, ...] = (
     Connection(
         "musicbrainz", "MusicBrainz",
-        "Match albums to the open music encyclopedia: official titles, credits, dates, labels, "
-        "catalog numbers, MusicBrainz IDs and cover art.",
+        "Match your albums to get the right titles, credits, dates and covers.",
         "The album and artist names you search for, and the IDs of releases you pick.",
         ("musicbrainz.org", "coverartarchive.org"), "MUSICBRAINZ",
     ),
     Connection(
         "deezer", "Deezer",
-        "Album details and big covers from Deezer's catalogue, for albums MusicBrainz doesn't have "
-        "yet (new releases often appear here first), or when it's down, and artist pictures. No account needed.",
+        "Albums MusicBrainz doesn't have yet, big covers and artist pictures. No account needed.",
         "The album and artist names you search for, the IDs of albums you pick, the names of artists "
         "whose pictures Codetta shows (each picture is downloaded once and kept on your server), and the "
         "name of the artist playing when Autoplay needs more songs.",
@@ -51,71 +49,64 @@ CONNECTIONS: tuple[Connection, ...] = (
     ),
     Connection(
         "itunes", "iTunes",
-        "Album details and high-resolution covers from Apple's iTunes catalogue, as another fallback "
-        "next to MusicBrainz and Deezer. No account needed.",
+        "Another place to find albums and high-resolution covers. No account needed.",
         "The album and artist names you search for, and the IDs of albums you pick.",
         ("itunes.apple.com", "is1-ssl.mzstatic.com"), "ITUNES",
     ),
     Connection(
         "applemotion", "Apple Music animated covers",
-        "The moving covers Apple Music shows for many albums, in Codetta's player and at the top of the "
-        "album's page. Each one is found once by the album's name, saved on your server and played from "
-        "there. Apple has no official way to get these, so they may stop being found if Apple changes "
-        "its site; your own cover.mp4 in an album folder always works.",
+        "Moving covers in the player and on album pages. Apple has no official way to get these, so they "
+        "could stop working; a cover.mp4 of your own always works.",
         "The album and artist names of albums you play or open, and requests for the album's page and "
         "its video on Apple Music.",
         ("itunes.apple.com", "music.apple.com", "mvod.itunes.apple.com"), "APPLE_MOTION",
     ),
     Connection(
         "discogs", "Discogs",
-        "Album details, credits and covers from the Discogs database: strong for vinyl, electronic music "
-        "and rare or regional releases. Searching needs your own free Discogs token.",
+        "Strong for vinyl, electronic music and rare releases. Needs your own free Discogs token.",
         "The album and artist names you search for, the IDs of releases you pick, and your Discogs token.",
         ("api.discogs.com", "i.discogs.com"), "DISCOGS",
     ),
     Connection(
         "acoustid", "AcoustID: identify by sound",
-        "Recognise tracks by how they sound, even untagged ones, to find the right MusicBrainz "
-        "release. Works together with MusicBrainz, and needs your own free AcoustID account from 2027.",
+        "Recognises songs by how they sound, even without tags. Works with MusicBrainz, and needs your "
+        "own free AcoustID account from 2027.",
         "A fingerprint of each track's sound (a short code, never the audio itself) and its length, "
         "when you press Listen, with your AcoustID account's key.",
         ("api.acoustid.org",), "ACOUSTID",
     ),
     Connection(
         "lyrics", "LRCLIB lyrics",
-        "Find plain and synced lyrics for a track.",
+        "Lyrics for your songs, in time with the music when there are any.",
         "The track's artist, title, album and length, when you press Find lyrics, or open the lyrics of a "
         "playing song that has none in its file.",
         ("lrclib.net",), "LYRICS_LOOKUP",
     ),
     Connection(
         "playlistlinks", "Playlist links",
-        "Make a playlist here from a Deezer, Spotify or Apple Music playlist link you paste: the song list "
-        "is read from its public page and matched with your own music. Nothing is played or downloaded from "
-        "the service, and no account is needed.",
+        "Paste a Deezer, Spotify or Apple Music playlist link to make it here from your own music. "
+        "Nothing is downloaded, and no account is needed.",
         "The ID of a playlist you paste, to the service it's from, only when you import it.",
         ("api.deezer.com", "open.spotify.com", "music.apple.com", "link.deezer.com", "spotify.link"), "PLAYLIST_LINKS",
     ),
     Connection(
         "slskd", "Soulseek (slskd)",
-        "Find and download music on the Soulseek network through your own slskd: type !slskd in the "
-        "search bar, or use Find in slskd on an album. Downloads land in the inbox for a review.",
+        "Find and download music on Soulseek through your own slskd. Downloads land in the Inbox.",
         "Your searches go to your slskd, which asks other Soulseek users. Downloads come from them, "
         "and slskd shares the folders you chose with them in return.",
         ("your slskd server", "the Soulseek network"), "SLSKD",
     ),
     Connection(
         "lidarr", "Lidarr",
-        "Keep your Lidarr in step: after Codetta changes files in Lidarr's folders, Lidarr rescans them "
-        "straight away, and Codetta warns you when Lidarr's settings would undo your fixes.",
+        "Lidarr rescans what Codetta changes, and Codetta warns you if Lidarr's settings would undo it.",
         "Which folders changed, sent to your own Lidarr. Codetta also reads Lidarr's folders and "
         "settings.",
         ("your Lidarr server",), "LIDARR",
     ),
     Connection(
         "mediaserver", "Music server",
-        "Your Navidrome, Jellyfin, Emby, Plex or Lyrion picks up Codetta's changes straight away: after Codetta "
-        "changes files, it asks the server for a quick scan, so edits show up in your player.",
+        "Already use Navidrome, Jellyfin, Emby, Plex or Lyrion? Codetta asks it for a quick scan after "
+        "changing files, so your edits show up there.",
         "Only a request to scan, sent to your own server when files change.",
         ("your music server",), "MEDIA_SERVER",
     ),
@@ -146,24 +137,22 @@ CONNECTIONS: tuple[Connection, ...] = (
     ),
     Connection(
         "popular", "Popular songs",
-        "A star beside an album's most popular songs in Home, and an artist's most popular songs on their page, from ListenBrainz's public listening counts "
-        "(or Deezer's chart for songs without MusicBrainz IDs, when Deezer is on too). No account needed.",
+        "Stars an album's most popular songs, and shows an artist's on their page. No account needed.",
         "The MusicBrainz recording IDs of the songs on an album you open in Home, or of the artist whose page you open, "
         "once a month at most (to Deezer: the album and artist names instead).",
         ("api.listenbrainz.org", "api.deezer.com"), "POPULAR",
     ),
     Connection(
         "wikipedia", "Wikipedia bios",
-        "A short bio at the top of an artist's folder and of a genre in Home, from Wikipedia, in your "
-        "language when there is one. Artist bios also need MusicBrainz, which points to the right Wikipedia page.",
+        "A short bio for artists and genres, in your language when there is one. Artist bios also need "
+        "MusicBrainz.",
         "The Wikidata ID of the artist (from MusicBrainz) or genre, when you open it. Once a month, a request for "
         "Wikidata's list of music genres, which says nothing about your music.",
         ("www.wikidata.org", "query.wikidata.org", "wikipedia.org"), "WIKIPEDIA",
     ),
     Connection(
         "push", "Phone notifications",
-        "Codetta's notifications on your phone's lock screen, through ntfy, Gotify or a webhook (set it up "
-        "in Settings → Notifications).",
+        "Codetta's notifications on your lock screen. Set it up in Settings → Notifications.",
         "The title and text of each notification you chose to send (like an album name in the inbox), "
         "to the ntfy, Gotify or webhook address you set.",
         ("ntfy.sh or your own ntfy", "your Gotify server", "your webhook"), "PUSH",

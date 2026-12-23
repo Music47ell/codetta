@@ -14,7 +14,9 @@ All notable changes to Codetta. Versions follow [Semantic Versioning](https://se
 
 - **Writers are saved now.** MusicBrainz credits most modern songs to a "writer" rather than a composer and a lyricist, and a match left those names out. They go into a Writer tag now, as Picard writes it. For albums you matched before, **Check for updates**, in the menu beside Match on the album, fills them in. And **Artist names** (Settings → Library) counts for writers, producers and the rest too.
 
-- **Settings that point the way.** The list is in four groups (You, Your music, Works with, Codetta) with plain line icons and short descriptions that fit on a phone. General and Listening are split into named cards, and say things in one line instead of three. Two or three choices sit side by side; four or more are a drop-down.
+- **Settings that point the way.** The list is in four groups (You, Your music, Works with, Codetta) with plain line icons and short descriptions that fit on a phone. General and Listening are split into named cards, and say things in one line instead of three. Two or three choices sit side by side; four or more are a drop-down. Library has the everyday settings first, with the advanced ones (editions, clean-ups, rules, tagger scripts) folded until you want them. In Connections each service is one plain sentence, and **What it sends** under it still lists exactly what goes where.
+
+- **Fix: the Inbox settings fit on a phone.** A long folder path pushed the page past the edge of the screen, with its switches and Save out of reach.
 
 - **Replace a song's file.** Found a better copy? Right-click a song in the Library (or press and hold it on a phone) and choose **Replace file…**. Codetta shows the two side by side first, and says when the new one looks like another song or isn't as good. Your tags and cover go onto it (or keep its own), and its plays, hearts, ratings and playlists stay, even when an MP3 becomes a FLAC. The old file waits in Recently deleted for 30 days, and one Undo brings it back.
 

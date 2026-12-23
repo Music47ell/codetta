@@ -138,7 +138,7 @@ export async function careSettings() {
     updateCareSlot();
   });
   return h("div", { class: "set-pad" },
-    h("p", { class: "hint set-lead" }, "Codetta goes through your music one album at a time. It only changes an album when it's sure it found the right one, and you can undo anything in Activity."),
+    h("p", { class: "hint set-lead" }, "Goes through your music one album at a time, and only changes what it's sure about. You can undo anything in Activity."),
     pick.box, h("div", { class: "set-actions" }, save));
 }
 
@@ -605,7 +605,7 @@ export async function patternSettings() {
   });
   reset.addEventListener("click", () => { field.input.value = s.default; field.input.dispatchEvent(new Event("input")); });
   return h("div", { class: "set-pad" },
-    h("p", { class: "hint set-lead" }, "How Codetta names files and folders when it moves them: Organize, Auto-match (with names and folders on) and the inbox all use this pattern."),
+    h("p", { class: "hint set-lead" }, "The names Codetta gives files and folders when it moves them."),
     field.el,
     h("div", { class: "set-actions" }, reset, save));
 }
@@ -641,7 +641,7 @@ export async function taggerSettings() {
     catch (err) { toast(err.message, "error"); save.disabled = false; }
   });
   return h("div", { class: "set-pad" },
-    h("p", { class: "hint set-lead" }, "Picard's tagger scripts, pasted as they are. The ones that are on run on each song before your naming pattern, so their %_name% values and $set_a/$get_a work in it. To write what they change into the files, use Run tagger scripts in a folder's ⋯ menu (you see every change first)."),
+    h("p", { class: "hint set-lead" }, "They run on each song before your naming pattern, so %_name% values and $set_a/$get_a work in it. To write what they change into the files, use Run tagger scripts in a folder's ⋯ menu."),
     list, h("div", { class: "set-actions" }, add, save));
 }
 
@@ -656,7 +656,7 @@ export async function autoActionSettings() {
     catch (err) { toast(err.message, "error"); }
   };
   return h("div", { class: "set-pad" },
-    h("p", { class: "hint set-lead" }, "Actions that run by themselves every time an album is matched: Match on MusicBrainz, the Inbox (Import and match too) and Auto-match. What they change shows in the match's review and is undone with it."),
+    h("p", { class: "hint set-lead" }, "What they change shows in the match's review, and is undone with it."),
     h("div", { class: "auto-actions" }, d.actions.map((a) => h("label", { class: "check auto-action" },
       h("input", { type: "checkbox", checked: chosen.has(a.id), onchange: (e) => { (e.target.checked ? chosen.add : chosen.delete).call(chosen, a.id); save(); } }),
       h("span", { class: "auto-action-text" }, h("strong", {}, a.label), h("span", { class: "hint" }, a.description))))));

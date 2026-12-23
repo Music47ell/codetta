@@ -1694,6 +1694,17 @@ dialog.sheet.closing::backdrop { animation: fade-out 150ms ease forwards; }
 .conn-row input[role="switch"] { margin-top: 2px; }
 .conn-sends { font-size: 12px; color: var(--faint); margin-top: 2px; }
 .conn-sends b { font-weight: 600; color: var(--muted); }
+/* In Settings what a connection sends is folded under it: the switches read at a glance, the details are one tap away. */
+.conn-more { margin-top: -8px; }
+.conn-more > summary::after, .inbox-mount > summary::after { content: ""; width: 5px; height: 5px; margin-inline-start: 7px; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: rotate(-45deg); transition: transform var(--dur) var(--ease-out); }
+.conn-more[open] > summary::after, .inbox-mount[open] > summary::after { transform: rotate(45deg); }
+.conn-more > summary, .inbox-mount > summary { list-style: none; }
+.conn-more > summary::-webkit-details-marker, .inbox-mount > summary::-webkit-details-marker { display: none; }
+#set-confidence .hint, .inbox-fields .field .hint { line-height: 1.4; }
+.conn-more > summary { width: fit-content; min-height: 30px; display: flex; align-items: center; cursor: pointer; font-size: 12.5px; color: var(--muted); }
+.conn-more > .conn-sends { margin: 0 0 8px; color: var(--muted); line-height: 1.45; }
+.conn-switch > .conn-row { padding: 12px 0 8px; }
+@media (pointer: coarse), (max-width: 760px) { .conn-more { margin: -12px 0 -2px; } .conn-more > summary { min-height: 44px; } }
 .conn-hosts { font-family: var(--mono); font-size: 11px; overflow-wrap: anywhere; }
 .conn-lock { font-size: 12px; color: var(--warning); margin-top: 2px; }
 .conn-row.locked { cursor: default; }
@@ -2188,7 +2199,8 @@ html.st-player .browser { padding-bottom: 120px; }
 }
 .notif-empty { padding: 6px 10px 12px; font-size: 13px; color: var(--muted); }
 .inbox-mount-help { display: grid; gap: 4px; padding: 10px 12px; border-radius: 8px; background: var(--hover); font-size: 13px; color: var(--muted); }
-.inbox-mount-help strong { color: var(--text); }
+.inbox-mount { margin-bottom: 8px; }
+.inbox-mount > summary { cursor: pointer; font-size: 13px; color: var(--muted); }
 .inbox-mount-help pre { margin: 2px 0; font-family: var(--mono); font-size: 12px; color: var(--text); white-space: pre-wrap; }
 .inbox-chip.downloading { background: var(--accent-soft); color: var(--spot); } /* waiting, maybe for hours: no motion */
 
@@ -2383,6 +2395,11 @@ html.st-player .browser { padding-bottom: 120px; }
 .set-fold > summary::after { content: ""; width: 7px; height: 7px; margin: 0 4px 0 2px; border: solid var(--faint); border-width: 0 1.8px 1.8px 0;
   transform: rotate(-45deg); transition: transform var(--dur) var(--ease-out); }
 .set-fold[open] > summary::after { transform: rotate(45deg); }
+.set-folds > .set-fold { margin-top: 0; }
+.set-folds > .set-fold:first-child { border-top: 0; }
+.set-folds > .set-fold > summary { min-height: 60px; padding: 8px 0; }
+.set-folds > .set-fold > summary .switch-text { flex: 1; min-width: 0; }
+.set-folds > .set-fold > div > .set-pad { padding-top: 4px; }
 .set-fold > .mb-lead { margin-top: 0; font-size: 13px; color: var(--muted); }
 @media (max-width: 760px) {
   .health-item { grid-template-columns: 48px minmax(0, 1fr); }
@@ -3158,7 +3175,7 @@ dialog:focus { outline: none; }
 .care-folder strong, .care-folder span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .care-folder span { font-size: 12.5px; color: var(--muted); }
 
-.inbox-found { margin: -4px 0 10px; font-size: 13px; font-weight: 500; display: flex; gap: 6px; align-items: baseline; }
+.inbox-found { min-width: 0; overflow-wrap: anywhere; margin: -4px 0 10px; font-size: 13px; font-weight: 500; display: flex; gap: 6px; align-items: baseline; }
 .inbox-found::before { content: ""; width: 7px; height: 7px; border-radius: 50%; flex: none; transform: translateY(-1px); }
 .inbox-found.ok { color: #2e8b57; } .inbox-found.ok::before { background: #2e8b57; }
 .inbox-found.bad { color: var(--danger); } .inbox-found.bad::before { background: var(--danger); }
@@ -3590,7 +3607,7 @@ dialog.settings::backdrop { background: var(--bg); }
 .set-rows > .set-group { margin: 0; padding: 18px 0 4px; }
 .set-rows .set-subgroup { margin: 0; padding: 18px 0 4px; }
 .set-card .profile { padding: 14px 0; border-bottom: 0; }
-.set-pad { padding: 14px 0; display: grid; gap: 12px; }
+.set-pad { padding: 14px 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; } /* never wider than its card, however long a path is */
 .set-pad > .field { margin: 0; }
 .set-pad > .hint { margin: 0; } /* the gap is enough: no space left over at the end */
 .set-card.set-pad { margin: 0; padding: 14px 16px; } /* a card that is one text */
@@ -3916,9 +3933,9 @@ dialog.confirm.wipe-final-step .sheet-head h2 { width: 100%; }
 @media (max-width: 760px) { .pl-link-text, .pl-link-name { font-size: 16px; } } /* 16px: an iPhone doesn't zoom in on them */
 /* Settings → Backup */
 .set-backup { display: flex; flex-direction: column; gap: 10px; }
-.set-backup p { margin: 0; }
-.set-backup .set-subgroup { margin: 6px 0 0; }
-.set-backup .set-subgroup:first-child { margin-top: 0; }
+.set-backup p { margin: 0; font-size: 13px; line-height: 1.4; color: var(--muted); }
+.set-backup h4 { margin: 0 0 -6px; font-size: 15px; font-weight: 600; }
+.set-backup-actions + h4 { margin-top: 12px; }
 .set-backup-actions { flex-wrap: wrap; }
 /* Settings → Listening → Moving from Navidrome */
 .set-nd { display: flex; flex-direction: column; gap: 10px; }

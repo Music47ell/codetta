@@ -358,25 +358,20 @@ export async function editionSettings() {
     h("label", { class: "field" }, h("span", { class: "field-label" }, "Preferred country"), country),
     sw("avoid_deluxe", "Prefer the standard edition", "Skip deluxe and expanded editions, unless your files match one.", p.avoid_deluxe),
     h("label", { class: "field" }, h("span", { class: "field-label" }, "iTunes store"), store),
-    h("p", { class: "hint" }, "Apple's catalogue differs by country, and some albums are only in some stores. Codetta tries the US store when this one has nothing."),
+    h("p", { class: "hint" }, "Some albums are only in some stores. The US one is tried when this one has nothing."),
     h("label", { class: "field" }, h("span", { class: "field-label" }, "Artist names"), names),
     langField,
-    h("p", { class: "hint" }, "“Their own name” writes Kanye West where a release credits “Kanye”. “In a language” uses MusicBrainz's name for them in it "
-      + "(米津玄師 is Kenshi Yonezu in English); names it doesn't know stay as credited. For albums matched from now on: match an album again to rename its artists."));
-  const save = h("button", { class: "btn primary", type: "button" }, "Save");
-  save.addEventListener("click", async () => {
-    save.disabled = true;
+    h("p", { class: "hint" }, "“Their own name” writes Kanye West where a release says “Kanye”. For albums matched from now on: match an album again to rename its artists."));
+  form.addEventListener("change", async () => { // saved as you go, like the rest of Settings
     try {
       await api("PUT", "/api/editions", { original_year: $('[name="original_year"]', form).checked, format: format.value,
         country: country.value, avoid_deluxe: $('[name="avoid_deluxe"]', form).checked, store: store.value,
         artist_names: names.value, artist_language: lang.value });
       toast("Saved", "success");
     } catch (err) { toast(err.message, "error"); }
-    finally { save.disabled = false; }
   });
   return h("div", { class: "set-pad" },
-    h("p", { class: "hint set-lead" }, "An album can have dozens of editions. When Codetta matches on its own (the inbox, Auto-match), it picks the one you'd pick."),
-    form, h("div", { class: "set-actions" }, save));
+    h("p", { class: "hint set-lead" }, "When Codetta matches on its own (the inbox, Auto-match), it picks the edition you'd pick."), form);
 }
 
 function mbPick(id) {

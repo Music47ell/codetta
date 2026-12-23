@@ -39,7 +39,7 @@ function draw() {
   });
   const save = h("button", { class: "btn primary", type: "button", onclick: () => saveRules(save) }, "Save");
   setKids(mr.box,
-    h("p", { class: "hint set-lead" }, "Fill tags your way every time an album is matched: on Match on MusicBrainz, in the Inbox and by Auto-match. Each rule fills one tag from the others, in order, with the same tags and functions as Organize. You see what they change before anything is written, and one Undo takes back the match and the rules together."),
+    h("p", { class: "hint set-lead" }, "Each rule fills one tag from the others, in order, with the same tags and functions as your naming pattern. You see the changes first, and one Undo takes back the match and the rules together."),
     h("datalist", { id: "mr-tags" }, TAGS.map((t) => h("option", { value: t }, fieldLabel(t)))),
     mr.rules.length ? list : h("p", { class: "hint" }, "No rules yet. Try one from Ideas…, like sort names that put “The” at the end."),
     h("div", { class: "mr-tools" }, add, ideas),

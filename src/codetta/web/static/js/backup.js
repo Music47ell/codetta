@@ -44,8 +44,8 @@ export function exportSettings() {
   const get = (format) => (e) => saveDownload(`/api/export?format=${format}`, e.currentTarget,
     { fallback: `codetta-library.${format}`, failed: "Couldn't export the library ({status}).", done: "Library exported" });
   return h("div", { class: "set-pad set-backup" },
-    h("p", {}, "A list of every song with its tags: a CSV opens in Excel, Numbers or Google Sheets, JSON is for scripts. Nothing in your music changes."),
-    h("p", { class: "hint" }, "The CSV has one column per tag, with several values in one cell (“Rock; Pop”). The JSON keeps each value apart. Lyrics and covers aren't included."),
+    h("p", {}, "Every song with its tags. CSV opens in Excel, Numbers or Google Sheets; JSON is for scripts."),
+    h("p", { class: "hint" }, "Lyrics and covers aren't included."),
     h("div", { class: "set-inline set-backup-actions" },
       h("button", { class: "btn primary", type: "button", onclick: get("csv") }, icon("download"), "Download CSV"),
       h("button", { class: "btn", type: "button", onclick: get("json") }, icon("download"), "Download JSON")));
@@ -120,12 +120,12 @@ export async function backupSettings() {
     const p = d.pending;
     const last = d.last_restore;
     return h("div", { class: "set-pad set-backup" },
-      h("h4", { class: "set-subgroup" }, "Back up"),
-      h("p", {}, "One file with everything that makes this Codetta yours: your account and everyone in your household, favourites, plays, playlists and mixes, connections, presets and settings. Your music isn't in it: back that up on its own."),
-      h("p", { class: "hint" }, "It holds your connections' keys and passwords, so keep it somewhere private."),
+      h("h4", {}, "Back up"),
+      h("p", {}, "Your account and household, favourites, plays, playlists, mixes, connections, presets and settings, in one file. Your music isn't in it."),
+      h("p", { class: "hint" }, "It holds keys and passwords, so keep it somewhere private."),
       h("div", { class: "set-inline set-backup-actions" },
         h("button", { class: "btn primary", type: "button", onclick: (e) => download(e.currentTarget) }, icon("download"), "Download a backup")),
-      h("h4", { class: "set-subgroup" }, "Restore"),
+      h("h4", {}, "Restore"),
       p ? [
         h("p", {}, tr("A backup made on {date} by Codetta {version} is ready to restore.", { date: day(p.made), version: p.app_version || "?" })),
         p.has_account === false ? h("p", { class: "hint" }, "It has no account in it, so your sign-in here stays as it is.") : null,
@@ -133,7 +133,7 @@ export async function backupSettings() {
           h("button", { class: "btn danger", type: "button", onclick: restore }, icon("undo"), "Restore and restart"),
           h("button", { class: "btn", type: "button", onclick: cancel }, "Cancel")),
       ] : [
-        h("p", {}, "Bring back a backup on this Codetta: after moving to a new server, or when something went wrong. What's here now is put aside first, not lost."),
+        h("p", {}, "After moving to a new server, or when something went wrong. What's here now is put aside first, not lost."),
         h("div", { class: "set-inline set-backup-actions" },
           h("button", { class: "btn", type: "button", onclick: choose }, icon("upload"), "Choose a backup…")),
       ],

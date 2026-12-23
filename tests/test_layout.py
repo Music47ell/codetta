@@ -1791,3 +1791,33 @@ def test_the_players_cards(page):
     d.locator("[aria-label='Up next']").click()
     page.wait_for_timeout(300)
     assert not d.locator(".sc-card").first.is_visible() and covered(d.locator(".ps-play")) == ""
+
+
+@pytest.mark.parametrize("page", ["phone", "desktop"], indirect=True)
+def test_settings_pages_keep_inside_their_cards(page):
+    """However long a folder's path is, nothing in Settings reaches past its card (the Inbox's switches and Save
+    once did, on a phone); the advanced parts open from their rows, and what a connection sends is a tap away."""
+    long = "/srv/" + "averylongfoldername" * 5 + "/music"
+
+    def status(route):
+        d = route.fetch().json()
+        route.fulfill(json={**d, "music_dir": long})
+    page.route("**/api/status", status)
+    page.route("**/api/inbox", lambda r: r.fulfill(json={**r.fetch().json(), "external": {"available": True, "path": long}}) if r.request.method == "GET" else r.continue_())
+    page.evaluate("""async () => { const src = document.querySelector('script[type=module]').src.replace(/app\\.js.*/, 'js/settings.js'); window.__open = (await import(src)).openSettings; }""")
+    for section in ("library", "inbox", "connections", "apps", "people", "backup"):
+        page.evaluate("(s) => { window.__open(s); }", section)
+        page.wait_for_timeout(1200)
+        page.evaluate("(s) => document.querySelectorAll(`.set-section[data-section=${s}] details`).forEach((d) => { d.open = true; })", section)
+        page.wait_for_timeout(200)
+        out = page.evaluate("""(s) => { const over = [];
+          for (const card of document.querySelectorAll(`.set-section[data-section=${s}] .set-card`)) {
+            const c = card.getBoundingClientRect(); if (!c.width) continue;
+            for (const el of card.querySelectorAll("input, select, button, p, label")) { const b = el.getBoundingClientRect();
+              if (b.width && b.right > c.right + 1 && !el.closest(".mm-chips, pre")) over.push(el.className || el.tagName); } }
+          return over; }""", section)
+        assert not out, f"{section}: {out[:4]}"
+    page.evaluate("() => { window.__open('connections'); }")
+    more = page.locator("[data-conn=musicbrainz] .conn-more")
+    assert "musicbrainz.org" in more.inner_text() and page.locator("#set-body [data-conn=push] .conn-row").count() == 1
+    assert page.locator("#conn-list .conn-row").count() == 0  # every connection has a place of its own

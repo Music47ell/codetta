@@ -137,7 +137,7 @@ export function missingSettings() {
   return h("div", { class: "set-pad" },
     h("label", { class: "switch-row" },
       h("span", { class: "switch-text" }, h("span", { class: "switch-title" }, "Albums you don't have"),
-        h("span", { class: "switch-sub" }, "On an artist's page, the albums MusicBrainz lists for them that aren't in your library. Needs the MusicBrainz connection.")),
+        h("span", { class: "switch-sub" }, "Shown on an artist's page, from MusicBrainz.")),
       sw),
     h("div", { class: "set-actions" }, restore));
 }

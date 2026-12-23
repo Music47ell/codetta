@@ -50,18 +50,22 @@ export function applyConnections() {
   if (state.editor) renderEditor();
 }
 
-function connectionRow(c, checked, onchange) {
+/** A connection's switch. ``fold``: what it sends is one tap away (Settings) instead of spelled out (the
+ *  first run, where you're choosing). */
+function connectionRow(c, checked, onchange, fold = false) {
   const input = h("input", { type: "checkbox", role: "switch", checked, disabled: !!c.locked_by });
   input.dataset.id = c.id;
   if (onchange) input.addEventListener("change", () => onchange(c, input));
-  return h("label", { class: `switch-row conn-row${c.locked_by ? " locked" : ""}` },
+  const sends = [c.sends, h("span", { class: "conn-hosts" }, ` → ${c.hosts.join(", ")}`)];
+  const row = h("label", { class: `switch-row conn-row${c.locked_by ? " locked" : ""}` },
     h("span", { class: "switch-text" },
       h("span", { class: "switch-title" }, c.name),
       h("span", { class: "switch-sub" }, c.summary),
-      h("span", { class: "conn-sends" }, h("b", {}, "Sends: "), c.sends, h("span", { class: "conn-hosts" }, ` → ${c.hosts.join(", ")}`)),
+      fold ? null : h("span", { class: "conn-sends" }, h("b", {}, "Sends: "), sends),
       c.locked_by ? h("span", { class: "conn-lock" }, `Set on the server by ${c.locked_by}.`) : null,
       c.unavailable ? h("span", { class: "conn-lock" }, c.unavailable) : null),
     input);
+  return fold ? h("div", { class: "conn-switch" }, row, h("details", { class: "conn-more" }, h("summary", {}, "What it sends"), h("p", { class: "conn-sends" }, sends))) : row;
 }
 
 function showWelcome() {
@@ -127,7 +131,7 @@ export function renderConnections() {
   }
   intro.textContent = conn.offline_locked
     ? "This server is set to stay offline (CODETTA_OFFLINE), so these can't be turned on."
-    : "Codetta never tracks you, and stays offline unless you turn these on. Only what's listed is sent, and only to these sites.";
+    : "Codetta never tracks you, and stays offline unless you turn these on. Under each one is what it sends, and where.";
   loadSlskd().then(renderSlskdSettings);
   loadLidarr().then(renderLidarrSettings);
   loadAudioMuse().then(renderAudioMuseSettings);
@@ -142,10 +146,10 @@ export function renderConnections() {
   // Each switch sits in its place in Settings (data-conn), right above its own setup box. One
   // without a place yet (a new connection) goes in the card at the end of Connections.
   const extras = [];
-  for (const [c, row] of conn.connections.map((c) => [c, connectionRow(c, c.enabled, onSwitch)])) {
+  for (const [c, row] of conn.connections.map((c) => [c, connectionRow(c, c.enabled, onSwitch, true)])) {
     const slot = document.querySelector(`#settings-dialog [data-conn="${c.id}"]`);
     if (!slot) { extras.push(row); continue; }
-    slot.querySelector(":scope > .conn-row")?.remove();
+    slot.querySelector(":scope > .conn-switch")?.remove();
     slot.prepend(row);
   }
   setKids($("#conn-list"), extras);
@@ -377,7 +381,7 @@ export function confidenceChooser(where) {
   const hint = h("span", { class: "hint" });
   const explain = () => {
     const c = CONFIDENCE.find((x) => x.id === select.value) || CONFIDENCE[0];
-    hint.textContent = `${c.sub} Every song still has to line up with the album, and anything Codetta does can be undone in Activity. ${usedBy}`;
+    hint.textContent = `${c.sub} ${usedBy}`;
   };
   select.disabled = true;
   explain();
@@ -409,8 +413,8 @@ export function inboxSettingsFields(s, folders, external = { available: false })
     status.hidden = false;
     status.className = `inbox-found ${ok ? "ok" : "bad"}`;
     status.textContent = ok
-      ? `Found: Codetta can see this folder. Send new music to ${v === "@inbox" ? (external.path || "/inbox")
-        : state.status?.music_dir ? `${state.status.music_dir.replace(/\/+$/, "")}/${v}` : `${v} in your music folder`}. Any tool that saves files can drop music there.`
+      ? `Codetta can see this folder. Save new music to ${v === "@inbox" ? (external.path || "/inbox")
+        : state.status?.music_dir ? `${state.status.music_dir.replace(/\/+$/, "")}/${v}` : `${v} in your music folder`}`
       : v === "@inbox" ? "Not found: Codetta can't see your downloads folder. Check that it's mounted at /inbox, then restart Codetta."
         : "Not found: this folder isn't in your music folder any more. Pick another one.";
   };
@@ -424,27 +428,26 @@ export function inboxSettingsFields(s, folders, external = { available: false })
   return h("div", { class: "inbox-fields" },
     h("label", { class: "field" }, h("span", { class: "field-label" }, "Inbox folder"), select),
     status,
-    !external.available ? h("div", { class: "inbox-mount-help" },
-      h("strong", {}, "Downloads somewhere else (like slskd's)?"),
+    !external.available ? h("details", { class: "inbox-mount" }, h("summary", {}, "Downloads somewhere else (like slskd's)?"), h("div", { class: "inbox-mount-help" },
       h("span", {}, "Add that folder to Codetta's Docker volumes as /inbox, then restart Codetta:"),
       h("pre", {}, "volumes:\n  - /path/to/downloads:/inbox"),
-      h("span", {}, "It'll then show up here as your downloads folder. (Without Docker: set CODETTA_INBOX_DIR.)")) : null,
+      h("span", {}, "It'll then show up here as your downloads folder. (Without Docker: set CODETTA_INBOX_DIR.)"))) : null,
     !connectionOn("musicbrainz") ? h("p", { class: "hint" }, "Online lookups are off, so albums are filed by their own tags. Turn on MusicBrainz in Settings → Connections to match them automatically.") : null,
     h("label", { class: "switch-row" },
       h("span", { class: "switch-text" },
         h("span", { class: "switch-title" }, "File confident matches automatically"),
-        h("span", { class: "switch-sub" }, "When every track lines up with a MusicBrainz release, tag and file it without asking. Everything else waits for you.")),
+        h("span", { class: "switch-sub" }, "Albums Codetta is sure about are tagged and filed without asking. Everything else waits for you.")),
       h("input", { type: "checkbox", role: "switch", name: "inbox-auto", checked: s.auto })),
     confidenceChooser("inbox"),
     h("label", { class: "switch-row" },
       h("span", { class: "switch-text" },
         h("span", { class: "switch-title" }, "Watch for new music"),
-        h("span", { class: "switch-sub" }, "New music that lands here is picked up within a minute or two, once it has finished arriving. It only looks at the folders' times, so it's light on your disks. Off: Codetta only looks when you open the Inbox.")),
+        h("span", { class: "switch-sub" }, "Finds new music within a minute or two. Off: only when you open the Inbox.")),
       h("input", { type: "checkbox", role: "switch", name: "inbox-watch", checked: s.watch })),
     h("label", { class: "switch-row" },
       h("span", { class: "switch-text" },
         h("span", { class: "switch-title" }, "Move filed albums into your library"),
-        h("span", { class: "switch-sub" }, "Renamed and put in folders with your folder pattern. Off: albums are tagged but stay in the inbox folder.")),
+        h("span", { class: "switch-sub" }, "Renamed with your folder pattern. Off: albums are tagged, but stay in the inbox folder.")),
       h("input", { type: "checkbox", role: "switch", name: "inbox-organize", checked: s.organize !== false })));
 }
 

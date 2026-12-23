@@ -47,7 +47,7 @@ export async function inboxSettings() {
   try { [d, root] = await Promise.all([api("GET", "/api/inbox"), api("GET", "/api/browse?path=").catch(() => ({ folders: [] }))]); }
   catch (err) { return h("p", { class: "error-box" }, err.message); }
   const form = h("form", { class: "inbox-settings set-pad" },
-    h("p", { class: "hint set-lead" }, "The folder new music lands in (downloads, rips). Codetta finds each album on MusicBrainz and files it into your music folder."),
+    h("p", { class: "hint set-lead" }, "Where new music lands. Codetta finds each album online and files it into your music folder."),
     inboxSettingsFields(d.settings, root.folders, d.external),
     h("div", { class: "set-actions" }, h("button", { class: "btn primary", type: "submit" }, "Save")));
   form.addEventListener("submit", async (e) => {

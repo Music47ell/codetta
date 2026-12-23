@@ -373,6 +373,7 @@ function renderNav() {
 
 function flash(el) {
   if (!el) return;
+  for (let d = el.closest("details"); d; d = d.parentElement?.closest("details")) d.open = true;
   el.scrollIntoView({ block: "center", behavior: "smooth" });
   el.classList.remove("set-flash");
   void el.offsetWidth;

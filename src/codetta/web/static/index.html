@@ -433,20 +433,35 @@
           <section class="set-section" data-section="library" hidden>
             <h3 class="set-group">Music folders</h3>
             <div class="set-card" id="set-folders" data-keys="music folder library libraries drives mount mounts more than one several multiple second library read-only"></div>
-            <h3 class="set-group">File and folder names</h3>
-            <div class="set-card" id="set-pattern" data-keys="naming pattern file names folders rename organize scheme"></div>
-            <h3 class="set-group owner-settings">Tagger scripts</h3>
-            <div class="set-card owner-settings" id="set-tagger" data-keys="tagger scripts picard set get variables tags rules persistent"></div>
             <h3 class="set-group">Auto-match</h3>
             <div class="set-card" id="set-care" data-keys="auto-match auto match automatic matching tidy up library care fix tags automatically"></div>
+            <h3 class="set-group">Every match</h3>
             <div class="set-card" id="set-confidence" data-keys="confidence match sure strict balanced relaxed percent automatic filing"></div>
+            <!-- Folded: most people never need these, and open they were most of the page. -->
+            <div class="set-card set-folds">
+              <details class="set-fold" data-keys="edition year original reissue format cd vinyl digital country deluxe itunes store artist names language">
+                <summary><span class="switch-text"><span class="switch-title">Album editions</span><span class="switch-sub">Which one to pick, and how artists are named</span></span></summary>
+                <div id="set-editions"></div>
+              </details>
+              <details class="set-fold owner-settings" data-keys="automatic actions after every match feat title clean up import inbox auto-match automate presets">
+                <summary><span class="switch-text"><span class="switch-title">Clean up after every match</span><span class="switch-sub">Tidy titles, “feat.” and spaces by themselves</span></span></summary>
+                <div id="set-auto-actions"></div>
+              </details>
+              <details class="set-fold" data-keys="rules after every match fill tag pattern script sort name swapprefix automatic tagger">
+                <summary><span class="switch-text"><span class="switch-title">Rules after every match</span><span class="switch-sub">Fill a tag from the others, your way</span></span></summary>
+                <div id="set-rules"></div>
+              </details>
+            </div>
+            <h3 class="set-group">File and folder names</h3>
+            <div class="set-card" id="set-pattern" data-keys="naming pattern file names folders rename organize scheme"></div>
+            <div class="set-card set-folds owner-settings">
+              <details class="set-fold" data-keys="tagger scripts picard set get variables tags rules persistent">
+                <summary><span class="switch-text"><span class="switch-title">Tagger scripts</span><span class="switch-sub">Picard's, pasted as they are</span></span></summary>
+                <div id="set-tagger"></div>
+              </details>
+            </div>
             <h3 class="set-group">Artist pages</h3>
             <div class="set-card" id="set-missing" data-keys="missing albums discography not in your library artist musicbrainz hidden"></div>
-            <h3 class="set-group">After every match</h3>
-            <div class="set-card" id="set-rules" data-keys="rules after every match fill tag pattern script sort name swapprefix automatic tagger"></div>
-            <div class="set-card owner-settings" id="set-auto-actions" data-keys="automatic actions after every match feat title clean up import inbox auto-match automate presets"></div>
-            <h3 class="set-group">Album editions</h3>
-            <div class="set-card" id="set-editions" data-keys="edition year original reissue format cd vinyl digital country deluxe itunes store"></div>
             <h3 class="set-group">Library health</h3>
             <div class="set-card" id="set-health" data-keys="library health checks problems issues covers duplicates"></div>
             <h3 class="set-group">More</h3>
@@ -494,13 +509,10 @@
             <div class="set-card set-heard" id="set-heard" data-keys="song recognition shazam shazamed iphone shortcut android share heard listen siri action button"></div>
             <div class="set-block owner-settings">
             <h3 class="set-group">Music apps</h3>
-            <p class="hint set-lead">Play your library in Subsonic music apps like Symfonium, Narjo, Arpeggi or Eclipse. Codetta is the server, so nothing else is needed.</p>
             <div class="set-card"><div class="conn-item"><div id="subsonic-box" data-keys="music apps subsonic opensubsonic symfonium narjo eclipse app password mobile data transcode convert"></div></div></div>
             <h3 class="set-group">Dashboard</h3>
-            <p class="hint set-lead">Show Codetta on your home page: how much music you have, what's playing, and what needs a look.</p>
             <div class="set-card" id="set-dashboard" data-keys="dashboard homepage home page widget key totals now playing glance dashy api"></div>
             <h3 class="set-group">Your music server</h3>
-            <p class="hint set-lead">Already use Navidrome, Jellyfin, Emby, Plex or Lyrion? Codetta tells it when files change, so your edits show up there straight away.</p>
             <div class="set-card conn-group">
               <div class="conn-item" data-conn="mediaserver"><div id="mediaserver-box" data-keys="navidrome jellyfin emby plex music server scan"></div></div>
             </div>
@@ -508,30 +520,37 @@
           </section>
 
           <section class="set-section" data-section="people" hidden>
-            <p class="hint set-lead">People you add can play your music here and in music apps, with their own favourites, playlists, play history and ListenBrainz, and you never see what they play. Someone who manages the library can also fix tags, match, organize and delete music, like you. Settings and people stay yours.</p>
+            <p class="hint set-lead">Everyone gets their own favourites, playlists and play history, here and in music apps, and nobody sees what they play. A library manager can also fix, organize and delete music.</p>
             <div id="set-people" data-keys="people listeners family household users accounts share add person manager manages library"></div>
           </section>
 
           <section class="set-section" data-section="connections" hidden>
             <p class="hint conn-intro set-lead" id="conn-intro"></p>
-            <h3 class="set-group">Tags, covers, lyrics and bios</h3>
+            <h3 class="set-group">Tags and covers</h3>
             <div class="set-card conn-group">
               <div class="conn-item" data-conn="musicbrainz"></div>
-              <div class="conn-item" data-conn="acoustid"><div id="acoustid-box" data-keys="acoustid account key connect identify by sound fingerprint"></div></div>
               <div class="conn-item" data-conn="deezer"></div>
               <div class="conn-item" data-conn="itunes"></div>
               <div class="conn-item" data-conn="discogs"><div id="discogs-box" data-keys="discogs token"></div></div>
+              <div class="conn-item" data-conn="acoustid"><div id="acoustid-box" data-keys="acoustid account key connect identify by sound fingerprint"></div></div>
+            </div>
+            <h3 class="set-group">While you listen</h3>
+            <div class="set-card conn-group">
               <div class="conn-item" data-conn="lyrics"></div>
               <div class="conn-item" data-conn="wikipedia"></div>
+              <div class="conn-item" data-conn="popular"></div>
+              <div class="conn-item" data-conn="applemotion"></div>
             </div>
             <h3 class="set-group">Getting music</h3>
             <div class="set-card conn-group">
+              <div class="conn-item" data-conn="playlistlinks"></div>
               <div class="conn-item" data-conn="slskd"><div id="slskd-box" data-keys="soulseek slskd downloads"></div></div>
               <div class="conn-item" data-conn="lidarr"><div id="lidarr-box" data-keys="lidarr"></div></div>
             </div>
             <h3 class="set-group">Codetta</h3>
             <div class="set-card conn-group">
               <div class="conn-item" data-conn="updates"></div>
+              <div class="conn-item" data-conn="push"></div>
             </div>
             <div class="set-card" id="conn-list" data-keys="connections online offline privacy wikipedia bio biography"></div>
             <p class="hint set-lead">ListenBrainz and AudioMuse-AI are under Listening, your music server under Music apps &amp; server.</p>
