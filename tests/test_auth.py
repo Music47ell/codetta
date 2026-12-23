@@ -201,6 +201,7 @@ def test_first_run_requires_setup(client):
     assert status == {
         "auth_enabled": True, "setup_required": True, "account_damaged": False, "signed_in": False, "role": None,
         "username": None, "managed_by_env": False, "avatar": None, "desktop": False, "sso": None,
+        "artist_pictures": 0,  # only told to someone signed in
     }
     assert client.get("/api/browse").status_code == 401
 
