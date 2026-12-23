@@ -66,8 +66,6 @@ All notable changes to Codetta. Versions follow [Semantic Versioning](https://se
 
 - **Albums you don't have.** An artist's page ends with the albums MusicBrainz lists that aren't in your library. Look for one on Soulseek, or hide the ones you don't want to see. Settings → Library turns it off.
 
-- **Artist names your way.** A match can write artists as the release credits them, by their own name (Kanye West where a release says "Kanye"), or in your language, so 米津玄師 can be Kenshi Yonezu. It's in Settings → Library → Album editions.
-
 - **Writers are saved now.** MusicBrainz credits most modern songs to a "writer", and a match used to leave those names out. For albums you matched before, **Check for updates**, in the menu beside Match on the album, fills them in.
 
 - **Rules after every match.** Fill tags your own way each time an album is matched, like sort names with "The" at the end. The review shows what your rules change before anything is written, and one Undo takes back the match and the rules together.
@@ -91,6 +89,12 @@ All notable changes to Codetta. Versions follow [Semantic Versioning](https://se
 - **Sharper pictures.** Artist pictures are four times as large (a small one was stretched to fit), and covers match a phone's sharp screen. Pictures saved before are replaced the next time they're shown.
 
 - **Quicker everywhere, above all on a phone.** In a library of 5,000 songs, the Songs page draws ten times faster, and tapping a song there answers in a fifth of a second instead of one and a half. Home downloads less, and mix covers are ready before you open it.
+
+## 0.24.2 (2026-12-23)
+
+One new setting, for artists who are credited under more than one name.
+
+- **Artist names your way** ([#52](https://github.com/gavndev/codetta/issues/52)). Releases can credit one artist as "Maître Gims", "Gims" and "GIMS", which split them over several folders. Settings → Library now lets a match write artists as the release credits them (as before), by their own MusicBrainz name, or in a language you pick (米津玄師 can be Kenshi Yonezu). It counts for albums you match from now on: match an album again to rename its artists. Thanks to [Eric-sson](https://github.com/Eric-sson) for asking, with good examples.
 
 ## 0.24.1 (2026-12-23)
 

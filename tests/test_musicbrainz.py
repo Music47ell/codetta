@@ -868,3 +868,16 @@ def test_a_match_writes_artist_names_your_way_but_a_refresh_isnt_fooled(make_cli
     c.put("/api/editions", json={"artist_names": "credited"})
     r = c.post("/api/musicbrainz/preview", json={"folder": FOLDER, "release": REL, "refresh": True}).json()
     assert not any("artist" in f["changes"] or "albumartist" in f["changes"] for f in r["files"])
+
+
+def test_an_artist_credited_under_another_name_keeps_their_own(make_client):
+    """#52: AC Slater released as "Slater" too; by their own name, both stay under one artist."""
+    slater = {"id": "88888888-8888-4888-8888-888888888888", "name": "AC Slater", "sort-name": "AC Slater"}
+    credit = [{"name": "Slater", "joinphrase": "", "artist": slater}]
+    rel = release(tracks=[track(1, "Opening", credit=credit), track(2, "Middle", credit=credit), track(3, "Closing", credit=credit)],
+                  **{"artist-credit": credit})
+    c = make_client(FakeMB(releases=(rel,)))
+    assert c.put("/api/editions", json={"artist_names": "standard"}).status_code == 200
+    assert c.post("/api/musicbrainz/apply", json={"folder": FOLDER, "release": REL}).json()["updated"] == 3
+    got = tags(c, "01.flac")
+    assert [got[k] for k in ("artist", "artists", "albumartist", "albumartists")] == [["AC Slater"]] * 4
