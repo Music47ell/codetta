@@ -35,6 +35,8 @@ All notable changes to Codetta. Versions follow [Semantic Versioning](https://se
 - **Discovery finds you something new.** It used to bring back songs you loved long ago. Now it's songs you've hardly played, close to what you've been playing this past week, with new picks every day.
 - **Lyrics, kept your way.** Choose what happens to lyrics found online (ask, save, or just show them) and where they're saved: in the song, in a file beside it, or both. Search finds songs by a line of their lyrics, too.
 
+- **See what's choosing your music.** Up next says how your songs are playing (normal, shuffle or smart shuffle) and what Autoplay goes by, and a small note tells you what you switched to. Smart shuffle has a white spark instead of a dot.
+
 - **Player colours.** The full player can be a solid colour from the cover, a gradient, a slow fluid blend, or plain dark grey (Settings → General).
 
 ### Getting around

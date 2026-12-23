@@ -101,8 +101,25 @@ export function toast(message, kind = "") {
   if (kind === "error" && !$("#auth").hidden) return;
   const el = h("div", { class: `toast ${kind}`, role: kind === "error" ? "alert" : "status" },
     kind === "success" ? h("span", { class: "toast-icon", "aria-hidden": "true" }, icon("check")) : null, message);
-  els.toasts.append(el);
-  setTimeout(() => playOut(el, "leaving", () => el.remove()), kind === "error" ? 7000 : 3500);
+  showToast(el, kind === "error" ? 7000 : 3500);
+}
+
+function showToast(el, ms) {
+  // A window (the full player, a sheet) sits in the browser's top layer and would cover it: go up there too, last.
+  const box = els.toasts;
+  if (box.showPopover) {
+    if (box.matches(":popover-open")) box.hidePopover();
+    box.toggleAttribute("popover", false);
+    if (document.querySelector("dialog:modal")) { box.setAttribute("popover", "manual"); box.showPopover(); }
+  }
+  box.append(el);
+  setTimeout(() => playOut(el, "leaving", () => el.remove()), ms);
+}
+
+/** What a play button just switched to: a small pill at the bottom, "Shuffle enabled: …". The next one takes its place. */
+export function modeToast(ico, name, what) {
+  for (const old of els.toasts.querySelectorAll(".mode")) old.remove();
+  showToast(h("div", { class: "toast mode", role: "status" }, icon(ico), h("span", {}, h("strong", {}, name), " ", h("span", {}, what))), 2600);
 }
 
 /** Codetta's own areas ("@inbox/…", "@deleted/…"); any other folder starting with "@" is ordinary (#5). */

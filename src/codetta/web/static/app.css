@@ -1410,6 +1410,14 @@ input[role="switch"]:focus-visible { outline: 2px solid var(--accent); outline-o
   overflow-wrap: anywhere;
 }
 .toast.error { color: var(--danger); }
+/* Shuffle, Autoplay: what it was just switched to. */
+.toast.mode { align-self: center; display: flex; align-items: center; gap: 9px; padding: 9px 16px 9px 13px; border-radius: 22px; font-size: 14px; line-height: 1.35; }
+.toast.mode svg { flex: none; width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.toast.mode strong { font-weight: 700; }
+html:has(#player-dialog[open]) .toasts[popover] .toast { background: #2a2b30; border-color: rgba(255, 255, 255, 0.14); color: #fff; } /* solid on the player's colours */
+/* Over a window: in the top layer with it, without the browser's own look for a popover. */
+.toasts[popover] { inset: auto; bottom: max(16px, env(safe-area-inset-bottom)); left: 50%; margin: 0; padding: 0; border: 0; background: none; color: var(--text); overflow: visible; }
+html.st-player .toasts[popover], html.desk.st-player .toasts[popover] { bottom: max(16px, env(safe-area-inset-bottom)); }
 .toast-icon { display: inline-flex; vertical-align: -3px; margin-right: 8px; color: var(--success); }
 .toast-icon svg { width: 16px; height: 16px; stroke-width: 2.2; }
 .act-icon svg { width: 11px; height: 11px; stroke-width: 2.6; }
@@ -2876,12 +2884,27 @@ html.desk .rpanel .ps-qhead:not(.selecting) .ps-qtitle { visibility: hidden; } /
 .ps-auto-mode:hover { background: var(--hover); }
 @media (pointer: coarse) { .ps-auto-mode { min-height: 36px; padding: 0 10px 0 12px; } }
 /* A song smart shuffle added: a small spark after its name. */
-.ps-added-mark { display: inline-flex; align-items: center; margin-left: 6px; color: var(--accent); vertical-align: middle; }
+.ps-item-name { display: flex; align-items: center; gap: 7px; min-width: 0; max-width: 100%; }
+.ps-item-name .ps-item-title { min-width: 0; }
+.ps-added-mark { flex: none; display: inline-flex; align-items: center; color: var(--accent); }
 .ps-added-mark svg { width: 12px; height: 12px; fill: currentColor; stroke: none; }
-/* Smart shuffle: the shuffle button with a spark at its corner. */
-.ps-shuffle.smart, .np-toggle.smart { position: relative; }
-.ps-shuffle.smart::after, .np-toggle.smart::after { content: ""; position: absolute; top: 18%; right: 18%; width: 7px; height: 7px; border-radius: 50%;
-  background: currentColor; box-shadow: 0 0 0 2px var(--surface, transparent); }
+/* Smart shuffle: the shuffle button with a white four-pointed spark at its corner. */
+.ps-shuffle, .np-toggle { position: relative; }
+.smart-spark { position: absolute; top: 9%; right: 9%; display: none; color: var(--text); pointer-events: none; }
+.smart > .smart-spark { display: block; animation: spark-in 420ms var(--spring) both; }
+.ps-app .smart-spark { color: #fff; }
+.smart-spark svg, .ps-app .ps-controls .ps-btn.ps-shuffle .smart-spark svg { display: block; width: 14px; height: 14px; fill: currentColor; stroke: none; }
+.np-toggle .smart-spark { top: 2px; right: 1px; }
+.np-toggle .smart-spark svg, html.desk .np-more.np-toggle .smart-spark svg { width: 11px; height: 11px; fill: currentColor; stroke: none; }
+@keyframes spark-in { from { transform: scale(0) rotate(-90deg); } }
+@media (prefers-reduced-motion: reduce) { .smart > .smart-spark { animation: none; } }
+/* Under "Up next": what decides the queue, always as it is now. */
+.ps-qname { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.ps-qname .ps-qtitle { flex: none; }
+.ps-modes { display: flex; flex-wrap: wrap; gap: 2px 12px; font-size: 12.5px; line-height: 1.4; color: var(--muted); }
+.ps-mode { display: inline-flex; align-items: center; gap: 5px; min-width: 0; }
+.ps-mode svg { flex: none; width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+html.desk .rpanel .ps-qname .ps-qtitle { display: none; }
 
 .ps-empty { color: var(--muted); font-size: 14px; display: flex; align-items: center; gap: 8px; padding: 12px 2px; }
 .ps-plain { white-space: pre-wrap; font-size: 16px; line-height: 1.6; padding: 6px 2px 20px; }

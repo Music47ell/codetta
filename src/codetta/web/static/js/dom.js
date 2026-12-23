@@ -336,6 +336,7 @@ const ICONS = {
   history: '<svg viewBox="0 0 20 20"><path d="M3.4 8.2A7 7 0 1 1 3 10.5"/><path d="M3 4.2v4.2h4.2"/><path d="M10 6.4V10l2.6 1.6"/></svg>',
   undo: '<svg viewBox="0 0 20 20"><path d="M7.5 5 4 8.5 7.5 12"/><path d="M4.5 8.5h7a4.5 4.5 0 0 1 0 9H9"/></svg>',
   refresh: '<svg viewBox="0 0 20 20"><path d="M16 10a6 6 0 1 1-1.76-4.24"/><path d="M16.2 3.2v3.6h-3.6"/></svg>',
+  sparkle: '<svg viewBox="0 0 20 20"><path d="M10 0C10.7 6.2 13.8 9.3 20 10 13.8 10.7 10.7 13.8 10 20 9.3 13.8 6.2 10.7 0 10 6.2 9.3 9.3 6.2 10 0z"/></svg>', // smart shuffle's, filled
   spark: '<svg viewBox="0 0 20 20"><path d="M10 3.5 11.4 8.6 16.5 10l-5.1 1.4L10 16.5l-1.4-5.1L3.5 10l5.1-1.4z"/></svg>',
   // A disc (drawn for Codetta): rim, label ring, spindle hole and two shine arcs.
   inbox: '<svg viewBox="0 0 20 20"><path d="M3.5 11.5 5.6 5a1.5 1.5 0 0 1 1.4-1h6a1.5 1.5 0 0 1 1.4 1l2.1 6.5v3A1.5 1.5 0 0 1 15 16H5a1.5 1.5 0 0 1-1.5-1.5z"/><path d="M3.5 11.5h3.5l1 2h4l1-2h3.5"/></svg>',

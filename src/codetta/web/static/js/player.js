@@ -3,7 +3,7 @@
 
 import { $, closeDialog, h, icon, onSwipe, ownShape, openDialog, playOut, reducedMotion, replay, setKids } from "./dom.js";
 import { api } from "./api.js";
-import { THUMB, els, first, fmtDuration, state, toast, isListener } from "./state.js";
+import { THUMB, els, first, fmtDuration, state, toast, modeToast, isListener } from "./state.js";
 import { discInfo, navigate, visibleTracks } from "./browse.js";
 import { artUrlFor, openEditor } from "./editor.js";
 import { aimAtArtist, artistButton, artistName } from "./artists.js";
@@ -205,7 +205,8 @@ export function setAutoplay(on) {
   }
   renderPlayerSheet();
   npRender(!!(player.audio && !player.audio.paused));
-  toast(on ? "Autoplay is on: similar songs keep playing when the queue ends." : "Autoplay is off: playback stops at the end of the queue.");
+  if (on) modeToast("autoplay", "Autoplay enabled:", "similar songs come next");
+  else modeToast("autoplay", "Autoplay off:", "stops when the queue ends");
 }
 
 function playPrev() {
@@ -239,9 +240,10 @@ function setShuffle(on, smart = player.smart) {
     player.pos = player.order.indexOf(current);
   }
   if (on && player.smart) {
-    toast("Smart shuffle: your list in random order, with songs that fit mixed in.");
+    modeToast("spark", "Smart shuffle enabled:", "adds songs that fit");
     weaveIn();
-  } else if (on && was) toast("Shuffle: your list only.");
+  } else if (on) modeToast("shuffle", "Shuffle enabled:", "songs in random order");
+  else modeToast("queue", "Normal enabled:", "songs play in order");
   renderPlayerSheet();
   npRender(!!(player.audio && !player.audio.paused));
 }
@@ -1558,10 +1560,19 @@ function queueSelect(on) {
   renderPlayerSheet();
 }
 
+/** What decides the queue right now: how your songs play, and how Autoplay goes on after them. */
+function modeLine() {
+  const smart = player.shuffle && player.smart;
+  const part = (ico, ...text) => h("span", { class: "ps-mode" }, icon(ico), h("span", {}, ...text));
+  return h("div", { class: "ps-modes" },
+    part(smart ? "spark" : player.shuffle ? "shuffle" : "queue", h("span", {}, smart ? "Smart shuffle" : player.shuffle ? "Shuffle" : "Normal")),
+    player.autoplay ? part("autoplay", h("span", {}, "Autoplay"), ": ", h("span", {}, AUTOPLAY_MODES[autoplayMode()])) : part("autoplay", h("span", {}, "Autoplay off")));
+}
+
 /** The line above the list: Select, or (while selecting) how many are chosen and what to do with them. */
 function queueHead(upcoming) {
   if (!qs.picked) {
-    return h("div", { class: "ps-qhead" }, h("span", { class: "ps-qtitle" }, "Up next"),
+    return h("div", { class: "ps-qhead" }, h("div", { class: "ps-qname" }, h("span", { class: "ps-qtitle" }, "Up next"), modeLine()),
       h("button", { class: "ps-qbtn", type: "button", onclick: () => queueSelect(true) }, "Select"));
   }
   const n = qs.picked.size, all = n === upcoming.length;
@@ -1604,7 +1615,8 @@ function drawQueue(e) {
   const row = (qi, k) => {
     const x = player.queue[qi];
     const name = first(x, "title") || x.name;
-    const text = [h("span", { class: "ps-item-title", dir: "auto" }, name), artistName((x.tags.artist || []).join(", "), qs.picked ? [] : x.tags.artist, "ps-item-artist")];
+    const mark = x.added ? h("span", { class: "ps-added-mark", title: "Added by smart shuffle" }, icon("sparkle"), h("span", { class: "visually-hidden" }, "Added by smart shuffle")) : null;
+    const text = [h("span", { class: "ps-item-name" }, h("span", { class: "ps-item-title", dir: "auto" }, name), mark), artistName((x.tags.artist || []).join(", "), qs.picked ? [] : x.tags.artist, "ps-item-artist")];
     if (qs.picked) {
       const on = qs.picked.has(qi);
       return h("li", { class: `ps-item picking${on ? " picked" : ""}`, dataset: { qi: String(qi) } },
@@ -1622,20 +1634,20 @@ function drawQueue(e) {
       e.queue.querySelector(`.ps-item[data-qi="${qi}"] .ps-grip`)?.focus(); // the list was redrawn: stay on this song
     });
     return h("li", { class: x.added ? "ps-item ps-added" : "ps-item", dataset: { qi: String(qi) } },
-      h("button", { class: "ps-item-main", type: "button", onclick: () => queueJump(qi) }, text,
-        x.added ? h("span", { class: "ps-added-mark", title: "Added by smart shuffle" }, icon("spark"), h("span", { class: "visually-hidden" }, "Added by smart shuffle")) : null),
+      h("button", { class: "ps-item-main", type: "button", onclick: () => queueJump(qi) }, text),
       h("button", { class: "icon-btn ps-remove", type: "button", "aria-label": `Remove ${name} from the queue`, onclick: () => queueDrop([qi]) }, icon("close")),
       grip);
   };
   setKids(e.queue, upcoming.length
     ? [queueHead(upcoming), h("ol", { class: "ps-list" }, upcoming.flatMap((qi, k) => (k === firstAuto ? [autoHead(), row(qi, k)] : [row(qi, k)])))]
-    : h("p", { class: "ps-empty" }, empty));
+    : [h("div", { class: "ps-qhead" }, h("div", { class: "ps-qname" }, h("span", { class: "ps-qtitle" }, "Up next"), modeLine())), h("p", { class: "ps-empty" }, empty)]);
 }
 
 /** The shuffle button's look and name: plain, or smart (a small spark on it). */
 function shuffleLook(btn) {
   const smart = player.shuffle && player.smart;
   btn.classList.toggle("smart", smart);
+  if (!btn.querySelector(".smart-spark")) btn.append(h("span", { class: "smart-spark", "aria-hidden": "true" }, icon("sparkle")));
   const name = smart ? "Smart shuffle" : "Shuffle";
   btn.setAttribute("aria-label", name);
   btn.title = smart ? "Smart shuffle: your list in random order, with songs that fit mixed in" : name;

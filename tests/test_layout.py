@@ -2094,3 +2094,38 @@ def test_every_cover_has_a_hairline(page):
       box.remove(); return found; }"""
     assert page.evaluate(line, "dark") == [["solid", "rgba(255, 255, 255, 0.16)", "12px"]] * 2
     assert page.evaluate(line, "light") == [["solid", "rgba(0, 0, 0, 0.1)", "12px"]] * 2
+
+
+def test_what_the_play_modes_are_is_always_said(page):
+    """Shuffle and Autoplay: a pill for what it just switched to, over the player too, and a line in Up next that's never behind."""
+    if page.layout in DESK:
+        page.locator(".np-toggle[aria-label='Up next and lyrics']").evaluate("(b) => { if (!b.classList.contains('on')) b.click(); }")
+        box, shuffle, auto = page.locator("#rpanel-queue"), page.locator(".np-mid .np-toggle").nth(0), page.locator(".np-mid .np-toggle").nth(1)
+    else:
+        page.locator(".np-info").click()
+        box = page.locator("#player-dialog[open]")
+        box.locator(".ps-tabbtn[aria-label='Up next']").click()
+        shuffle, auto = box.locator(".ps-shuffle"), box.locator(".ps-autoplay")
+    line, pill = box.locator(".ps-modes"), page.locator(".toast.mode:not(.leaving)")
+    line.wait_for()
+    assert "Normal" in line.inner_text() and "Autoplay" in line.inner_text()
+    for name in ("Shuffle", "Smart shuffle", "Normal"):
+        shuffle.click()
+        page.wait_for_timeout(700)
+        assert pill.count() == 1 and pill.inner_text().startswith(f"{name} enabled:")
+        r = rect(pill)
+        assert abs((r["left"] + r["right"]) / 2 - page.viewport_size["width"] / 2) < 2 and r["bottom"] <= r["h"], r
+        assert r["bottom"] - r["top"] < 48, "it wraps"
+        # Nothing on top of it (it lets taps through, so ask with that off).
+        assert pill.evaluate("""(el) => { const box = el.parentElement; box.style.pointerEvents = 'auto'; const r = el.getBoundingClientRect();
+            const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); box.style.pointerEvents = ''; return el.contains(top) || !!document.querySelector('dialog:modal') && box.matches(':popover-open'); }""")
+        assert line.inner_text().startswith(name)
+        assert shuffle.locator(".smart-spark").is_visible() == (name == "Smart shuffle")
+        if os.environ.get("SHOT_MODES"):
+            page.screenshot(path=f"{os.environ['SHOT_MODES']}/{page.layout}-{name}.png".replace(" ", "-"))
+    was = "Autoplay off" in line.inner_text()
+    auto.click()
+    page.wait_for_timeout(200)
+    assert ("Autoplay off" in line.inner_text()) != was
+    page.wait_for_timeout(3200)
+    assert pill.count() == 0
