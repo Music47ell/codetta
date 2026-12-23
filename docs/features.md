@@ -13,9 +13,9 @@ Everything Codetta does. First the whole list, a line each; tap one to read more
 - [Search by any tag](#search-your-whole-library), and combine them: `genre: rap year: 2024`
 - [Search elsewhere from the same box](#bangs-search-somewhere-else-from-the-same-box): MusicBrainz, Deezer, iTunes, Discogs and Soulseek
 - [Filter a folder by any tag](#and-the-rest)
-- A–Z letters down the side of long lists
+- [A–Z letters](#and-the-rest) down the side of long lists
 - [Quick on big libraries](#and-the-rest), with a search index that keeps itself up to date
-- Refresh library: see files added or changed outside Codetta straight away
+- [Refresh library](#and-the-rest): see files added or changed outside Codetta straight away
 
 **Fix your tags**
 
@@ -32,8 +32,8 @@ Everything Codetta does. First the whole list, a line each; tap one to read more
 - [Raw tags](#advanced-mode): every field exactly as the file stores it
 - [Wipe all tags](#batch-tools), or keep only the essentials
 - [Any language, any script](#and-the-rest), saved exactly as typed
-- Rules after every match: fill tags your way each time an album is matched
-- Export your library as a spreadsheet or JSON
+- [Rules after every match](#batch-tools): fill tags your way each time an album is matched
+- [Export your library](#batch-tools) as a spreadsheet or JSON
 - [`codetta tag`](cli.md): quick tag edits in the terminal
 
 **Match your albums**
@@ -47,9 +47,9 @@ Everything Codetta does. First the whole list, a line each; tap one to read more
 - [Auto-match](#auto-match-your-library): your whole library, in the background
 - [Add to MusicBrainz with Harmony](#not-on-musicbrainz-yet-open-it-in-harmony) when an album isn't there yet
 - [Your own MusicBrainz mirror](#match-albums-on-musicbrainz), if you run one
-- Rip logs: the exact CD found by its Disc ID, and rips marked verified or with errors
-- Artist names your way: as credited, their own name, or in your language
-- Albums you don't have, on each artist's page
+- [Rip logs](#match-albums-on-musicbrainz): the exact CD found by its Disc ID, and rips marked verified or with errors
+- [Artist names your way](#match-albums-on-musicbrainz): as credited, their own name, or in your language
+- [Albums you don't have](#artist-pages), on each artist's page
 
 **Covers and lyrics**
 
@@ -60,7 +60,7 @@ Everything Codetta does. First the whole list, a line each; tap one to read more
 - [Animated covers](#animated-covers), from Apple Music or your own video
 - [Find lyrics](#lyrics) on LRCLIB, plain or synced
 - [Lyrics that follow the song](#listen), line by line and word by word
-- Search your lyrics, and choose how they're saved: in the song, as a .lrc or .txt, or both
+- [Search your lyrics](#search-your-whole-library), and [choose how they're saved](#lyrics): in the song, as a .lrc or .txt, or both
 
 **Organize your files**
 
@@ -68,17 +68,17 @@ Everything Codetta does. First the whole list, a line each; tap one to read more
 - [Over 80 functions](#organize-your-files) from foobar2000 and MusicBrainz Picard
 - [Picard's naming scripts](#organize-your-files) and tagger scripts, pasted in as they are
 - [Import inbox](#import-inbox): new music matched and filed by itself, or after a quick look
-- [Import from your computer or phone](#import-inbox), or Quick import straight into a folder
+- [Import from your computer or phone](#import-inbox), or [Quick import](#import-inbox) straight into a folder
 - [Rename, move and delete](#right-click-or-long-press-menu) files and folders
 - [Split an album kept as one file](#albums-in-one-file-with-a-cue-sheet) by its cue sheet, without losing quality
 - [Download songs, albums and folders](#batch-tools) as a .zip
-- Several libraries side by side, read-only ones included
+- [Several libraries](configuration.md#multiple-libraries) side by side, read-only ones included
 
 **Keep it healthy**
 
 - [Library health](#library-health): split albums, missing songs and covers, duplicates, wrong numbers, unreadable files
 - [Keep the best copy](#library-health) of songs and albums you have twice
-- Damaged audio found for you: songs cut short, or that click and skip
+- [Damaged audio](#library-health) found for you: songs cut short, or that click and skip
 - [ReplayGain](#batch-tools): even out the volume, without touching the audio
 - [Undo anything](#undo-anything), even whole albums, and redo it
 - [Activity](#and-the-rest): every change Codetta made, day by day, with search and Undo
@@ -95,31 +95,31 @@ Everything Codetta does. First the whole list, a line each; tap one to read more
 - [Pick up where you left off](#listen) on another device
 - [Sleep timer](#listen)
 - [A lost connection doesn't stop the music](#listen)
-- Album pages and the player in the cover's colours
+- [Album pages and the player in the cover's colours](#album-pages-and-audio-quality-badges)
 - [Audio quality badges](#album-pages-and-audio-quality-badges): Hi-Res, Lossless or the bitrate
 
 **Your music**
 
 - [Home](#home-favourites-plays-genres-and-playlists): favourites, most played, recently played and recently added
 - [Sort albums and songs](#sort-your-albums-and-songs) by artist, title, date added, release date or plays
-- Genres as families: Trap and Drill under Hip-Hop
+- [Genres as families](#home-favourites-plays-genres-and-playlists): Trap and Drill under Hip-Hop
 - [Playlists](#home-favourites-plays-genres-and-playlists), reordered by hand
-- Playlist pages with a cover mosaic or your own photo
+- [Playlist pages](#home-favourites-plays-genres-and-playlists) with a cover mosaic or your own photo
 - [Share playlists](#sharing-playlists) with the people on your Codetta, or keep them out of music apps
-- Make a playlist from a Spotify, Apple Music or Deezer link, from the songs you have
+- [Make a playlist from a link](#home-favourites-plays-genres-and-playlists): Spotify, Apple Music or Deezer, from the songs you have
 - [Smart playlists](#smart-playlists) that follow your rules
 - [Import playlists](#home-favourites-plays-genres-and-playlists) from Spotify and other players
 - [Save playlists as files](#home-favourites-plays-genres-and-playlists) for your other players
 - [Mixes](#mixes) for morning to night, On Repeat, Discovery, Essentials, genres, artists and more
 - [Make a mix](#make-a-mix) from decades, genres, artists and tempo
-- Recreate a mix: fresh picks today, or its own length
+- [Recreate a mix](#mixes): fresh picks today, or its own length
 - [Genres](#home-favourites-plays-genres-and-playlists), however they're spelled, and rename one everywhere
 - [Album pages](#album-pages-and-audio-quality-badges) with label, edition, release type and song credits
 - [Artist pages](#artist-pages) with bios and similar artists
-- Top songs for every artist: what everyone plays most, or what you do
+- [Top songs](#artist-pages) for every artist: what everyone plays most, or what you do
 - [Song recognition](#song-recognition-beta): Shazam a song on your phone and it comes to Codetta
-- Rate albums and songs, one to five stars
-- Popular songs marked with a star
+- [Rate albums and songs](#home-favourites-plays-genres-and-playlists), one to five stars
+- [Popular songs](#album-pages-and-audio-quality-badges) marked with a star
 - [Stats](#stats): top artists, songs, albums and genres, streaks and when you listen
 - [Scrobble to ListenBrainz and Last.fm](#scrobbling-listenbrainz-and-lastfm), album by album if you like
 - [Bring in your history](#stats) from ListenBrainz and Last.fm
@@ -129,16 +129,16 @@ Everything Codetta does. First the whole list, a line each; tap one to read more
 - [Music apps](music-apps.md): Symfonium, Narjo, Feishin, Arpeggi and other Subsonic apps, with [every endpoint listed](opensubsonic.md)
 - [Smaller files on mobile data](music-apps.md#smaller-files-on-mobile-data), and offline downloads in your app
 - [Install it on your phone](#made-for-your-phone-too), with a layout made for listening
-- Made to feel native: screens that slide, sheets you drag, songs you swipe to queue
+- [Made to feel native](#made-for-your-phone-too): screens that slide, sheets you drag, songs you swipe to queue
 - [A desktop layout](#on-a-desktop) like a music app's, and a [portable version](desktop.md) for your computer
 - [Alexa](alexa.md): play your library on an Echo
-- [Codetta on your dashboard](dashboard.md): totals, the Inbox and what's playing, on Homepage and others
+- [Codetta on your dashboard](#on-your-dashboard): totals, the Inbox and what's playing, on Homepage and others
 
 **For everyone at home**
 
 - [Accounts for your household](#sharing-with-your-household), each with their own favourites, playlists, plays and mixes
 - [Library managers](#sharing-with-your-household) for someone you trust with the music
-- Household ratings: an average from those who share theirs
+- [Household ratings](#sharing-with-your-household): an average from those who share theirs
 - [Single sign-on](configuration.md#single-sign-on-openid-connect): Authentik, Authelia, Keycloak, Pocket ID and others
 
 **Works with**
@@ -188,10 +188,18 @@ It ignores case and accents ("beyonce" finds "Beyoncé"). Results work like a
 folder, so you can select them and edit them all at once. You can also start a
 search from the filter button: pick a tag and a value, then **Search library**.
 
+**Words in lyrics.** The last section of a search shows songs whose lyrics hold
+the words you typed, with the line they're in, from the lyrics in the song or a
+`.lrc` or `.txt` file beside it. Tap one to play it.
+
 While it's idle, the search box rolls through ideas from your own music
 ("Search genre: rap", "Search Frank Ocean"). Tap it for shortcuts (search by
 artist, album or tag, each with an example from your library) and for
 **Search elsewhere**.
+
+**Recent searches.** Tap the empty search box and the artists, albums, songs and
+words you looked for last are at the top, a tap away. Remove one with its ✕, or
+clear them all. They're kept in that browser only, and signing out forgets them.
 
 <p align="center">
   <img src="media/search.webp" alt="The idle search bar rolling through ideas from the library, then searching for genre: ambient" width="900">
@@ -290,6 +298,18 @@ manager as in a browser, and the inbox sits in the top bar. To use this layout i
 too, or to keep the library layout when installed, choose under Settings → General → **On a
 phone**.
 
+**It moves like an app.** On a phone or tablet, opening an album, artist, playlist or folder slides it
+in from the right, and going back slides it away.
+
+- **Swipe a song** in Home's lists: right to play it next, left to add it to the end of the queue. The
+  space it leaves shows which, and lights up once letting go will do it.
+- **Drag a sheet down** to close it. One with unsaved changes still asks first.
+- **Titles follow you.** Once a page's big title scrolls away, its name is in the top bar. Tap it to go
+  back to the top.
+- **Songs and buttons give a little** under your finger, so a tap feels answered.
+
+With Reduce Motion on, pages and buttons stay still.
+
 <p align="center">
   <img src="media/phone.webp" alt="Opening an album on a phone, editing a song's genre and saving" width="260">
   &nbsp;
@@ -302,7 +322,7 @@ phone**.
 
 Every setting is in one place: open the person icon, then **Settings**. It is
 split into General, Notifications, Library, Inbox, Listening, Music apps & server,
-Connections and About, and the search box finds any setting by name (try "naming"). Settings
+People, Connections, Backup and About, and the search box finds any setting by name (try "naming"). Settings
 marked **This browser** (theme, language, Advanced, Autoplay, folder view) are
 kept in that browser only, so each device can differ; everything else applies to
 the whole server. Each online service's switch sits right above its own settings:
@@ -374,6 +394,14 @@ once. Tokens and webhook addresses stay on your server and are never shown again
   offers the pictures saved in its folder (cover.jpg, folder.png...), one tap
   away.
 - **Filter a folder by tag**, e.g. *Label: Independent*.
+- **A–Z letters** down the right edge of long lists, like your artists in the
+  Library: tap or slide along them to jump to a letter.
+- **Refresh library** (a folder's ⋯ menu) reads the music folder again at once,
+  for files you've added or changed outside Codetta.
+- **Artist names lead to the artist.** On a computer, click an artist's name in
+  the player bar, Up next, or a song or album in Home to go to them: their page
+  in Home, their folder in the Library. A song's menu has **Go to artist** too,
+  which is the way on a phone.
 - **Fast on big libraries.** Folders load one at a time, and search uses a
   small index that Codetta keeps up to date in the background, so even tens
   of thousands of tracks stay quick.
@@ -469,7 +497,7 @@ MusicBrainz Picard writes them.
 **Listen** in the match dialog. Codetta fingerprints each track on your server
 (only that short code and the length go to [AcoustID](https://acoustid.org)),
 finds the releases holding most of them, and pairs every file with its exact
-recording, whatever its name or track number says. From January 1, 2027
+recording, whatever its name or track number says. Since January 1, 2027
 AcoustID needs your own free account: **Connect AcoustID** in Settings →
 Connections links it in a minute, with nothing to copy.
 
@@ -481,6 +509,21 @@ file, before anything is written. Tags you changed by hand since then stay as
 they are unless you switch on **Also replace tags you changed by hand**. The
 update is one undoable entry, like a match. You don't have to remember to look:
 Library health checks matched albums in the background (see below).
+
+**Artist names your way.** Under **Album editions** in Settings → Library, **Artist names** decides
+how a match writes artists: as the release credits them (the first choice), by **their own name**
+(Kanye West where a release says "Kanye"), or **in a language** you pick, using the name MusicBrainz
+gives them in it, so 米津玄師 can be Kenshi Yonezu and Кино can be Kino. A name it doesn't know stays
+as credited, and a name already in your language's script is left alone. It applies to albums matched
+from then on (match an album again to rename its artists), and **Check for updates** never mistakes
+the setting for a change on MusicBrainz.
+
+**Rip logs: the exact CD.** When a CD ripper (EAC, XLD or whipper) left its log beside an album,
+Codetta reads it. Match on MusicBrainz, the Inbox and Auto-match then find the very CD your files
+came from by its Disc ID, marked **Same CD**, instead of guessing from the tags. The album's page in
+Home shows **Verified rip** when every track matches other people's copies of that CD (AccurateRip),
+or **Rip errors** naming the tracks the ripper had trouble with, and Library health lists the rips
+with errors.
 
 Running your own MusicBrainz mirror? Point `CODETTA_MUSICBRAINZ_URL` at it and
 lookups stay on your network with no rate limit.
@@ -504,6 +547,17 @@ playlist, or to make a new one; inside a playlist, Add to… can also take songs
 out, and **Reorder** lets you drag songs into a new order (or move them with the
 arrow keys). Each list plays, selects and edits like any folder. None of this touches
 your files: it's kept in `listening.sqlite3` in the config folder.
+
+**A page for each playlist.** A playlist opens like an album: its cover, name, how long it is, and
+**Play** and **Shuffle**, with a description if you add one. The cover is a mosaic of the albums inside
+until you tap it to pick a photo or one of its songs' covers, and it shows in Home, the sidebar and your
+music apps. Reorder, Rename and Delete are in the ⋯ menu.
+
+**Rate your music.** There are five stars on every album's page in Home and at the top of a song's menu.
+Tap one to rate, and the same one again to take it away. They're the same ratings your music apps show
+and smart playlists use. Mixes lean towards songs with four or five stars, and one star keeps a song out
+of mixes and Autoplay (it's still on its album). Only you see yours, unless you
+[share your album ratings](#sharing-with-your-household).
 
 **Playlists for your other players.** Switch on **Save playlists as files** in
 Settings → Listening and pick a folder in your music folder (`Playlists` unless
@@ -539,6 +593,10 @@ or removes files it wrote itself; switching it off removes them.
   copy or look for on Soulseek when that's on. Your liked songs come in as a
   playlist called Liked Songs.
 
+<p align="center">
+  <img src="media/playlist-link.webp" alt="Pasting a list of six songs into Import: five are found in the library, one isn't, and the playlist is made with its own cover" width="900">
+</p>
+
 **Genres** gathers your songs by their genre tag, the genres with the most songs
 first, each on a coloured tile. Spellings of one genre count as one genre
 ("Hip-Hop", "Hip Hop" and "hiphop"; "R&B", "RnB" and "Rhythm & Blues"), named the
@@ -551,6 +609,12 @@ another genre), as one Activity entry you can undo.
 Tap a genre for its albums and every song in it, ready to play, select or edit.
 **See all** lists every genre. Genres show up once songs have a title, an artist
 and a genre tag; **Match on MusicBrainz** can fill those in.
+
+**Genres as families.** Related genres are grouped: Trap and Drill under Hip-Hop, Neo Soul under R&B &
+Soul, Shoegaze under Rock. A family's page has every song of its genres, with chips to narrow it down,
+and a genre's page says which family it's part of. Genre mixes take in a whole family. Codetta works it
+out from the names your files already have and writes nothing to them. The menu beside the title sorts the
+genres, and switches between **Families** and **Every genre**.
 
 With the **Wikipedia bios** connection on, a genre's page starts with a short
 history of it from Wikipedia, in your language when there's a page in it. Codetta
@@ -612,6 +676,13 @@ discs, what it came on (CD, Vinyl, Digital Media), and the year it was first rel
 is a later edition. It all comes from the tags in your files, so an album matched on MusicBrainz
 shows the most.
 
+**In the cover's colours.** Settings → General → **Album colours** gives album pages the colours of
+their cover: **Solid** (one colour), **Gradient** (a few, blended), **Fluid** (the same, moving slowly)
+or **Off**. **Player colours**, below it, does the same for the full player.
+
+**Popular songs.** With the **Popular songs** connection on (Settings → Connections), an album's most
+played songs have a star beside them.
+
 **Song credits.** Long-press or right-click a song and choose **Song credits** for who performed,
 wrote, produced, engineered, mixed, arranged and remixed it, as far as its tags say.
 
@@ -664,6 +735,12 @@ apps:
 - **Your choice.** Settings → Listening → Mixes switches each mix on or off, keeps them out of
   your music apps, or turns Mixes off altogether.
 
+**Recreate a mix.** The ⟳ button on a mix's page has two choices. **Fresh picks now** draws it again
+today from the same recipe; tomorrow it's back to its usual draw. **Recreate…** gives that one mix its own
+length and, where it means something, how much it leans on favourites or on what you've played lately, from
+now on or just for today. Its name stays, so music apps keep it pinned, and **Back to how Codetta makes
+it** undoes it.
+
 ### Make a mix
 
 Up to three mixes of your own, from **Make a mix** at the end of the Mixes shelf (or Settings →
@@ -683,7 +760,7 @@ first on the shelf and in music apps, under the name you give them; **Edit** on 
 it, and Settings switches each one on or off.
 
 <p align="center">
-  <img src="media/mixes.webp" alt="The Mixes shelf in Home, with covers for Morning, Afternoon, Evening and Night Mix, On Repeat and Rediscover, then opening the Hip Hop Mix and pressing Play" width="900">
+  <img src="media/mixes.webp" alt="The Mixes shelf in Home, with a cover for each mix, then opening the Hip-Hop Mix and pressing Play" width="900">
 </p>
 
 ## Stats
@@ -729,8 +806,8 @@ added, or only a group you choose). People in an admin group become library mana
   they play to their own ListenBrainz and Last.fm. Music apps can save songs for offline listening.
 - **What's theirs:** favourites, play counts, playlists, the play queue, bookmarks, ListenBrainz and
   Last.fm are kept separately for each person. You never see what they play, and they never see yours.
-  Ratings are private too; anyone can choose to share theirs for albums, as an average that never
-  says who gave what.
+  Ratings are private too. Anyone can turn on **Share your album ratings** (Settings → Listening), and
+  albums then show an average once enough people have rated them, never who gave what.
 - **What they can't do:** change tags, covers or files, move, rename or delete anything, see the
   Inbox, Recently deleted, Activity or Library health, or change any setting but their own. Codetta
   checks this on the server for every request, not just by hiding buttons.
@@ -819,13 +896,38 @@ has no way to send video.
 
 ## Artist pages
 
-Open an artist's folder (a folder at the top of your library that holds their
-albums) and it starts with their picture, a short bio and similar artists, a
-little like Last.fm. Similar artists you have in your library come first and
-open their folder. The bio comes from Wikipedia, in your language when there's a
-page in it, with the **Wikipedia bios** connection on (with MusicBrainz,
-which points to the right page, so "Future" is the rapper and not the idea).
-Similar artists come from Deezer. Each part shows only when its connection is on.
+Tap an artist in Home or the player and they get a page of their own:
+
+- **Their picture**, with **Play** (a mix of their songs, your favourites and most played first),
+  **Shuffle** and **Show in Library**, which opens their folder.
+- **A bio and similar artists.** The bio comes from Wikipedia, in your language when there's a page in it,
+  with the **Wikipedia bios** connection on (with MusicBrainz, which points to the right page, so "Future"
+  is the rapper and not the idea). Similar artists come from Deezer, and the ones in your library come
+  first.
+- **Top songs:** the ones everyone plays most, of those you have, or the ones you play most. A switch
+  changes between them and remembers your choice. What everyone plays needs the **Popular songs**
+  connection; without it, it's your own plays.
+- **Albums**, **Singles & EPs**, and the albums they appear on. A collaboration shows on each artist's
+  page, marked "with" the other.
+- **Not in your library:** the albums you don't have (below).
+
+Each part shows only when its connection is on. In the Library, an artist's folder starts with the same
+picture, bio and similar artists.
+
+<p align="center">
+  <img src="media/artist-page.webp" alt="Going from Rumours to Fleetwood Mac's page: their picture and bio, similar artists, top songs, albums, and the albums not in the library yet" width="900">
+</p>
+
+**Albums you don't have.** With the MusicBrainz connection on, an artist's page ends with the albums
+MusicBrainz lists for them that aren't in your library, newest first. Studio albums by default; the menu
+beside it adds EPs, or everything (live, compilations, mixtapes, soundtracks). Tap one for Find in slskd,
+View on MusicBrainz, "I have it under another name" or "Don't show this one again".
+
+The artist is found by the MusicBrainz ID their albums are tagged with, or by name when only one
+MusicBrainz artist has it; when Codetta isn't sure, nothing shows. An album counts as yours when any song
+has its release group, or the artist has an album with its title (without "(Deluxe Edition)", or a part of
+it like "Thug Motivation 101"), collaborations included. Codetta asks once a week per artist. Turn it off,
+or bring hidden albums back, in Settings → Library → Artist pages.
 
 Albums get the same: under an album's title, a short description from its
 Wikipedia page, with **More** to read the rest. It needs the same two
@@ -968,18 +1070,6 @@ Activity that **Undo** reverses. On phones they're in the **…** menu.
   pattern comes out empty keeps its tag. A pattern that uses the tag it fills
   (`title` = `$caps2({title})`) works on each value, so a song with two artists
   keeps both.
-- **Albums you don't have** (an artist's folder page, with the MusicBrainz
-  connection on): the albums MusicBrainz lists for them that aren't in your
-  library, newest first. Studio albums by default; the menu beside it adds EPs,
-  or everything (live, compilations, mixtapes, soundtracks). The artist is
-  found by the MusicBrainz ID their albums are tagged with, or by name when
-  only one MusicBrainz artist has it; when it isn't sure, nothing shows. An
-  album counts as yours when any song has its release group, or the artist has
-  an album with its title (without "(Deluxe Edition)", or a part of it like
-  "Thug Motivation 101"), collaborations included. Tap one for Find in slskd,
-  View on MusicBrainz, "I have it under another name" or "Don't show this one
-  again". Asked once a week per artist. Turn it off, or bring hidden albums
-  back, in Settings → Library → Artist pages.
 - **Export your library** (Settings → Backup → Export your library, or a
   folder's **Download tags**): every song with its tags as CSV (one column
   per tag, several values as "Rock; Pop") or JSON (each value apart). It comes
@@ -1107,6 +1197,11 @@ A card at the top of the Library page says how many things are worth a look
 - **Tags & files:** tracks without a title, artist, album or track number, the
   same album in two folders, the same song twice, unreadable files, and lossy
   files (MP3, AAC) inside an otherwise lossless album.
+- **Damaged audio:** songs whose sound is cut short, or has a damaged spot you'd hear as a click, a
+  skip or silence. Codetta plays each song through once in the background, gently and much faster than
+  real time, and again only when the file changes, so replacing a damaged song clears it.
+- **Rip log reports errors:** CD rips whose log (EAC, XLD or whipper) names tracks the ripper had
+  trouble with, so you know which to rip again or replace.
 - **Updates on MusicBrainz** (with the MusicBrainz connection on): matched
   albums whose details changed on MusicBrainz since they were tagged.
   **Review updates** shows exactly what changes. Codetta checks each album
@@ -1136,9 +1231,10 @@ reverts it. Everything else has **Open**, and **Match on MusicBrainz** or
 **Find in slskd** where they help. **Ignore** hides an issue you're happy
 with, and **Checks** switches any check off (and back on).
 
-It reads Codetta's search index, so no music file is opened and a library of
-thousands of albums is checked in well under a second. (Updates on MusicBrainz
-is the exception: it asks MusicBrainz, slowly, in the background.)
+It reads Codetta's search index, so a library of thousands of albums is checked
+in well under a second. Two checks work slowly in the background instead:
+Updates on MusicBrainz asks MusicBrainz, and Damaged audio reads the songs
+themselves.
 
 ## Auto-match your library
 
@@ -1194,6 +1290,9 @@ instead: it fixes albums where they are, without copying anything through the in
 
 **Import** music straight from your computer or phone with the Import button,
 or drag files onto the page. They land in the inbox and take the same route.
+**Quick import** puts them straight into your library as they are, with no
+matching and nothing renamed: into the folder you're in, or the top of your
+library from anywhere else.
 
 <p align="center">
   <img src="media/inbox.webp" alt="The inbox with four downloaded songs: three matched to their albums, one of them already in the library, one not found. Reviewing Hyperballad and writing its tags from Björk's Post" width="900">
@@ -1205,7 +1304,9 @@ Hear a song you like? Shazam it on your phone (an iPhone Shortcut, or Android's 
 and it goes in your **Shazamed** playlist, or, when you don't have it, Codetta finds its album and
 (with Soulseek on) fetches the whole album. [How to set it up](song-recognition.md).
 
-**On your dashboard:** Codetta's totals, the Inbox, Library health and what you're playing, on
+## On your dashboard
+
+Codetta's totals, the Inbox, Library health and what you're playing, on
 [Homepage](https://gethomepage.dev) or any dashboard that reads JSON. [How to set it up](dashboard.md).
 
 ## Soulseek through slskd
@@ -1370,9 +1471,16 @@ then Save. Navidrome and most players read synced lyrics straight from the tag.
 In the player, a song with no lyrics in its file gets the same lookup by itself
 as soon as its lyrics are on screen (the Lyrics button on a phone, the panel on
 a desktop). What LRCLIB has is shown straight away, with a note on top: **Save
-lyrics** writes them into the file (Activity can undo it), **Not now** keeps
+lyrics** keeps them (Activity can undo it), **Not now** shows
 them for this visit only. Nothing is looked up with LRCLIB lyrics switched off
 in Settings → Connections.
+
+Two choices in Settings → Listening:
+
+- **Lyrics found online:** **Ask** (as above), **Save them** (only when it's surely the same recording, by
+  artist, title and length; anything less certain still asks) or **Just show them**.
+- **Save lyrics:** in the song, as a `.lrc` or `.txt` file beside it, or in the song and a `.lrc`. The ⋯ on
+  the note over found lyrics saves them somewhere else just this once. Word-by-word timings are kept.
 
 ## Advanced mode
 
@@ -1424,7 +1532,7 @@ Your library matters, so Codetta is careful with it:
   Delete, always with a preview first. Nothing is ever overwritten, and
   deleted files wait in **Recently deleted** for 30 days. Erasing them for
   good asks you to type how many files you're erasing.
-- **It's tested.** Over 2,700 automated tests cover every format, including
+- **It's tested.** Over 2,900 automated tests cover every format, including
   corrupt, truncated and mislabelled files, every script and emoji, read-only
   folders, interrupted writes, simultaneous saves and attack attempts.
 

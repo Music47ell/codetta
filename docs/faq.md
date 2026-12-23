@@ -59,11 +59,14 @@ itself) and asks AcoustID which recordings they are. Releases holding most of
 your tracks come first, and each file is paired with its exact recording, so
 wrong track numbers and missing titles don't matter. Tracks AcoustID doesn't
 know are listed, and fall back to pairing by title and length. AcoustID is
-free for non-commercial use. From January 1, 2027 it needs your own free
+free for non-commercial use. Since January 1, 2027 it needs your own free
 AcoustID account: press **Connect AcoustID** in Settings → Connections →
 AcoustID, sign in at acoustid.org and approve Codetta.
 
 **How do I add Codetta to my dashboard (Homepage, Homarr, Dashy…)?**
+To show its numbers (songs, the Inbox, what's playing), see
+[Codetta on your dashboard](dashboard.md). For a link with an icon:
+
 Codetta serves its icon in three versions, without needing sign-in, so any
 dashboard can load it straight from your server:
 
@@ -84,8 +87,10 @@ Each also comes as `.svg` and `.webp`. They're in the repository under
 ```
 
 **Can several people use it?**
-There's one account per Codetta instance for now. You can stay signed in on as
-many devices as you like.
+Yes. The owner adds people in **Settings → People**, and each gets their own
+favourites, playlists, plays, ratings and mixes, in the page and in music apps.
+They can play everything and change nothing, unless you let them manage the
+library. See [Sharing with your household](features.md#sharing-with-your-household).
 
 **My music app doesn't show the change yet.**
 Most servers only notice changes on their next library scan. Start a scan in
@@ -98,7 +103,6 @@ change from Activity.
 
 ## Known limitations
 
-- One account per Codetta instance.
 - Raw `.aac` files (AAC outside an `.m4a`) aren't supported: they have no proper place for tags.
 - Custom tag names (beyond Codetta's field list) work in FLAC, Ogg, Opus, WavPack and WMA files, not in ID3 or MP4 formats.
 

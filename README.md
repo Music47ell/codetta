@@ -12,8 +12,8 @@
 </p>
 
 <p align="center">
-  <img alt="Status: beta" src="https://img.shields.io/badge/status-beta-3b82f6">
-  <img alt="Version 0.24.0" src="https://img.shields.io/badge/version-0.24.0-0e7c74">
+  <img alt="Status: stable" src="https://img.shields.io/badge/status-stable-2f9e44">
+  <img alt="Version 1.0.0" src="https://img.shields.io/badge/version-1.0.0-0e7c74">
   <a href="LICENSE"><img alt="License: AGPL-3.0" src="https://img.shields.io/badge/license-AGPL--3.0-555"></a>
   <img alt="Python 3.14" src="https://img.shields.io/badge/python-3.14-3776ab">
   <a href="https://github.com/gavndev/codetta/actions/workflows/ci.yml"><img alt="Tests" src="https://github.com/gavndev/codetta/actions/workflows/ci.yml/badge.svg"></a>
@@ -66,20 +66,9 @@ next to [Navidrome](https://www.navidrome.org/), Jellyfin or Plex (they pick up 
 straight away), or on its own: everything stays on your server.
 
 > [!NOTE]
-> **Codetta is in beta.** The latest, 0.22, gives your file and folder names the functions
-> people know from foobar2000 and Picard (`$swapprefix`, `$left`, `$if`…), adds **Fill a tag** to
-> build one tag from the others, and makes more than one library in your music folder work
-> properly, and 0.22.1 keeps same-named artists and albums in separate folders. 0.21 was
-> about bringing your stuff and keeping it safe: moving from Navidrome, your
-> Last.fm history, backup and restore, and keeping the best copy of your duplicates.
-> Everything is in the [changelog](CHANGELOG.md). Codetta is careful with your files and used daily
-> on real libraries, but keep a backup of your music, as you would with any tool that edits files.
-
-> [!WARNING]
-> **AcoustID is changing on January 1, 2027.** From then on, identifying music by sound needs your own
-> free AcoustID account. Update to Codetta 0.15.4 or later and connect it once in Settings → Connections →
-> AcoustID (you sign in at acoustid.org and approve Codetta, nothing to copy). Until you do, Identify by
-> sound stops working and the inbox matches by tags alone. Everything else in Codetta is unaffected.
+> **This is Codetta 1.0.** It's careful with your files and used daily on real libraries, but keep a
+> backup of your music, as you would with any tool that edits files. What's new is in the
+> [changelog](CHANGELOG.md).
 
 > **Codetta is AI-Assisted.** I understand the controversy surrounding AI usage in software. I prioritize transparency, hence the disclaimer for those who do not favor AI. This project is assisted by Claude Code.
 
@@ -106,7 +95,8 @@ docker compose up -d
 
 Open `http://<your-server>:8111` and create your account. A few short setup
 steps follow (online features, folder naming, Auto-match, the inbox, optional
-integrations). Each can be skipped and changed later.
+integrations). Each can be skipped and changed later. Coming from an older version? Update as usual: 1.0 was tested
+with settings from every release before it.
 
 Runs on Intel/AMD and ARM, from a Raspberry Pi 4 up: about a 40 MB download
 and 70 MB of memory (about 130 MB at 100,000 tracks), and no disk activity when idle. The
@@ -143,7 +133,8 @@ files by sound. Discogs, Deezer and iTunes step in for albums MusicBrainz doesn'
 
 - **Organize** renames and moves files from their tags with a pattern like `{albumartist}/{album} ({year})/{disctrack} {title}`, with a preview first.
 - **Auto-match** works through the music you already have in the background, album by album, and writes only confident matches.
-- **Library health** finds albums your player shows split in two, missing tracks and covers, and real duplicates (and keeps the best copy), with one-tap fixes.
+- **Library health** finds albums your player shows split in two, missing tracks and covers, damaged audio, and real duplicates (and keeps the best copy), with one-tap fixes.
+- **Replace a song's file** with a better copy, and its tags, cover, plays and playlists stay.
 
 <p align="center">
   <img src="docs/media/tidy.webp" alt="Turning on Auto-match with tags, names and folders in Settings, previewing the new file names, then the Auto-match card on the Library page as it starts on the albums" width="900">
@@ -190,7 +181,7 @@ Each has its own cover, in Codetta and in your music apps. They're worked out on
 your own listening, and you choose which ones you get.
 
 <p align="center">
-  <img src="docs/media/mixes.webp" alt="The Mixes shelf in Home, with covers for Morning, Afternoon, Evening and Night Mix, On Repeat and Rediscover, then opening the Hip Hop Mix and pressing Play" width="900">
+  <img src="docs/media/mixes.webp" alt="The Mixes shelf in Home, with a cover for each mix, then opening the Hip-Hop Mix and pressing Play" width="900">
 </p>
 
 ### Home, like a music app
@@ -198,8 +189,20 @@ your own listening, and you choose which ones you get.
 **Home** opens with what you played last, then your favourites, most played, playlists,
 genres, and every album with a page of its own: big cover, Play and Shuffle, a few lines about
 the album, and a badge for each song (**Hi-Res**, **Lossless**, or the format and bitrate).
-Long-press or right-click a song for **Play now**, which starts a radio from it. Import playlists
-from other players or Spotify.
+**Artists** have pages too, with their top songs, albums, a bio, similar artists and the albums you
+don't have yet. **Rate** songs and albums with one to five stars, and your mixes follow.
+
+<p align="center">
+  <img src="docs/media/artist-page.webp" alt="Going from Rumours to Fleetwood Mac's page: their picture and bio, similar artists, top songs, albums, and the albums not in the library yet" width="900">
+</p>
+
+**Paste a playlist link** from Spotify, Apple Music or Deezer, or just a list of songs, and Codetta makes
+the playlist from the songs you have. Hear something you like? **Shazam it on your phone** and it comes
+to Codetta ([beta](docs/song-recognition.md)).
+
+<p align="center">
+  <img src="docs/media/playlist-link.webp" alt="Pasting a list of six songs into Import: five are found in the library, one isn't, and the playlist is made with its own cover" width="900">
+</p>
 
 <p align="center">
   <img src="docs/media/album-page.webp" alt="Opening Blond from Recently played in Home: the album page with its Hi-Res and Lossless badges, then playing the album, with Up next in the panel on the right" width="900">
@@ -222,7 +225,8 @@ another. [More →](docs/features.md#listen)
 ### On your phone, and in your music apps
 
 Add Codetta to your Home Screen and it opens like an app, on a home made for listening: what you
-played last, your mixes, and Home, Library and Search along the bottom. Or switch on music apps, and
+played last, your mixes, and Home, Library and Search along the bottom. Pages slide, sheets drag
+down to close, and a swipe on a song queues it. Or switch on music apps, and
 **Symfonium, Feishin, Narjo, Arpeggi, ARVIO** (on your TV) and other Subsonic apps play straight
 from Codetta: covers, lyrics, favourites, playlists, mixes, offline downloads and similar-song
 radio. [More →](docs/music-apps.md)
@@ -234,7 +238,7 @@ radio. [More →](docs/music-apps.md)
 ### For everyone at home
 
 Add the people you live with: each gets their own favourites, playlists, plays, mixes and
-scrobbling, in the page and in their music apps. They can play everything and change nothing, or
+scrobbling, in the page and in their music apps, and playlists can be shared. They can play everything and change nothing, or
 you can let someone you trust **manage the library** too. Everyone can sign in with **single
 sign-on** (Authentik, Authelia, Keycloak and others), and plays can go to **ListenBrainz** or
 **Last.fm**. Moving from Navidrome? Each person brings their favourites, ratings, plays and
@@ -255,6 +259,8 @@ playlists along. [More →](docs/features.md#sharing-with-your-household)
 - **Lidarr:** rescans after Codetta's edits, and Codetta warns about settings that would undo them. [More →](docs/lidarr.md)
 - **Autoplay:** songs that fit what just played: the same people, similar artists (ListenBrainz, Deezer), the same era and genres, with a lift from AudioMuse-AI. [More →](docs/autoplay.md)
 - **Alexa:** play your library on an Echo ("Alexa, open home jukebox") with the free AskNavidrome skill. [How →](docs/alexa.md)
+- **Your dashboard:** Codetta's numbers on Homepage, or anything that reads JSON. [More →](docs/dashboard.md)
+- **Your terminal:** `codetta tag` for quick edits, with the same safe writes and undo. [More →](docs/cli.md)
 - **Your phone:** big touch targets, a full-screen editor and player, notifications through ntfy, Gotify or a webhook.
 - **Optional:** Soulseek through your own slskd. [More →](docs/features.md#soulseek-through-slskd)
 

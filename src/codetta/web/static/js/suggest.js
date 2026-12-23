@@ -219,7 +219,9 @@ export async function showLiveSuggestions(q) {
   const all = h("button", { class: "sg-all", type: "button", onpointerdown: (ev) => ev.preventDefault(),
     onclick: () => { const text = els.filter.value.trim(); rememberSearch({ kind: "text", q: text }); hidePanel(); navigate(SEARCH + text); } },
   icon("search"), h("span", {}, "See all results for ", h("b", { dir: "auto", translate: "no" }, `“${q.trim()}”`)), h("kbd", {}, "Enter"));
-  setKids(box, found.length ? found : h("p", { class: "sg-none" }, "Nothing in your library matches that yet."), all);
+  // "genre: ambient" is a search by tag: these are matches by name, so finding none says nothing about it.
+  const byTag = /(^|\s)[a-z0-9_]{2,}:/i.test(q);
+  setKids(box, found.length ? found : byTag ? null : h("p", { class: "sg-none" }, "Nothing in your library matches that yet."), all);
   box.classList.add("live");
   if (box.hidden) { box.classList.remove("closing"); box.hidden = false; replay(box, "opening"); }
 }

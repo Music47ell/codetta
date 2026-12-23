@@ -18,9 +18,9 @@
 | Play tracks | ✅ In the browser | ➖ Basic player | ➖ Via external player | ✅ In the browser |
 | Stream to music apps | ✅ Subsonic / OpenSubsonic apps, with favourites and playlists | ❌ | ➖ MPD clients, via the bpd plugin | ❌ |
 | Mixes from your listening | ✅ By time of day, genre, artist and more | ❌ | ❌ | ❌ |
-| Share with your household | ✅ Listener accounts | – (local app) | – (local app) | ❌ |
+| Share with your household | ✅ Accounts for listeners and library managers | – (local app) | – (local app) | ❌ |
 | Plugins | Not yet (built-in actions, plus opt-in connections) | ✅ | ✅ | ❌ |
-| Formats | 18 file types | 20+ | Most common formats | 9 |
+| Formats | 21 file types | 20+ | Most common formats | 9 |
 | License | AGPL-3.0 | GPL-2.0 | MIT | AGPL-3.0 |
 
 ✅ yes · ➖ partly or with extra setup · ❌ no

@@ -14,6 +14,8 @@ All notable changes to Codetta. Versions follow [Semantic Versioning](https://se
 
 - **Tidier Settings.** Every page in Settings has the same spacing now: names, descriptions and what's in the cards start on one line, and groups keep an even distance.
 
+- **Titles keep their words whole.** With the editor open beside an album on a smaller screen, a big title could break in the middle of a word ("Rainbo-ws"). It now gets a little smaller instead. And typing a search by tag (`genre: ambient`) no longer says nothing matches before you've pressed Enter.
+
 - **Shelves that glide.** On a computer, turning the wheel over a row of covers, or dragging it, now moves it smoothly instead of a card at a time.
 
 - **Song recognition (beta).** Hear a song you like? Shazam it on your phone and it comes to Codetta: in your Shazamed playlist if you have it; if not, Codetta finds the album it's from, and with Soulseek on fetches the whole album, and the song joins Shazamed once it's filed. On an iPhone it's a ready-made Shortcut with iOS's own Recognize Music (add it, paste your address and app password, done); on Android, Share → Codetta from the Shazam app. A card at the top of Home shows how, and once closed it's in Settings → Music apps. [How to set it up](docs/song-recognition.md).
