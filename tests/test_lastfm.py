@@ -130,6 +130,9 @@ def test_each_album_chooses_where_its_plays_go(env):
     connect(c, lfm)
     assert wait_for(lambda: c.get("/api/yours/album-of", params={"path": "Coda Tester/Fixture Album"}).json().get("id"))
     album = c.get("/api/yours/album-of", params={"path": "Coda Tester/Fixture Album"}).json()["id"]
+    song = c.get("/api/browse", params={"path": "Coda Tester/Fixture Album"}).json()["tracks"][0]["path"]
+    assert c.get("/api/yours/album-of", params={"song": song}).json()["id"] == album  # Go to album, from one song
+    assert c.get("/api/yours/album-of", params={"song": "../nope.flac"}).json()["id"] is None
     out = c.get("/api/yours/scrobble").json()
     assert out["services"] == {"listenbrainz": False, "lastfm": True}
     out = c.put("/api/yours/scrobble", json={"album": album, "lastfm": False, "count": False}).json()

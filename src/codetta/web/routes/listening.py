@@ -1607,10 +1607,13 @@ def register(app, shared) -> None:
         return {"name": name, "tracks": [t.model_dump() for t in shared.tracks_out(paths)], "plays": plays, "starred": starred, **extra}
 
     @app.get("/api/yours/album-of")
-    def album_of_folder(path: str = Query("", max_length=MAX_PATH_CHARS, description="A folder, relative to the music folder")) -> dict:
+    def album_of_folder(path: str = Query("", max_length=MAX_PATH_CHARS, description="A folder, relative to the music folder"),
+                        song: str = Query("", max_length=MAX_PATH_CHARS, description="Or one song: the album it's on")) -> dict:
         """The album page in Your music for a folder in the Library: the album most of the folder's
-        songs are on (``id`` is null for a folder that isn't a tagged album)."""
+        songs are on (``id`` is null for a folder that isn't a tagged album). Or for one ``song``."""
         shared.require_library()
+        if song:
+            return {"id": next((s.album_id for s in library_now()["songs"] if s.path == song), None)}
         here = path.strip("/")
         direct = albums_by_folder().get(here)
         if direct and len(direct) == 1:

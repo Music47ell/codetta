@@ -7,7 +7,7 @@ import { t as tr } from "./i18n.js";
 import { els, first, fmtBytes, fmtDuration, isListener, isSpecialPath, plural, state, toast } from "./state.js";
 import { YOURS, folderCache, isSearch, loadFolder, navigate, renderSelectionBar, toggleSelect, trackByPath } from "./browse.js";
 import { setBang } from "./search.js";
-import { downloadFile, downloadSelection, downloadZip, folderCovers, isLibraryRoot, isPhone, makeFolder, openActions, setSelectMode } from "./tools.js";
+import { downloadFile, downloadSelection, downloadZip, fillMenu, folderCovers, isLibraryRoot, isPhone, makeFolder, openActions, setSelectMode } from "./tools.js";
 import { closeEditor, confirmDiscard } from "./editor.js";
 import { refreshActivity } from "./activity.js";
 import { openMusicBrainzFor } from "./musicbrainz.js";
@@ -29,8 +29,9 @@ import { visitArtist } from "./artists.js";
 
 // ---- Context menu: right-click on a computer, a long press on a phone ---------------------------------
 //
-// One small menu for a track or a folder, in groups: (from a search: Go to album), then Rename, Move to,
-// Select; the tag tools; Match on MusicBrainz / slskd; Get info, Download; Delete. Moves and deletes go through the same safe mover as Organize
+// Two menus. In Home it's a player's: play, queue, favourites, and only Edit tags and Open in Library for the files.
+// In the Library it's everything: play, tags, files, and the rarer tools a page further in (see fillMenu). What you'd
+// use most is at the top, Delete at the very bottom. Moves and deletes go through the same safe mover as Organize
 // (nothing overwritten, one undo); Delete sends things to "Recently deleted" for 30 days.
 
 const ctx = { menu: null, off: null, openedAt: 0, at: null, press: null, suppressClick: false };
@@ -49,13 +50,8 @@ function closeContextMenu() {
 function openContextMenu(x, y, items, from = null) {
   closeContextMenu();
   document.querySelector(".tools-menu")?.remove();
-  // Groups are split by "-". A group left empty (its items don't apply here) leaves no double line.
-  const list = items.filter(Boolean).filter((t, i, all) => t !== "-" || (i > 0 && all[i - 1] !== "-" && i < all.length - 1));
-  const menu = h("div", { class: "tools-menu ctx-menu", role: "menu" }, list.map((t) => t === "-"
-    ? h("div", { class: "ctx-sep", role: "separator" })
-    : t.node ? t.node // drawn by whoever asked for it (a song's stars)
-    : h("button", { class: `tools-item${t.danger ? " danger" : ""}`, type: "button", role: "menuitem",
-      onclick: () => { closeContextMenu(); t.run(); } }, icon(t.icon), t.label)));
+  const menu = h("div", { class: "tools-menu ctx-menu", role: "menu" });
+  fillMenu(menu, items, closeContextMenu, () => place());
   floatMenu(menu, from);
   // Next to the pointer, but always fully on screen, and above the phone's tab bar and the bar of the
   // song that's playing (never behind them). Too tall for the space: it scrolls.
@@ -63,10 +59,13 @@ function openContextMenu(x, y, items, from = null) {
     .filter((r) => r && r.height && r.top > window.innerHeight / 2).map((r) => r.top);
   const floor = Math.min(window.innerHeight, ...(isPhone() ? tops : [])) - 8;
   menu.style.setProperty("max-height", `${floor - 8}px`);
-  const left = Math.min(Math.max(8, x), window.innerWidth - menu.offsetWidth - 8);
-  const top = Math.max(8, Math.min(y, floor - menu.offsetHeight));
-  Object.assign(menu.style, { left: `${left}px`, top: `${top}px` });
-  menu.style.transformOrigin = `${x - left}px ${y - top}px`;
+  const place = () => {
+    const left = Math.min(Math.max(8, x), window.innerWidth - menu.offsetWidth - 8);
+    const top = Math.max(8, Math.min(y, floor - menu.offsetHeight));
+    Object.assign(menu.style, { left: `${left}px`, top: `${top}px` });
+    menu.style.transformOrigin = `${x - left}px ${y - top}px`;
+  };
+  place();
   replay(menu, "opening");
   ctx.menu = menu;
   ctx.openedAt = Date.now();
@@ -112,6 +111,22 @@ async function afterFileChange(paths = []) {
   await loadFolder(state.path, { keepScroll: true });
 }
 
+const inHome = () => state.path.startsWith(YOURS);
+
+/** Edit the tags of songs from anywhere. The editor works on the songs of the page you're on, so when they're
+ *  not on it (a card in Home, Up next, a search), their page opens first: ``page``, or the song's folder. */
+async function editSongs(paths, page = null) {
+  if (!paths.length) { toast("There are no songs directly in this folder."); return; }
+  const here = () => paths.every((p) => trackByPath(p));
+  if (!here()) {
+    if (page === null) await goToTrack(paths[0]);
+    else await navigate(page);
+    for (let i = 0; i < 100 && !here(); i++) await new Promise((r) => setTimeout(r, 50));
+    if (!here()) return; // you stayed where you were (unsaved changes), or went on elsewhere
+  }
+  openEditor(paths);
+}
+
 function trackMenu(t) {
   const many = state.selected.has(t.path) && state.selected.size > 1;
   const paths = many ? [...state.selected] : [t.path];
@@ -120,38 +135,46 @@ function trackMenu(t) {
   const artist = first(t, "artist") || first(t, "albumartist");
   // Search results come from all over the library: offer the way to where the track lives.
   const away = !many && isSearch() && t.path.includes("/");
+  const songs = () => paths.map(trackByPath).filter((x) => x && !x.error);
   return [
-    away ? { icon: "folder", label: first(t, "album") ? "Go to album" : "Go to folder", run: () => goToTrack(t.path) } : null,
+    away ? { icon: "folder", label: first(t, "album") ? "Go to album" : "Go to folder", run: () => goToTrack(t.path) }
+      : !many && inHome() ? { icon: "folder", label: "Open in Library", run: () => goToTrack(t.path) } : null,
     "-",
+    many ? { icon: "play", label: "Play", run: () => playAll(songs()) } : { icon: "play", label: "Play now", run: () => playNow(t) },
+    { icon: "next", label: "Play next", run: () => queueTracks(many ? songs() : [t], true) },
+    { icon: "queue", label: "Add to queue", run: () => queueTracks(many ? songs() : [t]) },
+    "-",
+    { icon: "pencil", label: "Edit tags", run: () => editSongs(paths) },
+    state.status?.matching ? { icon: "musicbrainz", label: "Match on MusicBrainz", run: () => openMusicBrainzFor({ body: { paths }, label }) } : null,
+    { icon: "wand", label: "Actions…", run: () => openActions({ paths }, label) },
+    { icon: "tag", label: "More tag tools", items: [
+      ...tagClipboard(() => paths),
+      { icon: "tag", label: "Tags from file names…", run: () => openFromNames({ paths }, label) },
+      many ? { icon: "paste", label: "Paste a tracklist…", run: () => openTracklist({ paths }, label) } : null,
+      replayGainReady() ? { icon: "volume", label: "ReplayGain…", run: () => openReplayGain({ paths }, label) } : null,
+    ] },
+    "-",
+    many ? null : { icon: "swap", label: "Replace file…", run: () => replaceFile(t) },
     many ? null : { icon: "rename", label: "Rename…", run: () => renameEntry(t.path, false) },
     { icon: "move", label: "Move to…", run: () => moveEntries(paths, label) },
-    many ? null : { icon: "swap", label: "Replace file…", run: () => replaceFile(t) },
     many ? null : { icon: "select", label: "Select", run: () => { if (isPhone()) setSelectMode(true); toggleSelect(t.path, true, false); } },
-    "-",
-    ...tagClipboard(() => paths),
-    { icon: "wand", label: "Actions…", run: () => openActions({ paths }, label) },
-    { icon: "tag", label: "Tags from file names…", run: () => openFromNames({ paths }, label) },
-    many ? { icon: "paste", label: "Paste a tracklist…", run: () => openTracklist({ paths }, label) } : null,
-    replayGainReady() ? { icon: "volume", label: "ReplayGain…", run: () => openReplayGain({ paths }, label) } : null,
-    "-",
-    state.status?.matching ? { icon: "musicbrainz", label: "Match on MusicBrainz", run: () => openMusicBrainzFor({ body: { paths }, label }) } : null,
-    !many && skReady() ? { icon: "slskd", label: "Find in slskd", run: () => slskdFor([artist, title].filter(Boolean).join(" ")) } : null,
-    "-",
-    many ? null : { icon: "info", label: "Get info", run: () => showInfo(t.path) },
-    many ? { icon: "download", label: `Download ${paths.length} as .zip`, run: () => downloadSelection(paths) }
-      : { icon: "download", label: "Download", run: () => downloadFile(t.path) },
+    many ? { icon: "download", label: `Download ${paths.length} as .zip`, run: () => downloadSelection(paths) } : { icon: "more", label: "More", items: [
+      { icon: "info", label: "Get info", run: () => showInfo(t.path) },
+      { icon: "download", label: "Download", run: () => downloadFile(t.path) },
+      skReady() ? { icon: "slskd", label: "Find in slskd", run: () => slskdFor([artist, title].filter(Boolean).join(" ")) } : null,
+    ] },
     "-",
     { icon: "trash", label: "Delete…", danger: true, run: () => deleteEntries(paths, label) },
   ];
 }
 
-// ---- In Your music the menu is a player's: play, queue, add to a playlist. The tools for looking after
-// files (rename, move, tags, delete) are the Library's; "More…" still opens them from here.
+// ---- Home's menu is a player's: play, queue, favourites, playlists. Edit tags is there too, and Open in Library
+// leads to where the song's file is, with the Library's own menu for the rest.
 
 const MENU_KEY = "codetta-yours-menu"; // "player" (the default) or "full"
 export const yoursMenu = () => { try { return localStorage.getItem(MENU_KEY) === "full" ? "full" : "player"; } catch { return "player"; } };
 export function setYoursMenu(v) { try { localStorage.setItem(MENU_KEY, v); } catch { /* private mode */ } }
-const playerMenus = () => state.path.startsWith(YOURS) && yoursMenu() === "player";
+const playerMenus = () => inHome() && yoursMenu() === "player";
 
 /** A song anywhere on a Your music page (a row in a list, a card on the overview, an artist's top songs, your stats). */
 export function yoursTrack(path) {
@@ -175,16 +198,33 @@ function playerSongMenu(t, el, at) {
     "-",
     favouriteItem(t),
     { icon: "plus", label: "Add to…", run: () => openAddTo(el, [t.path]) },
-    { icon: "folder", label: first(t, "album") ? "Go to album" : "Show in Library", run: () => goToTrack(t.path) },
+    "-",
+    onItsAlbum(t) ? null : albumItem(t),
     artistItem(t, at),
     { icon: "info", label: "Song credits", run: () => openCredits(t) },
     { icon: "download", label: "Download", run: () => downloadFile(t.path) },
-    isListener() ? null : "-",
-    isListener() ? null : { icon: "pencil", label: "Edit tags", run: () => openEditor([t.path]) },
-    isListener() ? null : { icon: "swap", label: "Replace file…", run: () => replaceFile(t) },
-    isListener() ? null : { icon: "more", label: "More…", run: () => openContextMenu(at.x, at.y, trackMenu(t)) },
+    "-",
+    ...fileItems(t),
   ];
 }
+
+/** Already on this song's album in Home: "Go to album" would lead nowhere. */
+const onItsAlbum = (t) => state.folder?.yours?.view === "album" && !!trackByPath(t.path);
+
+/** "Go to album": its page in Home (its folder, for a song Home has no album for). */
+function albumItem(t, away = (fn) => fn) {
+  return first(t, "album") ? { icon: "disc", label: "Go to album", run: away(async () => {
+    let id = null;
+    try { id = (await api("GET", `/api/yours/album-of?song=${encodeURIComponent(t.path)}`)).id; } catch { /* its folder, then */ }
+    if (id) navigate(`${YOURS}album:${id}`); else goToTrack(t.path);
+  }) } : null;
+}
+
+/** The two ways from Home to a song's file, for whoever looks after the music. */
+const fileItems = (t, away = (fn) => fn) => (isListener() ? [] : [
+  { icon: "pencil", label: "Edit tags", run: away(() => editSongs([t.path])) },
+  { icon: "folder", label: "Open in Library", run: away(() => goToTrack(t.path)) },
+]);
 
 /** "Go to artist": their page, or (several on the song) a pick of them where the menu was. */
 function artistItem(t, at) {
@@ -206,12 +246,13 @@ function queueSongMenu(t, qi, panel, at) {
     "-",
     favouriteItem(t),
     { icon: "plus", label: "Add to…", run: () => openAddTo(here, [t.path]) },
-    { icon: "folder", label: first(t, "album") ? "Go to album" : "Show in Library", run: away(() => goToTrack(t.path)) },
+    "-",
+    albumItem(t, away),
     artistItem(t, at),
     { icon: "info", label: "Song credits", run: () => openCredits(t) },
     { icon: "download", label: "Download", run: () => downloadFile(t.path) },
-    isListener() ? null : "-",
-    isListener() ? null : { icon: "pencil", label: "Edit tags", run: away(() => openEditor([t.path])) },
+    "-",
+    ...fileItems(t, away),
   ];
 }
 
@@ -223,27 +264,40 @@ function queueTarget(el) {
   return t ? { player: true, from: panel, items: (at) => queueSongMenu(t, qi, panel, at) } : null;
 }
 
-function playerAlbumMenu(path, at, albumId = null, name = "") {
+/** Do something with an album's or a folder's songs: read first, and said so when there are none. */
+function withSongs(path, albumId = null) {
   const songs = async () => {
     try {
       // By its ID when there is one: an album in disc folders is more than the songs in one folder.
       const d = albumId ? await api("GET", `/api/yours?view=album&album=${encodeURIComponent(albumId)}`)
         : folderCache.get(path) || await api("GET", `/api/browse?path=${encodeURIComponent(path)}`);
       return d.tracks.filter((t) => !t.error);
-    } catch (err) { toast(err.message, "error"); return []; }
+    } catch (err) { toast(err.message, "error"); return null; }
   };
-  const withSongs = (fn) => async () => { const list = await songs(); if (list.length) fn(list); else toast("There are no songs directly in this album's folder."); };
+  return (fn) => async () => {
+    const list = await songs();
+    if (list?.length) fn(list); else if (list) toast("There are no songs directly in this album's folder.");
+  };
+}
+
+const playItems = (run) => [
+  { icon: "play", label: "Play now", run: run((list) => playAll(list)) },
+  { icon: "shuffle", label: "Shuffle", run: run((list) => playAll(list, true)) },
+  { icon: "next", label: "Play next", run: run((list) => queueTracks(list, true)) },
+  { icon: "queue", label: "Add to queue", run: run((list) => queueTracks(list)) },
+];
+
+function playerAlbumMenu(path, albumId = null, name = "") {
+  const run = withSongs(path, albumId);
+  const scrobble = scrobbleItem(albumId, name || path.split("/").pop());
   return [
-    { icon: "play", label: "Play now", run: withSongs((list) => playAll(list)) },
-    { icon: "shuffle", label: "Shuffle", run: withSongs((list) => playAll(list, true)) },
-    { icon: "next", label: "Play next", run: withSongs((list) => queueTracks(list, true)) },
-    { icon: "queue", label: "Add to queue", run: withSongs((list) => queueTracks(list)) },
+    ...playItems(run),
     "-",
-    { icon: "folder", label: "Show in Library", run: () => navigate(path) },
     { icon: "download", label: "Download as .zip", run: () => downloadZip(path) },
-    scrobbleItem(albumId, name || path.split("/").pop()),
-    isListener() ? null : "-",
-    isListener() ? null : { icon: "more", label: "More…", run: () => openContextMenu(at.x, at.y, folderMenu(path)) },
+    scrobble && { ...scrobble, group: undefined }, // no heading for one item
+    ...isListener() ? [] : ["-",
+      { icon: "pencil", label: "Edit tags", run: run((list) => editSongs(list.map((t) => t.path), albumId ? `${YOURS}album:${albumId}` : path)) },
+      { icon: "folder", label: "Open in Library", run: () => navigate(path) }],
   ];
 }
 
@@ -271,24 +325,37 @@ async function folderSongs(path) {
 
 function folderMenu(path) {
   const name = baseOf(path);
+  const label = `“${name}”`;
   const parts = path.split("/");
   const isRoot = isLibraryRoot(path);
+  // An artist's folder has albums in it, not songs: nothing to play or edit directly.
+  const songs = state.folder?.folders?.find((f) => f.path === path)?.tracks !== 0;
+  const run = withSongs(path);
   return [
+    inHome() ? { icon: "folder", label: "Open in Library", run: () => navigate(path) } : null,
+    "-",
+    ...songs ? playItems(run) : [],
+    "-",
+    songs ? { icon: "pencil", label: "Edit tags", run: run((list) => editSongs(list.map((t) => t.path), path)) } : null,
+    state.status?.matching ? { icon: "musicbrainz", label: "Match on MusicBrainz", run: () => openMusicBrainzFor({ body: { folder: path }, label }) } : null,
+    songs ? { icon: "wand", label: "Actions…", run: () => openActions({ folder: path }, label) } : null,
+    { icon: "tag", label: "More tag tools", items: [
+      ...songs ? tagClipboard(() => folderSongs(path)) : [],
+      songs ? { icon: "tag", label: "Tags from file names…", run: () => openFromNames({ folder: path }, label) } : null,
+      songs ? { icon: "paste", label: "Paste a tracklist…", run: () => openTracklist({ folder: path }, label) } : null,
+      { icon: "folder", label: "Save covers as files…", run: () => openCoverExport({ folder: path }, label) },
+      replayGainReady() ? { icon: "volume", label: "ReplayGain…", run: () => openReplayGain({ folder: path }, label) } : null,
+    ] },
+    "-",
     isRoot ? null : { icon: "rename", label: "Rename…", run: () => renameEntry(path, true) },
-    isRoot ? null : { icon: "move", label: "Move to…", run: () => moveEntries([path], `“${name}”`) },
-    isRoot ? null : "-",
-    ...tagClipboard(() => folderSongs(path)),
-    { icon: "paste", label: "Paste a tracklist…", run: () => openTracklist({ folder: path }, `“${name}”`) },
-    { icon: "folder", label: "Save covers as files…", run: () => openCoverExport({ folder: path }, `“${name}”`) },
-    replayGainReady() ? { icon: "volume", label: "ReplayGain…", run: () => openReplayGain({ folder: path }, `“${name}”`) } : null,
+    isRoot ? null : { icon: "move", label: "Move to…", run: () => moveEntries([path], label) },
+    { icon: "more", label: "More", items: [
+      { icon: "info", label: "Get info", run: () => showInfo(path) },
+      { icon: "download", label: "Download as .zip", run: () => downloadZip(path) },
+      skReady() ? { icon: "slskd", label: "Find in slskd", run: () => slskdFor(parts.slice(-2).join(" ").replace(/\s*[([]\d{4}[)\]]\s*/g, " ").trim()) } : null,
+    ] },
     "-",
-    state.status?.matching ? { icon: "musicbrainz", label: "Match on MusicBrainz", run: () => openMusicBrainzFor({ body: { folder: path }, label: `“${name}”` }) } : null,
-    skReady() ? { icon: "slskd", label: "Find in slskd", run: () => slskdFor(parts.slice(-2).join(" ").replace(/\s*[([]\d{4}[)\]]\s*/g, " ").trim()) } : null,
-    "-",
-    { icon: "info", label: "Get info", run: () => showInfo(path) },
-    { icon: "download", label: "Download as .zip", run: () => downloadZip(path) },
-    isRoot ? null : "-",
-    isRoot ? null : { icon: "trash", label: "Delete…", danger: true, run: () => deleteEntries([path], `“${name}”`) },
+    isRoot ? null : { icon: "trash", label: "Delete…", danger: true, run: () => deleteEntries([path], label) },
   ];
 }
 
@@ -436,10 +503,10 @@ function suggestTarget(el) {
   const hit = suggestCell(el);
   if (!hit) return null;
   const { e, cell } = hit;
-  const leaving = new Set(["Go to album", "Show in Library", "Edit tags", "More…"]);
+  const leaving = new Set(["Go to album", "Go to artist", "Open in Library", "Edit tags"]);
   const wrap = (items) => items.map((it) => (it && it !== "-" && leaving.has(it.label) ? { ...it, run: () => { leaveSearchBox(); it.run(); } } : it));
   if (e.kind === "song" && e.track && !e.track.error) return { player: true, items: (at) => wrap(playerSongMenu(e.track, cell, at)) };
-  if (e.kind === "album" && (e.folder || e.id)) return { player: true, items: (at) => wrap(playerAlbumMenu(e.folder, at, e.tagged ? e.id : null)) };
+  if (e.kind === "album" && (e.folder || e.id)) return { player: true, items: () => wrap(playerAlbumMenu(e.folder, e.tagged ? e.id : null)) };
   return null;
 }
 
@@ -453,7 +520,7 @@ function contextTarget(el) {
     const album = el.closest(".folder.yours-card[data-path]:not(.yours-song)");
     if (album && !isSpecialPath(album.dataset.path)) {
       loadQuiet(); // known by the next menu if not by this one
-      return { player: true, items: (at) => playerAlbumMenu(album.dataset.path, at, album.dataset.album || null, album.dataset.name || "") };
+      return { player: true, items: () => playerAlbumMenu(album.dataset.path, album.dataset.album || null, album.dataset.name || "") };
     }
   }
   if (row?.dataset.path) { const t = trackByPath(row.dataset.path); return t && !t.error ? { items: () => trackMenu(t) } : null; }

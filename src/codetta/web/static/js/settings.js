@@ -109,7 +109,7 @@ function drawGeneral() {
       row("Folders", "How the Library shows them.",
         segmented("Folders", [["list", "List"], ["grid", "Grid"]], folderView(), setFolderView),
         { keys: "view list grid folders layout" }),
-      row("Menus in Home", "Player keeps them to playing and queueing, with More… for the rest.",
+      row("Menus in Home", "Player keeps them short: playing, queueing, and the way to the Library.",
         segmented("Menus in Home", [["player", "Player"], ["full", "Everything"]], yoursMenu(), setYoursMenu),
         { keys: "menu context right click long press your music player simple full" }),
       row("Advanced", "Shows how each tag is stored, and the server log (under About).",

@@ -126,6 +126,24 @@ function folderTools(f) {
       ? { icon: "download", label: "Download as .zip", group: "Folder", run: () => downloadZip(state.path), title: "Download this folder as a .zip file" } : null,
   ].filter(Boolean).sort((a, b) => GROUPS.indexOf(a.group) - GROUPS.indexOf(b.group));
 }
+
+// What you'd reach for less often is a page further in, so the menu itself stays short enough to read.
+const RARER = [
+  { group: "Fix tags", label: "More tag tools", icon: "tag", has: new Set(["volume", "copy", "code"]), also: (t) => /^Paste \d/.test(t.label) },
+  { group: "Folder", label: "More", icon: "more", has: new Set(["refresh"]), also: (t) => t.label === "Download tags" || t.label === "Save covers as files" },
+];
+function tuckAway(tools) {
+  let out = tools;
+  for (const r of RARER) {
+    const rare = out.filter((t) => t.group === r.group && (r.has.has(t.icon) || r.also(t)));
+    if (rare.length < 2) continue; // a page for one thing is only another tap
+    out = out.filter((t) => !rare.includes(t));
+    const last = out.map((t) => t.group).lastIndexOf(r.group);
+    const at = last >= 0 ? last + 1 : out.findLastIndex((t) => GROUPS.indexOf(t.group) < GROUPS.indexOf(r.group)) + 1;
+    out = out.toSpliced(at, 0, { icon: r.icon, label: r.label, group: r.group, items: rare.map((t) => ({ ...t, group: undefined })) });
+  }
+  return out;
+}
 const songsOf = (f) => f.tracks.filter((t) => !t.error).map((t) => t.path).slice(0, 1000);
 
 /** On an album's page: take Apple's animated cover away when it's the wrong album, or bring it back.
@@ -205,21 +223,55 @@ async function wipeTags(target) {
   } catch (err) { toast(err.message, "error"); }
 }
 
+/** Fill ``menu`` with ``items``: a tool, "-" for a line, or {node} drawn by whoever asked for it (a song's stars).
+ *  Tools that name a group get a small heading above the first of them. One with ``items`` of its own opens them
+ *  as a page in the same menu, with a way back. ``close`` runs before a tool does; ``place`` after a page changes. */
+export function fillMenu(menu, items, close, place = () => {}) {
+  const draw = (list, parent = null, dir = "", focus = null) => {
+    // Lines around a group left empty (its items don't apply here) don't double up.
+    const shown = list.filter(Boolean).filter((t, i, all) => t !== "-" || (i > 0 && all[i - 1] !== "-" && i < all.length - 1));
+    setKids(menu,
+      parent ? h("button", { class: "tools-item tools-back", type: "button", role: "menuitem", "aria-label": tr("Back from {name}", { name: tr(parent.label) }),
+        onclick: (e) => draw(items, null, "back", e.detail === 0 ? parent.label : null) }, icon("chevron"), parent.label) : null,
+      shown.flatMap((t, i) => [
+        t.group && t.group !== shown[i - 1]?.group ? h("div", { class: "tools-head", role: "presentation" }, t.group) : null,
+        t === "-" ? h("div", { class: "ctx-sep", role: "separator" })
+          : t.node ? t.node
+          : h("button", { class: `tools-item${t.danger ? " danger" : ""}${t.items ? " tools-page" : ""}`, type: "button", role: "menuitem", title: t.title || null,
+            "aria-haspopup": t.items ? "menu" : null, "data-item": t.label,
+            onclick: (e) => { if (t.items) draw(t.items, t, "forward", e.detail === 0 ? "" : null); else { close(); t.run(); } } },
+          icon(t.icon), h("span", { class: "tools-label" }, t.label), t.items ? icon("chevron") : null)]));
+    if (!dir) return;
+    menu.scrollTop = 0;
+    place();
+    menu.classList.remove("opening", "page-forward", "page-back");
+    replay(menu, `page-${dir}`);
+    // From the keyboard: on to the first item, and back to where you came from.
+    if (focus !== null) (focus ? [...menu.children].find((b) => b.dataset.item === focus) : menu.children[1])?.focus();
+  };
+  draw(items);
+}
+
 export function openToolsMenu(anchor, tools) {
-  // Tools that name a group get a small heading above the first of them ("Fix tags", "Folder").
-  const menu = h("div", { class: "tools-menu", role: "menu" }, tools.flatMap((t, i) => [
-    t.group && t.group !== tools[i - 1]?.group ? h("div", { class: "tools-head", role: "presentation" }, t.group) : null,
-    h("button", { class: `tools-item${t.danger ? " danger" : ""}`, type: "button", role: "menuitem", title: t.title || null,
-      onclick: () => { menu.remove(); t.run(); } }, icon(t.icon), t.label)]));
+  const menu = h("div", { class: "tools-menu", role: "menu" });
+  fillMenu(menu, tools, () => menu.remove(), () => placeMenu(anchor, menu));
   popMenu(anchor, menu);
 }
 
 /** Show ``menu`` (class "tools-menu") under ``anchor``, kept on screen; a tap outside closes it. */
 export function popMenu(anchor, menu) {
   document.querySelector(".tools-menu")?.remove();
-  const r = anchor.getBoundingClientRect();
-  menu.style.top = `${r.bottom + 8}px`;
   floatMenu(menu, anchor);
+  placeMenu(anchor, menu);
+  replay(menu, "opening");
+  const close = (e) => { if (!menu.contains(e.target) && e.target !== anchor) { menu.remove(); document.removeEventListener("pointerdown", close, true); } };
+  setTimeout(() => document.addEventListener("pointerdown", close, true), 0);
+}
+
+function placeMenu(anchor, menu) {
+  const r = anchor.getBoundingClientRect();
+  menu.style.maxHeight = "";
+  menu.style.top = `${r.bottom + 8}px`;
   const left = Math.min(Math.max(12, r.left), window.innerWidth - menu.offsetWidth - 12);  // stays on screen
   menu.style.left = `${left}px`;
   // The phone's bottom pill (and the selection bar) cover the bottom of the screen: the menu stops above them.
@@ -233,9 +285,6 @@ export function popMenu(anchor, menu) {
   const room = up ? r.top - 16 : floor - (r.bottom + 8) - 12;
   if (menu.offsetHeight > room) menu.style.maxHeight = `${Math.max(160, room)}px`;
   menu.style.transformOrigin = `${up ? "bottom" : "top"} ${left > r.left - 1 ? "left" : "right"}`;
-  replay(menu, "opening");
-  const close = (e) => { if (!menu.contains(e.target) && e.target !== anchor) { menu.remove(); document.removeEventListener("pointerdown", close, true); } };
-  setTimeout(() => document.addEventListener("pointerdown", close, true), 0);
 }
 
 const act = { target: null, label: "", data: null, chosen: null, options: {}, token: 0 };
@@ -458,9 +507,9 @@ export function renderFolderHead() {
       ...!f.tracks.length ? [] : playlist || f.yours.view === "shared" ? folderTools(f).map((t) => ({ ...t, primary: false })) : folderTools(f)].filter(Boolean);
     els.folderHead.replaceChildren(yoursHead(f), ...!f.tracks.length && !playlist ? [] : [h("div", { class: "folder-actions" },
       ...tools.filter((t) => t.primary).map((t) => iconButton(t.icon, t.label, t.run, { title: t.title, cls: "tool-desktop tool-labelled" })),
-      tools.some((t) => !t.primary) ? iconButton("more", "More", (e) => openToolsMenu(e.currentTarget, [...tools.filter((t) => !t.primary), ...motionTools(f)]),
+      tools.some((t) => !t.primary) ? iconButton("more", "More", (e) => openToolsMenu(e.currentTarget, tuckAway([...tools.filter((t) => !t.primary), ...motionTools(f)])),
         { title: "More for these songs", cls: "tool-desktop tool-labelled" }) : null,
-      tools.length ? iconButton("more", "More", (e) => openToolsMenu(e.currentTarget, [...tools, ...motionTools(f)]), { cls: "tool-more" }) : null,
+      tools.length ? iconButton("more", "More", (e) => openToolsMenu(e.currentTarget, tuckAway([...tools, ...motionTools(f)])), { cls: "tool-more" }) : null,
       reordering() ? h("button", { class: "btn primary", type: "button", onclick: () => setReorder(false) }, icon("check"), "Done") : null,
       playlist ? sharingButton(String(f.yours.id), f.name, { shared: f.yours.shared })
         : mix ? sharingButton(mix.id, mix.name, { shared: mix.shared, mix: mix.family !== "smart" }) : null,
@@ -538,9 +587,9 @@ export function renderFolderHead() {
         { title: "Fill in this folder's tags from a Tag Preset, or make and edit presets", cls: "tool-labelled" }) : null,
       // Computers: the most-used tools as labelled buttons, the rest in a "More" menu. Phones: one "…" menu.
       ...folderTools(f).filter((t) => t.primary).map((t) => iconButton(t.icon, t.label, t.run, { title: t.title, cls: "tool-desktop tool-labelled" })),
-      folderTools(f).some((t) => !t.primary) ? iconButton("more", "More", (e) => openToolsMenu(e.currentTarget, [...folderTools(f).filter((t) => !t.primary), ...motionTools(f)]),
+      folderTools(f).some((t) => !t.primary) ? iconButton("more", "More", (e) => openToolsMenu(e.currentTarget, tuckAway([...folderTools(f).filter((t) => !t.primary), ...motionTools(f)])),
         { title: "More tools for this folder", cls: "tool-desktop tool-labelled" }) : null,
-      folderTools(f).length ? iconButton("more", "More", (e) => openToolsMenu(e.currentTarget, [...folderTools(f), ...motionTools(f)]), { cls: "tool-more" }) : null,
+      folderTools(f).length ? iconButton("more", "More", (e) => openToolsMenu(e.currentTarget, tuckAway([...folderTools(f), ...motionTools(f)])), { cls: "tool-more" }) : null,
       // Phones: selecting is a mode, like the Photos app.
       selectButtons(f)),
   );

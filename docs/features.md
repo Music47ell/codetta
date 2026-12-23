@@ -410,7 +410,7 @@ once. Tokens and webhook addresses stay on your server and are never shown again
   ("beyonce" finds "Beyoncé") and right-to-left names display correctly.
 - **Light and dark themes** that follow your device, with smooth, subtle
   animations (off when your system asks for reduced motion).
-- **Replace file…** Right-click a song (press and hold on a phone) to put a better copy in its place.
+- **Replace file…** Right-click a song in the Library (press and hold on a phone) to put a better copy in its place.
   Codetta compares the two first, then puts your tags and cover on the new file, or keeps its own.
   Plays, hearts, ratings and playlists stay with the song, even when the format changes. The old file
   goes to Recently deleted, and one Undo brings it back.
@@ -536,8 +536,9 @@ has your **Favourites**, **Most played**, **Recently played** and your
 song you star in Symfonium is a favourite here too, and the other way round.
 Right-click or long-press a song or album here for a player's menu: **Play now** (on a song it
 starts a radio: the song plays and Autoplay fills the queue with songs like it), **Play next**,
-**Add to queue**, **Add to…** and Download, with the Library's file tools under **More…**. Settings
-→ General → **Menus in Home** switches back to the full menu.
+**Add to queue**, favourites, **Add to…** and Download. **Edit tags** is there too, and **Open in
+Library** goes to the file, where the menu has every tool. Settings → General → **Menus in Home**
+switches Home to the Library's full menu.
 
 **Recently played** is a shelf at the top: the albums you last listened to,
 newest first, or the last songs if you switch it to **Songs**; **See all** has
@@ -1142,8 +1143,11 @@ Activity that **Undo** reverses. On phones they're in the **…** menu.
 ## Right-click (or long-press) menu
 
 Right-click a track or folder on a computer, or press and hold it on a phone, for a
-small menu of what you can do with just that item:
+menu of what you can do with just that item. What you'd use most is on top; the rarer tools are a
+page further in, under **More tag tools** and **More**:
 
+- **Play now**, **Play next** and **Add to queue** (and **Shuffle** for an album's folder).
+- **Edit tags**, for one song or a whole album folder.
 - **Rename** a file (its extension stays, and a lyrics file with the same name follows) or a folder.
 - **Move to** another folder, picked from a short folder list.
 - **Select** (starts a selection with that track), **Actions** on just that track.

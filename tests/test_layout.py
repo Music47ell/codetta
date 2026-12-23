@@ -1613,3 +1613,71 @@ def test_the_inbox_reads_at_a_glance(page):
         return !a.width || [...i.querySelectorAll('.inbox-main *')].every((e) => e.getBoundingClientRect().right <= Math.max(m.right, 0) + 1) && m.right <= a.left; })""")
     page.locator('[data-act="more:Downloads/B"]').click()
     page.get_by_role("menuitem", name="Use this match").click(trial=True)
+
+
+def _menu(page, selector, nth=0):
+    """Right-click (or press and hold) something, and wait until its menu takes a tap."""
+    page.locator(selector).nth(nth).evaluate("""(r) => { r.scrollIntoView({ block: 'center' }); const b = r.getBoundingClientRect();
+      r.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: b.x + 60, clientY: b.y + 20 })); }""")
+    menu = page.locator(".ctx-menu")
+    menu.wait_for()
+    page.wait_for_timeout(900)
+    return menu
+
+
+def _on_screen(page, menu):
+    m, v = menu.bounding_box(), page.viewport_size
+    assert m["x"] >= 0 and m["y"] >= 0 and m["x"] + m["width"] <= v["width"] + 0.5 and m["y"] + m["height"] <= v["height"] + 0.5
+    for item in menu.locator("[role=menuitem]").all():
+        item.scroll_into_view_if_needed()
+        assert covered(item) == "", item.inner_text()
+
+
+def test_the_library_menu_has_pages(page):
+    """The Library's menu: everything, with the rarer tools a page further in and a way back."""
+    menu = _menu(page, ".track-row:not(.head)", 2)
+    top = [t.strip() for t in menu.locator("[role=menuitem]").all_inner_texts()]
+    assert top[:3] == ["Play now", "Play next", "Add to queue"] and top[-1] == "Delete…"
+    assert {"Edit tags", "Actions…", "Replace file…", "Rename…", "Move to…", "More tag tools", "More"} <= set(top)
+    assert not {"Copy tags…", "Get info", "Open in Library"} & set(top)
+    _on_screen(page, menu)
+    menu.get_by_role("menuitem", name="More tag tools").click()
+    menu.get_by_role("menuitem", name="Copy tags…").wait_for()
+    page.wait_for_timeout(300)
+    _on_screen(page, menu)
+    menu.locator(".tools-back").click()
+    assert [t.strip() for t in menu.locator("[role=menuitem]").all_inner_texts()] == top
+    menu.locator('[data-item="More"]').click()
+    page.wait_for_timeout(300)
+    menu.get_by_role("menuitem", name="Get info").click()
+    page.locator("#confirm-dialog[open] .info-list").wait_for()
+    assert page.locator(".ctx-menu").count() == 0
+
+
+@pytest.mark.parametrize("page", ["phone", "desktop"], indirect=True)
+def test_homes_menu_is_short_and_leads_to_the_library(page):
+    """Home's menu plays and queues. Edit tags works from a card too, where the song isn't on the page yet."""
+    page.evaluate("location.hash = '#yours/songs'")
+    page.locator(".track-row:not(.head)").nth(2).wait_for()
+    page.wait_for_timeout(500)
+    menu = _menu(page, ".track-row:not(.head)", 2)
+    items = [t.strip() for t in menu.locator("[role=menuitem]").all_inner_texts()]
+    assert items[-2:] == ["Edit tags", "Open in Library"] and "Go to album" in items
+    assert not {"Replace file…", "Rename…", "Move to…", "Delete…", "More…", "More"} & set(items)
+    _on_screen(page, menu)
+    menu.get_by_role("menuitem", name="Go to album").click()
+    page.wait_for_function("() => location.hash.startsWith('#yours/album/')")  # its page in Home, not its folder
+    page.locator(".yours-album-text").wait_for()
+    page.wait_for_timeout(600)
+    menu = _menu(page, ".track-row:not(.head)", 1)
+    assert menu.get_by_role("menuitem", name="Go to album").count() == 0  # you're on it
+    menu.get_by_role("menuitem", name="Open in Library").click()
+    page.locator(".track-row.row-flash").wait_for()
+    assert "yours" not in page.url
+    # An album's card: its songs open in the editor from there.
+    page.evaluate("location.hash = '#yours/albums'")
+    page.locator(".folder.yours-card[data-album]").first.wait_for()
+    page.wait_for_timeout(500)
+    menu = _menu(page, ".folder.yours-card[data-album]")
+    menu.get_by_role("menuitem", name="Edit tags").click()
+    page.locator("html.st-editor, .editor:not([hidden])").first.wait_for()

@@ -6,9 +6,13 @@ All notable changes to Codetta. Versions follow [Semantic Versioning](https://se
 
 - **An Inbox you can read at a glance.** Three parts now: On the way, Needs you, and Filed. Music you import shows its cover, album and artist as soon as the first song is in, with a progress bar, a percentage and the time left, and **Show songs** says which ones are done, coming in or still waiting. If your phone stops sending, it says so. Every album has one clear button, with the rest behind ⋯.
 
+- **Menus with what you use most on top.** Right-click a song or album (or press and hold it on a phone). In Home the menu stays short: play, queue, favourites, playlists, and now **Edit tags** and **Open in Library** on everything, albums too. In the Library it has everything: playing and queueing are new there, then tags, then files, with the rarer tools a page further in under **More tag tools** and **More**. A folder's ⋯ menu is tidied the same way.
+
+- **Fix: Edit tags works from anywhere in Home.** From a card, Up next or a search it could say "None of these files can be read", because the song wasn't on the page you were on. Go to album in Home now opens the album's page there, instead of its folder in the Library.
+
 - **Settings that point the way.** The list is in four groups (You, Your music, Works with, Codetta) with plain line icons and short descriptions that fit on a phone. General and Listening are split into named cards, and say things in one line instead of three.
 
-- **Replace a song's file.** Found a better copy? Right-click a song (or press and hold it on a phone) and choose **Replace file…**. Codetta shows the two side by side first, and says when the new one looks like another song or isn't as good. Your tags and cover go onto it (or keep its own), and its plays, hearts, ratings and playlists stay, even when an MP3 becomes a FLAC. The old file waits in Recently deleted for 30 days, and one Undo brings it back.
+- **Replace a song's file.** Found a better copy? Right-click a song in the Library (or press and hold it on a phone) and choose **Replace file…**. Codetta shows the two side by side first, and says when the new one looks like another song or isn't as good. Your tags and cover go onto it (or keep its own), and its plays, hearts, ratings and playlists stay, even when an MP3 becomes a FLAC. The old file waits in Recently deleted for 30 days, and one Undo brings it back.
 
 - **Artist names lead to the artist.** On a computer, click an artist's name in the player bar, Up next, or a song or album in Home to go to them: their page in Home, their folder in the Library. Everywhere else on the row still plays the song. Song menus have **Go to artist** too, which is the way on a phone.
 
