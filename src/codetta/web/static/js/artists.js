@@ -40,6 +40,11 @@ const initials = (name) => {
 };
 const hue = (name) => [...name].reduce((n, c) => (n * 31 + c.codePointAt(0)) % 360, 7);
 
+/** An artist's picture, ``size`` px wide on the page. Phones have 3x screens, so it's asked for at three
+ *  times that, in a few steps so the server keeps few of each. */
+export const artistPhoto = (a, size) => `/api/artists/picture?name=${encodeURIComponent(a.name)}${a.folder ? `&folder=${encodeURIComponent(a.folder)}` : ""}&size=${
+  [150, 300, 600].find((s) => s >= size * 3) || 1200}`;
+
 /** A round artist picture; their initials on a colour of their own when there's no picture. */
 export function artistAvatar(a, size = 40, { picture = true } = {}) {
   const box = h("span", { class: "artist-av", "aria-hidden": "true" });
@@ -49,7 +54,7 @@ export function artistAvatar(a, size = 40, { picture = true } = {}) {
   const mono = () => box.replaceChildren(h("span", { class: "artist-av-ini" }, initials(a.name)));
   if (!picture || noPicture.has(key)) { mono(); return box; }
   const img = h("img", { alt: "", loading: "lazy", decoding: "async", width: String(size), height: String(size),
-    src: `/api/artists/picture?name=${encodeURIComponent(a.name)}${a.folder ? `&folder=${encodeURIComponent(a.folder)}` : ""}` });
+    src: artistPhoto(a, size) });
   img.addEventListener("error", () => { noPicture.add(key); mono(); });
   box.append(img);
   return box;

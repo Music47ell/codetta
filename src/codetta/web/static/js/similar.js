@@ -57,7 +57,7 @@ function findIn(a) {
 }
 
 function elsewhereCard(a) {
-  const img = h("img", { src: `/api/musicbrainz/cover/${encodeURIComponent(a.id)}?size=250`, alt: "", loading: "lazy", decoding: "async" });
+  const img = h("img", { src: `/api/musicbrainz/cover/${encodeURIComponent(a.id)}?size=500`, alt: "", loading: "lazy", decoding: "async" });
   img.addEventListener("error", () => img.replaceWith(icon("note")), { once: true });
   const raw = a.id.split(":")[1];
   return h("div", { class: "am-card away" },

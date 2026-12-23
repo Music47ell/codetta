@@ -76,7 +76,7 @@ function row(folder, d) {
 }
 
 function card(folder, a, artist) {
-  const img = h("img", { src: `/api/musicbrainz/cover/${a.id}?kind=release-group&size=250`, alt: "", loading: "lazy", decoding: "async" });
+  const img = h("img", { src: `/api/musicbrainz/cover/${a.id}?kind=release-group&size=500`, alt: "", loading: "lazy", decoding: "async" });
   const cover = h("span", { class: "missing-cover" }, img);
   img.addEventListener("error", () => cover.replaceChildren(icon("note"))); // no cover on the Cover Art Archive
   return h("button", { class: "missing-card", type: "button", role: "listitem", onclick: (e) => menu(e.currentTarget, folder, a, artist) },

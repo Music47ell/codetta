@@ -10,7 +10,7 @@ import { t as tr } from "./i18n.js";
 import { THUMB, TILE, first, plural } from "./state.js";
 import { YOURS, navigate } from "./browse.js";
 import { artUrlFor } from "./editor.js";
-import { artistAvatar } from "./artists.js";
+import { artistAvatar, artistPhoto } from "./artists.js";
 import { aboutOf } from "./artistpage.js";
 import { playHere } from "./player.js";
 
@@ -83,7 +83,7 @@ function artistCard(a) {
   const text = h("p", { class: "sc-bio", dir: "auto" });
   const from = h("a", { class: "sc-from", target: "_blank", rel: "noopener noreferrer", hidden: true }, "From Wikipedia");
   const card = h("section", { class: "sc-card sc-artist" },
-    h("img", { class: "sc-pic", alt: "", loading: "lazy", decoding: "async", src: `/api/artists/picture?name=${encodeURIComponent(a.name)}`,
+    h("img", { class: "sc-pic", alt: "", loading: "lazy", decoding: "async", src: artistPhoto(a, 400),
       onerror: (e) => { e.currentTarget.remove(); card.classList.add("no-pic"); } }),
     h("h3", { dir: "auto", translate: "no" }, a.name), text,
     h("div", { class: "sc-foot" }, h("button", { class: "sc-more", type: "button", onclick: () => leave(`${YOURS}artist:${a.id}`) }, "Go to artist"), from));

@@ -39,6 +39,7 @@ LOCAL_EXTS = (".jpg", ".jpeg", ".png", ".webp")
 MISS_SECONDS = 7 * 24 * 3600  # how long "Deezer has no picture" is believed
 BUSY_SECONDS = 300  # after Deezer says it's busy (over quota), leave it alone this long
 MAX_CACHE_FILES = 5000
+MAX_CACHE_BYTES = 400 * 1024 * 1024  # a 1000 px picture is about 100 KB
 
 
 def _sniff(data: bytes) -> str | None:
@@ -151,7 +152,8 @@ class ArtistArt:
         if found or not sfold(name):
             return found
         key = self._key(name)
-        hit, miss = self.cache_dir / f"{key}.img", self.cache_dir / f"{key}.none"
+        hit, miss = self.cache_dir / f"{key}.big.img", self.cache_dir / f"{key}.none"
+        small = self.cache_dir / f"{key}.img"  # up to 0.24 pictures were kept at 250 px: shown until the big one is here
         cached = self._cached(hit)
         if cached:
             return cached
@@ -161,7 +163,7 @@ class ArtistArt:
         except OSError:
             pass
         if not self.deezer_on() or time.time() < self._busy_until:
-            return None
+            return self._cached(small)
         with self._guard:
             lock = self._locks.setdefault(key, threading.Lock())
         with lock:  # two rows asking for the same artist download it once
@@ -172,7 +174,10 @@ class ArtistArt:
                 data = self._deezer(name)
             except DeezerBusy:
                 self._busy_until = time.time() + BUSY_SECONDS  # a music app syncing 800 artists won't keep the quota spent
-                return None  # Deezer is busy or over quota: no answer is not "no picture"
+                return self._cached(small)  # Deezer is busy or over quota: no answer is not "no picture"
+            if not data and (old := self._cached(small)):
+                data = old[0]  # nothing better to be had: it's kept, and not asked for every time
+            small.unlink(missing_ok=True)
             self._store(hit if data else miss, data or b"")
             kind = _sniff(data) if data else None
             return (data, kind) if data and kind else None
@@ -192,7 +197,7 @@ class ArtistArt:
         best = deezer_artist(self.fetch_json, name)
         if best is None:
             return None  # a different artist's face is worse than initials
-        url = str(best.get("picture_medium") or best.get("picture_big") or "")
+        url = str(best.get("picture_xl") or best.get("picture_big") or best.get("picture_medium") or "")
         # Deezer's stand-in for "no picture" has an empty image id: ".../images/artist//250x250..."
         if not url.startswith("https://") or "/artist//" in url:
             return None
@@ -202,8 +207,12 @@ class ArtistArt:
     def _store(self, path: Path, data: bytes) -> None:
         try:
             atomic_write(path, data, sync=False)  # a cache: quick to fetch again, so no disk sync
-            files = sorted(self.cache_dir.iterdir(), key=lambda p: p.stat().st_mtime)
-            for old in files[:-MAX_CACHE_FILES]:
+            files = sorted(((st.st_mtime, st.st_size, p) for p in self.cache_dir.iterdir() if (st := p.stat())), key=lambda f: f[0])
+            total = sum(size for _, size, _ in files)
+            for i, (_, size, old) in enumerate(files):
+                if len(files) - i <= MAX_CACHE_FILES and total <= MAX_CACHE_BYTES:
+                    break
                 old.unlink(missing_ok=True)
+                total -= size
         except OSError:
             pass  # a picture not kept is fetched again next time; nothing breaks

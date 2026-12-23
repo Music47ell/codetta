@@ -4306,7 +4306,7 @@ html.abg-paused dialog.player-sheet.ps-app::before { animation-play-state: pause
 .sc-art { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 7px; overflow: hidden; background: var(--hover); }
 .sc-art img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .sc-art svg { width: 45%; height: 45%; fill: none; stroke: var(--faint); stroke-width: 1.5; }
-.sc-shelf { display: flex; gap: 12px; margin: 4px -18px 0; padding: 0 18px; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity; scroll-padding: 18px; scrollbar-width: none; }
+.sc-shelf { display: flex; align-items: flex-start; gap: 12px; margin: 4px -18px 0; padding: 0 18px; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity; scroll-padding: 18px; scrollbar-width: none; }
 .sc-shelf::-webkit-scrollbar { display: none; }
 .sc-tile { flex: none; width: 136px; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; scroll-snap-align: start; }
 .sc-tile .sc-art { width: 136px; height: 136px; margin-bottom: 8px; border-radius: 10px; }

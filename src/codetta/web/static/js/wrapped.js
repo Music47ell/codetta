@@ -8,13 +8,13 @@ import { api } from "./api.js";
 import { state, toast } from "./state.js";
 import { playAll } from "./player.js";
 import { currentLanguage, t as tr } from "./i18n.js";
-import { artistAvatar } from "./artists.js";
+import { artistAvatar, artistPhoto } from "./artists.js";
 
 const zone = () => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || ""; } catch { return ""; } };
 const q = () => `zone=${encodeURIComponent(zone())}`;
 const num = (n) => Number(n || 0).toLocaleString(currentLanguage());
 const coverUrl = (c, size = 600) => (c ? `/api/art?path=${encodeURIComponent(c.path)}${c.hash ? `&v=${c.hash}` : ""}&size=${size}` : "");
-const photoUrl = (a) => `/api/artists/picture?name=${encodeURIComponent(a.name)}${a.folder ? `&folder=${encodeURIComponent(a.folder)}` : ""}`;
+const photoUrl = (a) => artistPhoto(a, 400);
 const day = (iso, opts = { month: "long", day: "numeric" }) => new Date(`${iso}T12:00:00`).toLocaleDateString(currentLanguage(), opts);
 const monthName = (i, style = "long") => new Date(2026, i, 1).toLocaleDateString(currentLanguage(), { month: style });
 const own = (text, tag = "span", cls = "") => h(tag, { class: cls || null, translate: "no", dir: "auto" }, text); // a name: never translated

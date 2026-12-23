@@ -138,6 +138,41 @@ def test_picture_from_deezer_once_then_from_memory_and_never_a_namesake(tmp_path
     assert len(asked) == 3  # a miss is remembered too
 
 
+def test_artist_pictures_are_the_big_ones_and_small_ones_kept_before_are_replaced(tmp_path):
+    from codetta.core.artistart import ArtistArt
+    got, answers = [], []
+    big = JPEG + b"big"
+    art = ArtistArt(tmp_path / "music", tmp_path / "cache", lambda: True, lambda u: answers.pop(0),
+                    lambda u: got.append(u) or big)
+    (tmp_path / "cache").mkdir()
+    small = tmp_path / "cache" / (art._key("Drake") + ".img")  # as versions up to 0.24 kept it: 250 px
+    small.write_bytes(JPEG)
+    answers.append({"error": {"code": 4}})
+    assert art.picture("Drake") == (JPEG, "image/jpeg")  # Deezer is busy: the small one is better than none
+    art._busy_until = 0
+    at = "https://cdn-images.dzcdn.net/images/artist/x/"
+    answers.append({"data": [{"id": 2, "name": "Drake", "picture_medium": at + "250.jpg", "picture_big": at + "500.jpg",
+                              "picture_xl": at + "1000.jpg"}]})
+    assert art.picture("Drake") == (big, "image/jpeg") and got == [at + "1000.jpg"]
+    assert not small.exists() and art.picture("Drake") == (big, "image/jpeg")  # kept: not asked for again
+
+
+def test_an_artist_picture_is_scaled_down_for_a_list(tmp_path):
+    import io
+
+    from PIL import Image
+
+    folder = tmp_path / "music" / "Justice"
+    folder.mkdir(parents=True)
+    Image.new("RGB", (1000, 1000), "red").save(folder / "artist.jpg")
+    with TestClient(create_app(Settings(music_dir=tmp_path / "music", config_dir=tmp_path / "c")) as c:
+        c.post("/api/auth/setup", json={"username": "owner", "password": PASSWORD})
+        def width(**extra):
+            r = c.get("/api/artists/picture", params={"name": "Justice", "folder": "Justice", **extra})
+            return Image.open(io.BytesIO(r.content)).width
+        assert (width(), width(size=150), width(size=1200)) == (1000, 150, 1000)
+
+
 def test_no_picture_from_deezer_while_its_connection_is_off(tmp_path):
     from codetta.core.artistart import ArtistArt
     art = ArtistArt(tmp_path / "music", tmp_path / "cache", lambda: False,

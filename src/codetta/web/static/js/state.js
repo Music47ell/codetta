@@ -78,9 +78,9 @@ export function changeLine(d) {
 }
 export const baseName = (path) => path.split("/").pop();
 /** Cover sizes asked of the server (/api/art?size=): a list's small picture, and a grid tile. Phones
- *  have 3x screens, so a 40 px picture needs 120 pixels. */
+ *  have 3x screens, so a 40 px picture needs 120 pixels, and a tile half a phone wide needs 520. */
 export const THUMB = 120;
-export const TILE = 400;
+export const TILE = 600;
 
 export function relativeToFolder(path) {
   const prefix = state.path ? state.path + "/" : "";

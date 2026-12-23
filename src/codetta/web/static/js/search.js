@@ -26,7 +26,7 @@ import { cancelLiveSuggestions, recentSearches, showLiveSuggestions } from "./su
 
 const mbLink = (key, ...kids) => h("a", { href: hashFor(MBX + key) }, ...kids);
 const mbGroupCover = (id) => {
-  const img = h("img", { class: "mbx-cover", src: `/api/musicbrainz/cover/${id}?size=250&kind=release-group`, alt: "",
+  const img = h("img", { class: "mbx-cover", src: `/api/musicbrainz/cover/${id}?size=500&kind=release-group`, alt: "",
     loading: "lazy", decoding: "async", width: "160", height: "160" });
   img.addEventListener("error", () => img.replaceWith(h("span", { class: "mbx-cover mbx-noart", "aria-hidden": "true" }, icon("note"))), { once: true });
   return img;
@@ -229,7 +229,7 @@ async function catalogSearch(source, q) {
   finally { chip?.classList.remove("busy"); }
   els.filter.value = ""; setBang(false); els.filter.blur();
   const cover = (id) => {
-    const img = h("img", { class: "mbx-cover", src: `/api/musicbrainz/cover/${encodeURIComponent(id)}?size=250`, alt: "",
+    const img = h("img", { class: "mbx-cover", src: `/api/musicbrainz/cover/${encodeURIComponent(id)}?size=500`, alt: "",
       loading: "lazy", decoding: "async", width: "160", height: "160" });
     img.addEventListener("error", () => img.replaceWith(h("span", { class: "mbx-cover mbx-noart", "aria-hidden": "true" }, icon("note"))), { once: true });
     return img;

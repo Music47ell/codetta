@@ -1753,7 +1753,7 @@ def test_the_players_cards(page):
     people = [{"name": n, "roles": r, "songs": k, "page": None} for n, r, k in [("Kim Writer", ["writer", "producer"], 3), ("Pat Producer With Quite A Long Name Indeed", ["producer"], 1),
                                                                                ("Lee", ["lyricist"], 1), ("Mo", ["mixer"], 1), ("En", ["engineer"], 1)]]
     page.route("**/api/yours/credits?*", lambda r: r.fulfill(json={"people": people, "artist": {"id": "ar-x", "name": "Northern Lights"},
-                                                                  "more": [{"name": "Kim Writer", "role": "producer", "track": track}] * 6}))
+                                                                  "more": [{"name": n, "role": "producer", "track": track} for n in ("Pat Producer With Quite A Long Name", "Lee")] * 3}))
     page.route("**/api/yours/credits/person?*", lambda r: r.fulfill(json={"name": "Kim Writer", "page": None, "total": 3, "songs": [{"track": track, "roles": ["producer"]}] * 3}))
     page.route("**/api/artists/about?*", lambda r: r.fulfill(json={"bio": {"text": "A band from up north. " * 30, "url": "https://en.wikipedia.org/wiki/X", "lang": "en"}, "similar": [], "can": {}}))
     if page.layout == "desktop":
@@ -1769,6 +1769,8 @@ def test_the_players_cards(page):
     assert 20 < body["y"] + body["height"] - first["y"] < 90  # its top peeks out, so you know it's there
     assert abs((first["x"] - body["x"]) - (body["x"] + body["width"] - first["x"] - first["width"])) < 2  # in the middle
     assert page.evaluate("() => { const b = document.getElementById('player-body'); return b.scrollWidth <= b.clientWidth; }")
+    tops = {round(t.bounding_box()["y"]) for t in d.locator(".sc-tile .sc-art").all()}
+    assert len(tops) == 1, tops  # the covers in line, whether the text under them takes one line or two
     assert not d.locator(".ps-mini").is_visible()
     page.locator("#player-body").evaluate("(b) => b.scrollTo(0, b.scrollHeight)")
     d.locator(".ps-mini").wait_for()

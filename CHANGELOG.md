@@ -74,7 +74,9 @@ All notable changes to Codetta. Versions follow [Semantic Versioning](https://se
 
 - **Codetta in the terminal: `codetta tag`.** Show and set tags, apply presets, and rename files with your pattern, with `--dry-run` to see first and an undo. [How to use it](docs/cli.md).
 
-### Faster
+### Faster and sharper
+
+- **Sharper pictures.** Artist pictures are four times as large (a small one was stretched to fit), and covers match a phone's sharp screen. Pictures saved before are replaced the next time they're shown.
 
 - **Quicker everywhere, above all on a phone.** In a library of 5,000 songs, the Songs page draws ten times faster, and tapping a song there answers in a fifth of a second instead of one and a half. Home downloads less, and mix covers are ready before you open it.
 

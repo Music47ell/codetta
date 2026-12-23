@@ -13,7 +13,7 @@ import { els, first, plural } from "./state.js";
 import { hashFor } from "./browse.js";
 import { heartButton } from "./hearts.js";
 import { playAll } from "./player.js";
-import { artistAvatar, fillArtistExtra } from "./artists.js";
+import { artistAvatar, artistPhoto, fillArtistExtra } from "./artists.js";
 import { albumCard, albumRow, shelfOf, songRow, viewToggle } from "./yours.js";
 
 const about = new Map(); // artist ID + language -> the /api/artists/about answer (or a Promise of it)
@@ -47,7 +47,7 @@ export function artistPageHead(f) {
   const a = f.yours.artist;
   const pic = h("div", { class: "artist-hero-pic" });
   const img = h("img", { alt: "", decoding: "async",
-    src: `/api/artists/picture?name=${encodeURIComponent(a.name)}${a.folder ? `&folder=${encodeURIComponent(a.folder)}` : ""}` });
+    src: artistPhoto(a, 400) });
   img.addEventListener("error", () => { pic.classList.add("no-pic"); pic.replaceChildren(artistAvatar({ name: a.name }, 240)); });
   pic.append(img);
   const counts = [a.total_plays ? plural(a.total_plays, "play") : null,

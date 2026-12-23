@@ -3,6 +3,7 @@ the one open (in the library, then ones it doesn't have)."""
 
 from __future__ import annotations
 
+import hashlib
 import re
 import time
 from collections import Counter
@@ -12,6 +13,7 @@ from difflib import SequenceMatcher
 from fastapi import HTTPException, Query, Response
 
 from codetta.core.artistart import ArtistArt, picture_folders
+from codetta.core.covers import CoverCache
 from codetta.core.artistinfo import ArtistInfo
 from codetta.core.artists import pieces, resolve, top_folders
 from codetta.core.engine import MetadataError
@@ -55,6 +57,7 @@ def register(app, shared) -> None:
     art = ArtistArt(settings.music_dir, settings.config_dir / "artist-art", lambda: connections.enabled("deezer"),
                     shared.fetch_catalog or shared.catalog_fetch, shared.download_art, folders_of)
     shared.share(artist_art=art)
+    sized = CoverCache(settings.config_dir / "cover-cache")  # shared on disk with every other cover
     info = ArtistInfo(settings.config_dir / "artist-info.json", shared.mb, shared.wiki_fetch,
                       shared.fetch_catalog or shared.catalog_fetch, connections.enabled)
     library, engine = shared.library, shared.engine
@@ -261,8 +264,10 @@ def register(app, shared) -> None:
         return {"artists": found}
 
     @app.get("/api/artists/picture")
-    def artist_picture(name: str = Query(..., max_length=300), folder: str = Query("", max_length=300)) -> Response:
-        """The artist's picture: artist.jpg in their folder or around their albums, else Deezer's (when connected). 404: draw initials."""
+    def artist_picture(name: str = Query(..., max_length=300), folder: str = Query("", max_length=300),
+                       size: int = Query(0, ge=0, le=1500)) -> Response:
+        """The artist's picture: artist.jpg in their folder or around their albums, else Deezer's (when connected). 404: draw initials.
+        ``size``: scaled down to it for a list (0: as it is)."""
         if folder and folder not in top_folders(settings.music_dir).values():
             folder = ""  # only a real top-level folder of the library
         try:
@@ -272,7 +277,8 @@ def register(app, shared) -> None:
         if not found:
             raise HTTPException(404, "No picture for this artist")
         data, kind = found
-        return Response(data, media_type=kind, headers={"Cache-Control": "private, max-age=86400"})
+        small, resized = sized.get(data, f"artist\x1f{hashlib.sha1(data, usedforsecurity=False).hexdigest()}", size)
+        return Response(small, media_type="image/jpeg" if resized else kind, headers={"Cache-Control": "private, max-age=86400"})
 
     notes = GenreNotes(settings.config_dir / "genre-notes.json")
 
