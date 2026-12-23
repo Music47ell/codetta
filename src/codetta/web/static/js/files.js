@@ -25,6 +25,7 @@ import { leaveSearchBox, suggestCell } from "./suggest.js";
 import { songStars } from "./ratings.js";
 import { heartSong, songHearted } from "./hearts.js";
 import { replaceFile } from "./replacefile.js";
+import { openQuality } from "./quality.js";
 import { visitArtist } from "./artists.js";
 
 // ---- Context menu: right-click on a computer, a long press on a phone ---------------------------------
@@ -152,6 +153,7 @@ function trackMenu(t) {
       { icon: "tag", label: "Tags from file names…", run: () => openFromNames({ paths }, label) },
       many ? { icon: "paste", label: "Paste a tracklist…", run: () => openTracklist({ paths }, label) } : null,
       replayGainReady() ? { icon: "volume", label: "ReplayGain…", run: () => openReplayGain({ paths }, label) } : null,
+      many ? { icon: "chart", label: "Check quality", run: () => openQuality({ paths }) } : null,
     ] },
     "-",
     many ? null : { icon: "swap", label: "Replace file…", run: () => replaceFile(t) },
@@ -160,6 +162,7 @@ function trackMenu(t) {
     many ? null : { icon: "select", label: "Select", run: () => { if (isPhone()) setSelectMode(true); toggleSelect(t.path, true, false); } },
     many ? { icon: "download", label: `Download ${paths.length} as .zip`, run: () => downloadSelection(paths) } : { icon: "more", label: "More", items: [
       { icon: "info", label: "Get info", run: () => showInfo(t.path) },
+      { icon: "chart", label: "Check quality", run: () => openQuality({ paths }) },
       { icon: "download", label: "Download", run: () => downloadFile(t.path) },
       skReady() ? { icon: "slskd", label: "Find in slskd", run: () => slskdFor([artist, title].filter(Boolean).join(" ")) } : null,
     ] },
@@ -351,6 +354,7 @@ function folderMenu(path) {
     isRoot ? null : { icon: "move", label: "Move to…", run: () => moveEntries([path], label) },
     { icon: "more", label: "More", items: [
       { icon: "info", label: "Get info", run: () => showInfo(path) },
+      isRoot ? null : { icon: "chart", label: "Check quality", run: () => openQuality({ folder: path }) },
       { icon: "download", label: "Download as .zip", run: () => downloadZip(path) },
       skReady() ? { icon: "slskd", label: "Find in slskd", run: () => slskdFor(parts.slice(-2).join(" ").replace(/\s*[([]\d{4}[)\]]\s*/g, " ").trim()) } : null,
     ] },

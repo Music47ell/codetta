@@ -238,6 +238,7 @@ MANAGER_ROUTES = LISTENER_ROUTES | frozenset({
     ("POST", "/api/organize/apply"), ("GET", "/api/tagger-scripts"), ("POST", "/api/tagger-scripts/run"),
     ("GET", "/api/deleted"), ("POST", "/api/deleted/restore"), ("POST", "/api/deleted/erase"),
     # Library health, Auto-match, the Inbox and Soulseek requests
+    ("POST", "/api/quality/songs"), ("POST", "/api/quality/check"), ("POST", "/api/quality/fine"), ("GET", "/api/quality/picture"),
     ("GET", "/api/library-health"), ("GET", "/api/library-health/summary"), ("POST", "/api/library-health/fix"),
     ("POST", "/api/library-health/ignore"), ("POST", "/api/library-health/ignore-all"),
     ("GET", "/api/library-care"), ("GET", "/api/library-care/preview"), ("POST", "/api/library-care/again"),
@@ -860,6 +861,19 @@ class HealthSettingsIn(BaseModel):
 
 class HealthIgnoreAllIn(BaseModel):
     category: str = Field("all", max_length=20)
+
+
+class QualitySongsIn(BaseModel):
+    paths: list[Annotated[str, Field(max_length=MAX_PATH_CHARS)]] = Field(default=[], max_length=MAX_PATHS_PER_REQUEST)  # these files...
+    folder: str | None = Field(default=None, max_length=MAX_PATH_CHARS)  # ...or this folder (and its subfolders)
+
+
+class QualityCheckIn(BaseModel):
+    path: str = Field(min_length=1, max_length=MAX_PATH_CHARS)
+
+
+class QualityFineIn(QualityCheckIn):
+    fine: bool = True
 
 
 class HealthIssueIn(BaseModel):

@@ -77,6 +77,7 @@ Everything Codetta does. First the whole list, a line each; tap one to read more
 **Keep it healthy**
 
 - [Library health](#library-health): split albums, missing songs and covers, duplicates, wrong numbers, unreadable files
+- [Check quality](#check-quality): is that FLAC really lossless?
 - [Keep the best copy](#library-health) of songs and albums you have twice
 - [Damaged audio](#library-health) found for you: songs cut short, or that click and skip
 - [ReplayGain](#batch-tools): even out the volume, without touching the audio
@@ -1213,6 +1214,8 @@ A card at the top of the Library page says how many things are worth a look
 - **Damaged audio:** songs whose sound is cut short, or has a damaged spot you'd hear as a click, a
   skip or silence. Codetta plays each song through once in the background, gently and much faster than
   real time, and again only when the file changes, so replacing a damaged song clears it.
+- **May not be really lossless** (off until you switch it on): every FLAC, ALAC and other lossless song
+  that looks made from an MP3 or an AAC. See [Check quality](#check-quality).
 - **Rip log reports errors:** CD rips whose log (EAC, XLD or whipper) names tracks the ripper had
   trouble with, so you know which to rip again or replace.
 - **Updates on MusicBrainz** (with the MusicBrainz connection on): matched
@@ -1246,8 +1249,26 @@ with, and **Checks** switches any check off (and back on).
 
 It reads Codetta's search index, so a library of thousands of albums is checked
 in well under a second. Two checks work slowly in the background instead:
-Updates on MusicBrainz asks MusicBrainz, and Damaged audio reads the songs
-themselves.
+Updates on MusicBrainz asks MusicBrainz, and Damaged audio and May not be really
+lossless read the songs themselves.
+
+## Check quality
+
+A FLAC made from an MP3 still says it's lossless. **Check quality** looks at the sound itself. It's in the
+⋯ menu of an album or artist in the Library, and under **More** when you right-click a song (press and hold
+on a phone). Each song takes a few seconds and gets a plain answer: *Nothing suspicious*, *Might be from a
+lossy copy*, *Very likely from a lossy copy* or *Can't tell*. Open one to see why, with a picture of its sound.
+
+Two things give a lossy copy away. MP3 and Opus throw away the highest sounds, so the picture stops dead at one
+height. AAC keeps them, but works in small blocks that leave a faint pattern.
+
+It's a strong hint, not proof. Some songs are released with an MP3 in them, and a very good lossy copy can leave
+no trace. **This one's fine** settles a song until its sound changes. Nothing is ever changed or deleted for you,
+and it all happens on your server.
+
+To check everything, switch on **May not be really lossless** in Settings → Library → Library health.
+Codetta then works through your lossless songs in the background, resting between them, so a big library takes
+a day or so. Editing tags doesn't make it start again.
 
 ## Auto-match your library
 

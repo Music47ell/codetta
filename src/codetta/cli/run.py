@@ -77,6 +77,9 @@ def main(argv: list[str] | None = None) -> int:
         from codetta.core.describe import _worker_main
         _worker_main()
         return 0
+    if argv[:1] == ["--codetta-spectrum"]:  # Check quality's helper, in a packaged app
+        from codetta.core.spectrum import main as spectrum
+        return spectrum(argv[1:])
     if argv[:1] == ["tag"]:  # Codetta's tag editing in the terminal (codetta/cli/tag.py)
         from codetta.cli.tag import main as tag
         return tag(argv[1:])

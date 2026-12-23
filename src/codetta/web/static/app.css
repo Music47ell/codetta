@@ -6205,6 +6205,43 @@ button.pl-cover { cursor: pointer; }
 #set-lang-card > .cc-row { padding: 4px 0; } /* its row has room of its own */
 .set-section > .conn-intro { margin-bottom: 0; }
 
+/* Check quality (js/quality.js): each song's verdict, and its spectrum when opened. */
+.cq-summary { margin: 0 0 14px; font-weight: 600; max-width: 62ch; }
+.cq-list { list-style: none; margin: 0; padding: 0; border-top: 1.5px solid var(--text); }
+.cq-song { border-bottom: 1px solid var(--rule); }
+.cq-row { display: grid; grid-template-columns: minmax(0, 1fr) auto 16px; align-items: center; gap: 12px; width: 100%; min-height: 52px; padding: 6px 0; text-align: start; }
+.cq-row > svg { width: 16px; height: 16px; color: var(--muted); transition: transform var(--dur) var(--ease-out); }
+.cq-song.open .cq-row > svg { transform: rotate(90deg); }
+.cq-name { display: grid; gap: 1px; min-width: 0; }
+.cq-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.cq-quality { color: var(--muted); font-size: 13px; font-weight: 400; }
+.cq-chip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; background: var(--hover); color: var(--muted); font-size: 13px; font-weight: 600; }
+.cq-chip svg { width: 14px; height: 14px; flex: none; }
+.cq-chip.clean { color: var(--success); }
+.cq-chip.maybe { color: var(--warning); background: var(--warning-soft); }
+.cq-chip.likely { color: var(--danger); background: var(--danger-soft); }
+.cq-details { display: grid; justify-items: start; gap: 12px; padding: 4px 0 18px; }
+.cq-details p { margin: 0; }
+.cq-one { display: grid; justify-items: start; gap: 12px; }
+.cq-one .cq-title { white-space: normal; font-size: 17px; }
+.cq-one .cq-details { width: 100%; }
+.cq-picture { display: grid; grid-template-columns: 46px minmax(0, 1fr); width: 100%; direction: ltr; }
+.cq-axis { position: relative; }
+.cq-tick { position: absolute; bottom: var(--at); right: 8px; transform: translateY(50%); color: var(--muted); font-size: 11.5px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.cq-plot { position: relative; overflow: hidden; border-radius: 10px; background: #0a0818; }
+.cq-plot img { display: block; width: 100%; height: auto; transition: opacity var(--dur) ease; }
+.cq-plot.loading img { opacity: 0; }
+.cq-plot > .hint { padding: 16px; color: #c9c6d6; }
+.cq-line { position: absolute; inset-inline: 0; bottom: var(--at); padding: 0 8px 3px; border-bottom: 1.5px dashed rgba(255, 255, 255, 0.85); color: #fff; font-size: 12px; font-weight: 650; text-align: right; }
+.cq-note { margin: 14px 0 0; max-width: 68ch; }
+.cq-progress { display: inline-flex; align-items: center; gap: 8px; color: var(--muted); font-size: 14px; font-variant-numeric: tabular-nums; }
+@media (max-width: 760px) {
+  .cq-row { grid-template-columns: minmax(0, 1fr) 16px; gap: 6px 12px; padding: 10px 0; }
+  .cq-row .cq-chip { grid-row: 2; justify-self: start; }
+  .cq-row > svg { grid-column: 2; grid-row: 1 / span 2; }
+  .cq-details .btn { min-height: 44px; }
+}
+
 /* ==== Pure black (Settings → General) ================================================
    Dark, with the page truly black, so an OLED screen's pixels are off, and flat: a hairline
    does what the light and shadow of Depth do elsewhere. Only the tokens change. An album page

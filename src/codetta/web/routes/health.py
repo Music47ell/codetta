@@ -27,6 +27,7 @@ from codetta.core.health import (
     issue_id,
 )
 from codetta.core.musicbrainz import ID_LABELS as MB_ID_LABELS
+from codetta.core.sourcecheck import judge, suspicious
 from codetta.core.tagmap import FIELDS
 from codetta.core.health import (
     run as health_run,
@@ -100,6 +101,35 @@ def register(app, shared) -> None:
                 "artist": first_of("albumartist") or first_of("artist"), "tracks": n,
                 "message": "1 song with damaged audio" if n == 1 else f"{n} songs with damaged audio",
                 "detail": lines[:MAX_DETAIL], "more": max(0, n - MAX_DETAIL), "fix": None, "actions": ["open", "slskd"],
+            })
+        return out
+
+    def source_issues() -> list[dict]:
+        """One issue per album folder with songs that look made from a lossy copy (core/sourcecheck.py)."""
+        if "lossy_source" in health_store.disabled:
+            return []
+        by_folder: dict[str, list[tuple[str, str]]] = {}
+        for path, (_, measured, fine) in shared.source_store.all().items():
+            by_folder.setdefault(path.rsplit("/", 1)[0] if "/" in path else "", []).append(
+                (path, "clean" if fine else judge(measured)["verdict"]))
+        odd = {f: [p for p, v in songs if v in ("likely", "maybe")] for f, songs in by_folder.items()
+               if suspicious([v for _, v in songs])}
+        stored = lib_index.stored([p for songs in odd.values() for p in songs])
+        out = []
+        for folder, paths in odd.items():
+            songs = sorted(p for p in paths if p in stored)
+            if not songs:
+                continue
+            tags = [stored[p][2].get("tags") or {} for p in songs]
+            first_of = lambda key: next((v[0] for t in tags if (v := t.get(key))), "")  # noqa: E731
+            n = len(songs)
+            out.append({
+                "id": issue_id("lossy_source", folder + "|" + ",".join(songs)), "check": "lossy_source",
+                "category": "tags", "folder": folder, "album": first_of("album") or folder.rsplit("/", 1)[-1],
+                "artist": first_of("albumartist") or first_of("artist"), "tracks": n,
+                "message": "1 song looks made from a lossy copy" if n == 1 else f"{n} songs look made from a lossy copy",
+                "detail": [(t.get("title") or [p.rsplit("/", 1)[-1]])[0] for p, t in zip(songs, tags)][:MAX_DETAIL],
+                "more": max(0, n - MAX_DETAIL), "fix": None, "actions": ["open", "quality", "slskd"],
             })
         return out
 
@@ -184,7 +214,7 @@ def register(app, shared) -> None:
         fixed = {i for i, v in health_cache["fixed"].items() if (health_cache["key"] or 0) <= v}
         shown, ignored = [], []
         order = list(HEALTH_CATEGORIES)
-        issues = sorted(data["issues"] + update_issues() + damage_issues(),
+        issues = sorted(data["issues"] + update_issues() + damage_issues() + source_issues(),
                         key=lambda i: (order.index(i["category"]), i["folder"].casefold(), i["check"]))
         here = {c.id for c in checks_here()}
         for issue in issues:
@@ -215,6 +245,7 @@ def register(app, shared) -> None:
             "indexing": not lib_index.status().ready,
             # Songs still to be played through for damaged audio (the first time, a while on a big library).
             "audio_left": damage_checker.left if damage_checker.binary and "damaged_audio" not in health_store.disabled else 0,
+            "source_left": shared.source_checker.left if shared.source_checker.binary and "lossy_source" not in health_store.disabled else 0,
             "albums": data["albums"], "tracks": data["tracks"],
             "unmatched": data["unmatched"] if connections.enabled("musicbrainz") else None,
             "count": len(shown),
@@ -253,6 +284,7 @@ def register(app, shared) -> None:
         except OSError as exc:
             raise HTTPException(500, f"Could not save to the config folder: {exc}") from exc
         shared.refresh_checker.nudge()  # Updates on MusicBrainz may have just been switched on
+        shared.source_checker.nudge()  # and so may this one
         return get_health()
 
     @app.post("/api/library-health/ignore")

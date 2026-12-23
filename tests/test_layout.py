@@ -631,6 +631,29 @@ def test_pure_black_is_black_whenever_its_dark_and_never_when_its_light(page):
     assert page.evaluate(bg) == "rgb(0, 0, 0)"
 
 
+@pytest.mark.parametrize("page", ["phone", "desktop"], indirect=True)
+def test_check_quality_fits_and_says_why(page):
+    songs = [{"path": f"a/{n}.flac", "title": f"A fairly long song title, number {n}", "artist": "Band", "quality": "FLAC · 16-bit · 44.1 kHz", "rate": 44100,
+              "lossless": True, "fine": False, "result": None} for n in range(12)]
+    said = {"verdict": "likely", "why": "cliff", "at": 16.6}
+    page.route("**/api/quality/songs", lambda r: r.fulfill(json={"songs": songs}))
+    page.route("**/api/quality/check", lambda r: r.fulfill(json={**next(s for s in songs if s["path"] == r.request.post_data_json["path"]), "result": said}))
+    page.route("**/api/quality/fine", lambda r: r.fulfill(json={**songs[0], "result": said, "fine": True}))
+    page.route("**/api/quality/picture?*", lambda r: r.fulfill(status=404, body=""))
+    page.evaluate("""async () => { const src = document.querySelector('script[type=module][src*="app.js"]').src;
+      const m = await import(src.replace(/app\\.js.*/, 'js/quality.js')); m.openQuality({ folder: 'a' }); }""")
+    page.locator(".cq-summary", has_text="All 12 songs").wait_for()
+    page.wait_for_timeout(400)
+    sheet, first = page.locator("#cq-dialog"), page.locator(".cq-row").first
+    assert covered(first) == "" and covered(page.locator("#cq-foot .btn")) == ""
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    assert rect(first)["right"] <= rect(sheet)["right"] and rect(first)["bottom"] - rect(first)["top"] >= 44
+    first.click()
+    page.locator(".cq-details p", has_text="16.6 kHz").wait_for()
+    page.locator(".cq-details .btn").click()
+    page.locator(".cq-chip", has_text="You said it").wait_for()
+
+
 def test_back_from_an_album_goes_up_and_never_loops(page):
     """An album opened straight away (a link, Home's "Show in Library"): its back link goes up to the
     artist, and the artist's goes up to the Library, not back down to the album and round again."""

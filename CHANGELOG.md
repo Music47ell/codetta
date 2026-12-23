@@ -78,6 +78,8 @@ All notable changes to Codetta. Versions follow [Semantic Versioning](https://se
 
 - **Codetta in the terminal: `codetta tag`.** Show and set tags, apply presets, and rename files with your pattern, with `--dry-run` to see first and an undo. [How to use it](docs/cli.md).
 
+- **Check quality.** Is that FLAC really lossless, or made from an MP3 or an AAC? Pick **Check quality** in a song's, album's or artist's menu for a plain answer and a picture of the sound. It's a strong hint, not proof, so you can say a song is fine. Library health can check every song in the background too, once you switch that on.
+
 ### Faster and sharper
 
 - **Sharper pictures.** Artist pictures are four times as large (a small one was stretched to fit), and covers match a phone's sharp screen. Pictures saved before are replaced the next time they're shown.

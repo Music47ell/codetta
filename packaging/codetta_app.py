@@ -3,7 +3,7 @@
 Double-clicked, it's the desktop app (codetta.cli.desktop): its own window, no sign-in screen,
 portable when a "Codetta Data" folder sits next to it. The `codetta` command's admin and helper
 modes still work: `Codetta set-password`, `Codetta --cli ~/Music` (the plain server), and the
-index helpers it starts itself (--codetta-describe-worker).
+helpers it starts itself (--codetta-describe-worker, --codetta-spectrum).
 """
 
 import multiprocessing
@@ -15,7 +15,7 @@ if __name__ == "__main__":
     args = sys.argv[1:]
     from codetta.cli.desktop import choose_folders
 
-    if args[:1] in (["--codetta-describe-worker"], ["set-password"], ["sign-out-all"], ["--version"], ["--cli"]):
+    if args[:1] in (["--codetta-describe-worker"], ["--codetta-spectrum"], ["set-password"], ["sign-out-all"], ["--version"], ["--cli"]):
         if args[:1] in (["set-password"], ["sign-out-all"]):
             os.environ.setdefault("CODETTA_CONFIG_DIR", str(choose_folders(None)[1]))  # the portable folder, if any
         from codetta.cli.run import main as run

@@ -29,6 +29,7 @@ dependencies = [
     "fastapi>=0.163",
     "uvicorn>=0.54",
     "pillow>=12.0",  # resizing covers for music apps
+    "numpy>=2.5",  # the "Check quality" maths (core/spectrum.py, a helper of its own)
     "python-multipart>=0.0.20",  # music apps that send their requests as forms (OpenSubsonic formPost)
 ]
 

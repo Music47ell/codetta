@@ -47,6 +47,7 @@ class Check:
     category: str
     label: str
     about: str
+    opt_in: bool = False  # off until someone switches it on
     servers: tuple[str, ...] = ()  # only with one of these music servers set up (core/mediaserver.py); () = always
 
 
@@ -91,6 +92,12 @@ CHECKS: tuple[Check, ...] = (
           "Songs whose sound is broken: cut short (the sound stops before the song's length) or with a damaged "
           "spot you'd hear as a click, a skip or silence. Codetta plays each song through once in the "
           "background, gently, and again only when the file changes. Replace the damaged ones."),
+    # Not from the index either: core/sourcecheck.py. Off until switched on: a big library takes hours.
+    Check("lossy_source", "tags", "May not be really lossless",
+          "Lossless files (FLAC, ALAC, WAV...) that look made from an MP3 or an AAC. A strong hint, not proof. "
+          "Off until you switch it on: Codetta listens to every lossless song once, about 5 seconds each and "
+          "resting in between, so a big library takes a day or so. One album or song is quicker: Check quality "
+          "in its menu.", opt_in=True),
     Check("mixed_quality", "tags", "Mixed quality",
           "An album that mixes lossless files (FLAC, ALAC...) with lossy ones (MP3, AAC...)."),
     # Not from the index: found by core/mbrefresh.py's background check (needs MusicBrainz on).
@@ -109,9 +116,10 @@ CHECKS: tuple[Check, ...] = (
     Check("split_release_id", "server", "Navidrome splits this album",
           "Songs in one album folder with different MusicBrainz release IDs, or with one on some songs and "
           "none on others. Navidrome groups albums by that ID, so it shows one album as several. Matching "
-          "the album on MusicBrainz again gives every song the same one.", ("subsonic",)),
+          "the album on MusicBrainz again gives every song the same one.", servers=("subsonic",)),
 )
 BY_ID = {c.id: c for c in CHECKS}
+OPT_IN = {c.id for c in CHECKS if c.opt_in}
 
 LOSSLESS = {"flac", "wav", "aiff", "aif", "ape", "wv", "wavpack", "dsf", "dff", "tta", "alac", "oggflac"}
 IMAGE_EXT = {".jpg", ".jpeg", ".png", ".webp", ".gif"}
@@ -729,18 +737,19 @@ class HealthStore:
         self.file = file
         self.lock = threading.Lock()
         self.enabled = True  # the whole feature (off: no card, nothing is checked)
-        self.disabled: set[str] = set()
+        self.disabled: set[str] = set(OPT_IN)
         self.ignored: set[str] = set()
         try:
             data = json.loads(file.read_text("utf-8"))
             if isinstance(data, dict):
                 self.enabled = data.get("enabled") is not False
-                self.disabled = {c for c in data.get("disabled") or [] if c in BY_ID}
+                self.disabled = {c for c in data.get("disabled") or [] if c in BY_ID} | (OPT_IN - set(data.get("switched_on") or []))
                 self.ignored = {i for i in data.get("ignored") or [] if isinstance(i, str)}
         except (OSError, ValueError):
             pass
 
     def save(self) -> None:
         with self.lock:
-            atomic_write(self.file, json.dumps({"enabled": self.enabled, "disabled": sorted(self.disabled),
+            atomic_write(self.file, json.dumps({"enabled": self.enabled, "disabled": sorted(self.disabled - OPT_IN),
+                                                "switched_on": sorted(OPT_IN - self.disabled),
                                                 "ignored": sorted(self.ignored)}))

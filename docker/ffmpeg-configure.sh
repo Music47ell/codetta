@@ -1,7 +1,7 @@
 #!/bin/sh
 # A tiny ffmpeg: it reads the audio formats Codetta supports, measures loudness for ReplayGain
 # (the ebur128 filter), converts songs for music apps on mobile data (AAC, MP3 through LAME,
-# Opus) and splits albums kept as one file with a .cue sheet (FLAC out, atrim to the sample). No video, no network, so it's a few MB instead of the 80+ MB of a full build. The
+# Opus), hands over plain sound for Check quality (the s16le muxer) and splits albums kept as one file with a .cue sheet (FLAC out, atrim to the sample). No video, no network, so it's a few MB instead of the 80+ MB of a full build. The
 # Dockerfile and the snap run this inside ffmpeg's source folder; LAME and Opus come from the
 # system (lame-dev / opus-dev on Alpine, libmp3lame-dev / libopus-dev on Ubuntu).
 set -e
@@ -17,4 +17,4 @@ set -e
   --enable-filter=ebur128,aresample,aformat,anull,atrim,asetpts \
   --enable-libmp3lame --enable-libopus \
   --enable-encoder=pcm_s16le,aac,libmp3lame,libopus,flac \
-  --enable-muxer=null,adts,mp3,ogg,opus,flac,mp4
+  --enable-muxer=null,pcm_s16le,adts,mp3,ogg,opus,flac,mp4

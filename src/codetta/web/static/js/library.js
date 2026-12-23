@@ -13,6 +13,7 @@ import { refreshActivity } from "./activity.js";
 import { connectionOn } from "./setup.js";
 import { openMusicBrainzFor } from "./musicbrainz.js";
 import { skReady } from "./inbox.js";
+import { openQuality } from "./quality.js";
 import { openSettings } from "./settings.js";
 
 // ---- Library health -----------------------------------------------------------------------------------
@@ -323,6 +324,7 @@ function healthItem(issue, ignored = false) {
         openMusicBrainzFor({ body: { folder: issue.folder }, label: `“${issue.album}”` }, { onWritten: () => { health.at = 0; updateHealthSlot(true); } });
       }));
     }
+    if (issue.actions.includes("quality")) actions.push(btn("See why", () => openQuality({ folder: issue.folder })));
     if (issue.actions.includes("slskd") && skReady()) {
       actions.push(btn("Find in slskd", () => {
         closeDialog($("#health-dialog"));
@@ -477,6 +479,7 @@ function renderHealth() {
     h("p", { class: "mb-lead" },
       d.indexing ? "Codetta is still reading your library, so this list may grow. " : "",
       !d.indexing && d.audio_left ? tr("Still playing {songs} through for damaged audio, gently, so this list may grow. ", { songs: plural(d.audio_left, "song") }) : "",
+      !d.indexing && d.source_left ? tr("Still listening to {songs} for signs of a lossy copy, gently. ", { songs: plural(d.source_left, "song") }) : "",
       d.count ? `${plural(d.count, "thing")} to look at across ${plural(d.albums, "album")}.`
         : `Nothing to fix across ${plural(d.albums, "album")}. Your library looks healthy.`,
       d.unmatched ? " " : "",

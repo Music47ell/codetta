@@ -26,6 +26,7 @@ import { openFromNames } from "./fromnames.js";
 import { openFillTag } from "./filltag.js";
 import { openTracklist } from "./tracklist.js";
 import { openCoverExport } from "./coverexport.js";
+import { openQuality } from "./quality.js";
 import { albumBio, albumCredits, artistButton, artistHead } from "./artists.js";
 import { albumBackdrop } from "./albumbg.js";
 import { pickImport, quickImportFolder } from "./files.js";
@@ -103,6 +104,8 @@ function folderTools(f) {
     (f.tracks.length || f.folders.length) && !f.search && (!f.yours || f.yours.view === "album") && !f.mb
       ? { icon: "folder", label: "Save covers as files", group: f.yours ? "Fix tags" : "Folder", run: () => openCoverExport(target, label),
         title: "Save the cover as cover.jpg in the album's folder, and take it out of the songs to make them smaller if you like" } : null,
+    f.tracks.length || (state.path && f.folders.length && !(f.search || f.yours || isLibraryRoot(f.path))) && !f.mb ? { icon: "chart", label: "Check quality", group: "Folder",
+      run: () => openQuality(target), title: "Is it really lossless, or made from an MP3 or an AAC?" } : null,
     f.tracks.length || f.folders.length ? { icon: "code", label: "Run tagger scripts", group: "Fix tags", run: () => runTaggerScripts(
       f.search || f.yours ? target : { folder: state.path, recursive: true }, label), title: "Picard's tagger scripts from Settings → Library, on these songs (you see every change first)" } : null,
     f.tracks.length ? { icon: "wand", label: "Actions", group: "Fix tags", run: () => openActions(target, label),

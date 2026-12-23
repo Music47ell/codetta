@@ -728,6 +728,18 @@
     <div class="sheet-foot" id="filltag-foot"></div>
   </dialog>
 
+  <!-- Check quality (drawn by js/quality.js) -->
+  <dialog class="sheet wide" id="cq-dialog" aria-labelledby="cq-title">
+    <div class="sheet-head">
+      <h2 id="cq-title">Check quality</h2>
+      <button class="icon-btn" type="button" data-close aria-label="Close">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 5 10 10M15 5 5 15"/></svg>
+      </button>
+    </div>
+    <div class="sheet-body" id="cq-body"></div>
+    <div class="sheet-foot" id="cq-foot"></div>
+  </dialog>
+
   <!-- ReplayGain (drawn by js/replaygain.js) -->
   <dialog class="sheet wide" id="rg-dialog" aria-labelledby="rg-title">
     <div class="sheet-head">
@@ -865,6 +877,7 @@
   <link rel="modulepreload" href="/static/js/prefsync.js">
   <link rel="modulepreload" href="/static/js/tracklist.js">
   <link rel="modulepreload" href="/static/js/coverexport.js">
+  <link rel="modulepreload" href="/static/js/quality.js">
   <link rel="modulepreload" href="/static/js/cue.js">
   <link rel="modulepreload" href="/static/js/discogs.js">
   <link rel="modulepreload" href="/static/js/acoustid.js">

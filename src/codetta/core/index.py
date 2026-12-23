@@ -763,6 +763,18 @@ class LibraryIndex:
                 out.append((path, int(size or 0), int(mtime or 0), float(t.get("duration") or 0)))
         return out
 
+    def tracks_of(self, wanted) -> list[tuple[str, int, int, dict]]:
+        """(path, size, mtime_ns, details) of every readable song ``wanted(details)`` says yes to."""
+        self._flush_dirty()
+        with self._lock:
+            rows = self.db.execute("SELECT path, size, mtime, track FROM files ORDER BY path").fetchall()
+        out = []
+        for path, size, mtime, blob in rows:
+            t = _unpack(blob)
+            if not t.get("error") and wanted(t):
+                out.append((path, int(size or 0), int(mtime or 0), t))
+        return out
+
     def stored(self, rels: list[str]) -> dict[str, tuple[int, int, dict]]:
         """What the index has for these files: path -> (mtime_ns, size, details)."""
         out: dict[str, tuple[int, int, dict]] = {}

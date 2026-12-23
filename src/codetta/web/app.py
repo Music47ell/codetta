@@ -170,6 +170,7 @@ from codetta.web.routes import (
     dashboard as dashboard_routes,
     sharing as sharing_routes,
     replace as replace_routes,
+    quality as quality_routes,
     status,
     support,
     tags,
@@ -179,7 +180,7 @@ from codetta.web.security import GuardMiddleware, SelectiveGZip
 
 # The order matters a little: an area can use what earlier areas share right away,
 # and reaches later ones through shared.later(...).
-ROUTES = (status, heard_routes, popular_routes, push_routes, library, musicbrainz, tags, organize, onboarding, inbox, care, soulseek, lidarr_routes, mediaserver_routes, replaygain_routes, discogs_routes, acoustid_routes, autoplay_routes, artists_routes, listening_routes, sharing_routes, people_routes, playlists_routes, subsonic_routes, stats_routes, explore, health, dashboard_routes, tools,
+ROUTES = (status, heard_routes, popular_routes, push_routes, library, musicbrainz, tags, organize, onboarding, inbox, care, soulseek, lidarr_routes, mediaserver_routes, replaygain_routes, discogs_routes, acoustid_routes, autoplay_routes, artists_routes, listening_routes, sharing_routes, people_routes, playlists_routes, subsonic_routes, stats_routes, explore, quality_routes, health, dashboard_routes, tools,
           files, replace_routes, cue_routes, support, activity, presets, motion_routes, navidrome_routes, favsync_routes, backup_routes)
 # Also importable from here, as before the split.
 __all__ = ["ACTIVITY_VALUE_CHARS", "VERSION", "Settings", "_is_public_address", "_to_track_out", "app", "create_app"]
@@ -365,6 +366,7 @@ def create_app(settings: Settings | None = None, fetch_release: Fetcher = fetch_
         app.state.soulseek_start()  # carries on with downloads that were under way
         app.state.care_start()  # Library care carries on where it left off (if it's switched on)
         app.state.mbrefresh_start()
+        app.state.source_start()  # lossless songs looked at for a lossy past, if that's switched on
         app.state.damage_start()  # songs played through once, gently, for damaged audio (Library health)
         app.state.motion_finder_start()  # Apple's animated covers for the whole library (with the connection on)
         app.state.playlist_files_start()  # playlists saved as .m3u8 files (if that's switched on)  # matched albums checked for updates on MusicBrainz, slowly
@@ -380,6 +382,7 @@ def create_app(settings: Settings | None = None, fetch_release: Fetcher = fetch_
         app.state.care_stop()
         app.state.mbrefresh_stop()
         app.state.damage_stop()
+        app.state.source_stop()
         app.state.playlist_files_stop()
         app.state.motion_finder_stop()
         app.state.inbox_stop()
