@@ -9,11 +9,13 @@
 import { h, icon, lookingFor, setKids } from "./dom.js";
 import { api } from "./api.js";
 import { t as tr, currentLanguage } from "./i18n.js";
-import { els, first, plural } from "./state.js";
+import { els, first, isListener, plural, state, toast } from "./state.js";
 import { hashFor } from "./browse.js";
 import { heartButton } from "./hearts.js";
 import { playAll } from "./player.js";
-import { artistAvatar, artistPhoto, fillArtistExtra } from "./artists.js";
+import { artistAvatar, artistPhoto, fillArtistExtra, picturesChanged } from "./artists.js";
+import { pickCover, pickPhoto, putPicture } from "./playlistpage.js";
+import { popMenu } from "./tools.js";
 import { albumCard, albumRow, shelfOf, songRow, viewToggle } from "./yours.js";
 
 const about = new Map(); // artist ID + language -> the /api/artists/about answer (or a Promise of it)
@@ -41,21 +43,52 @@ function aboutSlot(id) {
   return slot;
 }
 
+/** Their picture big, with the button that changes it (for who may change the library). */
+function heroPicture(a) {
+  const pic = h("div", { class: "artist-hero-pic" });
+  const draw = () => {
+    pic.classList.remove("no-pic");
+    const img = h("img", { alt: "", decoding: "async", src: artistPhoto(a, 400) });
+    img.addEventListener("error", () => { pic.classList.add("no-pic"); pic.replaceChildren(artistAvatar({ name: a.name }, 240, { picture: false })); });
+    setKids(pic, img);
+  };
+  draw();
+  if (isListener()) return pic;
+  const url = `/api/artists/picture?name=${encodeURIComponent(a.name)}`;
+  const save = async (run, said) => {
+    try {
+      const d = await run();
+      a.own_picture = d.own;
+      picturesChanged(d.stamp);
+      draw();
+      toast(said, "success");
+    } catch (err) { toast(err.message, "error"); }
+  };
+  const change = (anchor) => {
+    const item = (ico, label, run) => h("button", { class: "tools-item", type: "button", role: "menuitem", onclick: () => { menu.remove(); run(); } }, icon(ico), label);
+    const menu = h("div", { class: "tools-menu", role: "menu" }, h("div", { class: "tools-head", role: "presentation" }, "Artist picture"),
+      item("upload", "Choose a photo…", () => pickPhoto((blob) => save(() => putPicture(url, blob), "Picture changed"))),
+      a.all.some((t) => t.art) ? item("note", "Use an album's cover…", async () => {
+        const t = await pickCover(a.all, "Use an album's cover", "Covers of their albums");
+        if (t) save(() => api("PUT", `${url}&path=${encodeURIComponent(t.path)}`), "Picture changed");
+      }) : null,
+      a.own_picture ? item("undo", "Back to the automatic one", () => save(() => api("DELETE", url), "Back to the automatic picture")) : null);
+    popMenu(anchor, menu);
+  };
+  return h("div", { class: "artist-hero-wrap" }, pic,
+    h("button", { class: "artist-hero-edit", type: "button", "aria-label": "Change picture", title: "Change picture", onclick: (e) => change(e.currentTarget) }, icon("pencil")));
+}
+
 /** The top: their picture, the name, plays, albums and a heart; Play, Shuffle and Show in Library; then
  *  their bio and similar artists. */
 export function artistPageHead(f) {
   const a = f.yours.artist;
-  const pic = h("div", { class: "artist-hero-pic" });
-  const img = h("img", { alt: "", decoding: "async",
-    src: artistPhoto(a, 400) });
-  img.addEventListener("error", () => { pic.classList.add("no-pic"); pic.replaceChildren(artistAvatar({ name: a.name }, 240)); });
-  pic.append(img);
   const counts = [a.total_plays ? plural(a.total_plays, "play") : null,
     a.albums.length ? plural(a.albums.length, "album") : null,
     !a.albums.length && a.singles.length ? plural(a.singles.length, "single") : null,
     plural(a.songs, "song")].filter(Boolean);
   return h("div", { class: "artist-hero" },
-    pic,
+    heroPicture(a),
     h("div", { class: "artist-hero-text" },
       h("h1", { dir: "auto", translate: "no" }, a.name),
       h("p", { class: "artist-hero-meta" }, h("span", {}, counts.join(" · ")), heartButton("artist", a.name, a.name, { cls: "in-title" })),

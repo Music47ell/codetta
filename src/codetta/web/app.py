@@ -512,6 +512,8 @@ def create_app(settings: Settings | None = None, fetch_release: Fetcher = fetch_
             "sso": settings.oidc.name if oidc is not None else None,  # "Sign in with {name}"
             # Changes when the profile picture does; None if there isn't one.
             "avatar": avatars.version(user) if user else None,
+            # Changes when someone chooses an artist's picture: it's in every artist picture's address.
+            "artist_pictures": shared.artist_art.stamp() if user or not settings.auth else 0,
         }
 
     @app.get("/api/auth/desktop", include_in_schema=False)

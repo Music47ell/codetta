@@ -157,6 +157,45 @@ def test_artist_pictures_are_the_big_ones_and_small_ones_kept_before_are_replace
     assert not small.exists() and art.picture("Drake") == (big, "image/jpeg")  # kept: not asked for again
 
 
+def test_an_artist_picture_you_choose_wins_everywhere_and_can_go_again(tmp_path):
+    import io
+    import time
+
+    from PIL import Image
+    folder = tmp_path / "music" / "Justice" / "Cross"
+    folder.mkdir(parents=True)
+    shutil.copy(FIXTURES_DIR / "sample.flac", folder / "01.flac")
+    MetadataEngine().update_tags(folder / "01.flac", {"title": ["Genesis"], "album": ["Cross"], "artist": ["Justice"], "albumartist": ["Justice"]})
+    red, blue = io.BytesIO(), io.BytesIO()
+    Image.new("RGB", (400, 400), "red").save(red, "JPEG")
+    Image.new("RGB", (600, 400), "blue").save(blue, "JPEG")
+    (tmp_path / "music" / "Justice" / "artist.jpg").write_bytes(red.getvalue())
+    before = {p: p.read_bytes() for p in (tmp_path / "music").rglob("*") if p.is_file()}
+    with TestClient(create_app(Settings(music_dir=tmp_path / "music", config_dir=tmp_path / "c"))) as c:
+        c.post("/api/auth/setup", json={"username": "owner", "password": PASSWORD})
+        for _ in range(100):
+            found = c.get("/api/artists", params={"credit": "Justice"}).json()["artists"]
+            if found and found[0].get("page"):
+                break
+            time.sleep(0.05)
+
+        def colour():
+            r = c.get("/api/artists/picture", params={"name": "Justice", "folder": "Justice"})
+            return Image.open(io.BytesIO(r.content)).convert("RGB").getpixel((5, 5))
+        assert colour()[0] > 200
+        first = c.get("/api/auth/status").json()["artist_pictures"]
+        put = c.put("/api/artists/picture", params={"name": "Justice"}, content=blue.getvalue(), headers={"Content-Type": "image/jpeg"})
+        assert put.status_code == 200 and put.json()["own"] and put.json()["stamp"] > first
+        assert colour()[2] > 200 and c.get("/api/auth/status").json()["artist_pictures"] == put.json()["stamp"]
+        assert c.put("/api/artists/picture", params={"name": "Justice"}, content=b"not a picture").status_code == 422
+        assert c.put("/api/artists/picture", params={"name": "Nobody Here"}, content=blue.getvalue()).status_code == 404
+        assert c.put("/api/artists/picture", params={"name": "Justice", "path": "../../etc/passwd"}).status_code == 422
+        assert colour()[2] > 200  # a refused one changes nothing
+        gone = c.delete("/api/artists/picture", params={"name": "Justice"}).json()
+        assert not gone["own"] and gone["stamp"] > put.json()["stamp"] and colour()[0] > 200
+    assert {p: p.read_bytes() for p in (tmp_path / "music").rglob("*") if p.is_file()} == before
+
+
 def test_an_artist_picture_is_scaled_down_for_a_list(tmp_path):
     import io
 

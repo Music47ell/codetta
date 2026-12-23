@@ -1,6 +1,8 @@
 // The A–Z scrubber: letters down the right edge of a long list (your artists in the Library), like
 // Apple Music's. Tap a letter, or slide along them, and the list jumps there; a big letter shows
 // where you are while you slide. Letters with nothing under them are dimmed.
+// It glides in while you scroll and away again shortly after, so it never sits over the page; a mouse near
+// that edge brings it out too. Settings → General → A–Z bar keeps it there always.
 // Part of Codetta's page; app.js is the entry point (see the note at its top).
 
 import { h } from "./dom.js";
@@ -10,6 +12,16 @@ import { fold } from "./browse.js";
 const LETTERS = ["#", ..."ABCDEFGHIJKLMNOPQRSTUVWXYZ"];
 const MIN_ITEMS = 40; // shorter lists scroll fine on their own
 const MIN_HEIGHT = 260; // less room than this (a phone on its side): no scrubber
+
+const STAY = 1400; // ms on screen after the last scroll
+const NEAR = 44; // px from the edge where a mouse brings it out
+const AZ_KEY = "codetta-az"; // "always", or nothing for while scrolling
+
+export const azBar = () => { try { return localStorage.getItem(AZ_KEY) === "always" ? "always" : "scroll"; } catch { return "scroll"; } };
+export function setAzBar(v) {
+  try { if (v === "always") localStorage.setItem(AZ_KEY, v); else localStorage.removeItem(AZ_KEY); } catch { /* private mode */ }
+  apply();
+}
 
 const bar = { el: null, bubble: null, first: new Map(), observer: null };
 
@@ -29,7 +41,29 @@ function place() {
   el.classList.toggle("az-off", height < MIN_HEIGHT);
   el.style.top = `${top}px`;
   el.style.height = `${Math.max(0, height)}px`;
-  el.style.right = `${Math.max(0, innerWidth - r.right)}px`;
+  // Beside the scroll bar where it takes room of its own, never over it.
+  el.style.right = `${Math.max(0, innerWidth - r.right) + els.browser.offsetWidth - els.browser.clientWidth}px`;
+}
+
+let leaving = 0, held = false; // held: a finger slides along it, or the mouse is there
+/** Bring it out, for a moment (or for as long as it's held). */
+function reveal() {
+  if (!bar.el || bar.el.hidden || azBar() === "always") return;
+  bar.el.classList.remove("az-away");
+  clearTimeout(leaving);
+  if (!held) leaving = setTimeout(() => bar.el.classList.add("az-away"), STAY);
+}
+function hold(on) {
+  if (held === on) return;
+  held = on;
+  reveal();
+}
+/** The setting, as classes: "az-auto" takes no room from the list. */
+function apply() {
+  if (!bar.el) return;
+  const auto = azBar() !== "always";
+  bar.el.classList.toggle("az-auto", auto);
+  if (auto) reveal(); else { clearTimeout(leaving); bar.el.classList.remove("az-away"); }
 }
 
 function jump(letter) {
@@ -77,6 +111,7 @@ function build() {
     last = "";
     bar.el.setPointerCapture(e.pointerId);
     bar.el.classList.add("sliding");
+    hold(true);
     move(e);
   });
   bar.el.addEventListener("pointermove", (e) => { if (e.pointerId === sliding) move(e); });
@@ -84,6 +119,7 @@ function build() {
     if (e.pointerId !== sliding) return;
     sliding = null;
     bar.el.classList.remove("sliding");
+    hold(e.pointerType === "mouse" && bar.el.matches(":hover"));
     bar.bubble.hidden = true;
     for (const b of bar.el.querySelectorAll("button.on")) b.classList.remove("on");
   };
@@ -93,6 +129,13 @@ function build() {
   bar.observer = new ResizeObserver(place);
   bar.observer.observe(els.browser);
   addEventListener("resize", place);
+  els.browser.addEventListener("scroll", reveal, { passive: true });
+  addEventListener("pointermove", (e) => {
+    if (e.pointerType !== "mouse" || sliding !== null || bar.el.hidden) return;
+    const r = bar.el.getBoundingClientRect(), edge = parseFloat(bar.el.style.right) || 0;
+    hold(e.clientX > innerWidth - edge - NEAR && e.clientX <= innerWidth - edge && e.clientY >= r.top && e.clientY <= r.bottom);
+  }, { passive: true });
+  document.documentElement.addEventListener("pointerleave", () => { if (sliding === null) hold(false); });
 }
 
 /** Show the scrubber for ``items`` ({path, name}, in the order they're drawn), or hide it (null, or a
@@ -103,6 +146,9 @@ export function scrubber(items) {
     return;
   }
   if (!bar.el) build();
+  const list = `${items.length}:${items[0].path}:${items.at(-1).path}`;
+  const opened = bar.el.hidden || bar.list !== list; // not the same list drawn again
+  bar.list = list;
   bar.first = new Map();
   for (const it of items) {
     const l = letterOf(it.name);
@@ -111,4 +157,5 @@ export function scrubber(items) {
   for (const b of bar.el.querySelectorAll("button")) b.classList.toggle("empty", !bar.first.has(b.dataset.letter));
   bar.el.hidden = false;
   place();
+  if (opened) apply(); // out for a moment as the list opens, so you know it's there
 }

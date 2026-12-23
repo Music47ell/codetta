@@ -641,7 +641,7 @@ def register(app, shared) -> None:
         mix += [p for p in ranked if p not in picked][:60 - len(mix)]  # then the rest (one album: all of it)
         tracks = [song_out(cat.songs[make_id("s", p)]) for p in top if make_id("s", p) in cat.songs]
         return {"id": pg.id, "name": pg.name, "folder": top_folders(settings.music_dir).get(sfold(pg.name)),
-                "identified": bool(pg.mbid), "albums": own, "singles": singles,
+                "identified": bool(pg.mbid), "own_picture": shared.artist_art.has_own(pg.name), "albums": own, "singles": singles,
                 "appears": [by_id[a] for a in newest(pg.appears)],
                 "tracks": tracks, "plays": {t["path"]: plays[t["path"]] for t in tracks if t["path"] in plays},
                 "starred": [t["path"] for t in tracks if t["path"] in starred],
@@ -746,7 +746,7 @@ def register(app, shared) -> None:
         except playlistcovers.CoverError:
             return None
 
-    shared.share(playlist_cover=playlist_cover, playlist_cover_key=playlist_cover_key)
+    shared.share(art_bytes=art_bytes, playlist_cover=playlist_cover, playlist_cover_key=playlist_cover_key)
 
     def summary() -> dict:
         songs = listening.marks().get("s", {})

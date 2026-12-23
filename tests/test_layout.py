@@ -14,6 +14,7 @@ firefox``). ``LAYOUT_SHOTS=<folder>`` also saves a screenshot of each layout wit
 
 from __future__ import annotations
 
+import base64
 import json
 import os
 import shutil
@@ -525,7 +526,64 @@ def test_a_song_picked_up_from_another_device_waits_in_one_small_pill(page):
     check_player(page)
 
 
+def test_the_a_to_z_scrubber_comes_out_while_scrolling(page):
+    """By default the letters keep out of the way: out while the list moves (or the mouse is at that edge), then gone,
+    and the list never makes room for them."""
+    page.evaluate("location.hash = '#/'")
+    bar = page.locator(".az-scrubber")
+    bar.wait_for(state="visible")
+    gone, out = page.locator(".az-scrubber.az-away"), page.locator(".az-scrubber:not(.az-away)")
+    gone.wait_for(state="attached")
+    page.wait_for_timeout(400)
+    m = bar.locator("button[data-letter='M']")
+    assert covered(m) != ""  # nothing there to tap by accident
+    width = rect(page.locator("#folders .folder").first)["right"]
+    page.locator("#browser").evaluate("(b) => b.scrollBy(0, 120)")
+    out.wait_for(state="attached")
+    page.wait_for_timeout(350)
+    assert covered(m) == "" and not overlap(rect(bar), rect(player(page)))
+    assert rect(page.locator("#folders .folder").first)["right"] == width
+    m.click()  # tapping one keeps it out a moment longer, and jumps
+    page.mouse.move(rect(page.locator("#browser"))["left"] + 60, 450)  # the mouse leaves it
+    gone.wait_for(state="attached")
+    if page.layout == "desktop":
+        box = rect(page.locator("#browser"))
+        page.mouse.move(box["right"] - 20, 450)
+        out.wait_for(state="attached")
+        page.wait_for_timeout(1800)
+        assert out.count()  # it stays while the mouse is there
+        page.mouse.move(box["right"] - 400, 450)
+        gone.wait_for(state="attached")
+
+
+@pytest.mark.parametrize("page", ["phone", "desktop"], indirect=True)
+def test_an_artists_picture_can_be_changed(page):
+    """The pencil on an artist's picture: whole on the picture, and a photo becomes it."""
+    name = "Northern Lights"
+    page.evaluate("""async (name) => { const src = document.querySelector('script[type=module]').src;
+      const a = (await (await fetch('/api/artists?credit=' + encodeURIComponent(name))).json()).artists[0];
+      const m = await import(src.replace(/app\\.js.*/, 'js/browse.js')); m.navigate(`${m.YOURS}artist:${a.page}`); }""", name)
+    edit = page.locator(".artist-hero-edit")
+    edit.wait_for()
+    page.wait_for_timeout(500)
+    assert covered(edit) == ""
+    sent = []
+    page.route("**/api/artists/picture?name=*", lambda r: (sent.append(r.request.url), r.fulfill(json={"stamp": 7, "own": True}))
+               if r.request.method == "PUT" else r.fulfill(status=404, body=""))
+    edit.click()
+    photo = base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==")
+    with page.expect_file_chooser() as chooser:
+        page.locator(".tools-menu [role=menuitem]", has_text="Choose a photo").click()
+    chooser.value.set_files({"name": "me.png", "mimeType": "image/png", "buffer": photo})
+    page.wait_for_timeout(500)
+    assert len(sent) == 1
+    edit.click()
+    page.locator(".tools-menu [role=menuitem]", has_text="Back to the automatic one").wait_for()
+
+
 def test_the_a_to_z_scrubber_stays_clear_of_the_player_and_jumps(page):
+    page.evaluate("localStorage.setItem('codetta-az', 'always'); location.hash = '#/x'")
+    page.wait_for_timeout(300)
     page.evaluate("location.hash = '#/'")
     bar = page.locator(".az-scrubber")
     bar.wait_for(state="visible")

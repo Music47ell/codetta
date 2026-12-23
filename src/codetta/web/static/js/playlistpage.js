@@ -70,8 +70,9 @@ export function coverMenu(anchor, f) {
   popMenu(anchor, menu);
 }
 
-/** A photo from this device: cropped to its middle square and shrunk here, so only that is sent. */
-function choosePhoto(f) {
+/** A photo from this device, cropped to its middle square and shrunk here, so only that is sent.
+ *  ``send`` gets the JPEG. (An artist's picture is chosen the same way: artistpage.js.) */
+export function pickPhoto(send) {
   const input = h("input", { type: "file", accept: "image/*", hidden: true });
   input.addEventListener("change", async () => {
     const file = input.files[0];
@@ -84,32 +85,39 @@ function choosePhoto(f) {
     const ctx = canvas.getContext("2d");
     ctx.imageSmoothingQuality = "high";
     ctx.drawImage(image, (w - side) / 2, (tall - side) / 2, side, side, 0, 0, COVER_SIZE, COVER_SIZE);
-    const blob = await canvasToBlob(canvas, "image/jpeg", 0.9);
-    await save(async () => {
-      const res = await fetch(`/api/playlists/${f.yours.id}/cover`, { method: "PUT", body: blob, headers: { "Content-Type": "image/jpeg" } });
-      const d = await res.json().catch(() => null);
-      if (!res.ok) throw new Error((d && d.detail) || `Upload failed (${res.status})`);
-      return d;
-    }, "Cover changed");
+    await send(await canvasToBlob(canvas, "image/jpeg", 0.9));
   });
   document.body.append(input); // iPhones only open the picker for an input that's in the page
   input.click();
 }
 
-/** One of the covers of the songs inside, each album once. */
-async function chooseSong(f) {
+/** Send a picture; the server's answer. */
+export async function putPicture(url, blob) {
+  const res = await fetch(url, { method: "PUT", body: blob, headers: { "Content-Type": "image/jpeg" } });
+  const d = await res.json().catch(() => null);
+  if (!res.ok) throw new Error((d && d.detail) || `Upload failed (${res.status})`);
+  return d;
+}
+
+const choosePhoto = (f) => pickPhoto((blob) => save(() => putPicture(`/api/playlists/${f.yours.id}/cover`, blob), "Cover changed"));
+
+/** One of these songs' covers, each album once: the song picked, or null. */
+export async function pickCover(tracks, title, label) {
   const seen = new Map();
-  for (const t of f.tracks) if (t.art && !seen.has(t.art.hash || t.path)) seen.set(t.art.hash || t.path, t);
+  for (const t of tracks) if (t.art && !seen.has(t.art.hash || t.path)) seen.set(t.art.hash || t.path, t);
   let picked = null;
-  const grid = h("div", { class: "pl-pick", role: "radiogroup", "aria-label": "Covers in this playlist" });
+  const grid = h("div", { class: "pl-pick", role: "radiogroup", "aria-label": label });
   setKids(grid, [...seen.values()].slice(0, 60).map((t) => h("button", { class: "pl-pick-one", type: "button", role: "radio", "aria-checked": "false",
     "aria-label": t.tags?.album?.[0] || t.tags?.title?.[0] || t.name, onclick: (e) => {
       picked = t;
       for (const b of grid.children) b.setAttribute("aria-checked", String(b === e.currentTarget));
     } }, h("img", { src: `/api/art?path=${encodeURIComponent(t.path)}${t.art.hash ? `&v=${t.art.hash}` : ""}&size=${TILE}`, alt: "", loading: "lazy", decoding: "async" }))));
-  if (await ask({ title: "Use a song's cover", details: grid, confirmLabel: "Use this cover" }) && picked) {
-    await save(() => api("PUT", `/api/playlists/${f.yours.id}/cover?path=${encodeURIComponent(picked.path)}`), "Cover changed");
-  }
+  return await ask({ title, details: grid, confirmLabel: "Use this cover" }) ? picked : null;
+}
+
+async function chooseSong(f) {
+  const t = await pickCover(f.tracks, "Use a song's cover", "Covers in this playlist");
+  if (t) await save(() => api("PUT", `/api/playlists/${f.yours.id}/cover?path=${encodeURIComponent(t.path)}`), "Cover changed");
 }
 
 /** Its description, under its name here and in music apps. */

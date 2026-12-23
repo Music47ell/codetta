@@ -395,7 +395,9 @@ once. Tokens and webhook addresses stay on your server and are never shown again
   away.
 - **Filter a folder by tag**, e.g. *Label: Independent*.
 - **A–Z letters** down the right edge of long lists, like your artists in the
-  Library: tap or slide along them to jump to a letter.
+  Library: tap or slide along them to jump to a letter. They appear while you
+  scroll, or when the mouse nears that edge, and keep out of the way otherwise;
+  Settings → General → A–Z bar keeps them there always.
 - **Refresh library** (a folder's ⋯ menu) reads the music folder again at once,
   for files you've added or changed outside Codetta.
 - **Artist names lead to the artist.** On a computer, click an artist's name in
@@ -906,6 +908,8 @@ Tap an artist in Home or the player and they get a page of their own:
 
 - **Their picture**, with **Play** (a mix of their songs, your favourites and most played first),
   **Shuffle** and **Show in Library**, which opens their folder.
+  Is it the wrong one? The pencil on it lets you choose a photo or one of their albums' covers. It shows
+  in music apps too, and lives in the config folder: no music file changes.
 - **A bio and similar artists.** The bio comes from Wikipedia, in your language when there's a page in it,
   with the **Wikipedia bios** connection on (with MusicBrainz, which points to the right page, so "Future"
   is the rapper and not the idea). Similar artists come from Deezer, and the ones in your library come

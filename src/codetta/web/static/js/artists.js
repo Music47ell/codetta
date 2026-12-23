@@ -43,7 +43,13 @@ const hue = (name) => [...name].reduce((n, c) => (n * 31 + c.codePointAt(0)) % 3
 /** An artist's picture, ``size`` px wide on the page. Phones have 3x screens, so it's asked for at three
  *  times that, in a few steps so the server keeps few of each. */
 export const artistPhoto = (a, size) => `/api/artists/picture?name=${encodeURIComponent(a.name)}${a.folder ? `&folder=${encodeURIComponent(a.folder)}` : ""}&size=${
-  [150, 300, 600].find((s) => s >= size * 3) || 1200}`;
+  [150, 300, 600].find((s) => s >= size * 3) || 1200}${state.auth?.artist_pictures ? `&v=${state.auth.artist_pictures}` : ""}`;
+
+/** Someone chose a picture: every artist picture's address changes, and those with none are asked for again. */
+export function picturesChanged(stamp) {
+  if (state.auth) state.auth.artist_pictures = stamp;
+  noPicture.clear();
+}
 
 /** A round artist picture; their initials on a colour of their own when there's no picture. */
 export function artistAvatar(a, size = 40, { picture = true } = {}) {

@@ -4189,6 +4189,19 @@
   "{n} removed here": "{n} quitados aquí",
   "{n} removed in Navidrome": "{n} quitados en Navidrome",
   "{n} only on one side": "{n} solo en un lado",
-  "Codetta couldn't find these in the other library, so they were left alone. It looks again every hour.": "Codetta no los encontró en la otra biblioteca, así que no los tocó. Vuelve a buscar cada hora."
- }
+  "Codetta couldn't find these in the other library, so they were left alone. It looks again every hour.": "Codetta no los encontró en la otra biblioteca, así que no los tocó. Vuelve a buscar cada hora.",
+  "A–Z bar": "Barra A–Z",
+  "The letters beside a long list. They can appear as you scroll, or stay.": "Las letras junto a una lista larga. Pueden aparecer al desplazarte o quedarse siempre.",
+  "While scrolling": "Al desplazarse",
+  "Always": "Siempre",
+  "Change picture": "Cambiar la imagen",
+  "Artist picture": "Imagen del artista",
+  "Use an album's cover…": "Usar la portada de un álbum…",
+  "Use an album's cover": "Usar la portada de un álbum",
+  "Covers of their albums": "Portadas de sus álbumes",
+  "Back to the automatic one": "Volver a la automática",
+  "Back to the automatic picture": "Se usa otra vez la imagen automática",
+  "Picture changed": "Imagen cambiada",
+  "No songs by that artist in your library": "No hay canciones de ese artista en tu biblioteca"
+  }
 }

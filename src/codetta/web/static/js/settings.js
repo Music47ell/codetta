@@ -11,6 +11,7 @@ import { getTheme, setTheme } from "./theme.js";
 import { ALBUM_BG, PLAYER_BG, albumBgChoice, playerBgChoice, setAlbumBg, setPlayerBg } from "./albumbg.js";
 import { layoutChoice, setLayout } from "./appmode.js";
 import { setYoursMenu, yoursMenu } from "./files.js";
+import { azBar, setAzBar } from "./scrubber.js";
 import { isPhone, folderView, setFolderView } from "./tools.js";
 import { setAdvanced, stopLogPolling } from "./editor.js";
 import { MARK_PLACES, badgesOn, markPlace, setBadgesOn, setMarkPlace } from "./yours.js";
@@ -115,6 +116,9 @@ function drawGeneral() {
       row("Folders", "How the Library shows them.",
         pickOne("Folders", [["list", "List"], ["grid", "Grid"]], folderView(), setFolderView),
         { keys: "view list grid folders layout" }),
+      row("A–Z bar", "The letters beside a long list. They can appear as you scroll, or stay.",
+        pickOne("A–Z bar", [["scroll", "While scrolling"], ["always", "Always"]], azBar(), setAzBar),
+        { keys: "alphabet letters az a-z scrubber index jump scroll sidebar" }),
       row("Menus in Home", "Player keeps them short: playing, queueing, and the way to the Library.",
         pickOne("Menus in Home", [["player", "Player"], ["full", "Everything"]], yoursMenu(), setYoursMenu),
         { keys: "menu context right click long press your music player simple full" }),

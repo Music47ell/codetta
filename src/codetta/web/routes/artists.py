@@ -10,12 +10,14 @@ from collections import Counter
 from collections.abc import Iterable
 from difflib import SequenceMatcher
 
-from fastapi import HTTPException, Query, Response
+from fastapi import HTTPException, Query, Request, Response
+from fastapi.concurrency import run_in_threadpool
 
 from codetta.core.artistart import ArtistArt, picture_folders
-from codetta.core.covers import CoverCache
 from codetta.core.artistinfo import ArtistInfo
 from codetta.core.artists import pieces, resolve, top_folders
+from codetta.core import playlistcovers
+from codetta.core.covers import CoverCache
 from codetta.core.engine import MetadataError
 from codetta.core.genrenotes import GenreNotes
 from codetta.core.health import EDITION_RE
@@ -24,7 +26,8 @@ from codetta.core.library import LibraryPathError
 from codetta.core import missing as missing_mod
 from codetta.core.musicbrainz import group_summary
 from codetta.core.providers import ProviderError
-from codetta.web.common import GenreNoteIn, MissingIn
+from codetta.core.subsonic import artist_id
+from codetta.web.common import MAX_PATH_CHARS, GenreNoteIn, MissingIn
 
 # Best-ofs and the like aren't albums to look for (Deezer lists them as albums).
 COMPILATION_RE = re.compile(r"\b(?:best of|greatest hits|the essential|anthology|collection|hits|live (?:at|in|from)|remixe[sd])\b",
@@ -55,7 +58,8 @@ def register(app, shared) -> None:
         return hit[1].get(sfold(name), [])
 
     art = ArtistArt(settings.music_dir, settings.config_dir / "artist-art", lambda: connections.enabled("deezer"),
-                    shared.fetch_catalog or shared.catalog_fetch, shared.download_art, folders_of)
+                    shared.fetch_catalog or shared.catalog_fetch, shared.download_art, folders_of,
+                    own_dir=settings.config_dir / "artist-pictures")
     shared.share(artist_art=art)
     sized = CoverCache(settings.config_dir / "cover-cache")  # shared on disk with every other cover
     info = ArtistInfo(settings.config_dir / "artist-info.json", shared.mb, shared.wiki_fetch,
@@ -279,6 +283,38 @@ def register(app, shared) -> None:
         data, kind = found
         small, resized = sized.get(data, f"artist\x1f{hashlib.sha1(data, usedforsecurity=False).hexdigest()}", size)
         return Response(small, media_type="image/jpeg" if resized else kind, headers={"Cache-Control": "private, max-age=86400"})
+
+    def need_artist(name: str) -> None:
+        if artist_id(name) not in shared.artist_pages():
+            raise HTTPException(404, "No songs by that artist in your library")
+
+    @app.put("/api/artists/picture")
+    async def put_artist_picture(request: Request, name: str = Query(..., max_length=300),
+                                 path: str = Query("", max_length=MAX_PATH_CHARS)) -> dict:
+        """The picture to show for an artist, here and in music apps: the body (the page crops and shrinks it
+        first), or the cover of the song ``path``. Kept in the config folder: no music file changes."""
+        data = await request.body()  # its size is capped by GuardMiddleware
+
+        def save() -> dict:
+            need_artist(name)
+            picture = shared.art_bytes(path) if path else data
+            if not picture:
+                raise HTTPException(422, "That song has no cover." if path else "Send a picture.")
+            try:
+                art.set_own(name, playlistcovers.own(picture))
+            except playlistcovers.CoverError as exc:
+                raise HTTPException(422, str(exc)) from exc
+            except OSError as exc:
+                raise HTTPException(500, f"Could not save the picture: {exc}") from exc
+            return {"stamp": art.stamp(), "own": True}
+        return await run_in_threadpool(save)
+
+    @app.delete("/api/artists/picture")
+    def delete_artist_picture(name: str = Query(..., max_length=300)) -> dict:
+        """Back to the picture Codetta finds by itself."""
+        need_artist(name)
+        art.set_own(name, None)
+        return {"stamp": art.stamp(), "own": False}
 
     notes = GenreNotes(settings.config_dir / "genre-notes.json")
 

@@ -6,7 +6,7 @@ All notable changes to Codetta. Versions follow [Semantic Versioning](https://se
 
 ### The big ones
 
-- **Artist pages.** Tap an artist anywhere in Home or the player for a page of their own: their picture, Play and Shuffle, their most popular songs (or your own most played, with a switch), albums, singles, the albums they appear on, similar artists you have, and a bio.
+- **Artist pages.** Tap an artist anywhere in Home or the player for a page of their own: their picture, Play and Shuffle, their most popular songs (or your own most played, with a switch), albums, singles, the albums they appear on, similar artists you have, and a bio. Is their picture the wrong one? The pencil on it lets you choose a photo or one of their covers.
 
 - **Scroll down in the player.** Under the controls, **Credits** says who wrote, produced and mixed the song: tap someone for everything of theirs in your library. **More from these people** finds your other songs they worked on, and the last card is the artist. The credits are your files' own tags, so nothing is looked up for them while you listen.
 
@@ -43,6 +43,8 @@ All notable changes to Codetta. Versions follow [Semantic Versioning](https://se
 - **Settings that are easier to read.** Four groups, plain icons and shorter descriptions, with the advanced settings folded until you want them. In Connections, **What it sends** under each service still lists exactly what goes where.
 
 - **Artist names lead to the artist.** On a computer, click the name in the player, Up next or Home. On a phone, **Go to artist** is in the song's menu.
+
+- **The A–Z bar keeps out of the way.** The letters beside a long list glide in while you scroll and away again after, or when your mouse nears that edge. Prefer them always there? Settings → General → A–Z bar.
 
 - **Recent searches.** Tap the empty search box for the artists, albums and songs you looked for last. They stay in that browser, and signing out forgets them.
 

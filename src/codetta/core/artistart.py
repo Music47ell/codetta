@@ -2,6 +2,8 @@
 
 Where a picture comes from, in order:
 
+0. **One you chose** on the artist's page, kept in ``artist-pictures/`` in the config folder (never
+   in the music folder): Deezer's is sometimes a namesake's.
 1. **The artist's own folder**: ``artist.jpg`` (or .png/.webp), the name Navidrome,
    Jellyfin, Emby and Kodi use, then ``folder.jpg``/``poster.jpg``. Always, offline too.
 2. **Around their albums** (``picture_folders``), whatever the folders are called: ``artist.jpg``
@@ -92,7 +94,8 @@ def picture_folders(cat) -> dict[str, list[str]]:
 class ArtistArt:
     def __init__(self, music_dir: Path, cache_dir: Path, deezer_on: Callable[[], bool],
                  fetch_json: Callable[[str], object], fetch_image: Callable[[str], bytes | None],
-                 folders_of: Callable[[str], list[str]] | None = None) -> None:
+                 folders_of: Callable[[str], list[str]] | None = None, own_dir: Path | None = None) -> None:
+        self.own_dir = own_dir  # pictures someone chose: not a cache, so never cleared
         self.music_dir = music_dir
         self.cache_dir = cache_dir
         self.deezer_on = deezer_on
@@ -146,8 +149,37 @@ class ArtistArt:
     def _key(self, name: str) -> str:
         return hashlib.sha1(sfold(name).encode()).hexdigest()[:20]
 
+    def _own(self, name: str) -> Path | None:
+        return self.own_dir / f"{self._key(name)}.jpg" if self.own_dir and sfold(name) else None
+
+    def has_own(self, name: str) -> bool:
+        file = self._own(name)
+        return bool(file and file.is_file())
+
+    def set_own(self, name: str, data: bytes | None) -> None:
+        """Use this picture (a JPEG) for the artist everywhere; None: back to the one found by itself."""
+        file = self._own(name)
+        if file is None:
+            raise ValueError("No artist by that name")
+        if data is None:
+            file.unlink(missing_ok=True)
+        else:
+            atomic_write(file, data)
+        with self._guard:  # moves on every change, a second one in the same tick too
+            atomic_write(self.own_dir / "changed", str(max(time.time_ns() // 1_000_000, self.stamp() + 1)))
+
+    def stamp(self) -> int:
+        """Another number after each change: it's in the pictures' addresses, so browsers let go of the old ones."""
+        try:
+            return int((self.own_dir / "changed").read_text("ascii")) if self.own_dir else 0
+        except (OSError, ValueError):
+            return 0
+
     def picture(self, name: str, folder: str | None = None) -> tuple[bytes, str] | None:
         """The artist's picture as (bytes, media type), or None (the page draws initials)."""
+        own = self._own(name)
+        if own is not None and (mine := self._cached(own)):
+            return mine
         found = self.local(folder) or self.near_albums(name)
         if found or not sfold(name):
             return found
