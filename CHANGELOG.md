@@ -44,7 +44,7 @@ All notable changes to Codetta. Versions follow [Semantic Versioning](https://se
 - **Black covers on a black page.** Every cover has a hairline edge now, too faint to notice on most, so a black cover no longer disappears in dark mode, or a white one in light.
 - **Put "Resume playing from" away.** The pill for what was playing on another device has an × now. It comes back when something newer has played.
 - **Searching Settings works on a phone.** The search box stays in sight with the results right under it, the best match first. Small typos are fine, and Back returns to your results.
-- **Menus with what you use most on top.** Right-click a song or album, or press and hold it on a phone. In Home the menu is short, always with **Edit tags** and **Open in Library**. In the Library it has everything, with the rarer tools a page further in.
+- **Menus with what you use most on top.** Right-click a song or album, or press and hold it on a phone. In Home the menu is short, always with **Edit tags**, **Open in Library** and **Get info**, which says where the file is ([#55](https://github.com/gavndev/codetta/issues/55)). In the Library it has everything, with the rarer tools a page further in.
 
 - **Settings that are easier to read.** Four groups, plain icons and shorter descriptions, with the advanced settings folded until you want them. In Connections, **What it sends** under each service still lists exactly what goes where.
 
@@ -89,6 +89,14 @@ All notable changes to Codetta. Versions follow [Semantic Versioning](https://se
 - **Sharper pictures.** Artist pictures are four times as large (a small one was stretched to fit), and covers match a phone's sharp screen. Pictures saved before are replaced the next time they're shown.
 
 - **Quicker everywhere, above all on a phone.** In a library of 5,000 songs, the Songs page draws ten times faster, and tapping a song there answers in a fifth of a second instead of one and a half. Home downloads less, and mix covers are ready before you open it.
+
+## 0.24.3 (unreleased)
+
+- **Fix: albums filed under the wrong artist** ([#56](https://github.com/gavndev/codetta/issues/56)). If your tagger or naming script uses `$set` inside `$if`, it was set even when the condition didn't match, so a list of folder names sent every album to the last one. Only the side that applies runs now, as in Picard. Albums already filed in the wrong place can be put back with Undo in Activity. Thanks to [jpfieber](https://github.com/jpfieber) for the report, scripts and all.
+
+- **Fix: apostrophes in Picard scripts.** Two names like "Guns N' Roses" and "Sinéad O'Connor" in one script were read as a pair of quotes, and every line between them was skipped.
+
+- **Fix: an album that couldn't be tagged was filed anyway.** It now stays in the Inbox, says why, and you can try again.
 
 ## 0.24.2 (2026-12-23)
 

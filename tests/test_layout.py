@@ -1854,7 +1854,7 @@ def test_homes_menu_is_short_and_leads_to_the_library(page):
     page.wait_for_timeout(500)
     menu = _menu(page, ".track-row:not(.head)", 2)
     items = [t.strip() for t in menu.locator("[role=menuitem]").all_inner_texts()]
-    assert items[-2:] == ["Edit tags", "Open in Library"] and "Go to album" in items
+    assert items[-3:] == ["Edit tags", "Open in Library", "Get info"] and "Go to album" in items
     assert not {"Replace file…", "Rename…", "Move to…", "Delete…", "More…", "More"} & set(items)
     _on_screen(page, menu)
     menu.get_by_role("menuitem", name="Go to album").click()

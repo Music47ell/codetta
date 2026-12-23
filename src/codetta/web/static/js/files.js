@@ -228,6 +228,7 @@ function albumItem(t, away = (fn) => fn) {
 const fileItems = (t, away = (fn) => fn) => (isListener() ? [] : [
   { icon: "pencil", label: "Edit tags", run: away(() => editSongs([t.path])) },
   { icon: "folder", label: "Open in Library", run: away(() => goToTrack(t.path)) },
+  { icon: "info", label: "Get info", run: away(() => showInfo(t.path)) }, // where the file is, its format and size
 ]);
 
 /** "Go to artist": their page, or (several on the song) a pick of them where the menu was. */

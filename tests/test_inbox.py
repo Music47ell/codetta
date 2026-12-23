@@ -828,3 +828,22 @@ def test_a_paused_import_says_so_and_is_let_go_in_the_end():
     assert a.albums()["In/Import b1/Album"]["progress"] == 1.0 and not a.waiting_for("In/Import b1/Album")  # what failed isn't coming
     now[0] += GIVEN_UP + 1
     assert a.albums() == {}
+
+
+def test_an_album_that_cant_be_tagged_stays_in_the_inbox_and_says_why(make_client, music, monkeypatch):
+    """#56: it was filed all the same, by its old tags, and nobody could tell what went wrong."""
+    from codetta.core.engine import MetadataEngine, MetadataError
+    c = make_client()
+    c.put("/api/inbox/settings", json={"folder": "Downloads"})
+    g = settle(c)["groups"][0]
+    before = sorted(p.relative_to(music) for p in music.rglob("*") if p.is_file())
+    def refuse(*args, **kwargs):
+        raise MetadataError("The disk said no")
+    with monkeypatch.context() as m:
+        m.setattr(MetadataEngine, "update_tags", refuse)
+        m.setattr(MetadataEngine, "update_tags_and_artwork", refuse)
+        res = c.post("/api/inbox/accept", json={"key": g["key"]}).json()
+    assert res["status"] == "error" and res["moved_to"] is None
+    assert "couldn't be tagged" in res["note"] and "The disk said no" in res["note"]
+    assert sorted(p.relative_to(music) for p in music.rglob("*") if p.is_file()) == before
+    assert c.post("/api/inbox/accept", json={"key": g["key"]}).json()["status"] == "filed"  # Try again
