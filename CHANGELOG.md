@@ -41,7 +41,7 @@ All notable changes to Codetta. Versions follow [Semantic Versioning](https://se
 
 - **Playlists in your own order.** Drag them where you want them, in the sidebar on a computer or on Home (on a phone, hold one and move it), or sort by last played, most played or name. Home shows them as covers or a list. Right-click or hold one to play, rename, share or select it, and pick several to play together, combine or delete.
 - **Quick actions.** Right-click a place, or hold it on a phone, for shortcuts: play all your songs, undo the last change, rescan the library and more. You can turn them off in Settings → General.
-- **Black covers on a black page.** A cover you couldn't tell from the page behind it gets a thin line around it: black ones in dark mode, white ones in light. All others stay as they are.
+- **Black covers on a black page.** Every cover has a hairline edge now, too faint to notice on most, so a black cover no longer disappears in dark mode, or a white one in light.
 - **Put "Resume playing from" away.** The pill for what was playing on another device has an × now. It comes back when something newer has played.
 - **Searching Settings works on a phone.** The search box stays in sight with the results right under it, the best match first. Small typos are fine, and Back returns to your results.
 - **Menus with what you use most on top.** Right-click a song or album, or press and hold it on a phone. In Home the menu is short, always with **Edit tags** and **Open in Library**. In the Library it has everything, with the rarer tools a page further in.

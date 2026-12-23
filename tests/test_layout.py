@@ -2083,19 +2083,14 @@ def test_homes_playlists_are_held_and_dragged_into_your_order(page):
           await fetch("/api/yours/lists", { method: "PUT", headers: { "Content-Type": "application/json" }, body: '{"order": []}' }); }""", ids)
 
 
-def test_a_cover_that_melts_into_the_page_gets_a_line(page):
-    """Black covers on a dark page and white ones on a light page; never a cover you can see anyway."""
+def test_every_cover_has_a_hairline(page):
+    """A black cover on a black page still has an edge, wherever it's shown, and it follows the rounded corners."""
     if page.layout not in {"phone", "desktop"}:
         pytest.skip("the same everywhere")
-    def picture(fill, dot):
-        return f'<svg xmlns="http://www.w3.org/2000/svg" width="300" height="300"><rect width="300" height="300" fill="{fill}"/><circle cx="150" cy="150" r="30" fill="{dot}"/></svg>'
-    shown = {"black": picture("#000", "#fc0"), "white": picture("#fff", "#111"), "grey": picture("#333", "#fff")}
-    page.route("**/api/art?path=edge-*", lambda r: r.fulfill(body=shown[r.request.url.split("edge-")[1]], content_type="image/svg+xml"))
     line = """(theme) => { document.documentElement.dataset.theme = theme;
-      return Object.fromEntries([...document.querySelectorAll('.edge-test img')].map((i) => [i.alt, !/rgba\\(\\d+, \\d+, \\d+, 0\\)|transparent/.test(getComputedStyle(i).outlineColor) && getComputedStyle(i).outlineStyle === 'solid'])); }"""
-    page.evaluate("""(names) => { const box = document.createElement('div'); box.className = 'edge-test'; document.body.append(box);
-      for (const n of names) { const i = new Image(); i.alt = n; i.src = `/api/art?path=edge-${n}`; box.append(i); } }""", list(shown))
-    page.locator('.edge-test img[alt="white"][data-edge]').wait_for(state="attached")
-    page.wait_for_timeout(200)
-    assert page.evaluate(line, "dark") == {"black": True, "white": False, "grey": False}
-    assert page.evaluate(line, "light") == {"black": False, "white": True, "grey": False}
+      const box = document.createElement('div'); box.style.setProperty('border-radius', '12px'); document.body.append(box);
+      const found = ['/api/art?path=x&size=250', '/api/playlists/1/cover?size=300'].map((src) => { const i = new Image(); i.src = src; box.append(i);
+        const c = getComputedStyle(i); return [c.outlineStyle, c.outlineColor, c.borderTopLeftRadius]; });
+      box.remove(); return found; }"""
+    assert page.evaluate(line, "dark") == [["solid", "rgba(255, 255, 255, 0.16)", "12px"]] * 2
+    assert page.evaluate(line, "light") == [["solid", "rgba(0, 0, 0, 0.1)", "12px"]] * 2

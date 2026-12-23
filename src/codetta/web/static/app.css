@@ -6376,10 +6376,12 @@ button.pl-cover { cursor: pointer; }
 }
 .yours-pl .side-tick svg { width: 15px; height: 15px; color: #fff; stroke: #fff; fill: none; stroke-width: 2.6; opacity: 1; }
 
-/* ---- Covers that would melt into the page (js/coveredge.js): a thin line, only on those --------------- */
-:root { --melt-dark: transparent; --melt-light: rgba(0, 0, 0, 0.16); }
-:root[data-theme="dark"] { --melt-dark: rgba(255, 255, 255, 0.2); --melt-light: transparent; }
-@media (prefers-color-scheme: dark) { :root:not([data-theme]) { --melt-dark: rgba(255, 255, 255, 0.2); --melt-light: transparent; } }
-img[data-edge] { outline: 1px solid var(--melt-dark); outline-offset: -1px; }
-img[data-edge="light"] { outline-color: var(--melt-light); }
-:not(.cover-shaped) > img[data-edge] { border-radius: inherit; }
+/* ---- A hairline on every cover ---------------------------------------------------------------------------
+   So faint that a cover with any colour looks as clean as without it, and just enough to give a black cover
+   an edge on a black page (and a white one on white). By its address, so no place that shows a cover is
+   missed. :where() for the corners: a cover with rounded corners of its own keeps them. */
+:root { --cover-line: rgba(0, 0, 0, 0.1); }
+:root[data-theme="dark"] { --cover-line: rgba(255, 255, 255, 0.16); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme]) { --cover-line: rgba(255, 255, 255, 0.16); } }
+img:is([src^="/api/art?"], [src^="/api/musicbrainz/cover/"], [src^="/api/playlists/"], [src^="/api/shared/"]):not(.genre-art) { outline: 1px solid var(--cover-line); outline-offset: -1px; }
+:where(img:is([src^="/api/art?"], [src^="/api/musicbrainz/cover/"], [src^="/api/playlists/"], [src^="/api/shared/"])) { border-radius: inherit; }

@@ -22,7 +22,6 @@ import { openSettings } from "./settings.js";
 import { appMode } from "./appmode.js";
 import { resumeQueue } from "./player.js";
 import { setupDesk } from "./desk.js";
-import { setupCoverEdges } from "./coveredge.js";
 
 // ---- Sign in ----------------------------------------------------------------------------------------
 
@@ -482,7 +481,6 @@ async function startApp() {
   if (!isPerson()) runSetup(); // a listener or library manager has nothing to set up: that's the owner's
   else loadConnections().then(() => renderFolderHead()); // which lookups are on (Match on MusicBrainz)
   setupDesk();
-  setupCoverEdges();
   await loadFolder(pathFromHash());
   resumeQueue(); // what was last playing, here or on another device, ready to carry on
   if (isListener()) return; // no activity or inbox for a listener (a library manager has both)
