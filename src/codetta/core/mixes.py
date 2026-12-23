@@ -613,47 +613,63 @@ def discovery(songs: list[SongInfo], marks: dict[str, Mark], history: list[tuple
             break
     if not plays:
         return []
-    keys_of = {s.path: {k for g in s.genres if (k := genre_key(g))} for s in songs}
-    genres: Counter = Counter()
+    keys_of = {s.path: frozenset(k for g in s.genres if (k := genre_key(g))) for s in songs}
+    have = Counter(k for keys in keys_of.values() for k in keys)
+    says = {k: math.log(1 + len(songs) / n) for k, n in have.items()}  # Trap says more about a song than Hip-Hop, which half of them are
+    # One song on repeat says less than ten different ones.
+    heard = {p: math.sqrt(n) for p, n in Counter(plays).items()}
     artists: Counter = Counter()
-    for p, n in Counter(plays).items():
-        n = math.sqrt(n)  # one song on repeat says less than ten different ones
+    for p, n in heard.items():
         artists[by_path[p].artist_key] += n
-        for k in keys_of[p]:
-            genres[k] += n / len(keys_of[p])
-    # A genre heard once in passing isn't what you're into.
-    top = max(genres.values(), default=0)
-    genres = Counter({k: v / top for k, v in genres.items() if v >= top * 0.1})
     most = max(artists.values())
-
-    def close(s: SongInfo) -> float:
-        keys = keys_of[s.path]
-        style = sum(genres[k] for k in keys) / math.sqrt(len(keys)) if keys else 0.0
-        return style + 0.3 * artists[s.artist_key] / most
 
     def hardly(p: str) -> bool:
         m = marks.get(p)
         return m is None or (not m.starred and m.plays <= DISCOVERY_HARDLY and (m.last_played or 0) < now - 30 * DAY)
 
-    score = {s.path: c - 0.1 * (marks[s.path].plays if s.path in marks else 0) + r.random() * 0.6
-             for s in songs if hardly(s.path) and (c := close(s)) > 0}
-    ranked = sorted(score, key=lambda p: (-score[p], p))
+    # How much each could be picked whatever it's compared to: a nudge for your artists and for never played, and chance.
+    pull = {s.path: 0.2 * artists[s.artist_key] / most - 0.05 * (marks[s.path].plays if s.path in marks else 0) + r.random() * 0.35
+            for s in songs if hardly(s.path)}
+    alike_memo: dict[tuple, float] = {}
+
+    def alike(a: frozenset, b: frozenset) -> float:
+        """How much of what two songs' genres say is the same: 0 (nothing) to 1."""
+        if (a, b) not in alike_memo:
+            both = sum(says[k] for k in a & b)
+            alike_memo[a, b] = both / sum(says[k] for k in a | b) if both else 0.0
+        return alike_memo[a, b]
+
+    ranked: dict = {}
+
+    def like(p: str) -> list[str]:
+        """What to pick for a song you played, best first: its genres, or its artist when it has none."""
+        keys, artist = keys_of[p], by_path[p].artist_key
+        which = keys or artist
+        if which not in ranked:
+            score = {q: near + pull[q] for q in pull
+                     if (near := alike(keys, keys_of[q]) if keys else float(by_path[q].artist_key == artist))}
+            ranked[which] = sorted(score, key=lambda q: (-score[q], q))
+        return ranked[which]
+
+    # Each place goes to something like one song you played, drawn by how much you played it: a week that's
+    # half hip hop and a tenth jazz makes a mix that is too.
     picked: list[str] = []
+    seen, albums, by = set(), Counter(), Counter()
     for per_album, per_artist in ((2, 3), (PER_ALBUM, 6), (6, 12)):  # looser only when the library is small
-        picked, albums, by = [], Counter(), Counter()
-        for p in ranked:
-            s = by_path[p]
-            if albums[s.album_key] < per_album and by[s.artist_key] < per_artist:
-                albums[s.album_key] += 1
-                by[s.artist_key] += 1
-                picked.append(p)
-                if len(picked) == size:
-                    break
-        if len(picked) == size:
-            break
+        left = dict(heard)
+        while left and len(picked) < size:
+            p = r.choices(list(left), weights=list(left.values()))[0]
+            q = next((q for q in like(p) if q not in seen and albums[by_path[q].album_key] < per_album
+                      and by[by_path[q].artist_key] < per_artist), None)
+            if q is None:
+                del left[p]
+                continue
+            seen.add(q)
+            albums[by_path[q].album_key] += 1
+            by[by_path[q].artist_key] += 1
+            picked.append(q)
     if len(picked) < min(DISCOVERY_ENOUGH, size):
         return []
-    r.shuffle(picked)
     return _no_neighbours(picked, {p: by_path[p].artist_key for p in picked})
 
 
