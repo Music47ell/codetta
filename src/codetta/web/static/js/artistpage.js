@@ -18,7 +18,7 @@ import { albumCard, albumRow, shelfOf, songRow, viewToggle } from "./yours.js";
 
 const about = new Map(); // artist ID + language -> the /api/artists/about answer (or a Promise of it)
 
-function aboutOf(id) {
+export function aboutOf(id) {
   const key = `${id}\u001f${currentLanguage()}`;
   if (!about.has(key)) {
     const p = api("GET", `/api/artists/about?id=${encodeURIComponent(id)}&lang=${encodeURIComponent(currentLanguage())}`)

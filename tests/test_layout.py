@@ -1681,3 +1681,50 @@ def test_homes_menu_is_short_and_leads_to_the_library(page):
     menu = _menu(page, ".folder.yours-card[data-album]")
     menu.get_by_role("menuitem", name="Edit tags").click()
     page.locator("html.st-editor, .editor:not([hidden])").first.wait_for()
+
+
+@pytest.mark.parametrize("page", ["phone", "desktop"], indirect=True)
+def test_the_players_cards(page):
+    """Scroll down in the player: credits, more by the same people, the artist. The controls stay whole on the first screen."""
+    track = page.evaluate("(p) => fetch(`/api/browse?path=${encodeURIComponent(p)}`).then((r) => r.json()).then((d) => d.tracks[5])", ALBUM)
+    people = [{"name": n, "roles": r, "songs": k, "page": None} for n, r, k in [("Kim Writer", ["writer", "producer"], 3), ("Pat Producer With Quite A Long Name Indeed", ["producer"], 1),
+                                                                               ("Lee", ["lyricist"], 1), ("Mo", ["mixer"], 1), ("En", ["engineer"], 1)]]
+    page.route("**/api/yours/credits?*", lambda r: r.fulfill(json={"people": people, "artist": {"id": "ar-x", "name": "Northern Lights"},
+                                                                  "more": [{"name": "Kim Writer", "role": "producer", "track": track}] * 6}))
+    page.route("**/api/yours/credits/person?*", lambda r: r.fulfill(json={"name": "Kim Writer", "page": None, "total": 3, "songs": [{"track": track, "roles": ["producer"]}] * 3}))
+    page.route("**/api/artists/about?*", lambda r: r.fulfill(json={"bio": {"text": "A band from up north. " * 30, "url": "https://en.wikipedia.org/wiki/X", "lang": "en"}, "similar": [], "can": {}}))
+    if page.layout == "desktop":
+        page.locator(".np-art").first.click()
+    else:
+        page.locator(".np-info").click()
+    d = page.locator("#player-dialog[open]")
+    d.locator(".sc-card").first.wait_for()
+    page.wait_for_timeout(600)
+    for b in d.locator(".ps-foot .ps-btn, .ps-controls .ps-btn").all():
+        assert covered(b) == "", b.get_attribute("class")
+    first, body = d.locator(".sc-card").first.bounding_box(), page.locator("#player-body").bounding_box()
+    assert 20 < body["y"] + body["height"] - first["y"] < 90  # its top peeks out, so you know it's there
+    assert abs((first["x"] - body["x"]) - (body["x"] + body["width"] - first["x"] - first["width"])) < 2  # in the middle
+    assert page.evaluate("() => { const b = document.getElementById('player-body'); return b.scrollWidth <= b.clientWidth; }")
+    assert not d.locator(".ps-mini").is_visible()
+    page.locator("#player-body").evaluate("(b) => b.scrollTo(0, b.scrollHeight)")
+    d.locator(".ps-mini").wait_for()
+    page.wait_for_timeout(300)
+    assert "up north" in d.locator(".sc-bio").inner_text()  # asked for only now
+    for b in d.locator(".ps-mini button, .sheet-head [data-close]").all():
+        assert covered(b) == ""
+    d.locator(".sc-more", has_text="Show all 5").click()
+    page.locator("#confirm-dialog[open] .sc-person").nth(4).wait_for()
+    page.locator("#confirm-dialog .sc-person").first.click()
+    page.locator("#confirm-dialog[open] .sc-song").first.wait_for()
+    page.wait_for_timeout(400)
+    assert covered(page.locator("#confirm-dialog .sc-song").first) == ""
+    page.locator("#confirm-dialog .sc-song").first.click()
+    page.wait_for_timeout(700)
+    assert page.locator("#confirm-dialog[open]").count() == 0
+    assert "Song 6" in d.locator(".ps-title").inner_text()  # it plays, in the player, back at the top
+    assert page.locator("#player-body").evaluate("(b) => b.scrollTop") == 0
+    # Lyrics takes the screen as before; the cards step aside.
+    d.locator("[aria-label='Up next']").click()
+    page.wait_for_timeout(300)
+    assert not d.locator(".sc-card").first.is_visible() and covered(d.locator(".ps-play")) == ""

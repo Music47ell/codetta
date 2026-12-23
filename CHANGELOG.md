@@ -10,6 +10,10 @@ All notable changes to Codetta. Versions follow [Semantic Versioning](https://se
 
 - **Fix: Edit tags works from anywhere in Home.** From a card, Up next or a search it could say "None of these files can be read", because the song wasn't on the page you were on. Go to album in Home now opens the album's page there, instead of its folder in the Library.
 
+- **Scroll down in the player.** Under the controls there are cards about the song now. **Credits** says who wrote, produced, arranged and mixed it: tap someone for everything they made that's in your library. **More from these people** finds other songs of yours they worked on, often by someone else entirely. The last card is the artist, with their picture and bio. It all comes from your files' own tags, so nothing is asked of MusicBrainz while you listen, and the song's name and Play stay at the top as you scroll.
+
+- **Writers are saved now.** MusicBrainz credits most modern songs to a "writer" rather than a composer and a lyricist, and a match left those names out. They go into a Writer tag now, as Picard writes it. For albums you matched before, **Check for updates**, in the menu beside Match on the album, fills them in. And **Artist names** (Settings → Library) counts for writers, producers and the rest too.
+
 - **Settings that point the way.** The list is in four groups (You, Your music, Works with, Codetta) with plain line icons and short descriptions that fit on a phone. General and Listening are split into named cards, and say things in one line instead of three.
 
 - **Replace a song's file.** Found a better copy? Right-click a song in the Library (or press and hold it on a phone) and choose **Replace file…**. Codetta shows the two side by side first, and says when the new one looks like another song or isn't as good. Your tags and cover go onto it (or keep its own), and its plays, hearts, ratings and playlists stay, even when an MP3 becomes a FLAC. The old file waits in Recently deleted for 30 days, and one Undo brings it back.

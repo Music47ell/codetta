@@ -41,13 +41,13 @@ const initials = (name) => {
 const hue = (name) => [...name].reduce((n, c) => (n * 31 + c.codePointAt(0)) % 360, 7);
 
 /** A round artist picture; their initials on a colour of their own when there's no picture. */
-export function artistAvatar(a, size = 40) {
+export function artistAvatar(a, size = 40, { picture = true } = {}) {
   const box = h("span", { class: "artist-av", "aria-hidden": "true" });
   box.style.setProperty("--av", `${size}px`); // set through the CSSOM: the page's CSP refuses style attributes
   box.style.setProperty("--hue", String(hue(a.name)));
   const key = `${a.name}\u001f${a.folder || ""}`;
   const mono = () => box.replaceChildren(h("span", { class: "artist-av-ini" }, initials(a.name)));
-  if (noPicture.has(key)) { mono(); return box; }
+  if (!picture || noPicture.has(key)) { mono(); return box; }
   const img = h("img", { alt: "", loading: "lazy", decoding: "async", width: String(size), height: String(size),
     src: `/api/artists/picture?name=${encodeURIComponent(a.name)}${a.folder ? `&folder=${encodeURIComponent(a.folder)}` : ""}` });
   img.addEventListener("error", () => { noPicture.add(key); mono(); });

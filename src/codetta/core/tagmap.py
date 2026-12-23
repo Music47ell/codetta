@@ -72,6 +72,7 @@ FIELDS: tuple[Field, ...] = (
     Field("artists", "Artists (all)", "Credits", multi=True),
     Field("albumartists", "Album artists (all)", "Credits", multi=True),
     Field("composer", "Composer", "Credits", multi=True),
+    Field("writer", "Writer", "Credits", multi=True),
     Field("lyricist", "Lyricist", "Credits", multi=True),
     Field("producer", "Producer", "Credits", multi=True),
     Field("engineer", "Engineer", "Credits", multi=True),
@@ -344,6 +345,7 @@ EasyID3.RegisterTXXXKey("albumartists", "ALBUMARTISTS")
 EasyID3.RegisterTextKey("subtitle", "TIT3")
 EasyID3.RegisterTextKey("movementname", "MVNM")
 EasyID3.RegisterTXXXKey("work", "WORK")
+EasyID3.RegisterTXXXKey("writer", "Writer")  # as Picard writes it
 EasyID3.RegisterTXXXKey("showmovement", "SHOWMOVEMENT")
 EasyID3.RegisterTXXXKey("script", "SCRIPT")
 EasyID3.RegisterTXXXKey("itunesadvisory", "ITUNESADVISORY")
@@ -517,6 +519,7 @@ for _key, _atom_name in {
     "isrc": "ISRC",
     "media": "MEDIA",
     "mood": "MOOD",
+    "writer": "WRITER",
     "lyricist": "LYRICIST",
     "conductor": "CONDUCTOR",
     "arranger": "ARRANGER",

@@ -204,7 +204,7 @@ function albumTags(a) {
     chips.map((c) => { c.setAttribute("role", "listitem"); return c; }))) : null;
 }
 
-const CREDIT_ROLES = [["composer", "Written by"], ["lyricist", "Lyrics by"], ["producer", "Produced by"], ["engineer", "Engineered by"],
+const CREDIT_ROLES = [["composer", "Written by"], ["writer", "Written by"], ["lyricist", "Lyrics by"], ["producer", "Produced by"], ["engineer", "Engineered by"],
   ["mixer", "Mixed by"], ["arranger", "Arranged by"], ["remixer", "Remixed by"], ["conductor", "Conducted by"], ["djmixer", "DJ mix by"]];
 
 /** Who made a song, from its tags: the artists, then each credit that's filled in. */

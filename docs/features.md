@@ -482,7 +482,7 @@ paired with. Pairing uses disc and track numbers first, then title and length,
 and flags anything that looks off. You can choose:
 
 - **Which fields**: titles and numbering, credits (composer, lyricist,
-  producer, engineer, mixer, arranger, conductor), release details (original
+  writer, producer, engineer, mixer, arranger, conductor), release details (original
   date, type, status, country, label, catalog number, barcode, media), sort
   names, MusicBrainz IDs and ISRCs, and community genres (off by default).
 - **Replace or only fill empty** tags.
@@ -683,6 +683,11 @@ or **Off**. **Player colours**, below it, does the same for the full player.
 
 **Popular songs.** With the **Popular songs** connection on (Settings → Connections), an album's most
 played songs have a star beside them.
+
+**Scroll down in the player** for cards about the song: **Credits** (tap someone for everything they
+made that's in your library), **More from these people** (your other songs they worked on) and the
+artist, with a bio if Wikipedia is on. The credits are your files' own tags, written by a match on
+MusicBrainz or Discogs; a song without any shows only the artist.
 
 **Song credits.** Long-press or right-click a song and choose **Song credits** for who performed,
 wrote, produced, engineered, mixed, arranged and remixed it, as far as its tags say.

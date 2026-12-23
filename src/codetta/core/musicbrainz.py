@@ -58,7 +58,7 @@ CREDIT_TYPES = {
     "arranger": "arranger", "orchestrator": "arranger", "instrument arranger": "arranger",
     "vocal arranger": "arranger", "instrumentator": "arranger",
     "conductor": "conductor", "chorus master": "conductor",
-    "composer": "composer",
+    "composer": "composer", "writer": "writer",  # "writer": the words and the music, or it isn't said which
     "lyricist": "lyricist", "librettist": "lyricist",
 }
 
@@ -66,7 +66,7 @@ CREDIT_TYPES = {
 # tags), so it starts unticked.
 FIELD_GROUPS: tuple[tuple[str, str, tuple[str, ...]], ...] = (
     ("basics", "Titles & numbering", ("title", "artist", "album", "albumartist", "tracknumber", "discnumber", "date")),
-    ("credits", "Credits", ("artists", "albumartists", "composer", "lyricist", "producer", "engineer",
+    ("credits", "Credits", ("artists", "albumartists", "composer", "writer", "lyricist", "producer", "engineer",
                             "mixer", "djmixer", "remixer", "arranger", "conductor")),
     ("release", "Release details", ("originaldate", "releasetype", "releasestatus", "releasecountry", "label",
                                     "catalognumber", "barcode", "media", "discsubtitle", "compilation", "script",
@@ -227,8 +227,8 @@ def artist_name(credit: dict, how: str, lang: str = "en") -> str:
 
 
 def name_artists(rel: dict, how: str, lang: str = "en") -> dict:
-    """A copy of the release with every artist credit (the release's, each track's, each recording's)
-    named the way ``how`` says. "credited" changes nothing."""
+    """A copy of the release with every artist credit (the release's, each track's, each recording's) and
+    everyone who worked on it (writers, producers...) named the way ``how`` says. "credited" changes nothing."""
     if how not in ("standard", "language"):
         return rel
     out = copy.deepcopy(rel)
@@ -237,11 +237,20 @@ def name_artists(rel: dict, how: str, lang: str = "en") -> dict:
         for c in credits or []:
             if isinstance(c, dict):
                 c["name"] = artist_name(c, how, lang)
+
+    def fix_people(relations: list | None) -> None:
+        for r in relations or []:
+            if isinstance(r, dict) and r.get("target-type") == "artist":
+                r["target-credit"] = artist_name({"name": r.get("target-credit"), "artist": r.get("artist")}, how, lang)
+            elif isinstance(r, dict) and r.get("target-type") == "work":
+                fix_people((r.get("work") or {}).get("relations"))
     fix(out.get("artist-credit"))
+    fix_people(out.get("relations"))
     for m in out.get("media") or []:
         for t in (m or {}).get("tracks") or []:
             fix((t or {}).get("artist-credit"))
             fix(((t or {}).get("recording") or {}).get("artist-credit"))
+            fix_people(((t or {}).get("recording") or {}).get("relations"))
     return out
 
 

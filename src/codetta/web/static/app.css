@@ -4255,8 +4255,59 @@ html.abg-paused dialog.player-sheet.ps-app::before { animation-play-state: pause
   .ps-app.now-mode .ps-coverbox { flex: 1 1 0; min-height: 132px; width: 100%; container-type: size; display: grid; place-items: center; }
   .ps-app.now-mode .ps-cover { width: min(100cqw, 100cqh); }
   .ps-app.now-mode .ps-cover.cover-shape { width: min(100cqw, calc(100cqh * var(--ar, 1))); }
-  .ps-app.now-mode .sheet-body { gap: 16px; }
 }
+/* The player is one screen, and the cards about the song are below it: the first one's top shows, so you know.
+   (With Lyrics or Up next open there are no cards, and the screen's box is out of the way of their layout.) */
+.ps-screen { display: contents; }
+.ps-cards { display: none; }
+.ps-app.now-mode .sheet-body { overflow-y: auto; overscroll-behavior: contain; gap: 0; padding-bottom: 0; scrollbar-width: none; }
+.ps-app.now-mode .sheet-body::-webkit-scrollbar { display: none; }
+.ps-app.now-mode .ps-screen { display: flex; flex-direction: column; justify-content: space-between; gap: 16px; flex: 0 0 auto; padding-bottom: 22px; }
+@media (min-height: 521px) {
+  .ps-app.now-mode .ps-screen { flex-basis: 100%; }
+  .ps-app.now-mode.has-cards .ps-screen { flex-basis: calc(100% - 56px); padding-bottom: 16px; }
+}
+.ps-app.now-mode.has-cards .ps-cards { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; max-width: none; margin-inline: -10px; padding-bottom: max(24px, env(safe-area-inset-bottom)); }
+.sc-card { padding: 16px 18px; border-radius: 20px; background: rgba(255, 255, 255, 0.09); overflow: hidden; }
+.sc-card h3 { margin: 0 0 6px; font-size: 18px; font-weight: 750; letter-spacing: -0.01em; }
+.sc-person { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; padding: 6px 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.sc-person + .sc-person { border-top: 1px solid var(--rule); }
+.sc-text { flex: 1; min-width: 0; }
+.sc-text b, .sc-tile b { display: block; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sc-text > span, .sc-tile > span:last-child { display: block; font-size: 13.5px; line-height: 1.35; color: var(--muted); }
+.sc-count { flex: none; font-size: 13px; color: var(--muted); }
+.sc-person > svg { flex: none; width: 17px; height: 17px; fill: none; stroke: var(--muted); stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.sc-more { min-height: 44px; padding: 0; border: 0; background: none; color: var(--muted); font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; }
+.sc-more:hover { color: var(--text); }
+.sc-art { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 7px; overflow: hidden; background: var(--hover); }
+.sc-art img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.sc-art svg { width: 45%; height: 45%; fill: none; stroke: var(--faint); stroke-width: 1.5; }
+.sc-shelf { display: flex; gap: 12px; margin: 4px -18px 0; padding: 0 18px; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity; scroll-padding: 18px; scrollbar-width: none; }
+.sc-shelf::-webkit-scrollbar { display: none; }
+.sc-tile { flex: none; width: 136px; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; scroll-snap-align: start; }
+.sc-tile .sc-art { width: 136px; height: 136px; margin-bottom: 8px; border-radius: 10px; }
+.sc-artist { display: flex; flex-direction: column; padding-top: 0; }
+.sc-artist h3 { margin: 14px 0 2px; font-size: 22px; font-weight: 800; }
+.sc-pic { width: calc(100% + 36px); height: 210px; margin-inline: -18px; object-fit: cover; object-position: center 25%; }
+.sc-bio { margin: 0; font-size: 15px; line-height: 1.5; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 5; line-clamp: 5; overflow: hidden; }
+.sc-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.sc-from { display: inline-flex; align-items: center; min-height: 44px; font-size: 13px; color: var(--muted); }
+.sc-from[hidden] { display: none; }
+.sc-album { margin: 16px 0 2px; font-size: 14px; font-weight: 600; color: var(--muted); }
+/* The bar at the top once you're among the cards. */
+.ps-mini { display: none; }
+.ps-app.ps-scrolled .ps-grabber { display: none; }
+.ps-app.ps-scrolled .sheet-head { padding-bottom: 8px; border-bottom: 1px solid var(--rule); }
+.ps-app.ps-scrolled .ps-mini { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0; animation: ps-mini-in 180ms ease-out; }
+@keyframes ps-mini-in { from { opacity: 0; translate: 0 -6px; } }
+@media (prefers-reduced-motion: reduce) { .ps-app.ps-scrolled .ps-mini { animation: none; } }
+.ps-mini-main { flex: 1; min-width: 0; min-height: 44px; display: flex; align-items: center; gap: 10px; padding: 0 0 0 4px; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.ps-mini-art { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 8px; overflow: hidden; background: var(--hover); }
+.ps-mini-art img { width: 100%; height: 100%; object-fit: cover; }
+.ps-mini-text { min-width: 0; }
+.ps-mini-text > * { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ps-mini-text b { font-size: 15px; font-weight: 650; }
+.ps-mini-text span { font-size: 13px; color: var(--muted); }
 
 .player-sheet.ps-app .ps-panel { flex: 1 1 0; min-height: 0; max-height: none; }
 .ps-app .ps-lyrics { -webkit-mask-image: linear-gradient(180deg, transparent, #000 9%, #000 80%, transparent); mask-image: linear-gradient(180deg, transparent, #000 9%, #000 80%, transparent); }
@@ -4301,7 +4352,9 @@ html.abg-paused dialog.player-sheet.ps-app::before { animation-play-state: pause
      gives way before the cover does, so the cover keeps the full width as long as it can. */
   .ps-app.now-mode .sheet-head { padding-top: max(2px, env(safe-area-inset-top)); }
   .ps-app.now-mode .sheet-head .icon-btn { margin-block: -4px; }
-  .ps-app.now-mode .sheet-body { gap: 8px; padding-top: 0; padding-bottom: max(10px, env(safe-area-inset-bottom)); }
+  .ps-app.now-mode .sheet-body { padding-top: 0; }
+  .ps-app.now-mode .ps-screen { gap: 8px; padding-bottom: max(10px, env(safe-area-inset-bottom)); }
+  .ps-app.now-mode.has-cards .ps-screen { padding-bottom: 10px; }
   .ps-app.now-mode .ps-top { gap: 16px; }
   .ps-app.now-mode .ps-controls .ps-btn { width: 56px; height: 56px; }
   .ps-app.now-mode .ps-controls .ps-btn svg { width: 32px; height: 32px; }
@@ -4341,6 +4394,7 @@ html.abg-paused dialog.player-sheet.ps-app::before { animation-play-state: pause
   .ps-app .ps-controls .ps-play { width: 60px; height: 60px; }
   .ps-app .ps-controls .ps-play svg { width: 38px; height: 38px; }
   .player-sheet.ps-app .ps-panel { min-height: 120px; }
+  .ps-app.now-mode .ps-screen { gap: 6px; padding-bottom: 14px; }
 }
 /* Favourites: artists as round pictures on their own shelf. */
 .yours-artist .yours-artist-pic { display: grid; place-items: center; border-radius: 50%; overflow: hidden; background: none; box-shadow: none; }

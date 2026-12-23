@@ -429,7 +429,7 @@ function pasteTags() {
 // folder are good suggestions. Per-track tags (title, isrc, comment...) are left out.
 const SMART_KEYS = new Set([
   "artist", "album", "albumartist", "discnumber", "date", "genre",
-  "artists", "albumartists", "composer", "lyricist", "producer", "engineer", "mixer", "djmixer", "arranger", "conductor",
+  "artists", "albumartists", "composer", "writer", "lyricist", "producer", "engineer", "mixer", "djmixer", "arranger", "conductor",
   "releasetype", "releasestatus", "label", "catalognumber", "barcode", "media", "originaldate", "releasecountry",
   "discsubtitle", "compilation", "mood", "language", "copyright", "grouping",
 ]);

@@ -19,6 +19,7 @@ import { openCoverView } from "./coverview.js";
 import { animate } from "./motion.js";
 import { openAddTo } from "./yours.js";
 import { openToolsMenu } from "./tools.js";
+import { setupSongCards, showSongCards } from "./songcards.js";
 import { t as tr } from "./i18n.js";
 
 /** Is Autoplay on (in this browser)? */
@@ -679,6 +680,15 @@ export function queueTracks(list, next = false) {
   toast(next ? (fresh.length === 1 ? "Playing next" : `${fresh.length} songs play next`) : (fresh.length === 1 ? "Added to the queue" : `Added ${fresh.length} songs to the queue`), "success");
 }
 
+/** Play ``t`` right now, in the middle of the queue: what was waiting comes after it. */
+export function playHere(t) {
+  if (t.error || !canPlay(t.format)) { toast("This browser can't play that file."); return; }
+  if (!player.track) { playNow(t); return; }
+  player.queue.push({ ...t, auto: false });
+  player.order.splice(player.pos + 1, 0, player.queue.length - 1);
+  playPos(player.pos + 1);
+}
+
 /** Play ``t`` (or pause it, if it's playing), with the songs on screen (or ``from``) as the queue. */
 export async function togglePlay(t, from = null) {
   const a = playerAudio();
@@ -1011,7 +1021,8 @@ function psSwipes(d) {
   const rest = () => { d.style.removeProperty("translate"); d.style.removeProperty("transition"); };
   onSwipe(d, {
     take: (s) => {
-      if (s.axis === "x") return ps.tab === "now";
+      if (s.axis === "x") return ps.tab === "now" && !s.target.closest?.(".ps-cards"); // the shelf of songs scrolls sideways itself
+      if ($("#player-body").scrollTop > 0) return false; // down among the cards: that's scrolling
       const list = s.target.closest?.(".ps-panel");
       return s.dy > 0 && !(list && list.scrollTop > 0);
     },
@@ -1396,11 +1407,23 @@ function psBuild() {
   // The cover's own box takes the height the rest leaves (see app.css), so the spare room goes to the cover.
   const top = h("div", { class: "ps-top" }, h("div", { class: "ps-coverbox" }, e.cover),
     h("div", { class: "ps-meta" }, h("div", { class: "ps-title-row" }, e.title, e.heart = h("span", { class: "ps-heart" })), e.artist, e.from));
-  setKids($("#player-body"), top, e.lyricLine, e.queue, e.lyrics,
+  // The player itself fills the window but for the top of the first card below it (songcards.js).
+  e.cards = h("div", { class: "ps-cards" });
+  setKids($("#player-body"), h("div", { class: "ps-screen" }, top, e.lyricLine, e.queue, e.lyrics,
     h("div", { class: "ps-seekrow" }, e.now, e.seek, e.left, e.fmt),
     // Everything about what plays next on one row; the two panels below.
     h("div", { class: "ps-controls" }, e.shuffle, e.prev, e.play, e.next, e.autoplay),
-    h("div", { class: "ps-foot" }, e.lyricsBtn, e.queueBtn, e.sleep));
+    h("div", { class: "ps-foot" }, e.lyricsBtn, e.queueBtn, e.sleep)), e.cards);
+  // Scrolled down to the cards: the song and Play, in the bar at the top.
+  e.miniArt = h("span", { class: "ps-mini-art" });
+  e.miniTitle = h("b", { dir: "auto", translate: "no" });
+  e.miniArtist = h("span", { dir: "auto", translate: "no" });
+  e.miniPlay = h("button", { class: "ps-btn", type: "button", onclick: () => player.track && togglePlay(player.track) });
+  $("#player-dialog .ps-grabber").after(h("div", { class: "ps-mini" },
+    h("button", { class: "ps-mini-main", type: "button", title: "Back to the player",
+      onclick: () => $("#player-body").scrollTo({ top: 0, behavior: reducedMotion() ? "auto" : "smooth" }) }, e.miniArt, h("span", { class: "ps-mini-text" }, e.miniTitle, e.miniArtist)),
+    e.miniPlay));
+  setupSongCards(e.cards, $("#player-body"));
   // Closing the player hands the two lists back to the desktop panel.
   $("#player-dialog").addEventListener("close", () => { dockPanel(); renderPlayerSheet(); });
   psSwipes($("#player-dialog"));
@@ -1434,6 +1457,7 @@ function dockPanel() {
 
 function psTab(tab) {
   ps.tab = tab;
+  $("#player-body").scrollTop = 0;
   renderPlayerSheet();
   if (tab === "lyrics") {
     loadLyrics();
@@ -1487,6 +1511,11 @@ function renderPlayerSheet() {
   e.from.hidden = !from;
   setKids(e.play, icon(playing ? "pause" : "play"));
   e.play.setAttribute("aria-label", playing ? "Pause" : "Play");
+  setKids(e.miniPlay, icon(playing ? "pause" : "play"));
+  e.miniPlay.setAttribute("aria-label", playing ? "Pause" : "Play");
+  e.miniTitle.textContent = first(t, "title") || t.name;
+  e.miniArtist.textContent = credit;
+  setKids(e.miniArt, t.art ? h("img", { src: artUrlFor(t, THUMB), alt: "" }) : icon("note"));
   e.shuffle.classList.toggle("on", player.shuffle);
   e.shuffle.setAttribute("aria-pressed", String(player.shuffle));
   shuffleLook(e.shuffle);
@@ -1504,6 +1533,7 @@ function renderPlayerSheet() {
   // What's coming down the line: the file's own format and bitrate (Codetta's player streams the file as it is).
   const facts = [(t.format || "").toUpperCase(), t.bitrate ? `${Math.round(t.bitrate / 1000)} kbps` : ""].filter(Boolean);
   setKids(e.fmt, facts.length ? [h("span", { class: "ps-fmt-ico", title: "Streaming from your server" }, icon("wifi")), ...facts.flatMap((f) => [" \u00b7 ", f])] : null);
+  showSongCards(t);
   loadLyrics(); // the line being sung shows under the title
   if (ps.washFor !== t.path) {
     ps.washFor = t.path;

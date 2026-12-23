@@ -1606,6 +1606,56 @@ def register(app, shared) -> None:
         starred = [p for p in paths if p in songs and songs[p].starred]
         return {"name": name, "tracks": [t.model_dump() for t in shared.tracks_out(paths)], "plays": plays, "starred": starred, **extra}
 
+    def credited() -> tuple[dict, dict]:
+        """(Everyone the library credits, its songs by path), worked out once per catalogue."""
+        from codetta.core import songcredits
+
+        try:
+            cat = shared.music_catalog.get()
+        except Exception:  # noqa: BLE001 - no catalogue yet: nobody to show
+            return {}, {}
+        if memo.get("credits_for") is not cat:
+            memo["credits"] = (songcredits.build(library_now()["songs"]), {s.path: s for s in cat.songs.values()})
+            memo["credits_for"] = cat
+        return memo["credits"]
+
+    def artist_named(name: str) -> str | None:
+        """The ID of this artist's page in Home, when they have one."""
+        from codetta.core.subsonic import artist_id
+
+        return aid if (aid := artist_id(name)) in artist_pages() else None
+
+    @app.get("/api/yours/credits")
+    def song_credits(path: str = Query(..., max_length=MAX_PATH_CHARS, description="A song, relative to the music folder")) -> dict:
+        """The cards under the player: who made this song (with how many songs here each of them made), other
+        songs by them, and the artist. From the files' own tags: nothing is asked online."""
+        from codetta.core import songcredits
+
+        shared.require_library()
+        index, by_path = credited()
+        song = by_path.get(path)
+        if song is None:
+            return {"people": [], "more": [], "artist": None}
+        tags = song.track.get("tags") or {}
+        people = [{"name": name, "roles": roles, "songs": len(index[key].songs) if key in index else 1, "page": artist_named(name)}
+                  for key, (name, roles) in songcredits.people_of(tags).items()]
+        artist = next(({"id": aid, "name": n} for n in [*(tags.get("artists") or []), *(tags.get("artist") or [])] if (aid := artist_named(n))), None)
+        return {"people": people, "artist": artist,
+                "more": [{"name": m["name"], "role": m["role"], "track": song_out(by_path[m["path"]])} for m in songcredits.more_from(song, index, by_path)]}
+
+    @app.get("/api/yours/credits/person")
+    def person_credits(name: str = Query(..., max_length=300)) -> dict:
+        """Every song in the library that credits this person, with what they did on it (at most 500)."""
+        from codetta.core.subsonic import sfold
+
+        shared.require_library()
+        index, by_path = credited()
+        person = index.get(sfold(name))
+        if person is None:
+            raise HTTPException(404, "Nobody by that name in your songs' credits")
+        return {"name": person.name, "page": artist_named(person.name), "total": len(person.songs),
+                "songs": [{"track": song_out(by_path[p]), "roles": r} for p, r in list(person.songs.items())[:500]]}
+
     @app.get("/api/yours/album-of")
     def album_of_folder(path: str = Query("", max_length=MAX_PATH_CHARS, description="A folder, relative to the music folder"),
                         song: str = Query("", max_length=MAX_PATH_CHARS, description="Or one song: the album it's on")) -> dict:

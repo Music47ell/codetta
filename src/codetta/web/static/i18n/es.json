@@ -179,6 +179,18 @@
   ]
  },
  "strings": {
+  "Writer": "Autor",
+  "{name} wrote it": "La escribió {name}",
+  "{name} wrote the words": "La letra es de {name}",
+  "{name} produced it": "La produjo {name}",
+  "{name} arranged it": "La arregló {name}",
+  "{name} conducted it": "La dirigió {name}",
+  "{name} remixed it": "La remezcló {name}",
+  "{name} mixed it": "La mezcló {name}",
+  "{name} engineered it": "Ingeniería de {name}",
+  "More from these people": "Más de estas personas",
+  "Back to the player": "Volver al reproductor",
+  "{songs} in your library": "{songs} en tu biblioteca",
   "You": "Tú",
   "Your music": "Tu música",
   "Works with": "Funciona con",
