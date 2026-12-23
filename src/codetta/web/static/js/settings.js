@@ -68,7 +68,13 @@ function row(title, sub, control, { keys = "" } = {}) {
     control);
 }
 
-function segmented(name, options, value, onPick) {
+/** One choice of a few: up to three side by side, four or more in a menu (they'd wrap on a phone). */
+function pickOne(name, options, value, onPick) {
+  if (options.length > 3) {
+    const pick = h("select", { "aria-label": name }, options.map(([id, label]) => h("option", { value: id, selected: id === value }, label)));
+    pick.addEventListener("change", () => onPick(pick.value));
+    return pick;
+  }
   const box = h("div", { class: "segmented set-seg", role: "radiogroup", "aria-label": name });
   const draw = (v) => setKids(box, options.map(([id, label]) => h("button", {
     type: "button", role: "radio", "aria-checked": String(id === v), class: id === v ? "active" : "",
@@ -92,25 +98,25 @@ function drawGeneral() {
   setKids($("#set-general"),
     group("Appearance",
       row("Theme", "Automatic follows your device.",
-        segmented("Theme", [["system", "Automatic"], ["light", "Light"], ["dark", "Dark"]], getTheme(),
+        pickOne("Theme", [["system", "Automatic"], ["light", "Light"], ["dark", "Dark"]], getTheme(),
           (v) => { setTheme(v); syncAccountTiles(); }), { keys: "theme dark light mode appearance" }),
       row("Album colours", "Album pages in the colours of their cover. Fluid moves, and uses a little more battery.",
-        segmented("Album colours", ALBUM_BG, albumBgChoice(), (v) => {
+        pickOne("Album colours", ALBUM_BG, albumBgChoice(), (v) => {
           setAlbumBg(v);
           if (v === "fluid") toast("Fluid moves while an album is open: it uses a little more battery. Reduce Motion turns the movement off.");
         }), { keys: "album colours colors background gradient solid fluid cover adaptive home" }),
       row("Player colours", "The full player in the colours of the song's cover. Off is dark grey.",
-        segmented("Player colours", PLAYER_BG, playerBgChoice(), setPlayerBg),
+        pickOne("Player colours", PLAYER_BG, playerBgChoice(), setPlayerBg),
         { keys: "player colours colors now playing background gradient solid fluid cover" })),
     group("Layout",
       row("On a phone", "Listening opens on your mixes, Library on your folders. Automatic picks Listening on your Home Screen.",
-        segmented("Layout on a phone", [["auto", "Automatic"], ["app", "Listening"], ["library", "Library"]], layoutChoice(), setLayout),
+        pickOne("Layout on a phone", [["auto", "Automatic"], ["app", "Listening"], ["library", "Library"]], layoutChoice(), setLayout),
         { keys: "layout phone app home screen listening mode installed pwa" }),
       row("Folders", "How the Library shows them.",
-        segmented("Folders", [["list", "List"], ["grid", "Grid"]], folderView(), setFolderView),
+        pickOne("Folders", [["list", "List"], ["grid", "Grid"]], folderView(), setFolderView),
         { keys: "view list grid folders layout" }),
       row("Menus in Home", "Player keeps them short: playing, queueing, and the way to the Library.",
-        segmented("Menus in Home", [["player", "Player"], ["full", "Everything"]], yoursMenu(), setYoursMenu),
+        pickOne("Menus in Home", [["player", "Player"], ["full", "Everything"]], yoursMenu(), setYoursMenu),
         { keys: "menu context right click long press your music player simple full" }),
       row("Advanced", "Shows how each tag is stored, and the server log (under About).",
         toggle(state.advanced, (on) => { setAdvanced(on); syncAccountTiles(); toast(on ? "Advanced mode on" : "Advanced mode off"); }),
@@ -179,34 +185,34 @@ function drawListening() {
       row("Autoplay", "Similar songs keep playing, found with AudioMuse-AI, ListenBrainz or Deezer, whichever is on.",
         toggle(autoplayOn(), setAutoplay), { keys: "autoplay similar radio keep playing queue" }),
       row("How Autoplay picks", "Codetta Mix weighs artist, era and genre together. Smart shuffle picks the same way.",
-        segmented("How Autoplay picks", autoplayModes().map((m) => [m, AUTOPLAY_MODES[m]]), autoplayMode(), setAutoplayMode),
+        pickOne("How Autoplay picks", autoplayModes().map((m) => [m, AUTOPLAY_MODES[m]]), autoplayMode(), setAutoplayMode),
         { keys: "autoplay mode codetta mix audiomuse same artist same genre smart shuffle radio" })),
     group("Covers",
       row("Animated covers", motionModes().includes("hover")
         ? "Big covers: the player and album pages. Everywhere adds grids and lists. On hover: where your pointer rests."
         : "Big covers: the player and album pages. Everywhere adds grids and lists.",
-        segmented("Animated covers", motionModes().map((m) => [m, MOTION_MODES[m]]), motionMode(), setMotionMode),
+        pickOne("Animated covers", motionModes().map((m) => [m, MOTION_MODES[m]]), motionMode(), setMotionMode),
         { keys: "animated covers motion video moving artwork apple music cover.mp4 everywhere hover scrolling off" })),
     // Saving lyrics writes files: for whoever looks after the music (the owner, library managers).
     isListener() ? null : group("Lyrics",
       row("Lyrics found online", "Save them only saves when it's surely the same recording. Anything less certain still asks.",
-        segmented("Lyrics found online", LYRICS_FOUND, lyricsFound(), setLyricsFound),
+        pickOne("Lyrics found online", LYRICS_FOUND, lyricsFound(), setLyricsFound),
         { keys: "lyrics lrclib save automatically found online synced embed" }),
       row("Save lyrics", "Inside the song, or as a file beside it, which Navidrome and most players read.",
-        segmented("Save lyrics", LYRICS_SAVE, lyricsSave(), setLyricsSave),
+        pickOne("Save lyrics", LYRICS_SAVE, lyricsSave(), setLyricsSave),
         { keys: "lyrics lrc txt elrc enhanced sidecar file embed tag save" })),
     // Each mark on its own: beside the title (Apple Music's way) or lined up on the right by the time.
     group("Song lists",
       row("Audio quality badges", "Hi-Res, Lossless or the bitrate, on album pages.",
         toggle(badgesOn(), setBadgesOn), { keys: "audio quality badges hi-res hires lossless bitrate flac mp3 format" }),
       row("Quality badges in song lists", "",
-        segmented("Quality badges in song lists", MARK_PLACES, markPlace("badge"), (v) => setMarkPlace("badge", v)),
+        pickOne("Quality badges in song lists", MARK_PLACES, markPlace("badge"), (v) => setMarkPlace("badge", v)),
         { keys: "quality badge lossless hi-res song row position right column title align" }),
       row("Hearts in song lists", "",
-        segmented("Hearts in song lists", MARK_PLACES, markPlace("heart"), (v) => setMarkPlace("heart", v)),
+        pickOne("Hearts in song lists", MARK_PLACES, markPlace("heart"), (v) => setMarkPlace("heart", v)),
         { keys: "heart favourite song row position right column title align" }),
       row("Popular stars", "",
-        segmented("Popular stars", MARK_PLACES, markPlace("star"), (v) => setMarkPlace("star", v)),
+        pickOne("Popular stars", MARK_PLACES, markPlace("star"), (v) => setMarkPlace("star", v)),
         { keys: "popular star song row position right column title align" }),
       h("div", { id: "set-share-ratings", "data-keys": "share album ratings stars household family people average" })),
     h("div", { class: "set-card", id: "set-mixes", "data-keys": "mixes mix playlists automatic morning afternoon evening night rediscover on repeat essentials new gems genre artist covers discovery daily weekly monthly yearly make a mix custom own length songs hours" }));

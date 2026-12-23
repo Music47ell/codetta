@@ -1037,6 +1037,56 @@ def test_settings_ask_again_when_an_answer_never_comes(page):
     assert len(asked) == 2 and page.locator("#set-mixes .loading").count() == 0
 
 
+@pytest.mark.parametrize("page", ["phone", "desktop"], indirect=True)
+def test_four_choices_or_more_are_a_menu(page):
+    """Settings: up to three choices sit side by side, on one line; four or more are a drop-down."""
+    page.evaluate("""async () => { const src = document.querySelector('script[type=module]').src.replace(/app\\.js.*/, 'js/settings.js'); (await import(src)).openSettings('general'); }""")
+    menu = page.locator("#set-general select[aria-label='Album colours']")
+    menu.wait_for()
+    page.wait_for_timeout(500)
+    for seg in page.locator("#settings-dialog .segmented:visible").all():
+        tops = {round(b.bounding_box()["y"]) for b in seg.locator("button").all()}
+        assert seg.locator("button").count() <= 3 and len(tops) == 1
+    box, body = menu.bounding_box(), page.locator("#set-general").bounding_box()
+    assert covered(menu) == "" and box["x"] >= body["x"] and box["x"] + box["width"] <= body["x"] + body["width"]
+    assert box["height"] >= (44 if page.layout == "phone" else 30)
+    menu.select_option("gradient")
+    assert page.evaluate("() => localStorage.getItem('codetta-album-bg')") == "gradient"
+
+
+@pytest.mark.parametrize("page", ["phone"], indirect=True)
+def test_the_music_server_you_pick_is_the_one_saved(page):
+    """The kind of server is a drop-down: picking one asks for its own sign-in, and that kind is saved."""
+    sent = []
+
+    def saved(route):
+        if route.request.method != "PUT":
+            return route.continue_()
+        sent.append(route.request.post_data_json)
+        route.fulfill(json={"kind": "jellyfin", "url": "http://jellyfin:8096", "configured": True, "locked": {}})
+    page.route("**/api/mediaserver/settings", saved)
+
+    def on(route):
+        d = route.fetch().json()
+        next(c for c in d["connections"] if c["id"] == "mediaserver")["enabled"] = True
+        route.fulfill(json=d)
+    page.route("**/api/connections", on)
+    page.reload()
+    page.locator(".track-row:not(.head)").first.wait_for()
+    page.wait_for_load_state("networkidle")
+    page.evaluate("document.querySelectorAll('dialog[open]').forEach((d) => d.close())")
+    page.evaluate("""async () => { const src = document.querySelector('script[type=module]').src.replace(/app\\.js.*/, 'js/settings.js'); (await import(src)).openSettings('apps'); }""")
+    page.wait_for_timeout(1000)
+    form = page.locator("#mediaserver-box")
+    form.locator("select[name=ms-kind]").select_option("jellyfin")
+    assert form.locator("[name=ms-user]").count() == 0
+    form.locator("[name=ms-url]").fill("http://jellyfin:8096")
+    form.locator("[name=ms-token]").fill("abc")
+    form.locator("button[type=submit]").click()
+    page.wait_for_timeout(500)
+    assert sent and sent[0]["kind"] == "jellyfin" and sent[0]["token"] == "abc"
+
+
 @pytest.mark.parametrize("page", ["phone"], indirect=True)
 def test_a_settings_row_highlights_from_edge_to_edge(page):
     """The pressed row fills its card, side to side, instead of stopping short of its edges."""

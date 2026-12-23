@@ -1196,8 +1196,6 @@ dialog.sheet::backdrop, dialog.confirm::backdrop { background: var(--backdrop-wi
   white-space: nowrap;
 }
 .segmented input:checked + span { background: var(--surface-raised); color: var(--text); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12); }
-.ms-kind span { height: 36px; padding: 0 6px; }
-@media (pointer: coarse) { .ms-kind span { height: 44px; } }
 .ms-sign-in { display: contents; }
 .segmented input:focus-visible + span { outline: 2px solid var(--accent); }
 .segmented input:disabled + span { opacity: 0.4; cursor: default; }
@@ -3665,7 +3663,6 @@ dialog.settings::backdrop { background: var(--bg); }
   .set-row { flex-wrap: wrap; }
   .set-row > .segmented { width: 100%; }
   .set-seg button { flex: 1; height: 36px; }
-  .set-seg:has(> :nth-child(4)) { display: grid; grid-template-columns: 1fr 1fr; }  /* four choices don't fit one row on a phone: two by two */
   .set-section .lang-row { flex-wrap: wrap; }
   .set-section .lang-row select { flex: 1 1 100%; max-width: none; }
 }

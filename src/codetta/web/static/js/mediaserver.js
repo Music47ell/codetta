@@ -82,12 +82,9 @@ function fields(d) {
             placeholder: same && d?.has_token ? "Saved (type a new one to change it)" : TOKEN_HELP[kind] }))]);
   };
 
-  const picker = h("div", { class: "segmented ms-kind", role: "radiogroup", "aria-label": "Your music server" },
-    KINDS.map(([v, label]) => {
-      const input = h("input", { type: "radio", name: "ms-kind", value: v, checked: kind === v, disabled: locked.kind });
-      input.addEventListener("change", () => { kind = v; drawSignIn(); });
-      return h("label", {}, input, h("span", {}, label));
-    }));
+  const picker = h("select", { name: "ms-kind", "aria-label": "Your music server", disabled: locked.kind },
+    KINDS.map(([v, label]) => h("option", { value: v, selected: kind === v }, label)));
+  picker.addEventListener("change", () => { kind = picker.value; drawSignIn(); });
   drawSignIn();
   setKids(wrap,
     h("div", { class: "field" }, h("span", { class: "field-label" }, "Your music server"), picker),
@@ -111,7 +108,7 @@ function fieldError(root) {
     }
   } else if (!input.disabled) return "Add your server's address, like http://navidrome:4533";
   const user = $('[name="ms-user"]', root);
-  const kind = $('[name="ms-kind"]:checked', root)?.value || "subsonic";
+  const kind = $('[name="ms-kind"]', root)?.value || "subsonic";
   if (user && !user.disabled && !user.value.trim() && kind === "subsonic") return "Add the username Codetta signs in with.";
   return "";
 }
@@ -126,7 +123,7 @@ async function save(root) {
   const password = val("ms-password");
   const token = val("ms-token")?.trim();
   const d = await api("PUT", "/api/mediaserver/settings", {
-    kind: $('[name="ms-kind"]:checked', root)?.value || "subsonic",
+    kind: $('[name="ms-kind"]', root)?.value || "subsonic",
     url: val("ms-url").trim(), username: (val("ms-user") || "").trim(),
     password: password ? password : null, token: token ? token : null,
   });
