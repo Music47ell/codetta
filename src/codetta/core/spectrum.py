@@ -114,8 +114,8 @@ def grid(sound: np.ndarray, rate: int) -> dict:
     cut = np.stack([sound[s:s + N + M] for s in starts]).astype("f4")
     lo, hi = int(5000 / (rate / 2) * M), int(15000 / (rate / 2) * M)
     best = (0.0, 0.0)
-    # AAC stores left and right, or their middle and side: whichever it did is where the grid shows.
-    for channel in (cut[..., 0], cut[..., 1], cut.mean(-1), (cut[..., 0] - cut[..., 1]) / 2):
+    # AAC stores left and right, or their middle and side: whichever it did is where the grid shows (right says no more than left).
+    for channel in (cut[..., 0], cut.mean(-1), (cut[..., 0] - cut[..., 1]) / 2):
         if np.sqrt((channel ** 2).mean()) < 5:
             continue
         slides = np.lib.stride_tricks.sliding_window_view(channel, N, axis=1)[:, :M]

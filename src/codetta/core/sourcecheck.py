@@ -45,12 +45,13 @@ def judge(m: dict) -> dict:
     """The verdict on a song's numbers: {"verdict", "why": "grid"|"cliff"|"short"|..., "at": kHz}."""
     if m.get("unsure"):
         return {"verdict": "unsure", "why": m["unsure"]}
-    if m["peak"] > GRID and m["peak"] > GRID_SHARP * m["crowd"]:
-        return {"verdict": "likely", "why": "grid"}
     seen = [(drop >= CLIFF_LIKELY and at < CLIFF_SURE_BELOW, drop, at) for drop, at in m["cliffs"] if drop >= CLIFF_MAYBE and at <= CLIFF_TOP]
+    sure, _, at = max(seen, default=(False, 0, 0))
+    where = {"at": round(at / 1000, 1)} if seen else {}  # drawn on the picture
+    if m["peak"] > GRID and m["peak"] > GRID_SHARP * m["crowd"]:
+        return {"verdict": "likely", "why": "grid"} | where
     if seen:
-        sure, _, at = max(seen)
-        return {"verdict": "likely" if sure else "maybe", "why": "cliff", "at": round(at / 1000, 1)}
+        return {"verdict": "likely" if sure else "maybe", "why": "cliff"} | where
     return {"verdict": "clean"}
 
 
