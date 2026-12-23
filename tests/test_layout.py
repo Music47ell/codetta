@@ -20,6 +20,7 @@ import shutil
 import socket
 import threading
 import time
+from urllib.parse import parse_qs, urlsplit
 
 import pytest
 
@@ -1524,3 +1525,53 @@ def test_every_settings_page_is_spaced_alike(page):
             page.locator("#set-back").click()
             page.wait_for_timeout(450)
     assert odd == []
+
+
+def test_a_search_for_a_match_can_be_stopped(page):
+    """Match opens with a search. Listen and Stop both work while it's under way, on screen and not covered."""
+    asked = []
+    page.route("**/api/musicbrainz/search", lambda r: asked.append(("search", r)))  # never answered
+    page.route("**/api/musicbrainz/identify", lambda r: asked.append(("identify", r)))
+    page.route("**/api/musicbrainz/stop", lambda r: (asked.append(("stop", r)), r.fulfill(status=204)))
+    page.evaluate("""async (folder) => {
+        const at = (file) => new URL(file, document.querySelector('script[type=module]').src).href;
+        const { state } = await import(at('js/state.js'));
+        for (const c of state.connections.connections) if (['musicbrainz', 'acoustid'].includes(c.id)) c.enabled = true;
+        const { openMusicBrainzFor } = await import(at('js/musicbrainz.js'));
+        openMusicBrainzFor({ body: { folder }, label: 'this folder' });
+    }""", ALBUM)
+    stop, listen = page.locator(".mb-waiting .btn"), page.locator(".mb-sound .btn")
+    stop.wait_for()
+    listen.click()  # straight past the search
+    page.get_by_text("Listening to your songs").wait_for()
+    assert listen.is_disabled()
+    if os.environ.get("LAYOUT_SHOTS"):
+        page.screenshot(path=f"{os.environ['LAYOUT_SHOTS']}/stop-{page.context.browser.browser_type.name}-{page.layout}.png")
+    stop.click()
+    page.get_by_text("Stopped. Search again").wait_for()
+    assert listen.is_enabled() and not stop.count()
+    page.wait_for_timeout(100)
+    assert sorted(a for a, _ in asked) == ["identify", "search", "stop", "stop"]
+    tickets = {r.request.post_data_json["ticket"] for a, r in asked if a != "stop"}
+    assert tickets == {t for a, r in asked if a == "stop" for t in r.request.post_data_json["tickets"]} and len(tickets) == 2
+
+
+@pytest.mark.parametrize("quick", [True, False], ids=["quick", "match"])
+def test_a_whole_folder_can_be_imported(page, tmp_path, quick):
+    """Phones too (iOS 18.4 and later): the folder and the folders inside it arrive as they are."""
+    for name in ("New Album/CD1/01 One.flac", "New Album/CD2/01 Two.flac"):
+        (tmp_path / name).parent.mkdir(parents=True)
+        shutil.copy2(FIXTURES_DIR / "sample.flac", tmp_path / name)
+    sent = []
+    page.route("**/api/import?*", lambda r: (sent.append(parse_qs(urlsplit(r.request.url).query)), r.fulfill(json={"path": "x", "audio": True})))
+    page.route("**/api/import/done", lambda r: r.fulfill(json={"files": 2, "audio": 2, "where": "here", "folder": ALBUM}))
+    page.evaluate("""async (quick) => {
+        const { pickImport } = await import(new URL('js/files.js', document.querySelector('script[type=module]').src).href);
+        pickImport({ quick });
+    }""", quick)
+    with page.expect_file_chooser() as chooser:
+        page.get_by_role("button", name="Choose a folder").click()
+    with page.expect_response("**/api/import/done"):
+        chooser.value.set_files(tmp_path / "New Album")
+    assert sorted(q["path"][0] for q in sent) == ["New Album/CD1/01 One.flac", "New Album/CD2/01 Two.flac"]
+    assert [q.get("to") for q in sent] == ([[ALBUM]] * 2 if quick else [None] * 2)

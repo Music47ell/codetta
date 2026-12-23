@@ -717,3 +717,26 @@ def test_a_watched_inbox_picks_up_new_music_by_itself(make_client, music, tmp_pa
     while "Downloads/Dropped In" not in keys() and time.time() < end:
         time.sleep(0.1)
     assert "Downloads/Dropped In" in keys()
+
+
+def test_an_album_still_being_imported_waits_for_its_last_song(tmp_path):
+    """On a slow connection one song can take minutes: the ones already in aren't the whole album."""
+    import os
+    import time
+
+    from codetta.core.inbox import DOWNLOADING, WAITING, InboxStore
+    from codetta.core.library import Library
+
+    album = tmp_path / "music" / "In" / "Import 1"
+    (album / "CD2").mkdir(parents=True)
+    shutil.copy2(FIXTURES_DIR / "sample.flac", album / "01.flac")
+    store = InboxStore(tmp_path / "inbox.json", settle_seconds=0)
+    store.settings.folder = "In"
+    library = Library(tmp_path / "music")
+    for partial in (album / ".codetta-import-abc", album / "CD2" / ".codetta-import-def"):
+        partial.write_bytes(b"half a song")
+        assert [g.status for g in store.sync(library)] == [DOWNLOADING]
+        os.utime(partial, (time.time() - 3600,) * 2)  # left behind by a crash: never waited for forever
+        assert [g.status for g in store.sync(library)] == [WAITING]
+        partial.unlink()
+        store.groups.clear()

@@ -1,6 +1,7 @@
 """Matching on MusicBrainz (and Deezer/iTunes): search, editions, identify by sound, apply."""
 from __future__ import annotations
 
+import functools
 import logging
 import re
 import threading
@@ -41,8 +42,10 @@ from codetta.core.musicbrainz import (
 from codetta.core.musicbrainz import (
     MBID_RE,
     FileInfo,
+    Stopped,
     album_tags,
     name_artists,
+    check_stopped,
     clean_artist,
     clean_title,
     cover_images,
@@ -55,6 +58,7 @@ from codetta.core.musicbrainz import (
     similarity,
     song_from_name,
     song_releases,
+    stoppable,
     summarize,
     track_tags,
 )
@@ -72,6 +76,7 @@ from codetta.web.common import (
     MatchRulesIn,
     MBProposalIn,
     MBSearchIn,
+    MBStopIn,
     MBTarget,
     _log_musicbrainz,
     _unique,
@@ -226,7 +231,34 @@ def register(app, shared) -> None:
                     out[c["id"]] = c
         return list(out.values())
 
+    asking: dict[str, threading.Event] = {}  # ticket -> set when the person pressed Stop
+
+    def can_stop(ask):
+        """An endpoint the page can stop waiting for (POST /api/musicbrainz/stop with its ticket)."""
+        @functools.wraps(ask)
+        def wrapped(body):
+            if not body.ticket:
+                return ask(body)
+            event = asking[body.ticket] = threading.Event()
+            try:
+                with stoppable(event):
+                    return ask(body)
+            except Stopped as exc:
+                raise HTTPException(409, "Stopped.") from exc
+            finally:
+                asking.pop(body.ticket, None)
+        return wrapped
+
+    @app.post("/api/musicbrainz/stop", status_code=204)
+    def mb_stop(body: MBStopIn) -> None:
+        """Nobody is waiting for these any more: let whatever is asked next have its turn."""
+        for ticket in body.tickets:
+            event = asking.get(ticket)
+            if event:
+                event.set()
+
     @app.post("/api/musicbrainz/search")
+    @can_stop
     def mb_search(body: MBSearchIn) -> dict:
         """Find releases that could be this album. Sends only the album/artist
         names (or the release ID you pasted) to MusicBrainz, and to Deezer / iTunes when they're on
@@ -445,6 +477,7 @@ def register(app, shared) -> None:
         return get_edition_prefs()
 
     @app.post("/api/musicbrainz/identify")
+    @can_stop
     def mb_identify(body: MBTarget) -> dict:
         """Recognise the files by their sound: fingerprint them here, ask AcoustID
         which recordings they are, and offer the releases holding most of them."""
@@ -461,6 +494,7 @@ def register(app, shared) -> None:
         infos, _, read_errors = mb_read(rels)
         readable = [f.path for f in infos]
         prints = fingerprinter.many([library.resolve(r) for r in readable])
+        check_stopped()
         ok = [(rel, fp) for rel, fp in zip(readable, prints) if not isinstance(fp, FingerprintError)]
         try:
             found = acoustid.lookup([fp for _, fp in ok]) if ok else []
@@ -680,6 +714,7 @@ def register(app, shared) -> None:
         return get_match_rules()
 
     @app.post("/api/musicbrainz/preview")
+    @can_stop
     def mb_preview(body: MBProposalIn) -> dict:
         """Pair the files with a release's tracks and show what would change. Writes nothing
         (except, for a refresh with nothing left to write, that the album is up to date)."""

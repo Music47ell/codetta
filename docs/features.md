@@ -494,7 +494,7 @@ whole match is one undoable entry in Activity. Tags are stored the way
 MusicBrainz Picard writes them.
 
 **Untagged or mystery files?** Turn on the AcoustID connection and press
-**Listen** in the match dialog. Codetta fingerprints each track on your server
+**Listen** in the match dialog (no need to wait for its first search). Codetta fingerprints each track on your server
 (only that short code and the length go to [AcoustID](https://acoustid.org)),
 finds the releases holding most of them, and pairs every file with its exact
 recording, whatever its name or track number says. Since January 1, 2027
@@ -1289,7 +1289,8 @@ Working through a big existing library? Point Codetta's music folder at it and u
 instead: it fixes albums where they are, without copying anything through the inbox.
 
 **Import** music straight from your computer or phone with the Import button,
-or drag files onto the page. They land in the inbox and take the same route.
+or drag files onto the page. Whole folders work too, with the folders inside them
+(on an iPhone from iOS 18.4). They land in the inbox and take the same route.
 **Quick import** puts them straight into your library as they are, with no
 matching and nothing renamed: into the folder you're in, or the top of your
 library from anywhere else.

@@ -31,7 +31,7 @@ Out of the box Codetta never connects to the internet. Online features are
 | Deezer | the album and artist names you search for, the IDs of albums you pick, the names of artists whose pictures Codetta shows, and the artist playing when Autoplay needs more songs | api.deezer.com, its image server |
 | iTunes | the album and artist names you search for, and the IDs of albums you pick | itunes.apple.com, is1-ssl.mzstatic.com |
 | Discogs | the album and artist names you search for, the IDs of releases you pick, and your Discogs token (in a header, to Discogs only) | api.discogs.com, i.discogs.com |
-| AcoustID | a fingerprint of each track's sound (a short code, never the audio) and its length, when you press Listen or the Inbox identifies a song by sound, with your AcoustID account's key | api.acoustid.org |
+| AcoustID | a fingerprint of each track's sound (a short code, never the audio) and its length, when you press Listen or the Inbox identifies a song by sound, with your AcoustID account's key if you connected one | api.acoustid.org |
 | LRCLIB lyrics | a track's artist, title, album and length, when you press Find lyrics or open the lyrics of a playing song that has none | lrclib.net |
 | Apple Music animated covers | the album and artist names of albums in your library, and requests for each album's page and video | itunes.apple.com, music.apple.com, mvod.itunes.apple.com |
 | Popular songs | the MusicBrainz recording IDs of the songs on an album you open in Home, or of an artist whose page you open (to Deezer: the album and artist names instead) | api.listenbrainz.org, api.deezer.com |
@@ -42,7 +42,7 @@ Out of the box Codetta never connects to the internet. Online features are
 | Playlist links | the ID of a playlist you paste, only when you import it (its public page: no sign-in) | api.deezer.com, open.spotify.com or music.apple.com |
 | Soulseek (slskd) | your searches, to your own slskd (which asks other Soulseek users) | your slskd server |
 | Lidarr | which folders changed; Codetta also reads Lidarr's folders and settings | your Lidarr server |
-| Music server | only a request to scan, when files change | your Navidrome, Jellyfin, Emby, Plex or Lyrion |
+| Music server | only a request to scan, when files change. If you link your account under Favourites in sync, also your favourites and searches for those songs | your Navidrome, Jellyfin, Emby, Plex or Lyrion |
 | Phone notifications | the title and text of each notification you chose to send (like an album name waiting in the inbox), and your token if the service needs one | ntfy.sh or your own ntfy, your Gotify server, or the webhook address you set |
 | Update check | nothing about you: it asks GitHub for the latest version, twice a day | api.github.com |
 

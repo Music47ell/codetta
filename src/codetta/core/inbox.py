@@ -46,10 +46,13 @@ SETTLE_SECONDS = 120  # an album is looked up once its files have been still thi
 # What downloaders write while a file is still coming (Firefox/Chrome, qBittorrent, aria2, Transmission,
 # WinSCP, rclone...): an album folder holding one is still arriving, however long it has been quiet.
 UNFINISHED = re.compile(r"\.(part|partial|crdownload|download|tmp|temp|!qb|aria2|incomplete|filepart|opdownload|partial~)$", re.IGNORECASE)
+RECEIVING = ".codetta-import-*"  # a song Codetta itself is receiving (core/importer.py)
+RECEIVING_SECONDS = 600  # one untouched for longer was left behind (the server went down while it came in)
 
 
 ARRIVING = "Still arriving: waiting for the download to finish"
 ARRIVING_WRITING = "Still arriving: the downloader is still writing some of its files"
+ARRIVING_IMPORT = "Still importing from your computer or phone"
 
 
 @dataclass
@@ -164,6 +167,17 @@ def signature(library: Library, paths: list[str], now: float | None = None) -> t
     return h.hexdigest()[:16], newest
 
 
+def receiving(library: Library, key: str) -> bool:
+    """Is an import still bringing songs into this album (or its disc folders)? On a slow connection one
+    song can take longer than SETTLE_SECONDS, and the album isn't whole until it's in."""
+    try:
+        folder = library.resolve(key)
+        return any(time.time() - f.stat().st_mtime < RECEIVING_SECONDS
+                   for pattern in (RECEIVING, f"*/{RECEIVING}") for f in folder.glob(pattern))
+    except OSError:  # it arrived (and got its real name) while looking: the next look sees it whole
+        return True
+
+
 class InboxStore:
     """Settings and per-album state, saved to inbox.json."""
 
@@ -227,8 +241,10 @@ class InboxStore:
                     settled = True  # every file came through Codetta's own import: nothing more is coming
                 if not settled and (g is None or g.status == DOWNLOADING or not unchanged):
                     settled = self._arrived(paths)  # only asked about albums that look unfinished
+                importing = receiving(library, key)
                 writing = still_writing(library, key, inbox)  # a downloader's ".part" file: not yet, whatever the clock says
-                settled = settled and not writing
+                settled = settled and not importing and not writing
+                arriving = ARRIVING_IMPORT if importing else ARRIVING_WRITING if writing else ARRIVING
                 # A filed album that was moved out (dest) and is back under the same folder name is a
                 # new download (fetched again, or another edition): it needs matching like any other.
                 refetched = g is not None and g.status == FILED and bool(g.dest)
@@ -239,13 +255,13 @@ class InboxStore:
                     self.groups[key] = Group(key=key, paths=paths, signature=sig, updated=now,
                                              source=g.source if keep else "", upgrade=g.upgrade if keep else "",
                                              status=WAITING if settled else DOWNLOADING,
-                                             note="" if settled else ARRIVING_WRITING if writing else ARRIVING)
+                                             note="" if settled else arriving)
                 else:
                     g.paths = paths
                     if g.status == DOWNLOADING and settled:
                         g.status, g.note = WAITING, ""
                     elif g.status == DOWNLOADING:
-                        g.note = ARRIVING_WRITING if writing else ARRIVING
+                        g.note = arriving
             for key in [k for k, g in self.groups.items() if k not in keys and g.status != FILED]:
                 del self.groups[key]
             # Filed albums are kept for a while so the list can say where they went.
