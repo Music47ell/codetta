@@ -165,7 +165,7 @@ def test_an_artist_picture_is_scaled_down_for_a_list(tmp_path):
     folder = tmp_path / "music" / "Justice"
     folder.mkdir(parents=True)
     Image.new("RGB", (1000, 1000), "red").save(folder / "artist.jpg")
-    with TestClient(create_app(Settings(music_dir=tmp_path / "music", config_dir=tmp_path / "c")) as c:
+    with TestClient(create_app(Settings(music_dir=tmp_path / "music", config_dir=tmp_path / "c"))) as c:
         c.post("/api/auth/setup", json={"username": "owner", "password": PASSWORD})
         def width(**extra):
             r = c.get("/api/artists/picture", params={"name": "Justice", "folder": "Justice", **extra})
