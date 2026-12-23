@@ -81,7 +81,7 @@ All notable changes to Codetta. Versions follow [Semantic Versioning](https://se
 - **Export your library.** Every song with its tags as a spreadsheet (CSV, for Excel, Numbers or Google Sheets) or as JSON for scripts, from Settings → Backup, or one folder at a time from its menu with **Download tags**. It's read from Codetta's search index, so even a big library comes out in seconds without touching a file.
 
 - **Rules after every match.** Fill tags your way every time an album is matched, on Match on MusicBrainz, in the Inbox and by Auto-match: `albumartistsort` = `$swapprefix({albumartist})` for proper sort names, `date` = `$left({date},4)` for only the year, or anything else Fill a tag can do. Set them up in Settings → Library → After every match. The match's review shows what your rules change before anything is written, a switch skips them for one album, and one Undo takes back the match and the rules together.
-## 0.24.1 (unreleased)
+## 0.24.1 (2026-12-23)
 
 Security fixes, mostly for a Codetta you share with other people, favourites sync for people with thousands of them, and a match window you can hurry along. Updating is a good idea if you've added anyone in Settings → People, or have restored a backup.
 
