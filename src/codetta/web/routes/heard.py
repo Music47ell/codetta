@@ -20,6 +20,7 @@ from fastapi.responses import JSONResponse
 
 from codetta.core.auth import LoginRateLimiter
 from codetta.core.heard import PLAYLIST, parse
+from codetta.core.library import music_only
 from codetta.core.musicbrainz import song_releases, summarize
 from codetta.core.people import current_person
 from codetta.core.playlistfiles import SongMatcher
@@ -118,6 +119,7 @@ def register(app, shared) -> None:
         except (ValueError, ValidationError) as exc:
             raise HTTPException(422, "Send JSON with the song's title and artist (or a share's text).") from exc
         current_person.set(person.id if person is not None else None)  # then copied to the worker thread
+        music_only.set(role == "listener")
         if person is not None:
             shared.people.touch(person.id)
         shared.require_library()

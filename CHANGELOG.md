@@ -75,6 +75,19 @@ All notable changes to Codetta. Versions follow [Semantic Versioning](https://se
 - **Export your library.** Every song with its tags as a spreadsheet (CSV, for Excel, Numbers or Google Sheets) or as JSON for scripts, from Settings → Backup, or one folder at a time from its menu with **Download tags**. It's read from Codetta's search index, so even a big library comes out in seconds without touching a file.
 
 - **Rules after every match.** Fill tags your way every time an album is matched, on Match on MusicBrainz, in the Inbox and by Auto-match: `albumartistsort` = `$swapprefix({albumartist})` for proper sort names, `date` = `$left({date},4)` for only the year, or anything else Fill a tag can do. Set them up in Settings → Library → After every match. The match's review shows what your rules change before anything is written, a switch skips them for one album, and one Undo takes back the match and the rules together.
+## 0.24.1 (unreleased)
+
+Security fixes, mostly for a Codetta you share with other people. Updating is a good idea if you've added anyone in Settings → People, or have restored a backup.
+
+- **Security: listeners could look into the Inbox and Recently deleted.** Listeners only get to see your library, but a specially written address, a saved queue or a music app could show them names, tags and songs waiting in the Inbox or in Recently deleted. They couldn't change anything there. Every way in is closed now.
+
+- **Security: guessing someone else's password is slowed down again.** Someone with an account of their own could sign in as themselves between guesses, and so never be told to wait. Wrong passwords now count against the name that was tried.
+
+- **Security: a restored backup stays private.** Restoring a backup left your account and connection keys readable by other users of the same server. They're only readable by Codetta again, and files an earlier restore left open are closed when Codetta starts.
+
+- **Security: first-run setup behind a reverse proxy.** Creating the first account is only allowed from your home network or Tailscale, but behind a proxy in Docker every visitor looked local. Codetta now also looks at the address the proxy passes on. Setting up a new server through its public address? Do it from home, or set `CODETTA_ALLOW_PUBLIC_SETUP=on`.
+
+- **Fix: library managers couldn't change their own password.** Codetta said their current password was wrong. It works now.
 
 ## 0.24.0 (2026-12-22)
 

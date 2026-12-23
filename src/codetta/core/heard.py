@@ -28,7 +28,8 @@ def parse(text: str = "", title: str = "", artist: str = "") -> tuple[str, str] 
     title, artist = " ".join((title or "").split())[:300], " ".join((artist or "").split())[:300]
     if title:
         return title, artist
-    text = (text or "")[:MAX_TEXT]
+    # Single spaces first: a text of nothing but spaces kept the patterns below busy for 14 seconds.
+    text = " ".join((text or "")[:MAX_TEXT].split())
     if m := _SHAZAM.search(text):
         return " ".join(m["title"].split())[:300], " ".join(m["artist"].split()).rstrip(".")[:300]
     text = " ".join(_URL.sub(" ", text).split()).strip(" .")
