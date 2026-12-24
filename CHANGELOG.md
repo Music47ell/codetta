@@ -89,7 +89,9 @@ All notable changes to Codetta. Versions follow [Semantic Versioning](https://se
 
 - **Quicker everywhere, above all on a phone.** In a library of 5,000 songs, the Songs page draws ten times faster, and tapping a song there answers in a fifth of a second instead of one and a half. Home downloads less, and mix covers are ready before you open it.
 
-## Unreleased
+## 0.25.0 (2026-12-24)
+
+Mostly your requests: a clearer Inbox, replacing an album with a better copy, and a Soulseek window that shows what it downloaded.
 
 - **Genres for everything the Inbox files** ([#59](https://github.com/gavndev/codetta/issues/59)). Settings → Inbox → Add genres from MusicBrainz writes the community genres with each match, so albums can file themselves without a review just to tick that box. It's off by default. Thanks to [novanai](https://github.com/novanai) for the idea.
 
@@ -101,9 +103,17 @@ All notable changes to Codetta. Versions follow [Semantic Versioning](https://se
 
 - **Have a look at a Soulseek download** ([#64](https://github.com/gavndev/codetta/issues/64)). Before you import it, or let it replace an album, open **Have a look**: every song with its length, quality and size, how it compares with the copy you have, and any file that can't be read. Thanks to [jpfieber](https://github.com/jpfieber) for the report.
 
+- **Organize uses the artist folder you have** ([#66](https://github.com/gavndev/codetta/issues/66)). An album by "CAN" now goes into your `Can` folder, instead of starting a second one that a Mac or a Windows share can't tell apart. It works for every folder in the pattern, and the preview shows the real one. Organizing a whole folder can still change how it's spelled. Thanks to [jpfieber](https://github.com/jpfieber) for the report.
+
+- **Fix: one Soulseek request could hold up all the others** ([#65](https://github.com/gavndev/codetta/issues/65)). Picking another source at the wrong moment left a request that couldn't be cancelled ("Request failed (500)"), and no other search went on after it. A request already stuck like this lets go by itself. Thanks to [jpfieber](https://github.com/jpfieber) for the report.
+
+- **Remove a Soulseek download you don't want** ([#65](https://github.com/gavndev/codetta/issues/65)). A download waiting for your review now has **Remove** as well, which takes it off the list. Its files stay in the Inbox. Thanks to [jay23606](https://github.com/jay23606) for building it ([#67](https://github.com/gavndev/codetta/pull/67)).
+
 - **Long lists scroll smoothly.** Folders and song lists with hundreds or thousands of songs stuttered, on phones most of all, and took a moment to open. Both are much quicker now.
 
 - **Fix: "View on MusicBrainz" could open Apple Music** ([#60](https://github.com/gavndev/codetta/issues/60)). When a match comes from iTunes, Deezer or Discogs, the link now says so, and so does the album in the Inbox. Thanks to [jpfieber](https://github.com/jpfieber) for the report.
+
+- **Get info in Home's menus** ([#55](https://github.com/gavndev/codetta/issues/55)). A song's menu in Home and in Up next now has **Get info** too, which says where the file is.
 
 - **Tags are tidied instead of refused.** An MP3 takes the date 2024-5-1 (as 2024-05-01) and an M4A takes track 01 (as 1). When a format really can't keep a value, Codetta says why in plain words, and on a computer the list of changes no longer covers the reason.
 
