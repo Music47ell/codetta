@@ -80,14 +80,14 @@ const sourceName = () => (mb.source === "auto" && !connectionOn("musicbrainz") ?
 
 /** Open the match dialog for any set of files; ``release`` jumps straight to its review.
  *  ``refresh``: the files' own release fetched again, showing only what changed on MusicBrainz since. */
-export function openMusicBrainzFor(target, { release = null, recordings = {}, onWritten = null, onClose = null, source = "auto", refresh = false } = {}) {
+export function openMusicBrainzFor(target, { release = null, recordings = {}, onWritten = null, onClose = null, source = "auto", refresh = false, genres = false } = {}) {
   mbStop();
   $("#mb-dialog").addEventListener("close", mbStop); // the same listener is only ever added once
   Object.assign(mb, {
     stopped: false, target, source, query: { album: "", artist: "", link: "" }, results: null, error: null,
     release: null, proposal: null, pairs: {}, fields: null, mode: "overwrite", cover: refresh ? "none" : "missing",
     openGroups: new Set(), openFiles: new Set(), recordings: recordings || {}, sound: null, onWritten,
-    refresh, replaceHand: false, rules: true,
+    refresh, replaceHand: false, rules: true, genres,
   });
   $("#mb-title").textContent = refresh ? "Updates from MusicBrainz" : source !== "auto" ? `Match on ${SOURCE_NAMES[source]}`
     : connectionOn("musicbrainz") ? "Match on MusicBrainz" : "Match album";
@@ -208,6 +208,10 @@ const ownCover = (p) => {
   return f ? `/api/art?path=${encodeURIComponent(f.path)}&size=250` : null; // a thumbnail, not the original
 };
 
+/** "From Deezer": a match that isn't MusicBrainz's says where it's from. */
+export const sourceBadge = (c) => (c?.source && c.source !== "musicbrainz"
+  ? h("span", { class: `src-badge ${c.source}` }, { deezer: "From Deezer", itunes: "From iTunes", discogs: "From Discogs" }[c.source] || c.source) : null);
+
 export function mbMeta(c) {
   // Any of these can be missing (an older inbox entry may hold only a release's ID, #4).
   return [mbYear(c.date), c.country, c.formats, c.track_count ? plural(c.track_count, "song") : "", (c.labels || [])[0], c.type]
@@ -257,7 +261,7 @@ function renderMbSearch() {
         c.heard != null ? h("span", { class: "mb-heard" }, c.heard === 1 ? `1 of your ${plural(res.total, "song")} is on it` : `${c.heard} of your ${plural(res.total, "song")} are on it`) : null,
         c.current ? h("span", { class: "mb-current" }, h("span", { class: "badge" }, "Your files use this release")) : null,
         c.disc === "exact" ? h("span", { class: "mb-current", title: "The rip log beside these files names this very CD" }, h("span", { class: "badge" }, "Same CD (disc ID)")) : null,
-        c.source && c.source !== "musicbrainz" ? h("span", { class: `src-badge ${c.source}` }, { deezer: "From Deezer", itunes: "From iTunes", discogs: "From Discogs" }[c.source] || c.source) : null),
+        sourceBadge(c)),
       h("span", { class: "mb-cand-side" },
         h("span", { class: `mb-score ${c.score >= 85 ? "good" : c.score >= 60 ? "ok" : "low"}`, title: "How well this release fits these files" }, `${c.score}%`),
         h("span", { class: "mb-chev" }, icon("chevron"))))));
@@ -392,6 +396,7 @@ function mbBody(extra = {}) {
     pairs: Object.fromEntries(Object.entries(mb.pairs).map(([p, t]) => [p, t || null])),
     recordings: mb.recordings,
     fields: mb.fields ? [...mb.fields] : null,
+    genres: mb.genres, // ticked from the start (the Inbox's setting)
     refresh: mb.refresh, replace_hand: mb.replaceHand, rules: mb.rules,
     ...extra,
   };
@@ -547,14 +552,16 @@ function renderMbReview() {
           mb.refresh ? null : h("button", { class: "link-btn", type: "button", onclick: () => { mbStop(); mb.release = null; renderMbSearch(); } }, "Choose another release"),
           r.source === "musicbrainz" && connectionOn("musicbrainz") && !mb.refresh ? h("button", { class: "link-btn", type: "button", "aria-expanded": String(!!mb.showEditions),
             onclick: () => { mb.showEditions = !mb.showEditions; renderMbReview(); if (mb.showEditions) loadEditions(r.id); } }, "Other editions") : null,
-          h("a", { href: r.url, target: "_blank", rel: "noopener noreferrer" }, "View on MusicBrainz")))),
+          h("a", { href: r.url, target: "_blank", rel: "noopener noreferrer" },
+            // A match can come from another catalog: say whose page this opens (#60).
+            { deezer: "View on Deezer", itunes: "View on Apple Music", discogs: "View on Discogs" }[r.source] || "View on MusicBrainz")))),
     mb.showEditions ? editionsList(r.id) : null,
     mb.error ? h("div", { class: "error-box" }, mb.error) : null,
     h("div", { class: "field" }, h("span", { class: "field-label" }, "Include"), groups),
     fresh?.held || mb.replaceHand ? handChoice(fresh?.held || 0) : null,
     h("div", { class: "mb-options" },
-      mb.refresh ? null : h("fieldset", { class: "field" }, h("legend", { class: "field-label" }, "Existing values"),
-        segmented("mb-mode", mb.mode, [["overwrite", "Replace"], ["fill", "Only fill empty"]], (v) => { mb.mode = v; })),
+      mb.refresh ? null : h("fieldset", { class: "field" }, h("legend", { class: "field-label" }, "Tags the files already have"),
+        segmented("mb-mode", mb.mode, [["overwrite", "Replace them"], ["fill", "Only fill empty"]], (v) => { mb.mode = v; })),
       h("fieldset", { class: "field" }, h("legend", { class: "field-label" }, "Cover"),
         segmented("mb-cover", r.has_cover === false ? "none" : mb.cover,
           [["missing", "Where missing"], ["all", "Replace all"], ["none", "Leave"]], (v) => { mb.cover = v; }, r.has_cover === false),

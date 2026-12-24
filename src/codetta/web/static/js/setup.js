@@ -23,6 +23,7 @@ import { careChoices, previewFullCare, setHealthEnabled } from "./library.js";
 import { pollNotifications } from "./notifications.js";
 import { refreshUpdate } from "./account.js";
 import { motionMode, setMotionMode } from "./motion.js";
+import { t as tr } from "./i18n.js";
 
 // ---- Connections: online features, all opt-in ------------------------------------------------
 //
@@ -381,7 +382,7 @@ export function confidenceChooser(where) {
   const hint = h("span", { class: "hint" });
   const explain = () => {
     const c = CONFIDENCE.find((x) => x.id === select.value) || CONFIDENCE[0];
-    hint.textContent = `${c.sub} ${usedBy}`;
+    hint.textContent = [c.sub, usedBy].filter(Boolean).map((s) => tr(s)).join(" "); // a sentence at a time, so each is found in the reader's language
   };
   select.disabled = true;
   explain();
@@ -441,6 +442,11 @@ export function inboxSettingsFields(s, folders, external = { available: false })
     confidenceChooser("inbox"),
     h("label", { class: "switch-row" },
       h("span", { class: "switch-text" },
+        h("span", { class: "switch-title" }, "Add genres from MusicBrainz"),
+        h("span", { class: "switch-sub" }, "Up to three community genres per album, replacing the genre in your files. Albums without any keep theirs.")),
+      h("input", { type: "checkbox", role: "switch", name: "inbox-genres", checked: s.genres })),
+    h("label", { class: "switch-row" },
+      h("span", { class: "switch-text" },
         h("span", { class: "switch-title" }, "Watch for new music"),
         h("span", { class: "switch-sub" }, "Finds new music within a minute or two. Off: only when you open the Inbox.")),
       h("input", { type: "checkbox", role: "switch", name: "inbox-watch", checked: s.watch })),
@@ -457,6 +463,7 @@ export function readInboxFields(root) {
     auto: $('[name="inbox-auto"]', root).checked,
     watch: $('[name="inbox-watch"]', root).checked,
     organize: $('[name="inbox-organize"]', root)?.checked ?? true,
+    genres: $('[name="inbox-genres"]', root)?.checked ?? false,
   };
 }
 

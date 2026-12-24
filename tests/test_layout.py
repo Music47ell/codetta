@@ -2187,6 +2187,7 @@ def test_a_genres_page_starts_small_and_ends_with_its_tree(page):
         button.evaluate("(b) => b.scrollIntoView({ block: 'center' })")
         page.wait_for_timeout(400)  # a phone's header folds away after a jump, and the page moves up with it
         button.click()
+        page.wait_for_timeout(300)  # Show less holds the page still for a few frames: not while the next jump runs
     first = cards.count()
     press(page.locator("#folders .genre-more button").first)
     assert cards.count() % across == 0 and across * 5 < cards.count() < 60
@@ -2229,3 +2230,96 @@ def test_a_genres_page_starts_small_and_ends_with_its_tree(page):
     page.locator(".gt-link", has_text="Trap").click()
     page.locator("#genre-tree").wait_for(state="hidden")  # this library has no Trap: nothing of the last page stays
     assert page.evaluate("location.hash") == "#yours/genre/Trap"
+
+
+INBOX = [("Arriving", "downloading"), ("Unsure", "review"), ("Ready one", "ready"), ("Ready two", "ready"), ("Broken", "error"), ("Done", "filed")]
+
+
+def _inbox(statuses):
+    groups = [{"key": f"@inbox/{name}", "title": name, "artist": "Someone", "status": status, "files": 9, "paths": [], "note": "",
+               "score": 90, "release": {"id": f"itunes:{i}", "source": "itunes", "title": name}, "dest": "A/B"} for i, (name, status) in enumerate(statuses)]
+    return {"external": {"available": True, "path": "/inbox"}, "downloading": 0, "running": False, "folder_exists": True, "online": True, "counts": {},
+            "settings": {"folder": "@inbox", "auto": False, "organize": True, "watch": False, "genres": False}, "groups": groups}
+
+
+def test_the_inbox_shows_one_group_at_a_time(page):
+    """#61: a tab for each group that has something in it, with how many, and the button that goes with it."""
+    now = {"d": _inbox(INBOX)}
+    page.route("**/api/inbox", lambda route: route.fulfill(json=now["d"]))
+    page.route("**/api/inbox/retry-problems", lambda route: route.fulfill(json=now["d"]))
+    page.evaluate("""async () => {
+      const src = document.querySelector('script[type=module]').src.replace(/app\\.js.*/, 'js/inbox.js');
+      await (await import(src)).openInbox();
+    }""")
+    tabs = page.locator(".inbox-tabs button")
+    assert tabs.all_inner_texts() == ["All 6", "On the way 1", "Ready to file 2", "Check match 1", "Problem 1", "Filed 1"]
+    assert page.locator(".inbox-item").count() == 6
+    foot = page.locator("#inbox-foot .btn.primary")
+    assert page.locator(".inbox-section h3").count() == 3  # together: On the way, Needs you, Filed
+    tabs.nth(2).click()
+    assert page.locator(".inbox-section h3").count() == 0
+    assert page.locator(".inbox-item").count() == 2 and foot.inner_text() == "File 2 confident matches"
+    tabs.nth(4).click()
+    assert page.locator(".inbox-title").all_inner_texts() == ["Broken"] and foot.inner_text() == "Try again on 1 problem"
+    page.wait_for_timeout(400)
+    assert covered(tabs.nth(4)) == ""  # swiped into sight on a phone
+    now["d"] = _inbox([g for g in INBOX if g[1] != "error"])
+    foot.click()
+    page.locator(".inbox-tab-empty").wait_for()  # it stays on the tab, and says it's empty
+    assert page.locator(".inbox-tabs [aria-pressed=true]").inner_text() == "Problem 0"
+    assert page.evaluate("document.querySelector('#inbox-body').scrollWidth <= document.querySelector('#inbox-body').clientWidth")
+
+
+def test_a_copy_you_have_asks_which_one_stays(page):
+    """#62: better, and Replace is the button; worse, and it's behind the dots with a warning."""
+    d = _inbox([("Better", "review"), ("Worse", "review")])
+    note = "You already have this one. Replace it, or keep both."
+    for g, verdict, old, new in zip(d["groups"], ("better", "worse"), ("MP3 320", "FLAC"), ("FLAC", "MP3 192"), strict=True):
+        g.update(note=note, owned={"folder": "A/B", "tracks": 9, "same": 8, "only_old": 1, "quality": {"old": old, "new": new, "verdict": verdict}})
+    sent = []
+    page.route("**/api/inbox", lambda route: route.fulfill(json=d))
+    page.route("**/api/inbox/accept", lambda route: (sent.append(route.request.post_data_json), route.fulfill(json={
+        "status": "filed", "moved_to": "A/B", "note": "", "replaced": True, "inbox": d})))
+    page.evaluate("""async () => (await import(new URL('js/inbox.js', document.querySelector('script[type=module]').src).href)).openInbox()""")
+    better, worse = page.locator(".inbox-item").all()
+    assert "MP3 320 → FLAC" in better.inner_text() and note not in better.inner_text() and "check match" not in better.inner_text().lower()
+    assert better.locator(".btn").inner_text() == "Replace…" and worse.locator(".btn").inner_text() == "Review"
+    assert page.evaluate("document.querySelector('#inbox-body').scrollWidth <= document.querySelector('#inbox-body').clientWidth")
+    better.locator(".btn").click()
+    box = page.locator(".copy-ask")
+    box.wait_for()
+    assert "1 song you have isn't in the new copy" in box.inner_text()
+    page.get_by_role("button", name="Replace", exact=True).click()
+    box.wait_for(state="hidden")
+    assert sent == [{"key": "@inbox/Better", "replace": True}]
+    worse.locator(".inbox-more").click()
+    menu = page.get_by_role("menuitem")
+    assert [x.split("\n")[0] for x in menu.all_inner_texts()][:2] == ["Keep both", "Replace…"]
+    menu.nth(1).click()
+    page.get_by_text("Replace it with a lower quality?").wait_for()
+
+
+def test_a_long_list_is_drawn_in_boxes(page):
+    """Thousands of rows side by side made a phone stutter. After the first screenful they come in boxes,
+    each song once and in order, and choosing them all still counts every one."""
+    page.evaluate("""async () => {
+      const js = document.querySelector('script[type=module]').src.replace(/app\\.js.*/, 'js/');
+      const { state } = await import(js + 'state.js'), { renderTracks } = await import(js + 'tools.js');
+      const one = state.folder.tracks[0];
+      state.folder.tracks = Array.from({ length: 500 }, (_, i) => ({ ...one, path: `x/${i}.flac`, name: `${i}.flac` }));
+      renderTracks();
+    }""")
+    page.locator('.track-row[data-path="x/499.flac"]').wait_for(state="attached")
+    assert page.locator(".row-group").count() == 23  # 40 on their own, then 20 to a box
+    assert page.evaluate("[...document.querySelectorAll('.track-row:not(.head)')].every((r, i) => r.dataset.path === `x/${i}.flac`)")
+    page.evaluate("document.querySelector('.track-row.head input').click()")
+    assert page.locator(".track-row.selected").count() == 500
+
+
+def test_the_tag_filters_buttons_fit(page):
+    page.set_viewport_size({"width": 320, "height": 640})
+    page.evaluate("document.querySelector('#filter-dialog').showModal()")
+    page.wait_for_timeout(500)
+    for button in page.locator("#filter-dialog .sheet-foot .btn").all():
+        r = button.bounding_box()
+        assert r["x"] >= 0 and r["x"] + r["width"] <= 320, r

@@ -394,9 +394,11 @@ export function icon(name) {
   return svg.cloneNode(true);
 }
 
-/** Draw a long list without freezing the page: the first screenful at once, the rest in
- *  small batches between frames. A newer draw of the same list cancels the old one. */
-export function drawInBatches(container, items, build, { head = [], first = 120, batch = 250, done = null } = {}) {
+/** Draw a long list without freezing the page: the first screenful at once, the rest a few
+ *  milliseconds at a time between frames. A newer draw of the same list cancels the old one.
+ *  With ``group``, the rows after the first screenful go into boxes of that many (".row-group"), so
+ *  scrolling thousands of songs asks the browser about a few dozen boxes, not every single row. */
+export function drawInBatches(container, items, build, { head = [], first = 120, group = 0, done = null } = {}) {
   const gen = (container.drawGen = (container.drawGen || 0) + 1);
   container.replaceChildren(...head, ...items.slice(0, first).map(build));
   let i = first;
@@ -404,9 +406,17 @@ export function drawInBatches(container, items, build, { head = [], first = 120,
   const step = () => {
     if (container.drawGen !== gen) return; // the list was redrawn meanwhile
     const frag = document.createDocumentFragment();
-    for (const it of items.slice(i, i + batch)) frag.append(build(it));
+    const until = performance.now() + 24;
+    do {
+      const some = items.slice(i, i + (group || 25));
+      i += some.length;
+      if (group) {
+        const box = h("div", { class: "row-group", role: "rowgroup" }, some.map(build));
+        box.style.setProperty("--n", some.length); // its height before it's drawn, for the scrollbar
+        frag.append(box);
+      } else frag.append(...some.map(build));
+    } while (i < items.length && performance.now() < until);
     container.append(frag);
-    i += batch;
     // ``done`` once, at the end: it looks over every row drawn (the playing one, the selection), so
     // after every batch it was a pass over the whole list each time: 5,000 songs took a minute on a phone.
     if (i < items.length) setTimeout(step, 0);

@@ -12,7 +12,7 @@ All notable changes to Codetta. Versions follow [Semantic Versioning](https://se
 
 - **Playlists from a link.** Paste a Deezer, Spotify or Apple Music playlist link, or just a list of songs, and Codetta makes the playlist from the music you have. Only the song list is read; nothing is downloaded from the service. Missing songs are listed, and with Soulseek on you can tick the ones to look for: each joins the playlist once it's filed.
 
-- **An Inbox you can read at a glance.** Three parts: On the way, Needs you, and Filed. Music you import shows its cover, album and artist as soon as the first song is in, with its progress and the time left, and every album has one clear button.
+- **An Inbox you can read at a glance.** Three parts: On the way, Needs you, and Filed. Music you import shows its cover, album and artist as soon as the first song is in, with its progress and the time left, and every album has one clear button. A row of tabs shows one kind at a time.
 
 - **Genres as a family tree.** Trap and Drill sit under Hip-Hop, Neo Soul under Soul, Shoegaze under Alternative Rock. Each family has a page of its own: what it is, its albums sorted your way, its songs, and at the bottom the whole tree with a sentence about each genre from Wikipedia (write your own where there's none). Genre mixes take in the whole family. Your files' genres aren't changed, and the sort menu switches back to plain genres.
 
@@ -88,6 +88,28 @@ All notable changes to Codetta. Versions follow [Semantic Versioning](https://se
 - **Sharper pictures.** Artist pictures are four times as large (a small one was stretched to fit), and covers match a phone's sharp screen. Pictures saved before are replaced the next time they're shown.
 
 - **Quicker everywhere, above all on a phone.** In a library of 5,000 songs, the Songs page draws ten times faster, and tapping a song there answers in a fifth of a second instead of one and a half. Home downloads less, and mix covers are ready before you open it.
+
+## Unreleased
+
+- **Genres for everything the Inbox files** ([#59](https://github.com/gavndev/codetta/issues/59)). Settings → Inbox → Add genres from MusicBrainz writes the community genres with each match, so albums can file themselves without a review just to tick that box. It's off by default. Thanks to [novanai](https://github.com/novanai) for the idea.
+
+- **Tabs in the Inbox** ([#61](https://github.com/gavndev/codetta/issues/61)). Still arriving, Not sure, Ready, Problem and the rest each get a tab with how many albums are in it, so a full Inbox is easier to work through. On the Problem tab, one button tries them all again. Thanks to [jpfieber](https://github.com/jpfieber) for the idea.
+
+- **Replace an album with a better copy** ([#62](https://github.com/gavndev/codetta/issues/62)). When you already have an album that lands in the Inbox, it says how the two compare, like "Better quality: MP3 320 → FLAC", or warns you when the new one is worse. Then you choose: replace it, or keep both. Favourites, play counts and playlists move to the new songs for everyone who listens, and the old copy is kept for 30 days. An album you have never files itself a second time. Thanks to [jpfieber](https://github.com/jpfieber) for the idea.
+
+- **Fix: upgrading an album through Soulseek lost its favourites.** Hearts, play counts and playlist places went away with the old files. They now move to the new ones. Many of those lost this way before come back by themselves: songs you had played, or hearted in a music app.
+
+- **Long lists scroll smoothly.** Folders and song lists with hundreds or thousands of songs stuttered, on phones most of all, and took a moment to open. Both are much quicker now.
+
+- **Fix: "View on MusicBrainz" could open Apple Music** ([#60](https://github.com/gavndev/codetta/issues/60)). When a match comes from iTunes, Deezer or Discogs, the link now says so, and so does the album in the Inbox. Thanks to [jpfieber](https://github.com/jpfieber) for the report.
+
+- **Tags are tidied instead of refused.** An MP3 takes the date 2024-5-1 (as 2024-05-01) and an M4A takes track 01 (as 1). When a format really can't keep a value, Codetta says why in plain words, and on a computer the list of changes no longer covers the reason.
+
+- **Fix: a mistyped server address could end in "Internal Server Error".** Navidrome, slskd, Lidarr, AudioMuse-AI and the other connections now all say what an address should look like.
+
+- **Fix: damaged pictures.** A cover or profile picture that broke off halfway through its download is turned down, instead of being saved to your songs.
+
+- **Smaller fixes.** "Add filter" fits on small phones, the page for a missing folder is laid out properly again, Make a mix says so when "From" is later than "To", and about 140 more texts are in Spanish.
 
 ## 0.24.4 (2026-12-24)
 

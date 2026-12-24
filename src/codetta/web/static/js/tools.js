@@ -869,9 +869,9 @@ export function renderTracks() {
     return trackRow(it.t, { oneAlbum, albumArtist, disc: it.disc, editing });
   };
   const more = moreSongs(f, tracks.length);
-  drawInBatches(els.tracks, items, build, { head: [head], first: more ? Math.max(120, els.tracks.childElementCount) : 120,
+  drawInBatches(els.tracks, items, build, { head: [head], first: more ? Math.max(120, els.tracks.childElementCount) : 40, group: more || reordering() ? 0 : 20,
     done: () => { if (more) els.tracks.append(more); updateRowStates(); syncPlayer(); } });
-  if (items.length > 120) syncPlayer(); // highlight the playing row in the first screenful right away
+  if (items.length > 40) syncPlayer(); // highlight the playing row in the first screenful right away
   loadPopular(); // an album's page in Home: stars beside its most played songs
 }
 

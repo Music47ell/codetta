@@ -437,6 +437,7 @@ class InboxSettingsIn(BaseModel):
     auto: bool = False
     organize: bool = True
     watch: bool = False
+    genres: bool = False  # write the community genres with every match
 
 
 class NotificationsReadIn(BaseModel):
@@ -452,6 +453,7 @@ class InboxActionIn(BaseModel):
     release: str | None = Field(default=None, max_length=500)  # file with this release instead of the found one
     recordings: dict[str, list[str]] = Field(default={}, max_length=MAX_PATHS_PER_REQUEST)
     tagged: bool = False  # the review dialog just wrote the tags, as chosen there: don't write them again
+    replace: bool = False  # it takes the place of the copy already in the library, which is set aside
 
 
 class SlskdSettingsIn(BaseModel):
@@ -940,6 +942,7 @@ class MBProposalIn(MBTarget):
     release: str = Field("", max_length=500)  # empty with refresh: the release the files are tagged with
     pairs: dict[str, str | None] = Field(default={}, max_length=MAX_PATHS_PER_REQUEST)  # path -> track id (None: skip)
     fields: list[str] | None = Field(default=None, max_length=200)  # None: the default set
+    genres: bool = False  # the default set, with the community genres (the Inbox's setting)
     # From Identify by sound: recording IDs heard in each file (pairs files exactly).
     recordings: dict[str, list[str]] = Field(default={}, max_length=MAX_PATHS_PER_REQUEST)
     mode: Literal["overwrite", "fill"] = "overwrite"  # fill: only tags that are empty now
