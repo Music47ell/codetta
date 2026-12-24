@@ -59,8 +59,6 @@ All notable changes to Codetta. Versions follow [Semantic Versioning](https://se
 
 - **Smaller touches.** Rows of covers glide when you scroll or drag them on a computer, long titles no longer break in the middle of a word, and Home's Genres has a tidier header. A genre's page has Play and Shuffle, in one row with its other buttons.
 
-- **Codetta on your dashboard.** Show your library's numbers, the Inbox and what's playing on [Homepage](https://gethomepage.dev), or any dashboard that reads JSON. It uses a key that can only read those. [How to set it up](docs/dashboard.md).
-
 ### Your library
 
 - **Replace a song's file.** Found a better copy? Choose **Replace file…** on a song in the Library. You see the two side by side first; your tags, cover, plays, hearts, ratings and playlists stay, and one Undo brings the old file back.
@@ -93,7 +91,9 @@ All notable changes to Codetta. Versions follow [Semantic Versioning](https://se
 
 ## 0.24.4 (2026-12-24)
 
-One fix, for filing a big Inbox.
+Codetta's numbers on your Homepage, and a fix for filing a big Inbox.
+
+- **Codetta on your dashboard** ([#49](https://github.com/gavndev/codetta/issues/49)). Settings → Music apps → Dashboard gives you a finished setup to paste into [Homepage](https://gethomepage.dev): your songs and albums, what's waiting in the Inbox, what Library health would like you to check, and what you're playing. It has a key of its own that can only read those numbers. Any other dashboard that reads JSON can use it too.
 
 - **Fix: one MusicBrainz error stopped "File all"** ([#58](https://github.com/gavndev/codetta/issues/58)). The other albums are now filed all the same, and one that couldn't be stays ready to try again, with the reason. Codetta also asks MusicBrainz again after such an error, and remembers what it looked up for a big inbox, so filing rarely has to ask twice. Thanks to [jpfieber](https://github.com/jpfieber) for the report.
 

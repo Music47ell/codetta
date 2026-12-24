@@ -6255,6 +6255,8 @@ button.pl-cover { cursor: pointer; }
 /* Settings → Dashboard: its box is the card's only content, so no line above it. */
 #set-dashboard { padding-block: 12px; }
 #set-dashboard > .sk-settings { margin: 0; padding: 0; border: 0; }
+#set-dashboard .sk-settings, #set-dashboard .sk-fields { gap: 12px; }
+#set-dashboard .hint, #set-dashboard .field { margin: 0; }
 #set-lang-card > .cc-row { padding: 4px 0; } /* its row has room of its own */
 .set-section > .conn-intro { margin-bottom: 0; }
 

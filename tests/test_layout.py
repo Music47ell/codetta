@@ -360,7 +360,6 @@ def test_the_strip_behind_the_clock_never_gets_in_the_way(page):
     check_player(page)
 
 
-
 WRAPPED = {
     "year": 2026, "preview": True, "open_until": "2027-01-31", "through": "2026-12-16", "complete": False, "since": "2026-01-01",
     "short": False, "sources": {"imported": 900, "here": 300}, "hidden": False,
