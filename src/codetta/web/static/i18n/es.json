@@ -4526,6 +4526,23 @@
   "Put this copy in place of the one you have": "Poner esta copia en lugar de la que tienes",
   "Filed {filed}": "Archivado: {filed}",
   "Filed {filed} (1 needs a look)": "Archivado: {filed} (1 necesita un vistazo)",
-  "Filed {filed} ({look} need a look)": "Archivado: {filed} ({look} necesitan un vistazo)"
+  "Filed {filed} ({look} need a look)": "Archivado: {filed} ({look} necesitan un vistazo)",
+  "1 file can't be read": "1 archivo no se puede leer",
+  "{n} files can't be read": "{n} archivos no se pueden leer",
+  "Ready to replace yours": "Lista para sustituir la tuya",
+  "Ready to import": "Lista para importar",
+  "1 copy found: pick it": "1 copia encontrada: elígela",
+  "{n} copies found: pick one": "{n} copias encontradas: elige una",
+  "Waiting for the sender": "Esperando a quien la comparte",
+  "Downloaded, on its way to the Inbox": "Descargada, de camino a la bandeja",
+  "Try the next copy": "Probar la siguiente copia",
+  "Turn this one down for good, and get the next best": "Descarta esta para siempre y trae la siguiente mejor",
+  "Pick another copy ({n})": "Elegir otra copia ({n})",
+  "Pick": "Elegir",
+  "Review the match and its tags first": "Revisa antes la coincidencia y sus etiquetas",
+  "Take it off this list": "Quitarla de esta lista",
+  "Replaces": "Sustituye a",
+  "Artist and album": "Artista y álbum",
+  "* stands for anything": "* vale por cualquier cosa"
  }
 }

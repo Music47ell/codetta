@@ -439,7 +439,8 @@ const inboxShape = (d) => JSON.stringify(d, (k, v) => (k === "transfer" && v ? t
 // Codetta downloads the best copy into the inbox, and the Soulseek sheet asks
 // whether to keep it (or blocklist it and try the next one).
 
-export const sk = { data: null, timer: null, focus: null, picking: null, form: null, shown: {}, sel: {} };
+export const sk = { data: null, timer: null, focus: null, picking: null, form: null, shown: {}, sel: {},
+  open: new Set(), asked: new Set(), allSongs: new Set() }; // open: requests with their details shown
 export const SK_LABELS = {
   searching: "Searching", choosing: "Pick a source", downloading: "Downloading", fetched: "Downloaded", arrived: "Matching", imported: "Imported",
   nothing: "Nothing found", failed: "Couldn't get it", cancelled: "Cancelled",

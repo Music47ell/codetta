@@ -2389,15 +2389,58 @@ def test_a_soulseek_download_can_be_looked_at_first(page):
         {"name": "2.flac", "title": "", "length": None, "size": 10, "quality": "", "broken": True}],
         "have": {"songs": 3, "quality": {"old": "MP3 192", "new": "FLAC", "verdict": "better"}, "missing": ["Lost Song"]}}))
     page.evaluate("""async () => { (await import(new URL('js/search.js', document.querySelector('script[type=module]').src).href)).openSoulseek(); }""")
-    look = page.locator(".sk-files")
-    look.locator("summary").click()
+    row = page.locator(".sk-item")
+    row.locator(".ibx-says", has_text="1 file can't be read").wait_for()  # read by itself: it decides whether to replace yours
+    page.wait_for_timeout(400)
+    assert row.bounding_box()["height"] < 130
+    shot = lambda n: os.environ.get("SHOTS") and page.screenshot(path=f"{os.environ['SHOTS']}/skx-{page.layout}-{n}.png")  # noqa: E731
+    shot("row")
+    row.locator(".inbox-toggle").click()
+    look = page.locator(".sk-look")
     look.locator(".sk-look-songs li").first.wait_for()
-    text = look.inner_text()
-    assert look.get_attribute("open") is not None  # still open, though the window was drawn again
-    for part in ("1 file can't be read", "MP3 192 → FLAC", "Lost Song", "3:21", "Hi-Res FLAC", "30 MB"):
+    page.wait_for_timeout(200)
+    shot("open")
+    text = row.inner_text()
+    for part in ("seller", "A/B", "MP3 192 → FLAC", "Lost Song", "3:21", "Hi-Res FLAC", "30 MB", "Can't be read"):
         assert part in text, (part, text)
     body = page.locator("#soulseek-body")
     assert body.evaluate("(b) => b.scrollWidth <= b.clientWidth")
+    # One button, whole, and the rest in a menu: five of them once squeezed "Replace album" down to "ce a".
+    buttons = row.locator(".inbox-actions .btn")
+    assert buttons.all_inner_texts() == ["Replace…"] and buttons.evaluate("(b) => b.scrollWidth <= b.clientWidth")
+    row.locator(".inbox-more").click()
+    assert [x.split("\n")[0] for x in page.get_by_role("menuitem").all_inner_texts()] == ["Try the next copy", "Check tags", "Remove"]
+
+
+def test_soulseek_rows_fit_whatever_they_are_doing(page):
+    """Searching, picking, downloading, failed, filed: each a short row, and a request that waits for you is open."""
+    cand = {"username": "a-very-long-user-name-from-soulseek", "folder": "f", "name": "Slime Season 2 (2015) [24B-48kHz] Young Thug", "tracks": 22, "size": 5e8,
+            "quality": "FLAC 16-bit/44.1 kHz", "lossless": True, "free_slot": True, "speed": 1e6, "queue": 0, "score": 1, "tried": False, "files": ["1.flac"]}
+    base = {"query": "Young Thug Slime Season 2", "note": "", "progress": 0, "eta": None, "created": 1, "updated": 1, "upgrade": "", "current": None, "candidates": [], "inbox": None}
+    now = {**cand, "index": 0}
+    jobs = [{**base, "id": "a", "status": "searching"}, {**base, "id": "b", "status": "choosing", "candidates": [now, {**cand, "index": 1}]},
+            {**base, "id": "c", "status": "downloading", "progress": 0.4, "eta": 200, "current": now, "candidates": [now, {**cand, "index": 1}]},
+            {**base, "id": "d", "status": "failed", "note": "The sender went offline.", "current": now},
+            {**base, "id": "e", "status": "imported", "current": now, "inbox": {"key": "k", "status": "filed", "title": "Slime Season 2", "artist": "Young Thug",
+                "release": None, "score": 99, "note": "", "paths": [], "recordings": {}, "dest": "Young Thug/Slime Season 2"}}]
+    page.route("**/api/slskd", lambda r: r.fulfill(json={"enabled": True, "configured": True, "url": "", "has_key": True, "locked": {}, "settings": {}, "inbox": {"folder": "@inbox"},
+        "blocked": 0, "check": None, "jobs": jobs}))
+    page.evaluate("""async () => { (await import(new URL('js/search.js', document.querySelector('script[type=module]').src).href)).openSoulseek(); }""")
+    rows = page.locator(".sk-item")
+    rows.first.wait_for()
+    page.wait_for_timeout(400)
+    if os.environ.get("SHOTS"):
+        page.screenshot(path=f"{os.environ['SHOTS']}/skx-{page.layout}-mix.png")
+    assert rows.count() == 5 and page.locator(".sk-item .ibx-more").count() == 1 and page.locator(".sk-item.choosing .sk-cands > li").count() == 2
+    assert "40%" in rows.nth(2).inner_text() and "The sender went offline." in rows.nth(3).inner_text()
+    assert page.evaluate("""() => { const b = document.querySelector('#soulseek-body'); return b.scrollWidth <= b.clientWidth
+        && [...b.querySelectorAll('.inbox-actions .btn, .sk-cands .btn')].every((x) => x.scrollWidth <= x.clientWidth); }""")
+    rows.nth(2).locator(".inbox-more").click()
+    page.get_by_role("menuitem", name="Pick another copy (1)").click()
+    assert rows.nth(2).locator(".sk-cands > li").count() == 2
+    rows.nth(1).locator(".inbox-toggle").click()
+    assert not rows.nth(1).locator(".ibx-more").count()  # closed stays closed, though it still waits
+    assert rows.nth(1).locator(".inbox-actions .btn").inner_text() == "Pick"
 
 
 @pytest.mark.parametrize("page", ["phone", "desktop"], indirect=True)

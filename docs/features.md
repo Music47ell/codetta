@@ -1417,12 +1417,13 @@ If you run [slskd](https://github.com/slskd/slskd), turn on the **Soulseek
 Codetta ranks every folder other users share by how well it matches, quality
 (lossless first, then 320 kbps by default; or lossless only), free upload
 slots, queue and speed, and downloads the best one into your inbox. If a
-download fails or stalls, it moves on to the next. When it arrives, the
-**Soulseek** sheet shows what came (format, tracks, who sent it, the
-MusicBrainz match). **Have a look** lists every song with its length, quality
-and size, compares an upgrade with the copy you have, and names files that
-can't be read. Then you choose: **Import**, **Blocklist & try next**
-(deletes the download, never offers that folder again) or **Choose another**.
+download fails or stalls, it moves on to the next. The **Soulseek** window shows
+each request as one row with one button. When a download arrives, the row says
+the thing to know: ready to import, better or worse than the copy you have, or
+that a file can't be read. Tap it for the rest: who sent it, the match, and every
+song with its length, quality and size. Then choose: **Import** (or **Replace…**
+for an upgrade), or behind ⋯, **Try the next copy** (deletes the download, never
+offers that folder again), **Pick another copy** or **Check tags**.
 Turn off *Review each download* to let exact matches file themselves.
 
 **Share a folder in slskd.** Soulseek is give-and-take: many users won't send
