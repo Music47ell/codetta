@@ -3,10 +3,10 @@
 
 import { $, ask, closeDialog, h, icon, openDialog, restoreWorking, setKids, working } from "./dom.js";
 import { api } from "./api.js";
+import { t as tr } from "./i18n.js";
 import { plural, toast, isListener } from "./state.js";
 import { folderCache, navigate } from "./browse.js";
 import { openSoulseek } from "./search.js";
-import { t as tr } from "./i18n.js";
 import { folderCovers, openToolsMenu } from "./tools.js";
 import { refreshActivity } from "./activity.js";
 import { connectionOn, inboxLabel, inboxSettingsFields, readInboxFields } from "./setup.js";
@@ -110,6 +110,13 @@ function reviewInboxGroup(g) {
   });
 }
 
+/** How "File all" went. Some may be left for another try (MusicBrainz had a hiccup): that's said, with why. */
+export function toastFiled(res) {
+  const filed = plural(res.filed, "album"), left = res.waiting || 0, look = res.total - res.filed - left;
+  if (left) toast(tr("Filed {filed}. {left} left to try again: {why}", { filed, left: left.toLocaleString(), why: res.why }), res.filed ? undefined : "error");
+  else toast(look <= 0 ? `Filed ${filed}` : look === 1 ? `Filed ${filed} (1 needs a look)` : `Filed ${filed} (${look} need a look)`, "success");
+}
+
 function renderInbox() {
   const d = inboxState.data;
   inboxState.drawn = inboxShape(d);
@@ -173,9 +180,7 @@ function renderInbox() {
     h("button", { class: "btn", type: "button", "data-act": "check-inbox", onclick: (e) => working(e.currentTarget, loadInbox) }, "Check again"),
     h("span", { class: "spacer" }),
     ready.length ? h("button", { class: "btn primary", type: "button", "data-act": "accept-ready", onclick: (e) => inboxAction("/api/inbox/accept-ready", {}, (res) =>
-      toast(res.filed >= res.total ? `Filed ${plural(res.filed, "album")}`
-        : res.total - res.filed === 1 ? `Filed ${plural(res.filed, "album")} (1 needs a look)`
-        : `Filed ${plural(res.filed, "album")} (${res.total - res.filed} need a look)`, "success"), e.currentTarget) },
+      toastFiled(res), e.currentTarget) },
       `File ${plural(ready.length, "confident match", "confident matches")}`) : h("button", { class: "btn", type: "button", "data-close": true }, "Close"));
   restoreWorking(body, $("#inbox-foot"));
 }

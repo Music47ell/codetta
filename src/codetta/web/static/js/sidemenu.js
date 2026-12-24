@@ -18,7 +18,7 @@ import { closeContextMenu, openTrash, pickImport } from "./files.js";
 import { deskMode } from "./desk.js";
 import { openPlaylistImport } from "./playlistfiles.js";
 import { undoEntry } from "./activity.js";
-import { refreshInboxBadge } from "./inbox.js";
+import { refreshInboxBadge, toastFiled } from "./inbox.js";
 import { activityKey } from "./activitypage.js";
 import { openSettings } from "./settings.js";
 import { setPeriod } from "./stats.js";
@@ -452,7 +452,7 @@ async function fileReady() {
   try {
     const d = await api("POST", "/api/inbox/accept-ready", {});
     refreshInboxBadge(d.inbox);
-    toast(d.total ? `Filed ${plural(d.filed, "album")}` : "Nothing in the Inbox is ready to file.", d.filed ? "success" : undefined);
+    if (d.total) toastFiled(d); else toast("Nothing in the Inbox is ready to file.");
   } catch (err) { toast(err.message, "error"); }
 }
 

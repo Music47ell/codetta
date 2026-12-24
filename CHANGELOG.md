@@ -90,6 +90,9 @@ All notable changes to Codetta. Versions follow [Semantic Versioning](https://se
 - **Sharper pictures.** Artist pictures are four times as large (a small one was stretched to fit), and covers match a phone's sharp screen. Pictures saved before are replaced the next time they're shown.
 
 - **Quicker everywhere, above all on a phone.** In a library of 5,000 songs, the Songs page draws ten times faster, and tapping a song there answers in a fifth of a second instead of one and a half. Home downloads less, and mix covers are ready before you open it.
+## 0.24.4 (unreleased)
+
+- **Fix: one MusicBrainz error stopped "File all"** ([#58](https://github.com/gavndev/codetta/issues/58)). The other albums are now filed all the same, and one that couldn't be stays ready to try again, with the reason. Codetta also asks MusicBrainz again after such an error, and remembers what it looked up for a big inbox, so filing rarely has to ask twice. Thanks to [jpfieber](https://github.com/jpfieber) for the report.
 
 ## 0.24.3 (2026-12-23)
 
