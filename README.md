@@ -1,7 +1,7 @@
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/brand/logo-dark.svg">
-    <img src="docs/brand/logo-light.svg" alt="Codetta" height="64">
+    <source media="(prefers-color-scheme: dark)" srcset="docs/media/hero-dark.webp">
+    <img src="docs/media/hero-light.webp" alt="Codetta: your music library, looked after. And played. A wall of album covers and Codetta's own mixes: Morning Mix, Hip Hop Mix, Night Mix." width="900">
   </picture>
 </p>
 
@@ -15,22 +15,9 @@
   <img alt="Status: stable" src="https://img.shields.io/badge/status-stable-2f9e44">
   <img alt="Version 1.0.0" src="https://img.shields.io/badge/version-1.0.0-0e7c74">
   <a href="LICENSE"><img alt="License: AGPL-3.0" src="https://img.shields.io/badge/license-AGPL--3.0-555"></a>
-  <img alt="Python 3.14" src="https://img.shields.io/badge/python-3.14-3776ab">
   <a href="https://github.com/gavndev/codetta/actions/workflows/ci.yml"><img alt="Tests" src="https://github.com/gavndev/codetta/actions/workflows/ci.yml/badge.svg"></a>
   <a href="https://github.com/gavndev/codetta/pkgs/container/codetta"><img alt="Docker image on ghcr.io" src="https://img.shields.io/badge/docker-ghcr.io-2496ed"></a>
   <img alt="Plays in Subsonic apps" src="https://img.shields.io/badge/plays%20in-Subsonic%20apps-e8590c">
-  <img alt="Works great with Navidrome" src="https://img.shields.io/badge/works%20with-Navidrome-6c5ce7">
-</p>
-
-<p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/media/hero-dark.gif">
-    <img src="docs/media/hero-light.gif" alt="Codetta: your music library, looked after. And played. A wall of album covers and Codetta's own mixes: Morning Mix, Hip Hop Mix, Night Mix." width="900">
-  </picture>
-</p>
-
-<p align="center">
-  <a href="https://alternativeto.net/software/codetta/about/?utm_source=badge&utm_medium=referral"><img alt="Codetta | AlternativeTo" src="https://alternativeto.net/static/badges/badge-compact-color.svg"></a>
 </p>
 
 <p align="center">
@@ -44,31 +31,16 @@
 
 ---
 
-If you run your own music server, you know the drill: a SoundCloud download
-with no tags, an album where every track spells the artist differently, a
-folder of loose files that shows up as *Unknown Album*. I made Codetta for home server users like me who want finer control over their
+Downloads with no tags. An album where every track spells the artist differently. A folder that shows up
+as *Unknown Album*. I made Codetta for home server users like me who want finer control over their
 library. It's my hobby project, and I thought it could be useful to others too.
 
-Codetta lives on your server, next to your music. **Open it on your laptop or
-your phone, pick a track or a whole album, fix what's wrong and hit Save.**
-Match albums on MusicBrainz for official tags and cover art, rename and
-organize files into tidy folders, and let new music from your downloads folder
-be matched and filed for you. Your files are updated **safely**, and anything
-Codetta does can be **undone**.
-
-**Then play it.** Codetta is a music server and a player too. Your albums get pages of their
-own, with Hi-Res and Lossless badges, and **mixes build themselves from how you listen**: a
-Morning Mix, On Repeat, Discovery, your favourite genres and artists, or mixes of your own making. Its own player has a
-queue, lyrics that follow the song word by word, and **Autoplay** that keeps similar songs coming.
-Symfonium, Feishin and other Subsonic apps play straight from Codetta as well, with your
-favourites, playlists and mixes. Use it
-next to [Navidrome](https://www.navidrome.org/), Jellyfin or Plex (they pick up every change
-straight away), or on its own: everything stays on your server.
+It lives on your server, next to your music. **Open it on your laptop or phone, fix what's wrong, and
+press play.** Your files are updated safely, and anything Codetta does can be undone. Use it alongside [Navidrome](https://www.navidrome.org/), Jellyfin or Plex, or on its own.
 
 > [!NOTE]
 > **This is Codetta 1.0.** It's careful with your files and used daily on real libraries, but keep a
-> backup of your music, as you would with any tool that edits files. What's new is in the
-> [changelog](CHANGELOG.md).
+> backup of your music, as you would with any tool that edits files.
 
 > **Codetta is AI-Assisted.** I understand the controversy surrounding AI usage in software. I prioritize transparency, hence the disclaimer for those who do not favor AI. This project is assisted by Claude Code.
 
@@ -93,27 +65,20 @@ EOF
 docker compose up -d
 ```
 
-Open `http://<your-server>:8111` and create your account. A few short setup
-steps follow (online features, folder naming, Auto-match, the inbox, optional
-integrations). Each can be skipped and changed later. Coming from an older version? Update as usual: 1.0 was tested
-with settings from every release before it.
+Open `http://<your-server>:8111`, create your account and follow a few short setup steps. The
+[install guide](docs/install.md) covers everything else, including updates.
 
-Runs on Intel/AMD and ARM, from a Raspberry Pi 4 up: about a 40 MB download
-and 70 MB of memory (about 130 MB at 100,000 tracks), and no disk activity when idle. The
-[install guide](docs/install.md) walks through every step, including updates.
-
-No server? Run it on your own computer instead: `pipx install codetta`
-(or `sudo snap install codetta` on Ubuntu), then `codetta`
-([details](docs/install.md#on-your-own-computer)).
+Runs on Intel/AMD and ARM, from a Raspberry Pi 4 up, in about 70 MB of memory. No server?
+`pipx install codetta` or `sudo snap install codetta`, then `codetta`
+([on your own computer](docs/install.md#on-your-own-computer)).
 
 ## Look after your library
 
 ### Fix tags, one track or a whole album
 
-Select tracks and change only what you need, or fill in one track and **Save to folder** to apply
-exactly those changes to the whole album, cover art included. You see every change before anything
-is written. Tag tools handle the tedious parts: tags from file names, paste a tracklist, fix garbled
-text, change case, lyrics, ReplayGain.
+Change only what you need, or fill in one track and save it to the whole folder, cover art included.
+You see every change before it's written. Tag tools do the tedious parts: tags from file names, a pasted
+tracklist, garbled text, lyrics and ReplayGain.
 
 <p align="center">
   <img src="docs/media/fix-an-album.webp" alt="Adding a genre and cover art on one track of Vespertine, then saving them to all twelve tracks in the folder" width="900">
@@ -121,102 +86,65 @@ text, change case, lyrics, ReplayGain.
 
 ### Match albums on MusicBrainz
 
-Official titles, credits, dates, labels and cover art for any album folder, reviewed per file before
-anything is written. Switch editions, set the edition you prefer, and match loose songs or untagged
-files by sound. Discogs, Deezer and iTunes step in for albums MusicBrainz doesn't have.
+Official titles, credits, dates and covers, reviewed file by file. Pick your edition, or match loose
+songs by sound. Discogs, Deezer and iTunes help with what MusicBrainz doesn't have.
 
 <p align="center">
   <img src="docs/media/match.webp" alt="Matching Rumours on MusicBrainz: the releases found, the one picked, then Other editions to switch to a CD edition, with the changes listed per file" width="900">
 </p>
 
-### Organize, auto-match, keep it healthy
-
-- **Organize** renames and moves files from their tags with a pattern like `{albumartist}/{album} ({year})/{disctrack} {title}`, with a preview first.
-- **Auto-match** works through the music you already have in the background, album by album, and writes only confident matches.
-- **Library health** finds albums your player shows split in two, missing tracks and covers, damaged audio, and real duplicates (and keeps the best copy), with one-tap fixes.
-- **Replace a song's file** with a better copy, and its tags, cover, plays and playlists stay.
-
-<p align="center">
-  <img src="docs/media/tidy.webp" alt="Turning on Auto-match with tags, names and folders in Settings, previewing the new file names, then the Auto-match card on the Library page as it starts on the albums" width="900">
-</p>
-
 ### Bring in new music
 
-Point Codetta at your downloads folder. It groups what arrives into albums, matches each one (by tags,
-or by sound) and files it with your folder pattern, on its own or after a quick review. You can also
-import from your computer or phone.
+Point Codetta at your downloads folder. It matches what arrives and files it in the right place, on its
+own or after a quick look from you.
 
 <p align="center">
   <img src="docs/media/inbox.webp" alt="The inbox with four downloaded songs: three matched to their albums, one of them already in the library, one not found. Reviewing Hyperballad and writing its tags from Björk's Post" width="900">
 </p>
 
-### Search, and search beyond your library
+### And keep it tidy
 
-Search the whole library by any tag (`genre: rap, hip-hop`, `artist: drake year: 2024`) and edit the
-results like a folder. Start with a bang to search elsewhere from the same box: `!mb` MusicBrainz,
-`!dg` Discogs, `!dz` Deezer, `!it` iTunes. Albums you already have are marked.
-
-<p align="center">
-  <img src="docs/media/bangs.webp" alt="Typing !mb in the search bar: the MusicBrainz chip, then artists and releases for Fleetwood Mac from MusicBrainz" width="900">
-</p>
-
-### Copy tags from one song to others
-
-Right-click a song or a folder (long-press on a phone), **Copy tags…**, then **Paste** them onto
-other songs: the quick fix for strays that split an album in two in your player.
-
-<p align="center">
-  <img src="docs/media/copy-paste.webp" alt="Copying the album, date and genre from Second Hand News, then pasting them onto two stray tracks tagged Rumours (2004 Remaster), with every change listed before saving" width="900">
-</p>
+- **Organize** renames and moves files with a pattern like `{albumartist}/{album} ({year})/{disctrack} {title}`.
+- **Auto-match** works through the music you already have, and writes only confident matches.
+- **Library health** finds split albums, missing covers and tracks, damaged audio and duplicates.
+- **Replace a song's file** with a better copy, and its tags, cover, plays and playlists stay.
+- **Search** by any tag (`genre: rap year: 2024`), and beyond your library with `!mb`, `!dg`, `!dz` or `!it`.
 
 ## Listen to it
 
 ### Mixes that build themselves
 
-From what you play and when, Codetta makes mixes: **Morning, Afternoon, Evening and Night**,
-**On Repeat**, **Discovery**, **Essentials**, **New in Your Library**, **Forgotten Gems**, mixes of
-your top **genres and artists** that change every Monday, and **Daily, Weekly, Monthly and Yearly
-Mixes** if you switch them on. **Make a mix** of your own from decades, genres, artists and tempo.
-Each has its own cover, in Codetta and in your music apps. They're worked out on your server, from
-your own listening, and you choose which ones you get.
+Morning Mix, On Repeat, Discovery, Forgotten Gems, your top genres and artists: all made on your server,
+from how you listen, each with its own cover. Or make your own from decades, genres, artists and tempo.
 
 <p align="center">
   <img src="docs/media/mixes.webp" alt="The Mixes shelf in Home, with a cover for each mix, then opening the Hip-Hop Mix and pressing Play" width="900">
 </p>
 
-### Home, like a music app
+### Every genre has a family
 
-**Home** opens with what you played last, then your favourites, most played, playlists,
-genres, and every album with a page of its own: big cover, Play and Shuffle, a few lines about
-the album, and a badge for each song (**Hi-Res**, **Lossless**, or the format and bitrate).
-**Artists** have pages too, with their top songs, albums, a bio, similar artists and the albums you
-don't have yet. **Rate** songs and albums with one to five stars, and your mixes follow.
+A genre's page has its albums, its songs, and a tree of where it comes from and what grew out of it, with a
+few words about each. Trap and Drill sit under Hip-Hop, and Neo Soul under Soul.
+
+<p align="center">
+  <img src="docs/media/genre-tree.webp" alt="Opening Hip-Hop from Genres: what it is, its albums and songs, and the family tree at the bottom, then Trap's own page with the way down to it" width="900">
+</p>
+
+### Artists and albums, like a music app
+
+Top songs, bios, similar artists, and the albums you don't have yet. Every song has a badge for its quality,
+and you can rate songs and albums. **Paste a playlist link** from Spotify, Apple Music or Deezer to make it
+from the songs you have, or **Shazam a song on your phone** and find it in Codetta
+([beta](docs/song-recognition.md)).
 
 <p align="center">
   <img src="docs/media/artist-page.webp" alt="Going from Rumours to Fleetwood Mac's page: their picture and bio, similar artists, top songs, albums, and the albums not in the library yet" width="900">
 </p>
 
-**Paste a playlist link** from Spotify, Apple Music or Deezer, or just a list of songs, and Codetta makes
-the playlist from the songs you have. Hear something you like? **Shazam it on your phone** and it comes
-to Codetta ([beta](docs/song-recognition.md)).
-
-<p align="center">
-  <img src="docs/media/playlist-link.webp" alt="Pasting a list of six songs into Import: five are found in the library, one isn't, and the playlist is made with its own cover" width="900">
-</p>
-
-<p align="center">
-  <img src="docs/media/album-page.webp" alt="Opening Blond from Recently played in Home: the album page with its Hi-Res and Lossless badges, then playing the album, with Up next in the panel on the right" width="900">
-</p>
-
 ### A player of its own
 
-Press play anywhere and Codetta plays it: on a desktop, a player bar along the bottom with **Up
-next** and the **lyrics** beside your library; on a phone, a full-screen player coloured by the
-cover. Synced lyrics follow the song **word by word**. When the queue runs out, **Autoplay** carries
-on with songs that go with it: the same artists and the ones they feature, similar artists, the
-same years and genres, and what you tend to play together. Albums can have **animated covers**,
-from Apple Music or your own `cover.mp4`. Stop on one device and **pick up where you left off** on
-another. [More →](docs/features.md#listen)
+Up next, lyrics that follow the song **word by word**, and animated covers. When the queue runs out,
+**Autoplay** carries on with songs that fit. Stop on one device and pick up where you left off on another.
 
 <p align="center">
   <img src="docs/media/player.webp" alt="Playing a song on a desktop: the player bar along the bottom, Up next and the lyrics following the song word by word in the panel on the right, then the big player with its lyrics" width="900">
@@ -224,12 +152,8 @@ another. [More →](docs/features.md#listen)
 
 ### On your phone, and in your music apps
 
-Add Codetta to your Home Screen and it opens like an app, on a home made for listening: what you
-played last, your mixes, and Home, Library and Search along the bottom. Pages slide, sheets drag
-down to close, and a swipe on a song queues it. Or switch on music apps, and
-**Symfonium, Feishin, Narjo, Arpeggi, ARVIO** (on your TV) and other Subsonic apps play straight
-from Codetta: covers, lyrics, favourites, playlists, mixes, offline downloads and similar-song
-radio. [More →](docs/music-apps.md)
+Add Codetta to your Home Screen and it feels like an app. Or play from it in **Symfonium, Feishin, Narjo**
+and other Subsonic apps, with your favourites, playlists and mixes. [More →](docs/music-apps.md)
 
 <p align="center">
   <img src="docs/media/phone-listening.webp" alt="Codetta on a phone, opened from the Home Screen: the listening home, the Morning Mix with its cover, then the full-screen player and what's up next" width="320">
@@ -237,32 +161,17 @@ radio. [More →](docs/music-apps.md)
 
 ### For everyone at home
 
-Add the people you live with: each gets their own favourites, playlists, plays, mixes and
-scrobbling, in the page and in their music apps, and playlists can be shared. They can play everything and change nothing, or
-you can let someone you trust **manage the library** too. Everyone can sign in with **single
-sign-on** (Authentik, Authelia, Keycloak and others), and plays can go to **ListenBrainz** or
-**Last.fm**. Moving from Navidrome? Each person brings their favourites, ratings, plays and
-playlists along. [More →](docs/features.md#sharing-with-your-household)
+Everyone gets their own favourites, plays, mixes and playlists, and can share the ones they like. They can
+play everything and change nothing, unless you let them manage the library too. Sign in with single sign-on, send plays to
+ListenBrainz or Last.fm, and bring your history over from Navidrome.
+[More →](docs/features.md#sharing-with-your-household)
 
 ## Built for your server
 
-### Safe and private by design
-
-- **Verified writes:** every save goes to a temporary copy that's checked before it replaces the original.
-- **Undo anything** from Activity, across restarts. Deleted files wait 30 days in Recently deleted.
-- **Backup and restore** from Settings: one file with your accounts, favourites, plays, playlists and settings.
-- **Offline by default:** no tracking or telemetry; every online service is off until you turn it on, and says exactly what it sends. See [PRIVACY.md](PRIVACY.md) and [SECURITY.md](SECURITY.md).
-
-### Fits your setup
-
-- **Music servers:** keep Navidrome, Jellyfin, Emby, Plex or Lyrion if you like them: they read Codetta's tags and rescan straight after every change. [More →](docs/media-servers.md)
-- **Lidarr:** rescans after Codetta's edits, and Codetta warns about settings that would undo them. [More →](docs/lidarr.md)
-- **Autoplay:** songs that fit what just played: the same people, similar artists (ListenBrainz, Deezer), the same era and genres, with a lift from AudioMuse-AI. [More →](docs/autoplay.md)
-- **Alexa:** play your library on an Echo ("Alexa, open home jukebox") with the free AskNavidrome skill. [How →](docs/alexa.md)
-- **Your dashboard:** Codetta's numbers on Homepage, or anything that reads JSON. [More →](docs/dashboard.md)
-- **Your terminal:** `codetta tag` for quick edits, with the same safe writes and undo. [More →](docs/cli.md)
-- **Your phone:** big touch targets, a full-screen editor and player, notifications through ntfy, Gotify or a webhook.
-- **Optional:** Soulseek through your own slskd. [More →](docs/features.md#soulseek-through-slskd)
+- **Safe:** every save is checked on a copy before it replaces the original, and you can undo it from Activity.
+- **Private:** no tracking, and every online service is off until you turn it on. [Privacy](PRIVACY.md) · [Security](SECURITY.md)
+- **Backed up:** one file holds your accounts, favourites, plays, playlists and settings.
+- **Fits in:** [media servers](docs/media-servers.md), [Lidarr](docs/lidarr.md), [Alexa](docs/alexa.md), [dashboards](docs/dashboard.md), [the terminal](docs/cli.md), and Soulseek [through slskd](docs/features.md#soulseek-through-slskd).
 
 [**See every feature →**](docs/features.md#every-feature-at-a-glance)
 
@@ -289,49 +198,46 @@ playlists along. [More →](docs/features.md#sharing-with-your-household)
 
 ## What's new
 
-Every change is in the [changelog](CHANGELOG.md) and on [GitHub Releases](https://github.com/gavndev/codetta/releases);
-inside Codetta, **What's new** shows the notes for your version. Found a bug? [Open an issue](https://github.com/gavndev/codetta/issues).
+Every change is in the [changelog](CHANGELOG.md), and inside Codetta under **What's new**.
 
 ## Contributing
 
 Bug reports, ideas and pull requests are all welcome. [Open an issue](https://github.com/gavndev/codetta/issues)
-(even a quick "this confused me" helps), or read [CONTRIBUTING.md](CONTRIBUTING.md) and
-[ARCHITECTURE.md](ARCHITECTURE.md) before writing code. Testing new releases and improving the docs
-help just as much. Forks are welcome too; please give yours a different name.
+(even a quick "this confused me" helps), or read [CONTRIBUTING.md](CONTRIBUTING.md) before writing code.
+Forks are welcome too; please give yours a different name.
 
 ## Support
 
-Codetta is free and open source, and it stays that way. If it's saved you some time and you'd like
-to say thanks, there's a tip jar on [Ko-fi](https://ko-fi.com/gavndev). A star on GitHub or telling a
-friend helps just as much.
+Codetta is free and open source, and it stays that way. If it's saved you some time, there's a tip jar on
+[Ko-fi](https://ko-fi.com/gavndev). A star or telling a friend helps just as much.
 
 ## License
 
-Codetta is free software under the [GNU AGPL v3.0](LICENSE) (or later): use it,
-study it, change it and share it. If you run a modified version for others, you
-must share your changes under the same license.
+[GNU AGPL v3.0](LICENSE) or later: use it, study it, change it and share it. If you run a modified version
+for others, you must share your changes under the same license.
 
-Codetta was created by Gavin Griggs.  
 Copyright (C) 2026 Gavin Griggs and contributors.
 
 ## Thanks
 
 To everyone who reported a bug, shaped a feature or sent a fix:
 
-- [BernoldM](https://github.com/BernoldM): a detailed report on iTunes matching ([#3](https://github.com/gavndev/codetta/issues/3)) whose six suggestions all made it into Codetta
-- [lalinsky](https://github.com/lalinsky), AcoustID's maintainer: the heads-up about AcoustID's user keys ([#6](https://github.com/gavndev/codetta/issues/6)) that led to connecting your own AcoustID account, before lookups need it in 2027
-- [EddieFAF](https://github.com/EddieFAF): asked for release type, label and catalog number in folder names ([#8](https://github.com/gavndev/codetta/issues/8)), which got their own buttons in 0.15.5
-- [ope_poe](https://www.reddit.com/user/ope_poe): asked whether Codetta works with Lyrion Music Server, which became the fifth music server it can tell to rescan, in 0.16.0
-- [Thedevelop3r](https://github.com/Thedevelop3r) (Bilal Amjad): Codetta's first code contribution ([#9](https://github.com/gavndev/codetta/pull/9)), fixing a cover save that failed when tags were saved to the same song at the same moment, and a crash on odd cover links
-- [jpjpjunior](https://github.com/jpjpjunior): speed ideas ([#25](https://github.com/gavndev/codetta/pull/25)) that made covers in music apps, Home and playlists lighter on the server, and fixes for more than one library in the music folder ([#26](https://github.com/gavndev/codetta/issues/26), [#27](https://github.com/gavndev/codetta/pull/27), [#28](https://github.com/gavndev/codetta/pull/28), [#29](https://github.com/gavndev/codetta/pull/29))
-- [Music47ell](https://github.com/Music47ell) (Ahmet ALMAZ): found and fixed why tags couldn't be saved on some network and cloud mounts ([#57](https://github.com/gavndev/codetta/pull/57))
+- [BernoldM](https://github.com/BernoldM): six suggestions for iTunes matching, all now in Codetta ([#3](https://github.com/gavndev/codetta/issues/3))
+- [lalinsky](https://github.com/lalinsky), AcoustID's maintainer: the heads-up about AcoustID's user keys ([#6](https://github.com/gavndev/codetta/issues/6))
+- [EddieFAF](https://github.com/EddieFAF): release type, label and catalog number in folder names ([#8](https://github.com/gavndev/codetta/issues/8))
+- [ope_poe](https://www.reddit.com/user/ope_poe): the question that brought Lyrion Music Server support
+- [Thedevelop3r](https://github.com/Thedevelop3r) (Bilal Amjad): Codetta's first code contribution, safer cover saves ([#9](https://github.com/gavndev/codetta/pull/9))
+- [jpjpjunior](https://github.com/jpjpjunior): lighter covers ([#25](https://github.com/gavndev/codetta/pull/25)), and more than one library in the music folder ([#26](https://github.com/gavndev/codetta/issues/26), [#27](https://github.com/gavndev/codetta/pull/27), [#28](https://github.com/gavndev/codetta/pull/28), [#29](https://github.com/gavndev/codetta/pull/29))
+- [Music47ell](https://github.com/Music47ell) (Ahmet ALMAZ): saving tags on network and cloud mounts ([#57](https://github.com/gavndev/codetta/pull/57))
 
-Found a bug or have an idea? [Open an issue](https://github.com/gavndev/codetta/issues) and you could be next on this list.
+[Open an issue](https://github.com/gavndev/codetta/issues) and you could be next on this list.
 
 Codetta stands on [mutagen](https://github.com/quodlibet/mutagen), [FastAPI](https://fastapi.tiangolo.com/),
 the [Schibsted Grotesk](https://github.com/schibsted/schibsted-grotesk) typeface and
 [MusicBrainz Picard](https://picard.musicbrainz.org/docs/mappings/)'s tag mappings.
 
 Made by [Gavin Griggs](https://gavingriggs.me).
+
+<a href="https://alternativeto.net/software/codetta/about/?utm_source=badge&utm_medium=referral"><img alt="Codetta | AlternativeTo" src="https://alternativeto.net/static/badges/badge-compact-color.svg"></a>
 
 <sub>The header, screenshots and clips show real releases for illustration: the covers belong to their artists and labels, and the audio files are silent stand-ins.</sub>

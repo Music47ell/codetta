@@ -1186,6 +1186,9 @@ page further in, under **More tag tools** and **More**:
 - **Copy tags…** and **Paste tags…**: pick tags to copy from a song (or the songs in a folder),
   then paste them onto any other songs or folder. You see every change before it's written, and
   Activity can undo it. A folder's ⋯ menu and the selection bar have Copy and Paste too.
+
+  <p align="center"><img src="media/copy-paste.webp" alt="Copying the album, date and genre from Second Hand News, then pasting them onto two stray tracks tagged Rumours (2004 Remaster), with every change listed before saving" width="900"></p>
+
 - **Get info:** format, bit depth, sample rate, bitrate, size, tag type, cover size and where it is.
 - **Download** (tracks): the file itself, tags and cover included. With several tracks
   selected, **Download as .zip** gets them all in one file.
