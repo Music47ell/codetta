@@ -18,11 +18,9 @@ import { openQuality } from "./quality.js";
 
 // ---- Inbox: new music waiting to be filed -------------------------------------------------------------
 
-const inboxState = { data: null, timer: null, settingsOpen: false, open: new Set(), tab: "" }; // open: albums whose songs are shown; tab: the one group shown ("" = everything)
-const INBOX_LABELS = {
-  downloading: "Arriving", waiting: "Waiting", matching: "Looking up…", ready: "Ready to file", review: "Check match", nomatch: "Not found",
-  local: "Files by its tags", filed: "Filed", skipped: "Skipped", error: "Problem",
-};
+const inboxState = { data: null, timer: null, settingsOpen: false, open: new Set(), allSongs: new Set(), allFiled: false, tab: "" }; // open: albums with their details shown; tab: the one group shown ("" = everything)
+const TABS_FROM = 6; // fewer albums than this, and you can see them all anyway
+const SONGS_SHOWN = 5, FILED_SHOWN = 4;
 // The tabs (#61): one for each thing an album can need, in the order the page lists them.
 const INBOX_TABS = [
   ["coming", "On the way", ["downloading", "waiting", "matching"]], ["ready", "Ready to file", ["ready"]], ["review", "Check match", ["review"]],
@@ -123,11 +121,8 @@ function reviewInboxGroup(g) {
   });
 }
 
-const HAVE_IT = "You already have this one. Replace it, or keep both."; // routes/inbox.py's note: the chips and buttons say it
-
-/** "MP3 320 → FLAC": what replacing it would change, for the better or not. */
-const copyChip = (q) => (q && q.verdict !== "same" ? h("span", { class: `inbox-chip copy-${q.verdict}` },
-  { better: "Better quality", worse: "Lower quality", other: "Another format" }[q.verdict], h("span", { class: "copy-what", translate: "no" }, ` ${q.old} → ${q.new}`)) : null);
+const HAVE_IT = "You already have this one. Replace it, or keep both."; // routes/inbox.py's note: the row and its buttons say it
+const LOSSY = "It matched, but it looks made from a lossy copy, so it wasn't filed by itself."; // the same: "Sound" says it
 
 /** Before the new copy takes the place of the one you have: both side by side, and what happens to what's
  *  yours. true: replace it. false: the second button. null: neither. */
@@ -160,6 +155,7 @@ export function toastFiled(res) {
 /** "All 40 · Ready to file 12 · Check match 3 · Problem 1": one tab per group that has something in it. The one
  *  you're on stays when its last album leaves, so the list never jumps to another under your finger. */
 function inboxTabs(groups) {
+  if (groups.length < TABS_FROM && !inboxState.tab) return null;
   const tabs = INBOX_TABS.map(([id, label]) => [id, label, groups.filter((g) => inTab(g, id)).length]).filter(([id, , n]) => n || id === inboxState.tab);
   if (tabs.length < 2 && !inboxState.tab) return null;
   const tab = (id, label, n) => h("button", { type: "button", "aria-pressed": String(inboxState.tab === id), "data-tab": id, onclick: () => {
@@ -174,11 +170,29 @@ function inboxTabs(groups) {
     tab("", "All", groups.length), tabs.map((t) => tab(...t))));
 }
 
+/** In the header: bringing music in, and what you rarely need behind ⋯. */
+function inboxTools() {
+  const go = (fn) => () => { closeDialog($("#inbox-dialog")); fn(); };
+  const add = (e) => (skReady() ? openToolsMenu(e.currentTarget, [
+    { icon: "upload", label: "Import", title: "Songs, folders or a .zip from this device", run: () => pickImport() },
+    { icon: "slskd", label: "Soulseek", title: "Search for music there", run: go(() => openSoulseek()) }]) : pickImport());
+  const check = async (btn) => { await working(btn, loadInbox); toast("The Inbox is up to date"); };
+  return [h("button", { class: "icon-btn", type: "button", "aria-label": "Add music", title: "Add music", onclick: add }, icon("plus")),
+    h("button", { class: "icon-btn", type: "button", "aria-label": "More", title: "More", onclick: (e) => {
+      const btn = e.currentTarget;
+      openToolsMenu(btn, [{ icon: "refresh", label: "Check again", title: "Look in the folder now", run: () => check(btn) },
+        { icon: "gear", label: "Inbox settings", run: go(() => openSettings("inbox")) }]);
+    } }, icon("more"))];
+}
+
 function renderInbox() {
   const d = inboxState.data;
   inboxState.drawn = inboxShape(d);
   const body = $("#inbox-body");
   refreshInboxBadge(d);
+  const settled = d.settings.folder && d.folder_exists && !inboxState.settingsOpen;
+  setKids($("#inbox-tools"), settled ? inboxTools() : null);
+  $("#inbox-foot").hidden = false;
   if (!d.settings.folder || !d.folder_exists || inboxState.settingsOpen) {
     api("GET", "/api/browse?path=").catch(() => ({ folders: [] })).then((root) => {
       const form = h("form", { class: "inbox-settings" },
@@ -213,9 +227,9 @@ function renderInbox() {
         h("div", { class: "mb-cand-meta" }, plural(g.files, "file"))));
     }
   };
-  const section = (title, list, extra = null) => (list.length ? h("section", { class: "inbox-section" },
+  const section = (title, list, extra = null, foot = null) => (list.length ? h("section", { class: "inbox-section" },
     h("div", { class: "inbox-section-head" }, h("h3", {}, title, h("span", { class: "inbox-n" }, String(list.length))), extra),
-    h("div", { class: "inbox-list" }, list.map(safeItem))) : null);
+    h("div", { class: "inbox-list" }, (foot ? list.slice(0, FILED_SHOWN) : list).map(safeItem)), foot) : null);
   const is = (...statuses) => d.groups.filter((g) => statuses.includes(g.status));
   const filed = is("filed");
   if (!d.groups.length) inboxState.tab = "";
@@ -226,23 +240,20 @@ function renderInbox() {
   const dismissAll = filed.length > 1 ? h("button", { class: "link-btn", type: "button", "data-act": "dismiss-all",
     onclick: (e) => inboxAction("/api/inbox/dismiss-all", {}, () => toast(`Dismissed ${plural(filed.length, "filed album")}`, "success"), e.currentTarget) }, "Dismiss all") : null;
   setKids(body,
-    h("div", { class: "inbox-head" },
-      d.groups.length ? null : h("p", { class: "mb-lead" }, `Nothing new in ${inboxLabel(d.settings.folder)}. When an album lands there, it shows up here.`),
-      h("div", { class: "inbox-tools" },
-        h("button", { class: "btn small with-icon", type: "button", onclick: () => pickImport() }, icon("upload"), "Import"),
-        skReady() ? h("button", { class: "btn small with-icon", type: "button", onclick: () => { closeDialog($("#inbox-dialog")); openSoulseek(); } },
-          icon("slskd"), "Soulseek") : null,
-        h("button", { class: "btn small with-icon", type: "button", onclick: () => { closeDialog($("#inbox-dialog")); openSettings("inbox"); } },
-          icon("gear"), "Settings"))),
+    d.groups.length ? null : h("div", { class: "inbox-empty" },
+      h("span", { class: "inbox-empty-icon", "aria-hidden": "true" }, icon("inbox")),
+      h("h3", {}, "Nothing new"),
+      h("p", { class: "hint" }, `When an album lands in ${inboxLabel(d.settings.folder)}, it shows up here.`),
+      h("button", { class: "btn with-icon", type: "button", onclick: () => pickImport() }, icon("upload"), "Import music")),
     inboxTabs(d.groups),
     // On a tab its name says it all: just the list. Everything together comes in three parts.
     ...(tab ? [shown.length ? h("section", { class: "inbox-section one" },
       tab === "filed" && dismissAll ? h("div", { class: "inbox-section-head" }, h("span", { class: "spacer" }), dismissAll) : null,
       h("div", { class: "inbox-list" }, shown.map(safeItem))) : h("p", { class: "inbox-tab-empty" }, "Nothing here right now.")] : [
       section("On the way", is("downloading", "waiting", "matching")),
-      section("Needs you", [...ready, ...is("review", "nomatch", "local", "error")],
-        d.settings.auto ? h("span", { class: "hint" }, "Confident matches are filed automatically.") : null),
-      section("Filed", filed, dismissAll),
+      section("Needs you", [...ready, ...is("review", "nomatch", "local", "error")]),
+      section("Filed", filed, dismissAll, filed.length > FILED_SHOWN && !inboxState.allFiled ? h("button", { class: "link-btn inbox-all", type: "button",
+        onclick: () => { inboxState.allFiled = true; renderInbox(); } }, tr("Show all {n}", { n: filed.length.toLocaleString() })) : null),
       section("Skipped", is("skipped"))]));
   const tabs = $(".inbox-tabs", body);
   if (tabs) tabs.scrollLeft = tabsAt;
@@ -250,14 +261,12 @@ function renderInbox() {
   // The button for what's in front of you: on its own tab, a problem's is "Try again".
   const retry = tab === "error" && shown.length;
   const file = ready.length && ["", "ready"].includes(tab);
-  setKids($("#inbox-foot"),
-    h("button", { class: "btn", type: "button", "data-act": "check-inbox", onclick: (e) => working(e.currentTarget, loadInbox) }, "Check again"),
-    h("span", { class: "spacer" }),
+  $("#inbox-foot").hidden = !retry && !file; // only there when there's something to do for all of them
+  setKids($("#inbox-foot"), h("span", { class: "spacer" }),
     retry ? h("button", { class: "btn primary", type: "button", "data-act": "retry-problems",
       onclick: (e) => inboxAction("/api/inbox/retry-problems", {}, null, e.currentTarget) }, `Try again on ${plural(shown.length, "problem")}`)
       : file ? h("button", { class: "btn primary", type: "button", "data-act": "accept-ready", onclick: (e) => inboxAction("/api/inbox/accept-ready", {}, (res) =>
-      toastFiled(res), e.currentTarget) },
-      `File ${plural(ready.length, "confident match", "confident matches")}`) : h("button", { class: "btn", type: "button", "data-close": true }, "Close"));
+        toastFiled(res), e.currentTarget) }, `File ${plural(ready.length, "confident match", "confident matches")}`) : null);
   restoreWorking(body, $("#inbox-foot"));
 }
 
@@ -275,13 +284,18 @@ function inboxName(g) {
 
 const SONG_STATES = { done: "Done", waiting: "Waiting", failed: "Didn't arrive" };
 
-/** What's in the album, song by song (with how far each is, while it arrives), and where it is. */
+/** What's in the album, song by song (with how far each is, while it arrives). */
 function inboxSongs(g) {
   const songs = g.transfer?.songs || g.paths.map((p) => ({ name: p.split("/").pop() }));
-  return [h("ul", {}, songs.map((s) => h("li", { class: s.state || "" },
+  const all = inboxState.allSongs.has(g.key) || songs.length <= SONGS_SHOWN + 1;
+  const flip = (e) => {
+    inboxState.allSongs[all ? "delete" : "add"](g.key);
+    setKids(e.currentTarget.closest(".inbox-songs"), inboxSongs(inboxState.data.groups.find((x) => x.key === g.key) || g));
+  };
+  return [h("ul", {}, (all ? songs : songs.slice(0, SONGS_SHOWN)).map((s) => h("li", { class: s.state || "" },
     h("span", { class: "inbox-song", dir: "auto" }, s.name.replace(/\.[^.]+$/, "")),
     s.state ? h("span", { class: "inbox-song-state" }, SONG_STATES[s.state] || `${Math.round(s.progress * 100)}%`) : null))),
-  h("p", { class: "hint inbox-where", dir: "auto" }, inboxLabel(g.key))];
+  songs.length > SONGS_SHOWN + 1 ? h("button", { class: "link-btn", type: "button", onclick: flip }, all ? tr("Show less") : tr("Show all {n}", { n: songs.length.toLocaleString() })) : null];
 }
 
 const arrivingText = (t) => [`${t.finished} of ${plural(t.files, "song")}`, etaText(t.eta)].filter(Boolean).join("\u00a0· ");
@@ -300,9 +314,11 @@ function inboxItem(g, d) {
   // You have it already: which one stays? Replacing it is the obvious thing only when the new one sounds better.
   const copy = !!g.owned?.same && ["ready", "review", "nomatch", "local"].includes(g.status);
   const better = copy && g.owned.quality?.verdict === "better";
+  const choose = copy && !better && ["ready", "review"].includes(g.status); // your call: the choices are in its details
   const replace = async (el) => { if (await askReplace(g)) inboxAction("/api/inbox/accept", { key: g.key, replace: true }, toastOne, el); };
+  const openYours = () => { closeDialog($("#inbox-dialog")); navigate(g.owned.folder); };
   // One clear thing to do, and the rest behind ⋯.
-  const main = better ? btn("Replace…", (e) => replace(e.currentTarget), true, "replace") : copy && g.status !== "nomatch" && g.status !== "local" ? btn("Review", review, true) : {
+  const main = better ? btn("Replace…", (e) => replace(e.currentTarget), true, "replace") : choose ? btn("Choose", () => show(), true) : {
     ready: () => btn("File", (e) => accept(e.currentTarget), true, "accept"),
     local: () => btn(copy ? "Keep both" : "File", (e) => accept(e.currentTarget), true, "accept"),
     review: () => btn("Review", review, true),
@@ -325,7 +341,8 @@ function inboxItem(g, d) {
     copy && !better ? { icon: "swap", label: "Replace…", title: "Put this copy in place of the one you have", run: () => replace(el) } : null,
     g.status === "review" && !copy ? { icon: "check", label: "Use this match", run: () => accept(el) } : null,
     g.status === "nomatch" && !copy ? { icon: "tag", label: "Keep its own tags", run: () => accept(el) } : null,
-    g.owned ? { icon: "folder", label: "Open the one in your library", run: () => { closeDialog($("#inbox-dialog")); navigate(g.owned.folder); } } : null,
+    choose ? { icon: "search", label: "Review", run: review } : null,
+    g.owned ? { icon: "folder", label: "Open the one in your library", run: openYours } : null,
     ["ready", "review", "nomatch", "local", "error"].includes(g.status)
       ? { icon: "next", label: "Skip", title: "Leave it where it is", run: () => inboxAction("/api/inbox/skip", { key: g.key }, null, el) } : null,
     g.status === "filed" ? { icon: "close", label: "Dismiss", title: "Take it off this list (the album stays in your library)",
@@ -335,44 +352,68 @@ function inboxItem(g, d) {
       ? { icon: "trash", label: "Remove", danger: true, run: () => remove(el) } : null,
   ].filter(Boolean);
   const extras = more(null).length;
-  const rel = g.release;
-  const pick = copy && g.note === HAVE_IT; // found for certain, and you have it: the chip that says so is enough
+  const rel = g.release, n = t?.files || g.files, id = `ibx-${g.key}`;
   // The release's cover, or (still in the inbox) the one in the files themselves.
   const own = g.status !== "filed" && g.paths.length ? `/api/art?path=${encodeURIComponent(g.paths[0])}&size=250` : null; // a thumbnail, not the original
-  const n = t?.files || g.files;
-  const songs = h("div", { class: "inbox-songs", hidden: !inboxState.open.has(g.key) }, inboxState.open.has(g.key) ? inboxSongs(g) : null);
-  const facts = rel ? mbMeta(rel) : plural(n, "song");
-  const showSongs = g.status === "filed" ? null : h("button", { class: "link-btn inbox-toggle", type: "button", "aria-expanded": String(!songs.hidden),
-    onclick: (e) => {
-      const on = songs.hidden;
-      inboxState.open[on ? "add" : "delete"](g.key);
-      setKids(songs, on ? inboxSongs(inboxState.data.groups.find((x) => x.key === g.key) || g) : null);
-      songs.hidden = !on;
-      e.currentTarget.setAttribute("aria-expanded", String(on));
-      e.currentTarget.textContent = on ? tr("Hide songs") : tr("Show songs");
-    } }, songs.hidden ? "Show songs" : "Hide songs");
-  const note = t ? "" : g.status === "filed" ? (g.dest ? tr("In {folder}", { folder: g.dest }) : g.note) : pick ? "" : g.note;
-  return h("div", { class: `inbox-item ${g.status}`, "data-key": g.key },
-    rel?.id && d.online ? mbThumb(rel.id, 250, own) : mbThumb(null, 250, own),
-    h("div", { class: "inbox-main" },
-      h("div", { class: "inbox-title", dir: "auto" }, name),
-      g.artist ? h("div", { class: "inbox-artist", dir: "auto" }, g.artist) : null,
-      t ? null : h("div", { class: "mb-cand-meta" }, facts),
-      t ? h("div", { class: "inbox-arriving" }, progressBar(t.progress, arrivingText(t)), h("p", { class: "hint inbox-hint" }, arrivingHint(t)))
-        : g.status === "filed" ? null : h("div", { class: "inbox-status" },
-          pick ? null : h("span", { class: `inbox-chip ${g.status}` }, INBOX_LABELS[g.status] || g.status, g.score != null && !["skipped", "error"].includes(g.status) ? ` · ${g.score}%` : ""),
-          sourceBadge(rel),
-          g.owned ? h("button", { class: "inbox-chip owned", type: "button", title: `Open ${g.owned.folder}`,
-            onclick: () => { closeDialog($("#inbox-dialog")); navigate(g.owned.folder); } },
-          `Already in your library (${plural(g.owned.tracks, "song")})`) : null,
-          copyChip(g.owned?.quality),
-          g.lossy ? h("button", { class: "inbox-chip owned", type: "button", title: "See why",
-            onclick: () => openQuality({ paths: g.paths }, loadInbox) }, "May not be really lossless") : null),
-      note ? h("p", { class: "inbox-note", dir: g.status === "filed" ? "auto" : null }, note) : null,
-      showSongs),
+  const filed = g.status === "filed";
+  const [tone, says] = inboxSays(g, copy);
+  const songs = h("div", { class: "inbox-songs" });
+  const details = h("div", { class: "ibx-more", id, hidden: true });
+  const row = (label, ...what) => h("div", { class: "ibx-fact" }, h("dt", {}, label), h("dd", {}, ...what));
+  const fill = () => {
+    setKids(songs, inboxSongs(inboxState.data.groups.find((x) => x.key === g.key) || g));
+    setKids(details, h("dl", {},
+      rel ? row("Match", g.score != null ? h("strong", {}, `${g.score}%`) : null, g.score != null ? "\u00a0· " : null, mbMeta(rel), " ", sourceBadge(rel)) : null,
+      g.owned ? row("You have", [plural(g.owned.tracks, "song"), g.owned.quality?.old].filter(Boolean).join("\u00a0· "), "  ", h("button", { class: "link-btn", type: "button", onclick: openYours }, "Open")) : null,
+      g.owned ? row("This one", [plural(n, "song"), g.owned.quality?.new].filter(Boolean).join("\u00a0· ")) : null,
+      g.lossy ? row("Sound", "Looks made from an MP3 or an AAC.", " ", h("button", { class: "link-btn", type: "button", onclick: () => openQuality({ paths: g.paths }, loadInbox) }, "See why")) : null,
+      g.note && ![HAVE_IT, LOSSY, says].includes(g.note) && !t ? row("Note", g.note) : null,
+      row("Folder", h("span", { dir: "auto" }, inboxLabel(g.key)))),
+    choose ? h("div", { class: "ibx-choice" },
+      h("button", { class: "btn", type: "button", "data-act": `keep-mine:${g.key}`, onclick: (e) => remove(e.currentTarget) }, "Keep mine"),
+      h("button", { class: "btn", type: "button", "data-act": `keep-both:${g.key}`, onclick: (e) => accept(e.currentTarget) }, "Keep both"),
+      h("button", { class: "btn", type: "button", "data-act": `replace:${g.key}`, onclick: (e) => replace(e.currentTarget) }, "Replace…")) : null,
+    songs);
+  };
+  const show = (on = details.hidden) => {
+    inboxState.open[on ? "add" : "delete"](g.key);
+    if (on) fill(); else setKids(details);
+    details.hidden = !on;
+    head.setAttribute("aria-expanded", String(on));
+  };
+  const words = [h("span", { class: "inbox-title", dir: "auto" }, name),
+    h("span", { class: "ibx-sub" }, g.artist ? h("span", { dir: "auto", translate: "no" }, g.artist) : null, t || filed ? null : h("span", { class: "ibx-n" }, g.artist ? "·\u00a0" : null, plural(n, "song"))),
+    t ? null : h("span", { class: `ibx-says ${tone}`, dir: filed ? "auto" : null }, h("span", {}, says), filed ? null : icon("chevron"))];
+  const head = filed ? h("div", { class: "ibx-open" }, words)
+    : h("button", { class: "ibx-open inbox-toggle", type: "button", "aria-expanded": "false", "aria-controls": id, onclick: () => show() }, words);
+  const thumb = rel?.id && d.online ? mbThumb(rel.id, 250, own) : mbThumb(null, 250, own);
+  const el = h("div", { class: `inbox-item ibx ${g.status}`, "data-key": g.key },
+    h("div", { class: "ibx-cover", onclick: filed ? null : () => show() }, thumb),
+    h("div", { class: "inbox-main" }, head,
+      t ? h("div", { class: "inbox-arriving" }, progressBar(t.progress, arrivingText(t)), h("p", { class: "hint inbox-hint" }, arrivingHint(t))) : null),
     h("div", { class: "inbox-actions" }, main, extras ? h("button", { class: "icon-btn inbox-more", type: "button", "aria-label": tr("More for {name}", { name }), "data-act": `more:${g.key}`,
       onclick: (e) => openToolsMenu(e.currentTarget, more(e.currentTarget)) }, icon("more")) : null),
-    songs);
+    details);
+  if (!filed && inboxState.open.has(g.key)) show(true);
+  return el;
+}
+
+/** The one thing to know about an album, in a few plain words, and how it feels: [tone, words]. The rest is a tap away. */
+function inboxSays(g, copy) {
+  if (g.status === "filed") return ["", g.dest ? tr("In {folder}", { folder: g.dest }) : g.note];
+  if (copy) {
+    const q = g.owned.quality?.verdict;
+    if (q === "worse") return ["warn", "Your copy is better"];
+    if (q === "better") return g.lossy ? ["warn", "Maybe not lossless"] : ["good", tr("Better than yours: {old} → {new}", g.owned.quality)];
+    return ["warn", "You already have this"];
+  }
+  if (g.lossy && ["ready", "review", "local"].includes(g.status)) return ["warn", "Maybe not lossless"];
+  if (g.owned && ["ready", "review", "nomatch", "local"].includes(g.status)) return ["warn", "You may have this"];
+  return {
+    downloading: ["", "Still arriving"], waiting: ["", "Next to be looked up"], matching: ["", "Looking it up…"],
+    ready: ["good", "Ready to file"], review: ["warn", g.score != null ? tr("Check the match: {n}%", { n: g.score }) : "Check the match"],
+    nomatch: ["warn", "Not found online"], local: ["", "Files by its own tags"], error: ["bad", g.note || "Something went wrong"], skipped: ["", "Skipped"],
+  }[g.status] || ["", g.note || ""];
 }
 
 /** Only the progress moved: move the bars, and leave the rest (an open menu, where you've scrolled) alone. */
@@ -385,7 +426,8 @@ function updateArriving(d) {
     bar.firstChild.style.width = `${Math.max(2, pct)}%`;
     el.querySelector(".dl-progress-text").textContent = [`${pct}%`, arrivingText(g.transfer)].join("\u00a0· ");
     el.querySelector(".inbox-hint").textContent = arrivingHint(g.transfer);
-    if (inboxState.open.has(g.key)) setKids(el.querySelector(".inbox-songs"), inboxSongs(g));
+    const songs = el.querySelector(".inbox-songs");
+    if (songs) setKids(songs, inboxSongs(g));
   }
 }
 // The inbox without what moves while an album arrives: the same as before means only the bars moved.

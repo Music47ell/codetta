@@ -1329,14 +1329,15 @@ Point Codetta at the folder new music lands in (downloads, rips; mount it at
 downloads have finished arriving, finds each on MusicBrainz (by tags, or by
 sound with AcoustID) and files it into your library with your Organize
 pattern. Confident matches can file themselves; the rest wait for a quick
-review. Each item says what was found ("Ready to file", "Check match", "Not found") and
-whether you already have that album. Albums already in your library are never
+review. Each album says the one thing you need to know ("Ready to file", "Check the match: 72%", "Your copy is
+better") and has one button. Tap the album for the rest: the match, the copy you have, its songs and where it is. Albums already in your library are never
 overwritten unless you say so, and **Remove** clears something you don't want.
 
 **An album you already have** waits for you, even with automatic filing on. The Inbox compares the two
-copies ("Better quality: MP3 320 → FLAC", or a warning when the new one is worse) and you choose. The
-button is **Replace…** when the new copy sounds better; everything else is behind ⋯:
+copies ("Better than yours: MP3 320 → FLAC", or "Your copy is better") and you choose. The button is **Replace…**
+when the new copy sounds better. When it doesn't, **Choose** shows both side by side, with these three:
 
+- **Keep mine** moves the new one to Recently deleted, for 30 days.
 - **Replace…** sets the old copy aside and files the new one. Favourites, ratings, play counts and playlist
   places move to the new songs, for everyone who listens. You're told first if the old copy has songs the
   new one doesn't. The old copy is kept for 30 days, and undoing both steps in Activity puts everything back.
@@ -1344,7 +1345,7 @@ button is **Replace…** when the new copy sounds better; everything else is beh
 
 Songs you're missing from an album aren't a second copy, so they're filed as usual.
 
-With more than one kind of album in there, a row of tabs shows one group at a time, with how many are in
+Once it holds six albums or more, a row of tabs shows one group at a time, with how many are in
 each: On the way, Ready to file, Check match, Not found, Problem, Filed. **All** is everything, in three
 parts. **Ready to file** files them all in one go, and **Problem** tries them all again. A match that came
 from Deezer, iTunes or Discogs says so.
@@ -1380,7 +1381,7 @@ library from anywhere else.
 
 While music arrives, the Inbox shows it under **On the way**: its cover, album and
 artist as soon as the first song is in, a progress bar with the time left, and
-**Show songs** for how far each one is. Keep Codetta open on the phone or
+how far each song is when you tap it. Keep Codetta open on the phone or
 computer that's sending it (phones stop sending when you leave the page).
 What needs a decision is under **Needs you**, and what's done under **Filed**.
 

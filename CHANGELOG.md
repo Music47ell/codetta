@@ -12,7 +12,7 @@ All notable changes to Codetta. Versions follow [Semantic Versioning](https://se
 
 - **Playlists from a link.** Paste a Deezer, Spotify or Apple Music playlist link, or just a list of songs, and Codetta makes the playlist from the music you have. Only the song list is read; nothing is downloaded from the service. Missing songs are listed, and with Soulseek on you can tick the ones to look for: each joins the playlist once it's filed.
 
-- **An Inbox you can read at a glance.** Three parts: On the way, Needs you, and Filed. Music you import shows its cover, album and artist as soon as the first song is in, with its progress and the time left, and every album has one clear button. A row of tabs shows one kind at a time.
+- **An Inbox you can read at a glance.** Three parts: On the way, Needs you, and Filed. Music you import shows its cover, album and artist as soon as the first song is in, with its progress and the time left, and every album is one short row: the one thing to know about it ("Your copy is better"), and one button. Tap it for the match, your copy next to the new one, and its songs.
 
 - **Genres as a family tree.** Trap and Drill sit under Hip-Hop, Neo Soul under Soul, Shoegaze under Alternative Rock. Each family has a page of its own: what it is, its albums sorted your way, its songs, and at the bottom the whole tree with a sentence about each genre from Wikipedia (write your own where there's none). Genre mixes take in the whole family. Your files' genres aren't changed, and the sort menu switches back to plain genres.
 

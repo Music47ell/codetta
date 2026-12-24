@@ -1797,11 +1797,14 @@ def test_the_inbox_reads_at_a_glance(page):
     page.wait_for_function("() => document.querySelector('.inbox-item .dl-progress-text').textContent.includes('70%')")
     assert first.get_attribute("data-same") == "yes" and first.locator(".inbox-song-state").all_inner_texts()[1] == "90%"
     first.locator(".inbox-toggle").click()
+    if os.environ.get("SHOTS"):
+        page.screenshot(path=f"{os.environ['SHOTS']}/ibx-glance-{page.layout}.png")
     # Nothing sticks out of the sheet or runs into the buttons, and the menu is on screen.
     assert page.evaluate("""() => { const b = document.getElementById('inbox-body'); return b.scrollWidth <= b.clientWidth; }""")
     assert page.evaluate("""() => [...document.querySelectorAll('.inbox-item')].every((i) => {
         const m = i.querySelector('.inbox-main').getBoundingClientRect(), a = i.querySelector('.inbox-actions').getBoundingClientRect();
         return !a.width || [...i.querySelectorAll('.inbox-main *')].every((e) => e.getBoundingClientRect().right <= Math.max(m.right, 0) + 1) && m.right <= a.left; })""")
+    assert not page.locator(".inbox-tabs").count() and not page.locator("#inbox-foot").is_visible()  # four albums need neither
     page.locator('[data-act="more:Downloads/B"]').click()
     page.get_by_role("menuitem", name="Use this match").click(trial=True)
 
@@ -2270,6 +2273,52 @@ def test_the_inbox_shows_one_group_at_a_time(page):
     assert page.evaluate("document.querySelector('#inbox-body').scrollWidth <= document.querySelector('#inbox-body').clientWidth")
 
 
+def test_an_inbox_row_says_one_thing_and_the_rest_is_a_tap_away(page):
+    """A worse copy of an album you have filled a phone's screen with four labels. Now: one line, and your choices."""
+    d = _inbox([("Slime Season 2", "review")])
+    note = "It matched, but it looks made from a lossy copy, so it wasn't filed by itself."
+    d["groups"][0].update(artist="Young Thug", score=100, files=22, lossy=True, note=note, paths=[f"{ALBUM}/{i:02} Song {i}.flac" for i in range(1, 23)],
+        release={"id": "itunes:9", "source": "itunes", "title": "Slime Season 2", "date": "2024", "country": "XW", "formats": "Digital Media", "track_count": 22,
+                 "labels": ["YSL Records"], "type": "Album"},
+        owned={"folder": "A/B", "tracks": 21, "same": 21, "only_old": 0, "quality": {"old": "Hi-Res FLAC", "new": "FLAC", "verdict": "worse"}})
+    page.route("**/api/inbox", lambda route: route.fulfill(json=d))
+    sent = []
+    page.route("**/api/inbox/accept", lambda route: (sent.append(route.request.post_data_json), route.fulfill(json={
+        "status": "filed", "moved_to": "A/B", "note": "", "inbox": d})))
+    page.evaluate("""async () => (await import(new URL('js/inbox.js', document.querySelector('script[type=module]').src).href)).openInbox()""")
+    row = page.locator(".inbox-item")
+    row.wait_for()
+    page.wait_for_timeout(500)
+    if os.environ.get("SHOTS"):
+        page.evaluate("document.documentElement.dataset.theme = 'dark'")
+    shot = lambda n: os.environ.get("SHOTS") and page.screenshot(path=f"{os.environ['SHOTS']}/ibx-{page.layout}-{n}.png")  # noqa: E731
+    shot("row")
+    assert row.locator(".ibx-says").inner_text() == "Your copy is better" and row.bounding_box()["height"] < 100
+    row.locator(".inbox-actions .btn").click()
+    more = row.locator(".ibx-more")
+    more.wait_for()
+    page.wait_for_timeout(300)
+    shot("open")
+    text = more.inner_text()
+    for part in ("100%", "YSL Records", "21 songs", "Hi-Res FLAC", "22 songs", "Looks made from an MP3", "Show all 22"):
+        assert part in text, part
+    assert note not in text and more.locator("li").count() == 5
+    assert page.evaluate("document.querySelector('#inbox-body').scrollWidth <= document.querySelector('#inbox-body').clientWidth")
+    more.get_by_role("button", name="Show all 22").click()
+    assert more.locator("li").count() == 22
+    assert [b.strip() for b in more.locator(".ibx-choice .btn").all_inner_texts()] == ["Keep mine", "Keep both", "Replace…"]
+    more.get_by_role("button", name="Keep mine").click()
+    page.get_by_text("Recently deleted for 30 days").wait_for()  # it asks first
+    page.locator("#confirm-dialog").get_by_role("button", name="Cancel").click()
+    page.wait_for_timeout(400)
+    more.get_by_role("button", name="Keep both").click()
+    page.wait_for_function("() => document.querySelector('.toast')")
+    assert sent == [{"key": "@inbox/Slime Season 2"}]
+    assert row.locator(".ibx-more").is_visible()  # still open after the redraw
+    row.locator(".inbox-toggle").click()
+    assert not row.locator(".ibx-more").is_visible()
+
+
 def test_a_copy_you_have_asks_which_one_stays(page):
     """#62: better, and Replace is the button; worse, and it's behind the dots with a warning."""
     d = _inbox([("Better", "review"), ("Worse", "review")])
@@ -2283,7 +2332,7 @@ def test_a_copy_you_have_asks_which_one_stays(page):
     page.evaluate("""async () => (await import(new URL('js/inbox.js', document.querySelector('script[type=module]').src).href)).openInbox()""")
     better, worse = page.locator(".inbox-item").all()
     assert "MP3 320 → FLAC" in better.inner_text() and note not in better.inner_text() and "check match" not in better.inner_text().lower()
-    assert better.locator(".btn").inner_text() == "Replace…" and worse.locator(".btn").inner_text() == "Review"
+    assert better.locator(".inbox-actions .btn").inner_text() == "Replace…" and worse.locator(".inbox-actions .btn").inner_text() == "Choose"
     assert page.evaluate("document.querySelector('#inbox-body').scrollWidth <= document.querySelector('#inbox-body').clientWidth")
     better.locator(".btn").click()
     box = page.locator(".copy-ask")
