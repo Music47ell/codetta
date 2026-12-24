@@ -4076,7 +4076,7 @@ button.yours-card { font: inherit; color: inherit; text-align: start; cursor: po
 @media (hover: hover) { .yours-genre:hover .genre-tile .genre-art { transform: rotate(16deg) scale(1.04); } }
 @media (prefers-reduced-motion: reduce) { .yours-genre .genre-tile .genre-art { transition: none; } }
 @media (max-width: 760px) { .folder .genre-tile .genre-name { font-size: 17px; inset: 10px 10px auto 10px; } }
-.folders.yours-host:has(.yours-genre-albums) { margin-bottom: 4px; }
+.folders.yours-host:has(.genre-albums) { margin-bottom: 4px; }
 
 /* ---- Sorting genres: Sort by (its menu) and the button that reverses the order ------------------ */
 .yours-sec-subrow { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 2px 0 12px; }
@@ -5958,6 +5958,83 @@ html.st-scrubber .browser { padding-right: max(36px, env(safe-area-inset-right))
 .genre-part-of a:hover { text-decoration: underline; }
 .genre-part-of svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linejoin: round; }
 .family-genres { margin-top: 10px; }
+/* A genre's page (js/genrepage.js): its albums in whole rows, its first songs fading out, and the family tree. */
+.genre-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 24px 20px; margin-top: 14px; }
+.genre-grid > * { min-width: 0; }
+.genre-albums .yours-rows { margin-top: 12px; }
+.genre-more { display: flex; justify-content: center; gap: 10px; padding-top: 22px; }
+.genre-more .btn { min-height: 40px; padding: 0 18px; border-radius: 999px; }
+.tracks.fades-out .track-row { transition: opacity var(--dur) var(--ease-out); }
+.tracks.fades-out .track-row:nth-last-child(4) { opacity: 0.7; }
+.tracks.fades-out .track-row:nth-last-child(3) { opacity: 0.42; }
+.tracks.fades-out .track-row:nth-last-child(2) { opacity: 0.2; }
+.tracks.fades-out .track-row:is(:hover, :focus-within, .selected, .playing) { opacity: 1; }
+.tracks.fades-out .genre-more { padding-top: 14px; }
+.genre-tree { --line: color-mix(in oklab, var(--text) 24%, var(--bg)); margin-top: 52px; }
+.genre-tree[hidden] { display: none; }
+.gt { margin-top: 16px; }
+.gt ul { list-style: none; margin: 0 0 0 20px; padding: 0; }
+.gt-root { display: inline-flex; align-items: baseline; gap: 12px; padding: 9px 18px; border-radius: 12px; border: 1.5px solid var(--line); font-size: 17px; font-weight: 700; }
+.gt-root.here { background: var(--accent); border-color: var(--accent); color: var(--on-accent, var(--bg)); }
+.gt-root.here .gt-count { color: inherit; opacity: 0.85; }
+.gt-root + ul { padding-top: 12px; }
+.gt li { position: relative; padding-inline-start: 28px; }
+.gt li::before { content: ""; position: absolute; inset-inline-start: 0; top: 0; width: 20px; height: 29px; border: solid var(--line); border-width: 0 0 1.5px; border-inline-start-width: 1.5px; border-end-start-radius: 11px; }
+.gt li:not(:last-child)::after { content: ""; position: absolute; inset-inline-start: 0; top: 0; bottom: 0; border-inline-start: 1.5px solid var(--line); }
+.gt-root + ul > li:first-child::before { top: -12px; height: 41px; }
+.gt-root + ul > li:first-child:not(:last-child)::after { top: -12px; }
+.gt-node { position: relative; display: flex; align-items: center; gap: 18px; min-height: 58px; padding: 9px 12px; border-radius: 11px; }
+.gt-main { flex: 1; min-width: 0; }
+.gt-link { color: inherit; text-decoration: none; }
+.gt-node .gt-link::after { content: ""; position: absolute; inset: 0; border-radius: inherit; } /* the whole row opens it */
+.gt-link:focus-visible { outline: 0; }
+.gt-node .gt-link:focus-visible::after, .gt-root .gt-link:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+@media (hover: hover) { .gt-node:has(.gt-link):hover { background: var(--hover); } }
+.gt-node .gt-name { font-size: 15.5px; font-weight: 650; overflow-wrap: anywhere; }
+.gt-node.via .gt-name { color: var(--muted); font-weight: 600; }
+.gt-node.here { background: var(--accent-soft); }
+.gt-node.here .gt-name { color: var(--accent); }
+.gt-line { max-width: 640px; color: var(--muted); font-size: 13.5px; line-height: 1.45; text-wrap: pretty; }
+.gt-line:empty { display: none; }
+.gt-write { position: relative; z-index: 1; font-size: 13px; color: var(--faint); }
+.gt-text { margin: 0; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
+.gt-text.open { display: block; white-space: pre-line; } /* your own line breaks, once it's open */
+.gt-foot { display: flex; gap: 14px; }
+.gt-foot:not(:has(> :not([hidden]))), .gt-foot > [hidden], .gt-all[hidden] { display: none; }
+.gt-more { color: var(--muted); font-weight: 600; }
+.gt-all { font-size: 14px; font-weight: 600; }
+@media (hover: hover) { .gt-write:hover { color: var(--accent); } }
+.gt-count { flex: none; min-width: 74px; text-align: end; color: var(--muted); font-size: 13px; font-weight: 400; font-variant-numeric: tabular-nums; }
+.gt-root .gt-count { min-width: 0; }
+.gt-covers { flex: none; display: flex; }
+.gt-covers img { width: 34px; height: 34px; border-radius: 6px; object-fit: cover; box-shadow: 0 0 0 2px var(--bg); }
+.gt-covers > * + * { margin-inline-start: -9px; }
+.gt-covers svg { width: 20px; height: 20px; color: var(--faint); }
+.gt-rest { margin: 18px 0 0; color: var(--muted); font-size: 14px; }
+.gt-rest summary { cursor: pointer; min-height: 44px; display: inline-flex; align-items: center; font-weight: 600; }
+.gt-rest summary::before { content: "›"; display: inline-block; width: 18px; font-size: 18px; transition: rotate var(--dur) var(--ease-out); transform-origin: 4px 55%; }
+.gt-rest[open] summary::before { rotate: 90deg; }
+.gt-rest summary::-webkit-details-marker { display: none; }
+.gt-rest p { margin: 2px 0 0; max-width: 760px; line-height: 1.7; }
+.gt-credit { margin: 14px 0 0; }
+.gt-credit[hidden] { display: none; }
+@media (max-width: 760px) {
+  .genre-grid { grid-template-columns: repeat(auto-fill, minmax(138px, 1fr)); gap: 18px 14px; }
+  .genre-more .btn { min-height: 44px; }
+  .genre-tree { margin-top: 40px; }
+  .gt ul { margin-inline-start: 8px; }
+  .gt-root + ul { margin-inline-start: 12px; }
+  .gt li { padding-inline-start: 18px; }
+  .gt li::before { width: 13px; }
+  .gt-node { align-items: flex-start; gap: 10px; min-height: 48px; padding: 9px 4px 9px 6px; }
+  .gt-covers { display: none; }
+  .gt-node .gt-count { min-width: 0; padding-top: 2px; }
+  .gt-line { font-size: 13px; }
+  .gt-text { -webkit-line-clamp: 3; line-clamp: 3; }
+  .gt-all { min-height: 44px; }
+  .gt-line .gt-write { min-height: 44px; margin-block: -9px; padding-inline: 0; display: inline-flex; align-items: center; }
+}
+@media (prefers-reduced-motion: reduce) { .gt-rest summary::before, .tracks.fades-out .track-row { transition: none; } }
 /* Song recognition (beta, js/heard.js): a card under Mixes & playlists (the sidebar; Home on a phone). */
 .heard-card { position: relative; border: 1px solid var(--border); border-radius: 14px; background: var(--surface-raised, var(--hover));
   padding: 14px 14px 12px; display: flex; flex-direction: column; gap: 8px; }

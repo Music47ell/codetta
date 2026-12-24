@@ -12,7 +12,9 @@ also the key of the genre "Hip-Hop" itself, so songs tagged just "Hip-Hop" are i
 
 from __future__ import annotations
 
+import json
 from functools import lru_cache
+from pathlib import Path
 
 from codetta.core.genres import genre_key
 
@@ -86,3 +88,125 @@ def family_of(name: str) -> str | None:
 
 def family_key(family: str) -> str:
     return genre_key(family)
+
+
+# ---- The tree itself: Hip-Hop > Trap > Plugg > Dark Plugg ------------------------------------------------
+# Which genre belongs under which comes from Wikidata (genregraph.json, made by tools/genregraph.py and shipped
+# with Codetta: nothing is asked online). The families above stay the frame: a genre Wikidata doesn't know, or
+# files somewhere else, sits right under its family.
+
+
+@lru_cache(maxsize=1)
+def graph() -> dict:
+    """{"names": id -> name, "ids": key -> id, "up": id -> parents, "down": id -> children}"""
+    data = json.loads(Path(__file__).with_name("genregraph.json").read_text("utf-8"))
+    down: dict[str, list[str]] = {}
+    for child, parents in data["up"].items():
+        for p in parents:
+            down.setdefault(p, []).append(child)
+    return {**data, "down": down}
+
+
+def genre_id(name: str) -> str | None:
+    """The genre's Wikidata ID, or None. "Hip-Hop/Rap" is found too: both halves are the same genre."""
+    ids = graph()["ids"]
+    if found := ids.get(genre_key(name)):
+        return found
+    halves = {ids.get(genre_key(p)) for p in name.split("/")} if "/" in name else set()
+    return halves.pop() if len(halves) == 1 else None
+
+
+def _below(top: str) -> set[str]:
+    down, seen, todo = graph()["down"], set(), [top]
+    while todo:
+        for k in down.get(todo.pop(), ()):
+            if k not in seen and k != top:
+                seen.add(k)
+                todo.append(k)
+    return seen
+
+
+def tree(family: str, members: list[dict], focus: str = "") -> dict | None:
+    """A family as a tree: {"name", "root": True, "kids": [...], "rest": names not in the library}.
+
+    ``members``: the library's genres in it ({"name", "key", "songs", ...}); each becomes a node with ``kids``.
+    A genre you don't have joins in ("via": True) only where it holds two or more of yours together (Drill over
+    Chicago Drill and UK Drill). ``focus``, a genre's key: only the way down to it and what's under it, or
+    None when that says no more than "part of Hip-Hop"."""
+    g = graph()
+    names, up = g["names"], g["up"]
+    top, top_key = genre_id(family), family_key(family)
+    mine: dict[str, dict] = {}  # id -> its node
+    nodes, own = [], set()  # own: names of the family itself ("Rap" for Hip-Hop)
+    for m in sorted(members, key=lambda m: -m["songs"]):
+        q = genre_id(m["name"])
+        if m["key"] == top_key or (q and q == top):
+            own.add(m["key"])
+            continue
+        node = {**m, "kids": []}
+        nodes.append((q, node))
+        if q:
+            mine.setdefault(q, node)
+
+    def parents(q: str) -> list[str]:
+        return [p for p in up.get(q, ()) if p != top and (p in mine or family_of(names[p]) == family)]
+
+    # Everything above your genres, inside the family; then how far down each one is.
+    known, todo = set(mine), list(mine)
+    while todo:
+        for p in parents(todo.pop()):
+            if p not in known:
+                known.add(p)
+                todo.append(p)
+    level = [q for q in known if top in up.get(q, ()) or not parents(q)]
+    depth = dict.fromkeys(level, 1)
+    while level:
+        level = list({k for q in level for k in g["down"].get(q, ()) if k in known and k not in depth})
+        depth.update((k, max(depth.values()) + 1) for k in level)
+    for q in known - set(mine):
+        mine[q] = {"name": names[q], "key": genre_key(names[q]), "songs": 0, "via": True, "kids": []}
+
+    root = {"name": family, "key": top_key, "root": True, "kids": []}
+    placed = [(q, node) for q, node in nodes] + [(q, n) for q, n in mine.items() if n.get("via")]
+    for q, node in placed:
+        above = [p for p in parents(q) if depth.get(p, 0) < depth.get(q, 0)] if q else []
+        if above:  # the highest one, one of yours before one you don't have, then the one with more songs
+            mine[min(above, key=lambda p: (depth[p], bool(mine[p].get("via")), -mine[p]["songs"], names[p]))]["kids"].append(node)
+        else:
+            root["kids"].append(node)
+
+    def tidy(node: dict) -> int:
+        kids, total = [], node.get("songs", 0)
+        for k in node["kids"]:
+            total += tidy(k)
+            kids += k["kids"] if k.get("via") and len(k["kids"]) < 2 else [k]
+        node["kids"] = sorted(kids, key=lambda k: (-k["all"], k["name"].casefold()))
+        node["all"] = total
+        return total
+    tidy(root)
+
+    def way(node: dict) -> list[dict] | None:
+        if node["key"] == focus and not node.get("via"):
+            return [node]
+        return next(([node, *w] for k in node["kids"] if (w := way(k))), None)
+    start = top
+    if focus and focus not in own:
+        path = way(root)
+        if not path or (len(path) == 2 and not path[-1]["kids"]):
+            return None
+        path[-1]["here"] = True
+        for a, b in zip(path, path[1:], strict=False):
+            a["kids"] = [b]
+        start = next((q for q, n in nodes if n is path[-1]), None)
+    else:
+        root["here"] = True
+    if not root["kids"]:
+        return None
+    have = {q for q, _ in nodes if q} | {q for q, n in mine.items() if n.get("via")}
+    under = _below(start) if start else set()
+    if focus and focus not in own:
+        more = {q for q in under if family_of(names[q]) in (None, family)}
+    else:
+        more = {q for q in under if family_of(names[q]) is None} | {q for q in names if family_of(names[q]) == family}
+    root["rest"] = sorted({names[q] for q in more - have - {top}}, key=str.casefold)
+    return root

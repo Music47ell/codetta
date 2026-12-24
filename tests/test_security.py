@@ -888,7 +888,7 @@ def test_listeners_reach_only_what_they_may(music, tmp_path):
         ("GET", "/api/stream"), ("GET", "/api/lyrics"), ("GET", "/api/lyrics/lookup"), ("GET", "/api/search/lyrics"),
         ("GET", "/api/search"), ("GET", "/api/search/ideas"), ("GET", "/api/search/suggest"),
         ("GET", "/api/artists"), ("GET", "/api/artists/info"), ("GET", "/api/artists/picture"),
-        ("GET", "/api/albums/info"), ("GET", "/api/albums/like"), ("GET", "/api/albums/elsewhere"), ("GET", "/api/genres/info"),
+        ("GET", "/api/albums/info"), ("GET", "/api/albums/like"), ("GET", "/api/albums/elsewhere"), ("GET", "/api/genres/info"), ("POST", "/api/genres/lines"),
         ("GET", "/api/motion"), ("GET", "/api/motion/video"), ("GET", "/api/popular"), ("GET", "/api/popular/artist"),
         ("GET", "/api/yours"), ("GET", "/api/yours/album-of"), ("GET", "/api/yours/credits"), ("GET", "/api/yours/credits/person"), ("GET", "/api/yours/scrobble"), ("PUT", "/api/yours/scrobble"), ("GET", "/api/yours/scrobble/history"), ("DELETE", "/api/yours/scrobble/history"), ("GET", "/api/yours/starred"), ("POST", "/api/yours/star"),
         ("PUT", "/api/yours/lists"), ("POST", "/api/yours/lists/{key}/played"), ("POST", "/api/yours/favourite"), ("GET", "/api/yours/rating"), ("PUT", "/api/yours/rating"), ("GET", "/api/yours/rating/sharing"), ("PUT", "/api/yours/rating/sharing"), ("POST", "/api/yours/hearts"), ("POST", "/api/played"),

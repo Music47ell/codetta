@@ -633,6 +633,15 @@ and a genre's page says which family it's part of. Genre mixes take in a whole f
 out from the names your files already have and writes nothing to them. The menu beside the title sorts the
 genres, and switches between **Families** and **Every genre**.
 
+A genre's page starts with two rows of its albums (**Artist** sorts them another way: release date,
+most played, date added...) and its first ten songs, each with **Show more** and **Show all**, and
+**Show less** to go back. At the
+bottom is the **family tree**: Hip-Hop, then Trap, then Plugg, then Dark Plugg, with your covers and
+song counts, and a sentence about each genre from Wikipedia when that connection is on. Long
+ones are cut short: **More** opens one, **Expand all** opens them all. **Add a description** writes
+your own where there's none. Genres you don't have are listed underneath. Which
+genre belongs under which comes from Wikidata and ships with Codetta, so the tree works offline.
+
 With the **Wikipedia bios** connection on, a genre's page starts with a short
 history of it from Wikipedia, in your language when there's a page in it. Codetta
 matches the genre against Wikidata's list of music genres (the names MusicBrainz
@@ -642,7 +651,7 @@ genre it doesn't know simply has no bio.
 **Write your own text for this genre**, under the bio, lets you type or paste
 your own: what the genre means to you, where to start, anything. It's shown
 instead of Wikipedia's (with or without the connection on), keeps your line
-breaks, and works for genres Wikipedia doesn't know. It stays on your server
+breaks, and works for genres Wikipedia doesn't know. Everyone who uses your Codetta sees it. It stays on your server
 (`genre-notes.json` in the config folder) and is never sent anywhere. **Edit your
 text** changes it, and **Remove your text** deletes it. **Switch back to
 Wikipedia** shows Wikipedia's text again without losing yours, and **Switch to

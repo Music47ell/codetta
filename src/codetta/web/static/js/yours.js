@@ -64,7 +64,7 @@ export async function fetchYours(path) {
     return { path, name: d.name, breadcrumbs: [...crumbs(), { name: d.name, path }], folders: [], tracks: d.tracks, skipped: 0,
       yours: { view, list: d, plays: d.plays, starred: d.starred, total: d.total } };
   }
-  const extra = view === "playlist" ? `&id=${id}` : view === "genre" || view === "family" ? `&genre=${encodeURIComponent(genre)}`
+  const extra = view === "playlist" ? `&id=${id}` : view === "genre" || view === "family" ? `&genre=${encodeURIComponent(genre)}&sort=${listSort("genrealbums").by}&turned=${listSort("genrealbums").turned}`
     : view === "album" || view === "mix" || view === "artist" ? `&album=${encodeURIComponent(album)}`
     : view === "albums" || view === "songs" ? `&sort=${listSort(view).by}&turned=${listSort(view).turned}` : ""; // sorted by the server: Songs can have more than the page shows
   const d = await api("GET", `/api/yours?view=${encodeURIComponent(view)}${extra}`);
@@ -94,12 +94,12 @@ export async function fetchYours(path) {
   if (view === "family") {
     const all = yoursKey("genres");
     return { path, name: d.name, breadcrumbs: [...crumbs(), { name: "Genres", path: all, ui: true }, { name: d.name, path }], folders: [],
-      tracks: d.tracks, skipped: 0, yours: { view, genre: d.name, members: d.members, albums: d.albums, plays: d.plays, starred: d.starred, total: d.total } };
+      tracks: d.tracks, skipped: 0, yours: { view, genre: d.name, members: d.members, tree: d.tree, albums: d.albums, plays: d.plays, starred: d.starred, total: d.total } };
   }
   if (view === "genre") {
     const all = yoursKey("genres");
     return { path, name: d.name, breadcrumbs: [...crumbs(), { name: "Genres", path: all, ui: true }, { name: d.name, path }], folders: [],
-      tracks: d.tracks, skipped: 0, yours: { view, genre: d.name, partOf: d.part_of || null, spellings: d.spellings,
+      tracks: d.tracks, skipped: 0, yours: { view, genre: d.name, partOf: d.part_of || null, tree: d.tree, spellings: d.spellings,
         albums: d.albums, plays: d.plays, starred: d.starred, total: d.total } };
   }
   return { path, name: d.name, breadcrumbs: [...crumbs(), { name: d.name, path, ui: view !== "playlist" }], folders: [], tracks: d.tracks, skipped: 0,
@@ -592,7 +592,8 @@ export function yoursHead(f) {
       h("p", {}, [songs, y.albums.length ? plural(y.albums.length, "album") : "", plural(y.members.length, "genre")].filter(Boolean).join("\u00a0· ")),
       dragScroll(h("div", { class: "album-tags family-genres" }, y.members.map((m) => h("a", { class: "album-tag", href: hashFor(yoursKey("genre", m.name)),
         translate: "no", dir: "auto", title: plural(m.songs, "song") }, icon("tag"), m.name)))),
-      genreActions(f));
+      genreActions(f),
+      genreBio(f.name));
   }
   if (y.view === "albums" || y.view === "songs") {
     const n = y.view === "albums" ? y.albums.length : f.tracks.length;
@@ -624,7 +625,7 @@ export function yoursHead(f) {
 const bioCache = new Map(); // genre + language -> the /api/genres/info answer (or a Promise of it)
 
 /** Forget a genre's answers in every language (your own text is the same in all of them). */
-function forgetGenre(name) {
+export function forgetGenre(name) {
   const prefix = `${name.toLowerCase()}\u001f`;
   for (const k of [...bioCache.keys()]) if (k.startsWith(prefix)) bioCache.delete(k);
 }
@@ -712,7 +713,7 @@ function genreBio(name) {
       } catch (err) { toast(err.message, "error"); btn.disabled = false; }
     };
     setKids(slot, h("div", { class: "genre-own-edit" }, box,
-      h("p", { class: "hint" }, "Only you see this: it's kept on your Codetta server, never sent anywhere."),
+      h("p", { class: "hint" }, "Everyone who uses your Codetta sees this. It's never sent anywhere."),
       h("div", { class: "inbox-settings-actions" },
         own ? h("button", { class: "btn", type: "button", onclick: (e) => save("", e.currentTarget) }, "Remove your text") : null,
         h("button", { class: "btn", type: "button", onclick: () => { editing = false; draft = null; fill(d); } }, "Cancel"),
@@ -749,7 +750,7 @@ export function yoursView(section) {
     const v = localStorage.getItem(VIEW_KEYS[section]);
     if (v === "grid" || v === "list") return v;
   } catch { /* private mode */ }
-  return section === "albums" || section === "playlists" || section.startsWith("artist") ? "grid" : "list";
+  return section === "albums" || section === "genrealbums" || section === "playlists" || section.startsWith("artist") ? "grid" : "list";
 }
 
 function setYoursView(section, v) {
@@ -772,7 +773,7 @@ export function viewToggle(section) {
     }, icon(v === "grid" ? "grid" : "rows"))));
 }
 
-const artImg = (path, hash) => animateLater(fitCover(h("img", { src: `/api/art?path=${encodeURIComponent(path)}${hash ? `&v=${hash}` : ""}&size=${TILE}`,
+export const artImg = (path, hash) => animateLater(fitCover(h("img", { src: `/api/art?path=${encodeURIComponent(path)}${hash ? `&v=${hash}` : ""}&size=${TILE}`,
   alt: "", loading: "lazy", decoding: "async", onerror: (e) => e.currentTarget.replaceWith(icon("note")) })), path);
 const albumArt = (a) => (a.cover ? artImg(a.cover.path, a.cover.hash) : icon("note"));
 const songArt = (t) => (t.art ? artImg(t.path, t.art.hash) : icon("note"));
@@ -922,7 +923,7 @@ const LIST_SORTS = {
 };
 const listSortKey = (view) => `codetta-sort-${view}`; // "added", or "added:turned"
 
-/** How ``view`` ("albums" or "songs") is sorted: { by, turned }. */
+/** How ``view`` ("albums", "songs", or "genrealbums": the albums on a genre's page) is sorted: { by, turned }. */
 function listSort(view) {
   let saved = "";
   try { saved = localStorage.getItem(listSortKey(view)) || ""; } catch { /* private mode */ }
@@ -937,11 +938,11 @@ async function setListSort(view, by, turned) {
   } catch { /* private mode */ }
   folderCache.delete(state.path); // the list as it was
   await loadFolder(state.path, { keepScroll: true });
-  els.browser.scrollTop = 0; // another order: from its top
+  if (view !== "genrealbums") els.browser.scrollTop = 0; // another order: from its top (a genre's albums are one part of its page)
 }
 
 /** One small chip that says how the page is sorted ("Date added ↓"); its menu picks another, or turns it round. */
-function listSortChip(view) {
+export function listSortChip(view) {
   const { by, turned } = listSort(view), now = LIST_SORTS[by];
   const item = (label, on, run, mark, role = "menuitemradio") => h("button", { class: `tools-item${on ? " on" : ""}`, type: "button", role,
     "aria-checked": role === "menuitem" ? null : String(on), onclick: () => { menu.remove(); run(); } }, icon(mark), h("span", { class: "sort-label" }, label), on ? icon("check") : null);
@@ -1050,16 +1051,6 @@ function genreSection(count, items, families = []) {
       count ? genreSortControls({ view: true }) : null,
       count ? h("a", { class: "yours-all", href: hashFor(yoursKey("genres")) }, "See all") : null),
     count ? shelfOf("genres", sortGenres(grouped(items, families)).slice(0, 12), genreCard, genreRow, { rows: 6 }) : h("p", { class: "hint yours-empty" }, NO_GENRES));
-}
-
-/** One genre's page: its albums on a shelf (the songs are ordinary rows below). */
-export function renderYoursGenre(f) {
-  const q = fold(state.filter);
-  const albums = q ? f.yours.albums.filter((a) => fold(`${a.name} ${a.artist} ${a.year || ""}`).includes(q)) : f.yours.albums;
-  setKids(els.folders, albums.length ? h("section", { class: "yours-sec" },
-    h("div", { class: "yours-sec-head" }, h("h2", {}, "Albums"), h("span", { class: "yours-sec-count" }, plural(albums.length, "album")),
-      h("span", { class: "spacer" }), viewToggle("genrealbums")),
-    shelfOf("genrealbums", albums, albumCard, albumRow, { cls: "yours-genre-albums" })) : null);
 }
 
 /** A favourite artist (starred in a music app): their picture and name. */

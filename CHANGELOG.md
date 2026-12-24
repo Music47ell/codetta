@@ -14,7 +14,7 @@ All notable changes to Codetta. Versions follow [Semantic Versioning](https://se
 
 - **An Inbox you can read at a glance.** Three parts: On the way, Needs you, and Filed. Music you import shows its cover, album and artist as soon as the first song is in, with its progress and the time left, and every album has one clear button.
 
-- **Genres as families.** Trap and Drill sit under Hip-Hop, Neo Soul under R&B & Soul, Shoegaze under Rock. Each family has a page of its own, and genre mixes take in the whole family. Your files' genres aren't changed, and the sort menu switches back to plain genres.
+- **Genres as a family tree.** Trap and Drill sit under Hip-Hop, Neo Soul under Soul, Shoegaze under Alternative Rock. Each family has a page of its own: what it is, its albums sorted your way, its songs, and at the bottom the whole tree with a sentence about each genre from Wikipedia (write your own where there's none). Genre mixes take in the whole family. Your files' genres aren't changed, and the sort menu switches back to plain genres.
 
 - **Song recognition (beta).** Hear a song you like? Shazam it on your phone and it comes to Codetta: into your Shazamed playlist if you have it, and if not, Codetta finds the album it's from (and fetches it, with Soulseek on). There's a ready-made Shortcut for iPhone, and Android's Share menu works too. [How to set it up](docs/song-recognition.md).
 

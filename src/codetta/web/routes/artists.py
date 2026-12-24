@@ -27,7 +27,7 @@ from codetta.core import missing as missing_mod
 from codetta.core.musicbrainz import group_summary
 from codetta.core.providers import ProviderError
 from codetta.core.subsonic import artist_id
-from codetta.web.common import MAX_PATH_CHARS, GenreNoteIn, MissingIn
+from codetta.web.common import MAX_PATH_CHARS, GenreLinesIn, GenreNoteIn, MissingIn
 
 # Best-ofs and the like aren't albums to look for (Deezer lists them as albums).
 COMPILATION_RE = re.compile(r"\b(?:best of|greatest hits|the essential|anthology|collection|hits|live (?:at|in|from)|remixe[sd])\b",
@@ -325,6 +325,13 @@ def register(app, shared) -> None:
         note = notes.get(name)
         return {"bio": info.genre_bio(name, lang.split("-")[0].lower()), "own": note["text"], "wiki": note["wiki"],
                 "can": info.genre_ready()}
+
+    @app.post("/api/genres/lines")
+    def genre_lines(body: GenreLinesIn) -> dict:
+        """A few words about each genre, for the family tree: your own text, else Wikipedia's first sentence."""
+        own = {n: note["text"] for n in body.names if (note := notes.get(n))["text"] and not note["wiki"]}
+        found = info.genre_lines([n for n in body.names if n not in own], body.lang.split("-")[0].lower())
+        return {"lines": {**found, **{n: {"text": t, "own": True} for n, t in own.items()}}}
 
     @app.put("/api/genres/info")
     def put_genre_info(body: GenreNoteIn) -> dict:

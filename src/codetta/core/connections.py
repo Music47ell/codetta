@@ -138,8 +138,8 @@ CONNECTIONS: tuple[Connection, ...] = (
         "wikipedia", "Wikipedia bios",
         "A short bio for artists and genres, in your language when there is one. Artist bios also need "
         "MusicBrainz.",
-        "The Wikidata ID of the artist (from MusicBrainz) or genre, when you open it. Once a month, a request for "
-        "Wikidata's list of music genres, which says nothing about your music.",
+        "The Wikidata ID of the artist (from MusicBrainz) or genre, when you open it, and for a genre the ones in "
+        "its family tree too. Once a month, a request for Wikidata's list of music genres, which says nothing about your music.",
         ("www.wikidata.org", "query.wikidata.org", "wikipedia.org"), "WIKIPEDIA",
     ),
     Connection(

@@ -14,6 +14,7 @@ import { folderMatched, openMusicBrainz } from "./musicbrainz.js";
 import { cueBanner } from "./cue.js";
 import { syncSelectionTools } from "./selection.js";
 import { fetchYours, syncTabbar } from "./yours.js";
+import { renderGenreTree } from "./genrepage.js";
 import { renderAlbumsLike } from "./similar.js";
 
 // ---- Routing ------------------------------------------------------------------------------------
@@ -293,6 +294,7 @@ export async function loadFolder(path, { keepScroll = false } = {}) {
     navTarget = null;
     folderCache.delete(path);
     state.folder = null;
+    renderGenreTree(); renderAlbumsLike(); // nothing of the last page stays under the message
     renderCrumbs(); // not the last folder's path: just Library
     els.folderHead.replaceChildren();
     els.tracks.replaceChildren();
@@ -619,6 +621,7 @@ export function mbFindButton(where) {
 // ---- Tag filter ---------------------------------------------------------------------------------------
 
 export function renderFilterChips() {
+  renderGenreTree();
   renderAlbumsLike(); // hidden while the tracks are filtered
   const chips = state.tagFilters.map((f, i) => h("span", { class: "filter-chip" },
     h("span", {}, h("b", {}, fieldLabel(f.key)), ": ", f.value === "" ? h("i", {}, "empty") : f.value),

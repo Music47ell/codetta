@@ -32,7 +32,8 @@ import { albumBackdrop } from "./albumbg.js";
 import { pickImport, quickImportFolder } from "./files.js";
 import { scrubber } from "./scrubber.js";
 import { loadPopular, popularStar } from "./popular.js";
-import { badgesOn, markPlace, openRecreateMenu, qualityBadge, scrobbleItem, yoursLink, renderYoursBody, renderYoursFavourites, renderYoursGenre, renderYoursLibrary, reorderGrip, yoursHead, yoursView, playlistTools, reordering, setReorder } from "./yours.js";
+import { badgesOn, markPlace, openRecreateMenu, qualityBadge, scrobbleItem, yoursLink, renderYoursBody, renderYoursFavourites, renderYoursLibrary, reorderGrip, yoursHead, yoursView, playlistTools, reordering, setReorder } from "./yours.js";
+import { moreSongs, renderYoursGenre, songsShown } from "./genrepage.js";
 import { playlistCoverUrl } from "./playlistpage.js";
 import { sharedCoverUrl, sharingButton } from "./sharing.js";
 import { renderYoursStats } from "./stats.js";
@@ -847,7 +848,8 @@ export function renderTracks() {
   // What to draw, in order: disc separators and tracks (built lazily, a batch at a time).
   const items = [];
   let lastDisc = null;
-  for (const t of tracks) {
+  const drawn = songsShown(f, tracks.length); // a genre's page starts with a few
+  for (const t of drawn < tracks.length ? tracks.slice(0, drawn) : tracks) {
     const disc = discs && !t.error ? discs.discOf(t) : null;
     if (discs && disc !== lastDisc && disc !== null) {
       items.push({ discHead: disc, t });
@@ -866,7 +868,9 @@ export function renderTracks() {
     }
     return trackRow(it.t, { oneAlbum, albumArtist, disc: it.disc, editing });
   };
-  drawInBatches(els.tracks, items, build, { head: [head], done: () => { updateRowStates(); syncPlayer(); } });
+  const more = moreSongs(f, tracks.length);
+  drawInBatches(els.tracks, items, build, { head: [head], first: more ? Math.max(120, els.tracks.childElementCount) : 120,
+    done: () => { if (more) els.tracks.append(more); updateRowStates(); syncPlayer(); } });
   if (items.length > 120) syncPlayer(); // highlight the playing row in the first screenful right away
   loadPopular(); // an album's page in Home: stars beside its most played songs
 }

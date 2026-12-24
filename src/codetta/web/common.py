@@ -178,7 +178,7 @@ LISTENER_ROUTES = frozenset({
     ("GET", "/api/stream"), ("GET", "/api/lyrics"), ("GET", "/api/lyrics/lookup"), ("GET", "/api/search/lyrics"),
     ("GET", "/api/search"), ("GET", "/api/search/ideas"), ("GET", "/api/search/suggest"),
     ("GET", "/api/artists"), ("GET", "/api/artists/info"), ("GET", "/api/albums/info"), ("GET", "/api/artists/picture"),
-    ("GET", "/api/albums/like"), ("GET", "/api/albums/elsewhere"), ("GET", "/api/genres/info"),
+    ("GET", "/api/albums/like"), ("GET", "/api/albums/elsewhere"), ("GET", "/api/genres/info"), ("POST", "/api/genres/lines"),
     ("GET", "/api/motion"), ("GET", "/api/motion/video"), ("GET", "/api/popular"), ("GET", "/api/popular/artist"),
     # Their own listening
     ("GET", "/api/yours"), ("GET", "/api/yours/album-of"), ("GET", "/api/yours/credits"), ("GET", "/api/yours/credits/person"), ("GET", "/api/yours/scrobble"), ("PUT", "/api/yours/scrobble"), ("GET", "/api/yours/scrobble/history"), ("DELETE", "/api/yours/scrobble/history"), ("GET", "/api/yours/starred"), ("POST", "/api/yours/star"),
@@ -639,6 +639,11 @@ class GenreNoteIn(BaseModel):
     name: str = Field(..., min_length=1, max_length=300)
     text: str | None = Field(None, max_length=6000)  # None = unchanged, "" = remove it; the store keeps 5,000 at most
     wiki: bool | None = None  # show Wikipedia's text instead of yours (yours is kept)
+
+
+class GenreLinesIn(BaseModel):
+    names: list[Annotated[str, Field(max_length=300)]] = Field(..., max_length=400)
+    lang: str = Field("en", max_length=5)
 
 
 class AcoustIDKeyIn(BaseModel):

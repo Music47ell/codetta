@@ -1496,7 +1496,7 @@ def register(app, shared) -> None:
         """Your music: the overview (counts and playlists), or one list as tracks: "starred",
         "most" (played), "recent" (played), "playlist" (``id``), "genres", one "genre" (``genre``),
         or one "album" (``album``, its ID): its songs in order, with audio quality badges.
-        "albums" and "songs" come sorted by ``sort`` (``turned``: the other way round)."""
+        "albums" and "songs", and a genre's albums, come sorted by ``sort`` (``turned``: the other way round)."""
         shared.require_library()
         songs = listening.marks().get("s", {})
 
@@ -1514,6 +1514,25 @@ def register(app, shared) -> None:
             return [{**f, "covers": f["covers"][:covers],
                      "plays": sum(songs[s.path].plays for s in lib["family_songs"][f["key"]] if s.path in songs)}
                     for f in lib["families"]]
+
+        def genre_albums(albums: list[dict]) -> list[dict]:
+            """A genre's albums, in the order picked on its page (its songs stay as they are)."""
+            rated = {k: m.rating for k, m in listening.marks().get("a", {}).items() if m.rating} if sort == "rated" else {}
+            return sort_albums(albums, sort, turned, shared.music_catalog.get(), counts(), rated) if albums else []
+
+        def family_tree(lib: dict, family: str, focus: str = "") -> dict | None:
+            """The family as a tree (core/genretree.py), a few covers beside each genre: different ones where it can."""
+            from codetta.core import genretree
+            root = genretree.tree(family, [g for g in lib["genres"] if g["family"] == family], focus)
+            used: set[str] = set()
+
+            def slim(n: dict) -> dict:
+                every = [c for c in (*(n.get("covers") or []), *(a["cover"] for a in lib["genre_albums"].get(n["key"], []))) if c]
+                fresh = list({c["path"]: c for c in every if (c.get("hash") or c["path"]) not in used}.values())[:3] or every[:1]
+                used.update(c.get("hash") or c["path"] for c in fresh)
+                return {"name": n["name"], "songs": n.get("songs", 0), "covers": fresh,
+                        **{k: True for k in ("via", "here", "root") if n.get(k)}, "kids": [slim(k) for k in n["kids"]]}
+            return {**slim(root), "rest": root["rest"]} if root else None
 
         if view == "album":
             return album_page(album, songs)
@@ -1540,7 +1559,8 @@ def register(app, shared) -> None:
                 raise HTTPException(404, "No songs in that family of genres any more")
             found = lib["family_songs"][key]
             shown = found[:SONGS_MAX]
-            return {"name": fam["name"], "members": fam["members"], "albums": lib["family_albums"][key],
+            return {"name": fam["name"], "members": fam["members"], "albums": genre_albums(lib["family_albums"][key]),
+                    "tree": family_tree(lib, fam["name"]),
                     "tracks": [song_out(s) for s in shown], "total": len(found),
                     "plays": {s.path: songs[s.path].plays for s in shown if s.path in songs},
                     "starred": [s.path for s in shown if s.path in songs and songs[s.path].starred]}
@@ -1575,7 +1595,8 @@ def register(app, shared) -> None:
                 found = lib["genre_songs"][key]
                 shown = found[:SONGS_MAX]
                 return {"name": match["name"], "spellings": match["spellings"], "part_of": match.get("family"),
-                        "albums": lib["genre_albums"][key], "tracks": [song_out(s) for s in shown],
+                        "albums": genre_albums(lib["genre_albums"][key]),
+                        "tree": family_tree(lib, match["family"], key) if match.get("family") else None, "tracks": [song_out(s) for s in shown],
                         "total": len(found), "plays": {s.path: songs[s.path].plays for s in shown if s.path in songs},
                         "starred": [s.path for s in shown if s.path in songs and songs[s.path].starred]}
             shown = sort_songs(lib["songs"], sort, turned, shared.music_catalog.get(), counts(), {p: m.rating for p, m in songs.items() if m.rating})[:SONGS_MAX] if lib["songs"] else []

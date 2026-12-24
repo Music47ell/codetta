@@ -414,3 +414,66 @@ def test_an_album_nothing_identified_gets_no_description(albums):
     assert d["bio"] is None and d["identified"] is False
     assert not albums.fakes.urls  # never guessed from the album's name
     assert albums.get("/api/albums/info", params={"folder": "../etc"}).status_code == 404
+
+
+def test_first_sentences():
+    from codetta.core.artistinfo import about, first_sentence
+    assert first_sentence("Trap (also known as trap (music)) is from the U.S. South. It grew.") == "Trap is from the U.S. South."
+    assert first_sentence("Rage began in the 2010s. Then more.\nAnother paragraph.") == "Rage began in the 2010s."
+    assert first_sentence("El drill\u200b es un género.\u200b Entró en 2010.") == "El drill es un género."
+    assert len(first_sentence("word " * 300)) <= 601 and first_sentence("") == ""
+    assert about("Trap music", "Trap, also known as...") and not about("Ratchet music", "Dijon McFarlane is a producer")
+
+
+def test_a_sentence_for_each_genre_in_the_tree(tmp_path):
+    """Asked for together and kept; an article that's really about something else is left out; your own text wins."""
+    from codetta.core.genretree import genre_id
+    trap, plugg, terror = (genre_id(n) for n in ("Trap", "Plugg", "Terror Plugg"))
+    urls = []
+
+    def wiki(url):
+        urls.append(url)
+        q = {k: v[0] for k, v in urllib.parse.parse_qs(urllib.parse.urlparse(url).query).items()}
+        if url.startswith("https://www.wikidata.org/w/api.php?"):
+            links = {trap: {"eswiki": {"title": "Trap"}, "enwiki": {"title": "Trap music"}}, plugg: {"enwiki": {"title": "Plugg"}}, terror: {"enwiki": {"title": "Terror plugg"}}}
+            return {"entities": {i: {"sitelinks": links.get(i, {})} for i in q["ids"].split("|")}}
+        if url.startswith("https://es.wikipedia.org/w/api.php?"):
+            return {"query": {"pages": {"1": {"title": "Trap", "extract": "El trap es un subgénero. Más."}}}}
+        assert set(q["titles"].split("|")) == {"Plugg", "Terror plugg"}  # English only for what Spanish doesn't have
+        return {"query": {"redirects": [{"from": "Terror plugg", "to": "Plugg"}], "pages": {"2": {"title": "Plugg", "extract": "Plugg is a subgenre of trap. More."}}}}
+
+    (tmp_path / "music").mkdir()
+    ask = {"names": ["Trap", "Plugg", "Terror Plugg", "Polka Nonsense"], "lang": "es-ES"}
+    with TestClient(create_app(Settings(music_dir=tmp_path / "music", config_dir=tmp_path / "config", auth=False), fetch_wiki=wiki)) as c:
+        assert c.post("/api/genres/lines", json=ask).json() == {"lines": {}} and not urls  # the connection is off
+        c.put("/api/connections", json={"enabled": {"wikipedia": True}})
+        lines = c.post("/api/genres/lines", json=ask).json()["lines"]
+        assert {n: d["text"] for n, d in lines.items()} == {"Trap": "El trap es un subgénero.", "Plugg": "Plugg is a subgenre of trap."}
+        assert lines["Trap"]["url"] == "https://es.wikipedia.org/wiki/Trap" and len(urls) == 3
+        c.put("/api/genres/info", json={"name": "Terror Plugg", "text": "Plugg,\nbut scary."})
+        assert c.post("/api/genres/lines", json=ask).json()["lines"]["Terror Plugg"] == {"text": "Plugg,\nbut scary.", "own": True}
+        assert len(urls) == 3  # kept, the one without an article too
+
+
+def test_an_old_answer_stays_while_wikipedia_is_away(tmp_path):
+    """After 30 days it's asked again; when nobody answers, what it said last time is still shown."""
+    from codetta.core.artistinfo import KEEP, ArtistInfo
+    from codetta.core.genretree import genre_id
+    from codetta.core.providers import ProviderError
+    now, away, trap = [1000.0], [False], genre_id("Trap")
+
+    def wiki(url):
+        if away[0]:
+            raise ProviderError("down")
+        if "wbgetentities" in url:
+            return {"entities": {trap: {"sitelinks": {"enwiki": {"title": "Trap music"}}}}}
+        return {"query": {"pages": {"1": {"title": "Trap music", "extract": "Trap is a genre."}}}}
+    info = ArtistInfo(tmp_path / "info.json", None, wiki, None, lambda c: True, clock=lambda: now[0])
+    assert info.genre_lines(["Trap"])["Trap"]["text"] == "Trap is a genre."
+    assert info._cached("x", lambda: "kept") == "kept"
+    now[0] += KEEP + 1
+    away[0] = True
+    assert info.genre_lines(["Trap"])["Trap"]["text"] == "Trap is a genre."
+    assert info._cached("x", lambda: wiki("")) == "kept"
+    with pytest.raises(ProviderError):
+        info._cached("never known", lambda: wiki(""))

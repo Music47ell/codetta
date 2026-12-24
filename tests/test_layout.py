@@ -2161,3 +2161,71 @@ def test_a_genres_buttons_are_one_tidy_group(page, view):
         assert abs(max(b["right"] for b in buttons if b["bottom"] > box["bottom"] - 10) - box["right"]) <= 2
     if view.startswith("genre"):
         assert rect(page.locator(".bio-card"))["top"] - box["bottom"] >= 16
+
+
+@pytest.mark.parametrize("page", ["phone", "desktop"], indirect=True)
+def test_a_genres_page_starts_small_and_ends_with_its_tree(page):
+    """Whole rows of albums, ten songs that fade out, Show more and Show all, then the family tree under them."""
+    song = page.evaluate("fetch('/api/yours?view=genre&genre=test').then((r) => r.json())")["tracks"][0]
+    album = {"id": "", "name": "An Album", "artist": "Someone", "year": 2020, "folder": "x", "songs": 3, "cover": None}
+    kid = lambda name, *kids, **more: {"name": name, "songs": 5, "covers": [], "kids": list(kids), **more}  # noqa: E731
+    tree = {**kid("Hip-Hop", kid("Trap", kid("Plugg", kid("A Very Long Genre Name That Has To Wrap Somewhere"))), kid("Drill", kid("UK Drill"), via=True)), "root": True, "here": True, "rest": ["Boom Bap"]}
+    page.route("**/api/yours?view=family*", lambda r: r.fulfill(json={"name": "Hip-Hop", "members": [{"name": "Trap", "songs": 5}], "tree": tree,
+        "albums": [{**album, "name": f"Album {i}"} for i in range(60)], "tracks": [{**song, "path": f"x/{i}.flac"} for i in range(90)], "plays": {}, "starred": [], "total": 90}))
+    page.route("**/api/genres/lines", lambda r: r.fulfill(json={"lines": {"Trap": {"text": "Trap is a subgenre of hip-hop music. " * 14, "url": "https://en.wikipedia.org/wiki/Trap"},
+        "Plugg": {"text": "My own words.\n" * 40, "own": True}, "UK Drill": {"text": "Short.", "own": True}}}))
+    page.evaluate("location.hash = '#yours/family/Hip-Hop'")
+    page.locator(".gt-text").first.wait_for()
+    cards, rows = page.locator(".genre-grid > *"), page.locator("#tracks .track-row:not(.head)")
+    across = page.locator(".genre-grid").evaluate("(g) => getComputedStyle(g).gridTemplateColumns.split(' ').length")
+    assert cards.count() in (across * 2, across * 3) and rows.count() == 10
+
+    less = lambda where: page.locator(f"{where} .genre-more").get_by_role("button", name="Show less")  # noqa: E731
+    assert less("#folders").count() == less("#tracks").count() == 0  # only once something is opened
+
+    def press(button):
+        button.evaluate("(b) => b.scrollIntoView({ block: 'center' })")
+        page.wait_for_timeout(400)  # a phone's header folds away after a jump, and the page moves up with it
+        button.click()
+    first = cards.count()
+    press(page.locator("#folders .genre-more button").first)
+    assert cards.count() % across == 0 and across * 5 < cards.count() < 60
+    second = cards.count()
+    press(page.locator("#folders .genre-more button").last)
+    assert cards.count() == 60 and page.locator("#folders .genre-more button").all_inner_texts() == ["Show less"]
+    press(less("#folders"))
+    assert cards.count() == second
+    press(less("#folders"))
+    assert cards.count() == first and less("#folders").count() == 0
+    press(page.locator("#tracks .genre-more button").first)
+    assert rows.count() == 60
+    press(page.locator("#tracks .genre-more button").last)
+    assert rows.count() == 90 and page.locator("#tracks .genre-more button").all_inner_texts() == ["Show less"]
+    assert page.locator(".fades-out").count() == 0
+    less("#tracks").evaluate("(b) => b.scrollIntoView({ block: 'center' })")
+    page.wait_for_timeout(400)
+    was = rect(less("#tracks"))["top"]
+    less("#tracks").click()
+    page.wait_for_timeout(500)
+    assert rows.count() == 60 and abs(rect(less("#tracks"))["top"] - was) <= 3  # still under the finger
+    press(page.locator("#tracks .genre-more button").last)
+    box, last = rect(page.locator("#genre-tree")), rect(rows.last)
+    assert box["top"] >= last["bottom"] + 20
+    edge = rect(page.locator("#browser"))
+    for n in page.locator(".gt-node, .gt-root").all():
+        assert rect(n)["right"] <= edge["right"] + 1
+    assert page.locator(".gt-node.via a").count() == 0 and page.get_by_role("button", name="Add a description").count() == 2
+    # A long description never stretches the page: More opens one, Expand all every long one
+    texts = page.locator(".gt-text")
+    high = lambda: [round(rect(t)["bottom"] - rect(t)["top"]) for t in texts.all()]  # noqa: E731
+    small = high()
+    assert max(small) <= 65 and page.locator(".gt-more:visible").count() == 2  # not on the short one
+    press(page.locator(".gt-more").first)
+    assert high()[0] > small[0] + 20 and high()[1:] == small[1:]
+    press(page.locator(".gt-all"))
+    assert high()[1] > 400 and page.locator(".gt-all").inner_text() == "Collapse all"
+    press(page.locator(".gt-all"))
+    assert high() == small
+    page.locator(".gt-link", has_text="Trap").click()
+    page.locator("#genre-tree").wait_for(state="hidden")  # this library has no Trap: nothing of the last page stays
+    assert page.evaluate("location.hash") == "#yours/genre/Trap"

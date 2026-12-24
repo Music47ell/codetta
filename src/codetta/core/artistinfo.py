@@ -15,7 +15,8 @@ the MusicBrainz and Wikipedia connections; never guessed from an album's name.
 Genre bios: the same Wikipedia summaries, for a genre in Your music. A genre tag is matched against
 Wikidata's music genres, the ones with a MusicBrainz genre ID (so "Rock" is rock music, not geology;
 Picard and MusicBrainz write those genre names into tags). That list is one Wikidata query a month,
-which sends nothing about your library. Needs only the Wikipedia connection.
+which sends nothing about your library. Needs only the Wikipedia connection. The family tree's one-line
+descriptions (``genre_lines``) are the first sentences of the same articles, many asked for at once.
 
 Everything found is kept for 30 days in ``artist-info.json`` (a miss for a day), so a folder opens
 without waiting after the first time.
@@ -56,6 +57,24 @@ def _norm(s: str) -> str:
     return re.sub(r"[^\w]+", " ", s.casefold()).strip()
 
 
+def first_sentence(text: str, most: int = 600) -> str:
+    """The first sentence of an article, without its brackets ("Trap (also known as...)")."""
+    text = re.sub(r"[\u200b-\u200d\ufeff]", "", text).strip().split("\n")[0]  # invisible marks where footnotes were
+    while (shorter := re.sub(r"\s*[(（][^()（）]*[)）]", "", text)) != text:
+        text = shorter
+    # Up to a full stop after a word, not after an initial ("U.S. state")
+    if end := re.search(r"\w{2}[\"”»']?\.[\"”»']?(?=\s+[^\sa-z]|$)|。", text):
+        text = text[:end.end()]
+    return text if len(text) <= most else text[:most].rsplit(" ", 1)[0].rstrip(",;:") + "…"
+
+
+def about(title: str, text: str) -> bool:
+    """Whether an article opens with this title. Wikipedia sends a genre without an article of its own to
+    another one ("Ratchet music" to a producer, "Terror plugg" to plugg), which would describe that instead."""
+    name = _gnorm(re.sub(r"\s*\([^()]*\)|\s+music$", "", title))
+    return bool(name) and name in _gnorm(text[:len(title) + 60])
+
+
 def _gnorm(s: str) -> str:
     """A genre's name for matching: "Hip Hop", "hip-hop" and "hiphop" are one."""
     return re.sub(r"[\W_]+", "", s.casefold())
@@ -83,7 +102,12 @@ class ArtistInfo:
             hit = self.cache.get(key)
         if hit and self.clock() - hit["at"] < (KEEP if hit["value"] else KEEP_MISS):
             return hit["value"]
-        value = make()
+        try:
+            value = make()
+        except (ProviderError, DeezerBusy):
+            if hit and hit["value"]:
+                return hit["value"]  # not reachable now: what it said last time is better than nothing
+            raise
         with self.lock:
             self.cache[key] = {"at": self.clock(), "value": value}
             if len(self.cache) > 2000:  # oldest out
@@ -174,7 +198,7 @@ class ArtistInfo:
         try:
             index = self._cached("genres", self._genre_index)
             qid = index.get(_gnorm(name)) or index.get(_gnorm(name + " music"))
-            return self._cached(f"genre:{qid}:{lang}", lambda: self._summary(qid, lang)) if qid else None
+            return self._cached(f"genrebio:{qid}:{lang}", lambda: self._summary(qid, lang, own_page=True)) if qid else None
         except ProviderError:
             return None  # not now: shown without a bio, asked again next time
 
@@ -197,8 +221,60 @@ class ArtistInfo:
             raise ProviderError("Wikidata sent no genres")  # not kept: asked again next time
         return {**aliases, **index}
 
-    def _summary(self, qid: str, lang: str) -> dict | None:
-        """A Wikidata item's Wikipedia summary in ``lang`` (English when there's no page in it)."""
+    def genre_lines(self, names: Iterable[str], lang: str = "en") -> dict[str, dict]:
+        """{name: {"text", "url"}}: the first sentence of each genre's own Wikipedia article, for the family tree.
+        Genres without one are left out. Asked for together (one Wikidata question per 50 genres, one of
+        Wikipedia per 20) and kept, the ones without an article too."""
+        from codetta.core.genretree import genre_id
+
+        ids = {n: q for n in names if (q := genre_id(n))}
+        if not self.genre_ready() or not ids:
+            return {}
+        lang = lang if LANG_RE.match(lang or "") else "en"
+        key = "genreline:{}:" + lang
+        now = self.clock()
+        with self.lock:
+            known = {q: hit for q in ids.values() if (hit := self.cache.get(key.format(q)))}
+        kept = {q: hit["value"] for q, hit in known.items() if now - hit["at"] < KEEP}
+        todo = sorted(set(ids.values()) - set(kept))
+        try:
+            for i in range(0, len(todo), 50):
+                found = self._first_lines(todo[i:i + 50], lang)
+                kept.update(found)
+                with self.lock:
+                    self.cache.update((key.format(q), {"at": now, "value": v}) for q, v in found.items())
+                    self._save()
+        except ProviderError:
+            kept = {**{q: hit["value"] for q, hit in known.items()}, **kept}  # not now: the old ones stay, asked again next time
+        return {n: kept[q] for n, q in ids.items() if kept.get(q, {}).get("text")}
+
+    def _first_lines(self, qids: list[str], lang: str) -> dict[str, dict]:
+        """{id: {"text", "url"}} for each of these, {"text": ""} when it has no article of its own."""
+        wikis = list(dict.fromkeys((lang, "en")))
+        query = urllib.parse.urlencode({"action": "wbgetentities", "format": "json", "ids": "|".join(qids), "props": "sitelinks",
+                                        "sitefilter": "|".join(f"{w}wiki" for w in wikis)})
+        entities = (self.wiki(f"https://www.wikidata.org/w/api.php?{query}") or {}).get("entities")
+        if not isinstance(entities, dict):
+            raise ProviderError("Wikidata sent no genres")
+        out = {q: {"text": ""} for q in qids}
+        for w in wikis:  # the reader's language first, English for the ones it doesn't have
+            titles = {t: q for q in qids if not out[q]["text"]
+                      if (t := (((entities.get(q) or {}).get("sitelinks") or {}).get(f"{w}wiki") or {}).get("title"))}
+            for i in range(0, len(titles), 20):
+                query = urllib.parse.urlencode({"action": "query", "format": "json", "prop": "extracts", "exintro": 1, "explaintext": 1,
+                                                "exlimit": 20, "redirects": 1, "titles": "|".join(list(titles)[i:i + 20])})
+                answer = (self.wiki(f"https://{w}.wikipedia.org/w/api.php?{query}") or {}).get("query") or {}
+                pages = {p.get("title"): str(p.get("extract") or "") for p in (answer.get("pages") or {}).values()}
+                moved = {r["from"]: r["to"] for r in answer.get("redirects") or []}
+                for t in list(titles)[i:i + 20]:
+                    text = first_sentence(pages.get(moved.get(t, t)) or "")
+                    if text and (t not in moved or about(t, text)):
+                        out[titles[t]] = {"text": text, "url": f"https://{w}.wikipedia.org/wiki/{urllib.parse.quote(t.replace(' ', '_'))}"}
+        return out
+
+    def _summary(self, qid: str, lang: str, own_page: bool = False) -> dict | None:
+        """A Wikidata item's Wikipedia summary in ``lang`` (English when there's no page in it).
+        ``own_page``: not when its link leads on to an article about something else."""
         entity = self.wiki(f"https://www.wikidata.org/wiki/Special:EntityData/{qid}.json")
         links = ((entity or {}).get("entities") or {}).get(qid, {}).get("sitelinks") or {}
         for code in dict.fromkeys((lang, "en")):
@@ -208,6 +284,9 @@ class ArtistInfo:
             page = self.wiki(f"https://{code}.wikipedia.org/api/rest_v1/page/summary/{urllib.parse.quote(title.replace(' ', '_'), safe='')}")
             text = PRONOUNCE_RE.sub("", str((page or {}).get("extract") or ""))
             text = re.sub(r"\s+([;,.:])", r"\1", text).strip()  # "Thom Yorke ;" (left where Wikipedia cut a bracket)
+            landed = str((page or {}).get("title") or title)
+            if own_page and _gnorm(landed) != _gnorm(title) and not about(title, text):
+                continue
             if text:
                 if len(text) > MAX_BIO:
                     text = text[:MAX_BIO].rsplit(". ", 1)[0] + "."

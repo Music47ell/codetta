@@ -65,3 +65,63 @@ def test_a_family_mix_takes_in_its_genres():
     assert "Hip-Hop" in subjects and "Trap" not in subjects and "Polka" in subjects
     hip = next(m for m in mixes if m.subject == "Hip-Hop")
     assert set(hip.paths) & {s.path for s in songs if s.genres == ["Trap"]}  # Trap is in the Hip-Hop mix
+
+
+def _genres(**songs):
+    from codetta.core.genres import genre_key
+    return [{"name": n, "key": genre_key(n), "songs": c} for n, c in songs.items()]
+
+
+def _names(node):
+    return {node["name"]: [_names(k) for k in node["kids"]]} if node["kids"] else node["name"]
+
+
+def test_a_family_is_a_real_tree():
+    """Which genre belongs under which, from the graph shipped with Codetta (nothing is asked online)."""
+    from codetta.core.genretree import tree
+    ms = _genres(**{"Hip-Hop": 50, "Rap": 40, "Rap/Hip Hop": 3, "Trap": 20, "Plugg": 5, "Dark Plugg": 4, "Chicago Drill": 3, "UK Drill": 2, "Supertrap": 1})
+    t = tree("Hip-Hop", ms)
+    # "Rap" is Hip-Hop itself; Drill joins in to hold its two; one Wikidata doesn't know sits under the family
+    assert _names(t) == {"Hip-Hop": [{"Trap": [{"Plugg": ["Dark Plugg"]}]}, {"Drill": ["Chicago Drill", "UK Drill"]}, "Supertrap"]}
+    assert t["here"] and t["kids"][1]["via"] and "Boom Bap" in t["rest"] and "Trap" not in t["rest"] and "Drill" not in t["rest"]
+    only = tree("Hip-Hop", [m for m in ms if m["name"] != "UK Drill"])
+    assert "Chicago Drill" in [k["name"] for k in only["kids"]]  # nothing to hold together: no Drill in between
+    # A genre's own page: the way down to it and what's under it
+    trap = tree("Hip-Hop", ms, "trap")
+    assert _names(trap) == {"Hip-Hop": [{"Trap": [{"Plugg": ["Dark Plugg"]}]}]} and trap["kids"][0]["here"] and "here" not in trap
+    assert "Rage" in trap["rest"] and "Boom Bap" not in trap["rest"]
+    assert _names(tree("Hip-Hop", ms, "darkplugg")) == {"Hip-Hop": [{"Trap": [{"Plugg": ["Dark Plugg"]}]}]}
+    assert tree("Hip-Hop", ms, "supertrap") is None  # no more than "Part of Hip-Hop" says already
+    assert _names(tree("Hip-Hop", ms, "rap")) == _names(t)
+    assert tree("Hip-Hop", _genres(**{"Hip-Hop": 2, "Rap": 1})) is None
+
+
+def test_every_genre_finds_one_place_in_its_tree():
+    """All 2,000 genres of the graph at once: each in the tree exactly once, however Wikidata's links loop."""
+    from codetta.core.genres import genre_key
+    from codetta.core.genretree import FAMILIES, genre_id, graph, tree
+    assert len(graph()["names"]) > 1500 and genre_id("Hip Hop") == genre_id("Rap") == genre_id("Hip-Hop/Rap")
+    for fam in FAMILIES:
+        ms = [{"name": n, "key": genre_key(n), "songs": 1} for n in dict.fromkeys(graph()["names"].values()) if family_of(n) == fam]
+        out, todo = [], list(tree(fam, ms)["kids"])
+        while todo:
+            n = todo.pop()
+            out.append(n["name"])
+            todo += n["kids"]
+        inside = {m["name"] for m in ms if m["key"] != genre_key(fam) and genre_id(m["name"]) != genre_id(fam)}
+        assert len(out) == len(set(out)) and inside <= set(out), fam
+
+
+def test_a_genres_page_has_its_tree_and_sorted_albums(tmp_path):
+    music = library(tmp_path)
+    MetadataEngine().update_tags(music / "A/One/01.flac", {"date": "2001"})
+    MetadataEngine().update_tags(music / "B/Two/01.flac", {"date": "2020"})
+    with TestClient(create_app(Settings(music_dir=music, config_dir=tmp_path / "config", auth=False))) as c:
+        wait_for_index(c, 6)
+        get = lambda **q: c.get("/api/yours", params=q).json()  # noqa: E731
+        fam = get(view="family", genre="Hip-Hop")
+        assert [(k["name"], k["songs"]) for k in fam["tree"]["kids"]] == [("Trap", 2), ("UK Drill", 1)]
+        assert [a["name"] for a in fam["albums"]] == ["One", "Two"]
+        assert [a["name"] for a in get(view="family", genre="Hip-Hop", sort="released")["albums"]] == ["Two", "One"]
+        assert [a["name"] for a in get(view="genre", genre="Trap", sort="artist", turned=True)["albums"]] == ["Two", "One"]
+        assert get(view="genre", genre="Trap")["tree"] is None and get(view="genre", genre="Experimental")["tree"] is None
