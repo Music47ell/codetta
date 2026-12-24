@@ -23,11 +23,22 @@ function netBusy(delta) {
   }
 }
 
+/** The page's last requests, for the console's Requests: kept here only, never sent anywhere. */
+export const requests = [];
+function noteRequest(method, url, status, began) {
+  if (url.startsWith("/api/logs")) return; // the console's own question, every second and a half
+  const r = { time: Date.now(), method, url, status, ms: Math.round(performance.now() - began) };
+  requests.push(r);
+  if (requests.length > 100) requests.shift();
+  document.dispatchEvent(new CustomEvent("codetta-request", { detail: r }));
+}
+
 export async function api(method, url, body) {
   // Saving what's playing happens in the background too (it isn't something you did).
   const quiet = (method === "GET" && QUIET.test(url.split("?")[0])) || url === "/api/queue";
   if (!quiet) netBusy(1);
   let res;
+  const began = performance.now();
   try {
     res = await fetch(url, {
       method,
@@ -38,6 +49,7 @@ export async function api(method, url, body) {
     throw new Error("Can't reach the Codetta server. Check your connection and try again.");
   } finally {
     if (!quiet) netBusy(-1);
+    noteRequest(method, url, res?.status || 0, began);
   }
   if (res.status === 401 && !url.startsWith("/api/auth/")) {
     showAuth("login", "Your session ended. Sign in again to carry on where you left off.");

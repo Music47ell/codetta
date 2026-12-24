@@ -6533,3 +6533,94 @@ button.pl-cover { cursor: pointer; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme]) { --cover-line: rgba(255, 255, 255, 0.16); } }
 img:is([src^="/api/art?"], [src^="/api/musicbrainz/cover/"], [src^="/api/playlists/"], [src^="/api/shared/"]):not(.genre-art) { outline: 1px solid var(--cover-line); outline-offset: -1px; }
 :where(img:is([src^="/api/art?"], [src^="/api/musicbrainz/cover/"], [src^="/api/playlists/"], [src^="/api/shared/"])) { border-radius: inherit; }
+
+/* ---- The console (Advanced mode, js/console.js): drops down over the page, dark in both themes ---- */
+dialog.con {
+  --con-bg: #131418; --con-ink: #f0f0ec; --con-muted: #a4a9b4; --con-faint: #8a909b; --con-line: rgba(240, 240, 236, 0.1); --con-spot: #4fc3b4;
+  --con-bad: #ff6b5e; --con-warn: #ffad42;
+  position: fixed; inset: 0 0 auto; width: 100%; max-width: none; height: 56vh; min-height: 320px; max-height: none; margin: 0; padding: 0; border: 0; border-bottom: 2px solid var(--con-spot);
+  background: var(--con-bg); color: var(--con-ink); color-scheme: dark; box-shadow: 0 24px 64px rgba(0, 0, 0, 0.45); overflow: hidden;
+}
+dialog.con[open] { animation: con-down 220ms var(--ease-out); }
+dialog.con.closing { animation: con-down 160ms var(--ease-in) reverse forwards; }
+dialog.con::backdrop { background: rgba(0, 0, 0, 0.25); }
+@keyframes con-down { from { transform: translateY(-100%); } }
+@media (prefers-reduced-motion: reduce) { dialog.con[open] { animation: none; } }
+.con-in { height: 100%; display: flex; flex-direction: column; padding-top: env(safe-area-inset-top); }
+.con-head { flex: none; display: flex; align-items: center; gap: 6px; padding: 7px 12px 7px 20px; border-bottom: 1px solid var(--con-line); }
+.con-head h2 { margin: 0 12px 0 0; font-size: 15px; font-weight: 600; }
+.con-tabs { display: flex; gap: 2px; margin-right: auto; }
+.con button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; white-space: nowrap; }
+.con-tabs button { min-height: 32px; padding: 0 12px; border-radius: 99px; font-size: 13px; color: var(--con-muted); }
+.con-tabs button:hover { color: var(--con-ink); }
+.con-tabs button[aria-pressed="true"] { background: rgba(79, 195, 180, 0.16); color: var(--con-spot); }
+.con .con-copy { min-height: 32px; padding: 0 14px; border: 1px solid rgba(240, 240, 236, 0.2); border-radius: 99px; font-size: 13px; }
+.con .con-copy:hover { background: rgba(240, 240, 236, 0.07); }
+.con-x { width: 36px; height: 36px; display: grid; place-items: center; }
+.con-x svg { width: 18px; height: 18px; stroke: currentColor; fill: none; stroke-width: 1.7; }
+.con :focus-visible { outline: 2px solid var(--con-spot); outline-offset: -2px; }
+.con-out { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; padding: 12px 20px; font: 13px/1.7 var(--mono); }
+.con-out:focus-visible { outline: none; }
+.con-out > :first-child { margin-top: 0; }
+.con-line { display: grid; grid-template-columns: 8ch 6ch minmax(0, 1fr); gap: 0 14px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.con-time { color: var(--con-faint); }
+.con-level { color: var(--con-muted); }
+.con-line.warning .con-level { color: var(--con-warn); }
+.con-line.error .con-level, .con-line.critical .con-level, .con-say.error { color: var(--con-bad); }
+.con-say { white-space: pre-wrap; overflow-wrap: anywhere; color: var(--con-muted); }
+.con-table { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 0 2ch; color: var(--con-ink); }
+.con-table.three { grid-template-columns: max-content fit-content(45%) minmax(0, 1fr); }
+.con-key, .con-more { color: var(--con-muted); }
+.hello { margin-bottom: 1.7em; }
+.con-say.typed { margin-top: 8px; color: var(--con-ink); font-weight: 600; }
+.con-mark { flex: none; color: var(--con-spot); }
+.con-mark::before { content: "›"; margin-right: 0.8ch; }
+/* Requests are a view of their own: in the log they'd drown everything else. */
+.con:not([data-show="requests"]) .request, .con[data-show="requests"] .log,
+.con[data-show="warnings"] .log:not(.warning, .error, .critical), .con[data-show="errors"] .log:not(.error, .critical) { display: none; }
+.con-tips { flex: none; display: flex; flex-wrap: wrap; gap: 4px; height: 41px; overflow: hidden; padding: 5px 12px; border-top: 1px solid var(--con-line); font: 13px var(--mono); }
+.con-tips button { flex: none; min-height: 30px; padding: 0 8px; border-radius: 6px; }
+.con-tips button:hover { background: rgba(240, 240, 236, 0.07); }
+.con-tips span { margin-left: 8px; color: var(--con-faint); }
+.con-type { flex: none; display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 0 20px; border-top: 1px solid var(--con-line); font: 15px var(--mono); }
+.con-type .con-mark::before { margin: 0; }
+.con-scope { flex: 0 1 auto; max-width: 40%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 4px 11px; border-radius: 99px; font: 500 12.5px var(--font); background: rgba(79, 195, 180, 0.16); color: var(--con-spot); }
+.con-type input { flex: 1; min-width: 0; height: 44px; padding: 0; border: 0; background: none; box-shadow: none; color: inherit; font: inherit; caret-color: var(--con-spot); }
+.con .con-type input:focus { outline: none; box-shadow: none; }
+.con-prompt, .con:not([data-look="terminal"]) .hello, .con[data-show="requests"] .hello { display: none; }
+@media (max-width: 760px) {
+  dialog.con { top: var(--con-top, 0); height: min(88dvh, var(--con-room, 88dvh)); }
+  .con-head { flex-wrap: wrap; padding: 6px 10px 6px 18px; }
+  .con-head h2 { margin-right: auto; }
+  .con-tabs { order: 9; flex-basis: 100%; margin: 0 0 0 -10px; overflow-x: auto; scrollbar-width: none; }
+  .con-tabs button, .con .con-copy, .con-tips button { min-height: 44px; }
+  .con-x { width: 44px; height: 44px; }
+  .con-out { padding: 12px 18px; font-size: 12.5px; }
+  .con-line { grid-template-columns: auto 1fr; margin-bottom: 6px; line-height: 1.45; }
+  .con-line .con-text { grid-column: 1 / -1; }
+  .con-tips { height: 55px; padding: 5px 4px; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  .con-tips span { display: none; }
+  .con-table.three { grid-template-columns: max-content minmax(0, 1fr); }
+  .con-more { grid-column: 2; }
+  .con-more:empty { display: none; }
+  .con-tips button { padding: 0 14px; }
+  .con-type { padding: 0 18px; font-size: 16px; }
+}
+/* The other look: a bare terminal. No window around it, just black, text and a prompt. */
+.con[data-look="terminal"] { --con-bg: #000; --con-ink: #d3d7cf; --con-muted: #d3d7cf; --con-faint: #8a8d87; --con-line: transparent; --con-spot: #d3d7cf; --con-bad: #ff5f56; --con-warn: #e5c07b; border-bottom: 1px solid #555753; box-shadow: none; }
+.con[data-look="terminal"] .con-in { font-family: var(--mono); }
+.con[data-look="terminal"] .con-scope, .con[data-look="terminal"] .con-type .con-mark, .con[data-look="terminal"] .con-copy { display: none; }
+.con[data-look="terminal"] .con-prompt { display: flex; flex: 0 1 auto; min-width: 0; white-space: nowrap; color: var(--con-ink); }
+.con[data-look="terminal"] .con-user { color: #8ae234; font-weight: 700; }
+.con[data-look="terminal"] .con-path { min-width: 0; overflow: hidden; text-overflow: ellipsis; color: #729fcf; font-weight: 700; }
+.con[data-look="terminal"] .con-type { min-height: 40px; gap: 1ch; padding-bottom: 6px; font-size: 13px; }
+.con[data-look="terminal"] .con-say.typed { margin-top: 0; font-weight: 400; }
+.con[data-look="terminal"] .con-mark::before { content: "$"; }
+@media (min-width: 761px) { .con[data-look="terminal"] .con-head, .con[data-look="terminal"] .con-tips { display: none; } .con[data-look="terminal"] .con-type input { height: 32px; } }
+@media (max-width: 760px) {
+  .con[data-look="terminal"] .con-type { font-size: 16px; }
+  .con[data-look="terminal"] .con-prompt { max-width: 55%; }
+  .con[data-look="terminal"] :is(.con-user, .con-colon) { display: none; }
+  .con[data-look="terminal"] .con-tabs button { border-radius: 0; }
+  .con[data-look="terminal"] .con-tabs button[aria-pressed="true"] { background: none; text-decoration: underline; text-underline-offset: 4px; }
+}

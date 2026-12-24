@@ -1580,6 +1580,27 @@ Turn on **Advanced mode** in Settings → General (or its quick switch in the ac
 the editor: every field exactly as the file stores it (ID3 frames, MP4 atoms,
 Vorbis comments, APEv2 items, WMA attributes and embedded pictures).
 
+### The console
+
+With Advanced mode on, press **~** (or **`**, the same key on most keyboards) and a console drops down over the
+page. On a phone, open it from Settings → General → **Console**. It shows Codetta's log as it happens, and takes
+commands: `help` lists them all.
+
+| Type | To |
+|---|---|
+| `status` | see the version, how long it's been up, your library and your connections |
+| `play` or `queue`, and a name | play or queue what matches; with no name, the page you're on or the songs you ticked |
+| `find genre: jazz` | search, the same way the search box does |
+| `tags` | see a song's tags exactly as its file has them |
+| `rescan` | look at the music folder again |
+| `inbox`, `soulseek` | see what's waiting, and what's downloading |
+| `show requests` | see what the page asks the server, and how long each answer takes |
+| `report` | copy the version and recent warnings, ready for a bug report |
+
+The up arrow brings back what you typed before, and Tab finishes a word. It isn't a shell: it knows Codetta's own
+commands and nothing else, none of them changes your files, and only the owner can open it. **Console look** in
+Settings switches between Codetta's own look and a plain black terminal.
+
 ## Sorting and classical music
 
 Sort names (title, artist, album, album artist, composer) and classical fields

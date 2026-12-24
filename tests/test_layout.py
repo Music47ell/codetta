@@ -2349,3 +2349,71 @@ def test_a_soulseek_download_can_be_looked_at_first(page):
         assert part in text, (part, text)
     body = page.locator("#soulseek-body")
     assert body.evaluate("(b) => b.scrollWidth <= b.clientWidth")
+
+
+@pytest.mark.parametrize("page", ["phone", "desktop"], indirect=True)
+def test_the_console_drops_down_and_knows_only_its_own_commands(page):
+    """Advanced mode's console: ~ opens it, never while typing, and it runs Codetta's commands and nothing else."""
+    shots = os.environ.get("SHOTS")
+    box, line = page.locator("dialog.con"), page.locator(".con-type input")
+    page.locator("body").press("`")
+    assert box.count() == 0  # Advanced mode is off
+    page.evaluate("""async () => { const at = (f) => new URL(`js/${f}`, document.querySelector('script[type=module]').src).href;
+        (await import(at('editor.js'))).setAdvanced(true); }""")
+    page.locator("#filter").focus()
+    page.locator("#filter").press("`")
+    assert box.count() == 0  # typing in a box is typing
+    page.locator("#filter").fill("")
+    page.evaluate("document.activeElement.blur()")
+    page.locator("body").press("`")
+    box.wait_for()
+    page.wait_for_timeout(500)
+    if shots:
+        box.evaluate("(b) => { b.dataset.look = 'terminal'; }")
+        page.wait_for_timeout(300)
+        page.screenshot(path=f"{shots}/con-{page.viewport_size['width']}-banner.png")
+        box.evaluate("(b) => { b.dataset.look = 'original'; }")
+
+    def run(text):
+        line.fill(text)
+        line.press("Enter")
+    run("rm -rf /music; ls")
+    page.locator(".con-say.error", has_text="rm: not a command").wait_for()
+    run("constructor")
+    page.locator(".con-say.error", has_text="constructor: not a command").wait_for()
+    run("status")
+    page.locator(".con-table:not(.hello)", has_text="up for").wait_for()
+    run("tags")
+    page.locator(".con-table", has_text="TITLE").first.wait_for()
+    line.fill("sta")
+    line.press("Tab")
+    assert line.input_value() == "status "
+    line.fill("")
+    line.press("ArrowUp")
+    assert line.input_value() == "tags"
+    line.fill("")
+    phone = page.viewport_size["width"] < 760
+    for look in ("original", "terminal"):
+        run(f"look {look}")
+        run("find song")
+        page.wait_for_timeout(400)
+        assert box.get_attribute("data-look") == look
+        assert page.locator(".con-out").evaluate("(o) => o.scrollTop + o.clientHeight >= o.scrollHeight - 2")  # the newest line shows
+        assert page.locator(".con-out").evaluate("(o) => o.scrollWidth <= o.clientWidth")  # and nothing is cut off
+        assert page.locator(".con-table.hello").is_visible() == (look == "terminal")
+        assert box.evaluate("(b) => b.scrollWidth <= b.clientWidth && b.querySelector('.con-type').getBoundingClientRect().bottom <= innerHeight")
+        assert line.evaluate("(i) => i.getBoundingClientRect().width") > 60
+        if phone:
+            assert float(line.evaluate("(i) => getComputedStyle(i).fontSize").removesuffix("px")) >= 16
+            x = page.locator(".con-x").bounding_box()
+            assert x["width"] >= 44 and x["height"] >= 44
+        if shots:
+            page.screenshot(path=f"{shots}/con-{page.viewport_size['width']}-{look}.png")
+    if phone:
+        page.locator(".con-tabs button", has_text="Requests").click()
+    else:
+        run("show requests")
+    assert page.locator(".con-line.request:visible").count() > 0 and page.locator(".con-line.log:visible").count() == 0
+    line.press("`")
+    page.wait_for_timeout(500)
+    assert not box.evaluate("(b) => b.open")

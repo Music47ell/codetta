@@ -827,13 +827,19 @@ function browserName() {
   return [b, os && `on ${os}`].filter(Boolean).join(" ");
 }
 
-export async function openReport() {
-  let r;
-  try { r = await api("GET", "/api/report"); } catch (err) { toast(err.message, "error"); return; }
+/** The version, the browser and recent warnings, as text for a bug report. */
+export async function reportText() {
+  const r = await api("GET", "/api/report");
   const env = [`Codetta ${r.version} (${r.install}, Python ${r.python}, ${r.system})`, `Browser: ${browserName()}`,
     `Library: ${r.tracks} tracks · Auto-match: ${r.tidy_up} · Connections: ${r.connections.join(", ") || "none"}`].join("\n");
   const log = r.log.map((l) => `${new Date(l.time * 1000).toISOString().slice(0, 19).replace("T", " ")} ${l.level.toUpperCase()} ${l.message}`).join("\n");
-  const text = log ? `${env}\n\nRecent warnings:\n${log}` : env;
+  return log ? `${env}\n\nRecent warnings:\n${log}` : env;
+}
+
+export async function openReport() {
+  let text;
+  try { text = await reportText(); } catch (err) { toast(err.message, "error"); return; }
+  const env = text.split("\n\nRecent warnings:\n")[0];
   const box = h("textarea", { class: "report-text", rows: "8", spellcheck: "false", "aria-label": "Details for the report" });
   box.value = text;
   const copy = h("button", { class: "btn small", type: "button", onclick: () => copyText(box.value) }, "Copy details");

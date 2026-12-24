@@ -14,6 +14,7 @@ import { setYoursMenu, yoursMenu } from "./files.js";
 import { azBar, setAzBar } from "./scrubber.js";
 import { isPhone, folderView, setFolderView } from "./tools.js";
 import { setAdvanced, stopLogPolling } from "./editor.js";
+import { consoleLook, openConsole, setConsoleLook } from "./console.js";
 import { MARK_PLACES, badgesOn, markPlace, setBadgesOn, setMarkPlace } from "./yours.js";
 import { folderCache } from "./browse.js";
 import { AUTOPLAY_MODES, autoplayMode, autoplayModes, autoplayOn, setAutoplay, setAutoplayMode } from "./player.js";
@@ -128,9 +129,15 @@ function drawGeneral() {
       row("Quick actions", "Right-click a place, like Songs or Library, for shortcuts. On a phone, press and hold it.",
         toggle(quickActions(), setQuickActions),
         { keys: "quick actions right click context menu long press hold sidebar shortcuts places play all" }),
-      row("Advanced", "Shows how each tag is stored, and the server log (under About).",
-        toggle(state.advanced, (on) => { setAdvanced(on); syncAccountTiles(); toast(on ? "Advanced mode on" : "Advanced mode off"); }),
-        { keys: "advanced raw tags native names log debug" })));
+      row("Advanced", "Shows how each tag is stored, the server log (under About) and the console.",
+        toggle(state.advanced, (on) => { setAdvanced(on); syncAccountTiles(); drawGeneral(); toast(on ? "Advanced mode on" : "Advanced mode off"); }),
+        { keys: "advanced raw tags native names log debug console terminal" })),
+    state.advanced && !isPerson() ? group("Console",
+      row("Console", "The live log, and commands. On a keyboard, press ~ anywhere.",
+        h("button", { class: "btn small", type: "button", onclick: openConsole }, "Open"), { keys: "console terminal log commands developer tilde" }),
+      row("Console look", "Codetta's own, or a plain black terminal.",
+        pickOne("Console look", [["original", "Original"], ["terminal", "Terminal"]], consoleLook(), setConsoleLook),
+        { keys: "console terminal look theme debian black" })) : null);
   syncAccountSettings();
 }
 

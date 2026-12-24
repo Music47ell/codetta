@@ -1,6 +1,7 @@
 // Wiring: connecting the page's buttons, keys and gestures to what they do.
 // Part of Codetta's page; app.js is the entry point (see the note at its top).
 
+import { setupConsole } from "./console.js";
 import { $, ask, closeDialog, h } from "./dom.js";
 import { browserLanguage, chosenLanguage, currentLanguage, LANGUAGES, setLanguage, t as tr } from "./i18n.js";
 import { els, plural, state, toast } from "./state.js";
@@ -246,6 +247,7 @@ export function bindEvents() {
     dialog.addEventListener("cancel", (e) => { e.preventDefault(); closeDialog(dialog); });
   }
 
+  setupConsole();
   document.addEventListener("keydown", (e) => {
     const mod = e.metaKey || e.ctrlKey;
     if (mod && e.key.toLowerCase() === "s" && state.editor) {

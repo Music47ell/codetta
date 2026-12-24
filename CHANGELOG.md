@@ -79,6 +79,8 @@ All notable changes to Codetta. Versions follow [Semantic Versioning](https://se
 
 - **Export your library.** Every song with its tags, as a spreadsheet or JSON, from Settings → Backup. **Download tags** in a folder's menu does just that folder.
 
+- **A console, for the curious.** Turn on Advanced mode and press **~**: a console drops down with Codetta's log as it happens, and commands like `play`, `find`, `status` and `inbox`. `show requests` lists what the page asks the server and how long it takes, and `report` copies what a bug report needs. It has two looks, Codetta's own and a plain black terminal. On a phone it's in Settings → General.
+
 - **Codetta in the terminal: `codetta tag`.** Show and set tags, apply presets, and rename files with your pattern, with `--dry-run` to see first and an undo. [How to use it](docs/cli.md).
 
 - **Check quality.** Is that FLAC really lossless, or made from an MP3 or an AAC? Pick **Check quality** in a song's, album's or artist's menu for a plain answer and a picture of the sound. It's a strong hint, not proof, so you can say a song is fine. The Inbox and **Replace file** warn you about new music by themselves, and Library health can check everything once you switch that on.

@@ -37,6 +37,7 @@ def register(app, shared) -> None:
         return ideas_cache["data"]
 
     log_buffer = shared_buffer()
+    started = time.monotonic()
 
     @app.get("/api/logs")
     def server_log(after: int = Query(0, ge=0, description="Only lines after this id")) -> dict:
@@ -65,7 +66,7 @@ def register(app, shared) -> None:
         import platform
         install = install_kind()
         lines = [ln for ln in log_buffer.since(0) if ln.get("level") in ("warning", "error", "critical")][-30:]
-        return {"version": VERSION, "install": install, "python": platform.python_version(), "system": platform.system(),
+        return {"version": VERSION, "uptime": round(time.monotonic() - started), "install": install, "python": platform.python_version(), "system": platform.system(),
                 "connections": sorted(k for k in ("musicbrainz", "acoustid", "deezer", "itunes", "discogs", "lyrics", "slskd", "updates")
                                       if connections.enabled(k)),
                 "tracks": lib_index.status().files, "tidy_up": care.mode,

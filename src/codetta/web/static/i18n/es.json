@@ -356,7 +356,6 @@
   "Open in Library": "Abrir en la Biblioteca",
   "More tag tools": "Más herramientas de etiquetas",
   "Back from {name}": "Volver de {name}",
-  "Shows how each tag is stored, and the server log (under About).": "Muestra cómo se guarda cada etiqueta y el registro del servidor (en Acerca de).",
   "When the queue ends": "Cuando acaba la cola",
   "Similar songs keep playing, found with AudioMuse-AI, ListenBrainz or Deezer, whichever is on.": "Siguen sonando canciones parecidas, encontradas con AudioMuse-AI, ListenBrainz o Deezer, según cuál esté activo.",
   "Codetta Mix weighs artist, era and genre together. Smart shuffle picks the same way.": "Codetta Mix combina artista, época y género. La mezcla inteligente elige igual.",
@@ -4485,6 +4484,18 @@
   "The copy you had isn't in your library any more, so there's nothing to replace.": "La copia que tenías ya no está en tu biblioteca, así que no hay nada que reemplazar.",
   "The album you had is still in place": "El álbum que tenías sigue en su sitio",
   "Put {name} back: its new copy couldn't be filed": "{name} ha vuelto a su sitio: no se pudo archivar la copia nueva",
-  "You choose": "Tú eliges"
+  "You choose": "Tú eliges",
+  "Console": "Consola",
+  "Warnings": "Avisos",
+  "Errors": "Errores",
+  "Requests": "Peticiones",
+  "Copy report": "Copiar informe",
+  "Command": "Comando",
+  "Original": "Original",
+  "Terminal": "Terminal",
+  "Console look": "Aspecto de la consola",
+  "Shows how each tag is stored, the server log (under About) and the console.": "Muestra cómo se guarda cada etiqueta, el registro del servidor (en Acerca de) y la consola.",
+  "The live log, and commands. On a keyboard, press ~ anywhere.": "El registro en directo y comandos. Con teclado, pulsa ~ en cualquier sitio.",
+  "Codetta's own, or a plain black terminal.": "El de Codetta, o una terminal negra y sencilla."
  }
 }
