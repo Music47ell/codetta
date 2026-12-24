@@ -12,7 +12,7 @@ All notable changes to Codetta. Versions follow [Semantic Versioning](https://se
 
 - **Playlists from a link.** Paste a Deezer, Spotify or Apple Music playlist link, or just a list of songs, and Codetta makes the playlist from the music you have. Only the song list is read; nothing is downloaded from the service. Missing songs are listed, and with Soulseek on you can tick the ones to look for: each joins the playlist once it's filed.
 
-- **An Inbox you can read at a glance.** Three parts: On the way, Needs you, and Filed. Music you import shows its cover, album and artist as soon as the first song is in, with its progress and the time left, and every album is one short row: the one thing to know about it ("Your copy is better"), and one button. Tap it for the match, your copy next to the new one, and its songs. The Soulseek window works the same way, and tells you by itself when the copy you have is better than the one that came.
+- **An Inbox you can read at a glance.** Three parts: On the way, Needs you, and Filed. Music you import shows its cover, album and artist as soon as the first song is in, with its progress and the time left, and every album is one short row: the one thing to know about it ("Your copy is better"), and one button. Tap it for the match, your copy next to the new one, and its songs.
 
 - **Genres as a family tree.** Trap and Drill sit under Hip-Hop, Neo Soul under Soul, Shoegaze under Alternative Rock. Each family has a page of its own: what it is, its albums sorted your way, its songs, and at the bottom the whole tree with a sentence about each genre from Wikipedia (write your own where there's none). Genre mixes take in the whole family. Your files' genres aren't changed, and the sort menu switches back to plain genres.
 
@@ -57,7 +57,7 @@ All notable changes to Codetta. Versions follow [Semantic Versioning](https://se
 
 - **Recent searches.** Tap the empty search box for the artists, albums and songs you looked for last. They stay in that browser, and signing out forgets them.
 
-- **Smaller touches.** Rows of covers glide when you scroll or drag them on a computer, long titles no longer break in the middle of a word, and Home's Genres has a tidier header. A genre's page has Play and Shuffle, in one row with its other buttons. Autoplay asks Deezer again after it was too busy to answer, instead of going without its similar artists until a restart.
+- **Smaller touches.** Rows of covers glide when you scroll or drag them on a computer, long titles no longer break in the middle of a word, and Home's Genres has a tidier header. A genre's page has Play and Shuffle, in one row with its other buttons.
 
 ### Your library
 
@@ -90,6 +90,14 @@ All notable changes to Codetta. Versions follow [Semantic Versioning](https://se
 - **Sharper pictures.** Artist pictures are four times as large (a small one was stretched to fit), and covers match a phone's sharp screen. Pictures saved before are replaced the next time they're shown.
 
 - **Quicker everywhere, above all on a phone.** In a library of 5,000 songs, the Songs page draws ten times faster, and tapping a song there answers in a fifth of a second instead of one and a half. Home downloads less, and mix covers are ready before you open it.
+
+## 0.25.1 (2026-12-24)
+
+- **A lighter Inbox.** Each album is one short row that says the one thing you need to know, like "Ready to file" or "Better than yours: MP3 320 → FLAC", with one button. Tap the row for the match, your copy next to the new one, and its songs. The rest is behind ⋯, and the tabs appear once the Inbox holds six albums or more.
+
+- **The Soulseek window works the same way.** One row and one button for each request, and it tells you by itself when the copy you have is better than the one that came.
+
+- **Autoplay asks Deezer again** after it was too busy to answer, instead of going without its similar artists until a restart.
 
 ## 0.25.0 (2026-12-24)
 

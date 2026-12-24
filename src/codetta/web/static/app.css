@@ -2145,7 +2145,7 @@ html.st-player .browser { padding-bottom: 120px; }
 .inbox-section .inbox-list { border-top: 1px solid var(--rule); }
 .inbox-section .inbox-item { align-items: start; }
 .inbox-section .inbox-item:last-child { border-bottom: 0; }
-.inbox-item .inbox-actions { flex-wrap: nowrap; }
+.ibx .inbox-actions { flex-wrap: nowrap; }
 .inbox-more svg { width: 18px; height: 18px; fill: none; stroke: currentColor; }
 .inbox-item .inbox-note { margin: 4px 0 0; font-size: 13px; line-height: 1.4; overflow-wrap: anywhere; }
 .inbox-hint { margin: 2px 0 0; font-size: 12.5px; }
