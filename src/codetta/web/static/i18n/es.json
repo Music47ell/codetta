@@ -4543,6 +4543,10 @@
   "Replaces": "Sustituye a",
   "Artist and album": "Artista y álbum",
   "* stands for anything": "* vale por cualquier cosa",
-  "Open until {date}": "Abierto hasta el {date}"
+  "Open until {date}": "Abierto hasta el {date}",
+  "Open all": "Abrir todo",
+  "Close all": "Cerrar todo",
+  "All genres": "Todos los géneros",
+  "Other genres": "Otros géneros"
  }
 }

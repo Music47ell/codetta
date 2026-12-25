@@ -2180,6 +2180,52 @@ def test_a_genres_buttons_are_one_tidy_group(page, view):
 
 
 @pytest.mark.parametrize("page", ["phone", "desktop"], indirect=True)
+def test_genres_ends_with_one_tree_of_everything(page):
+    """All genres > each family > its genres: the biggest is open, the others open and close, and it all fits."""
+    kid = lambda name, *kids, **more: {"name": name, "songs": 5, "covers": [], "kids": list(kids), **more}  # noqa: E731
+    genre = lambda name, fam=None: {"name": name, "key": name.lower(), "songs": 5, "albums": 1, "covers": [], "plays": 0, "spellings": [], "family": fam}  # noqa: E731
+    family = lambda name, songs, *members: {"name": name, "key": name.lower(), "songs": songs, "albums": 2, "covers": [], "plays": 0,  # noqa: E731
+                                            "members": [{"name": m, "songs": 5} for m in members]}
+    page.route("**/api/yours?view=genres*", lambda r: r.fulfill(json={"name": "Genres", "tracks": [],
+        "genres": [genre("Trap", "Hip-Hop"), genre("Plugg", "Hip-Hop"), genre("Shoegaze", "Rock"), genre("Blues", "Blues"), genre("Experimental")],
+        "families": [family("Hip-Hop", 4029, "Trap", "Plugg"), family("Rock", 40, "Shoegaze"), family("Blues", 3, "Blues")],
+        "trees": {"Hip-Hop": [kid("Trap", kid("Plugg", kid("A Very Long Genre Name That Has To Wrap Somewhere")))], "Rock": [kid("Shoegaze")], "Blues": []}}))
+    asked = []
+    page.route("**/api/genres/lines", lambda r: (asked.append(r.request.post_data_json["names"]), r.fulfill(json={"lines": {
+        "Trap": {"text": "Trap is a subgenre of hip-hop music. " * 14, "url": "https://en.wikipedia.org/wiki/Trap"}}})))
+    page.evaluate("location.hash = '#yours/genres'")
+    tree = page.locator("#genre-tree")
+    tree.locator(".gt-text").first.wait_for()
+    names = lambda: [n.inner_text() for n in tree.locator(".gt-name:visible").all()]  # noqa: E731
+    assert names() == ["All genres", "Hip-Hop", "Trap", "Plugg", "A Very Long Genre Name That Has To Wrap Somewhere", "Rock", "Blues", "Other genres"]
+    assert len(asked) == 1 and "Shoegaze" not in asked[0]  # a closed branch asks for nothing
+    assert rect(tree)["top"] >= rect(page.locator("#folders > *").last)["bottom"] + 20
+    folds = tree.locator(".gt-fold")
+    assert rect(folds.first)["left"] - rect(tree.locator(".gt-link").first.locator(".gt-name"))["right"] >= 8
+    assert folds.count() == 3  # Blues holds nothing but itself
+    if page.layout == "phone":
+        assert all(rect(b)["bottom"] - rect(b)["top"] >= 43.5 for b in folds.all())
+    folds.nth(1).evaluate("(b) => b.scrollIntoView({ block: 'center' })")
+    page.wait_for_timeout(400)
+    folds.nth(1).click()
+    assert "Shoegaze" in names() and page.evaluate("location.hash") == "#yours/genres"
+    edge = rect(page.locator("#browser"))
+    for n in tree.locator(".gt-node:visible, .gt-root").all():
+        assert rect(n)["right"] <= edge["right"] + 1
+    if os.environ.get("SHOTS"):
+        tree.evaluate("(b) => b.scrollIntoView({ block: 'start' })")
+        page.wait_for_timeout(400)
+        page.screenshot(path=f"{os.environ['SHOTS']}/whole-tree-{page.layout}.png")
+    tree.get_by_role("button", name="Open all").evaluate("(b) => b.click()")
+    assert "Experimental" in names()
+    tree.get_by_role("button", name="Close all").evaluate("(b) => b.click()")
+    assert names() == ["All genres", "Hip-Hop", "Rock", "Blues", "Other genres"]
+    tree.locator(".gt-link", has_text="Rock").evaluate("(a) => a.click()")
+    page.wait_for_timeout(300)
+    assert page.evaluate("location.hash").startswith("#yours/family/Rock")
+
+
+@pytest.mark.parametrize("page", ["phone", "desktop"], indirect=True)
 def test_a_genres_page_starts_small_and_ends_with_its_tree(page):
     """Whole rows of albums, ten songs that fade out, Show more and Show all, then the family tree under them."""
     song = page.evaluate("fetch('/api/yours?view=genre&genre=test').then((r) => r.json())")["tracks"][0]

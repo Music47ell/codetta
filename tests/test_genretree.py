@@ -125,3 +125,8 @@ def test_a_genres_page_has_its_tree_and_sorted_albums(tmp_path):
         assert [a["name"] for a in get(view="family", genre="Hip-Hop", sort="released")["albums"]] == ["Two", "One"]
         assert [a["name"] for a in get(view="genre", genre="Trap", sort="artist", turned=True)["albums"]] == ["Two", "One"]
         assert get(view="genre", genre="Trap")["tree"] is None and get(view="genre", genre="Experimental")["tree"] is None
+        # Genres itself: every family's tree in one answer, and the genres in no family beside them
+        every = get(view="genres")
+        assert list(every["trees"]) == [f["name"] for f in every["families"]]
+        assert every["trees"]["Hip-Hop"] == fam["tree"]["kids"]
+        assert "Experimental" in [g["name"] for g in every["genres"] if not g.get("family")]

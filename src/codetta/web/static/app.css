@@ -6033,7 +6033,13 @@ html.st-scrubber .browser { padding-right: max(36px, env(safe-area-inset-right))
 .gt-foot { display: flex; gap: 14px; }
 .gt-foot:not(:has(> :not([hidden]))), .gt-foot > [hidden], .gt-all[hidden] { display: none; }
 .gt-more { color: var(--muted); font-weight: 600; }
-.gt-all { font-size: 14px; font-weight: 600; }
+.gt-all, .gt-branches { font-size: 14px; font-weight: 600; }
+.gt-branches[hidden], .gt ul[hidden] { display: none; }
+.gt-family .gt-main { display: flex; flex-wrap: wrap; align-items: center; column-gap: 12px; }
+.gt-family .gt-name { font-size: 17px; font-weight: 700; }
+.gt-fold { display: inline-flex; align-items: center; gap: 6px; min-height: 28px; padding: 0 10px 0 0; color: var(--muted); font-weight: 600; }
+.gt-fold::before { content: "›"; width: 10px; font-size: 18px; line-height: 1; transition: rotate var(--dur) var(--ease-out); transform-origin: 40% 55%; }
+.gt-fold[aria-expanded="true"]::before { rotate: 90deg; }
 @media (hover: hover) { .gt-write:hover { color: var(--accent); } }
 .gt-count { flex: none; min-width: 74px; text-align: end; color: var(--muted); font-size: 13px; font-weight: 400; font-variant-numeric: tabular-nums; }
 .gt-root .gt-count { min-width: 0; }
@@ -6062,10 +6068,11 @@ html.st-scrubber .browser { padding-right: max(36px, env(safe-area-inset-right))
   .gt-node .gt-count { min-width: 0; padding-top: 2px; }
   .gt-line { font-size: 13px; }
   .gt-text { -webkit-line-clamp: 3; line-clamp: 3; }
-  .gt-all { min-height: 44px; }
+  .gt-all, .gt-branches, .gt-fold { min-height: 44px; }
+  .gt-fold { margin-block: -6px; padding-inline-end: 24px; }
   .gt-line .gt-write { min-height: 44px; margin-block: -9px; padding-inline: 0; display: inline-flex; align-items: center; }
 }
-@media (prefers-reduced-motion: reduce) { .gt-rest summary::before, .tracks.fades-out .track-row { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .gt-rest summary::before, .gt-fold::before, .tracks.fades-out .track-row { transition: none; } }
 /* Song recognition (beta, js/heard.js): a card under Mixes & playlists (the sidebar; Home on a phone). */
 .heard-card { position: relative; border: 1px solid var(--border); border-radius: 14px; background: var(--surface-raised, var(--hover));
   padding: 14px 14px 12px; display: flex; flex-direction: column; gap: 8px; }

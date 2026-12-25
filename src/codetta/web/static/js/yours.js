@@ -89,7 +89,7 @@ export async function fetchYours(path) {
   }
   if (view === "genres") {
     return { path, name: d.name, breadcrumbs: [...crumbs(), { name: d.name, path, ui: true }], folders: [], tracks: [], skipped: 0,
-      yours: { view, genres: d.genres, families: d.families || [] } };
+      yours: { view, genres: d.genres, families: d.families || [], trees: d.trees || {} } };
   }
   if (view === "family") {
     const all = yoursKey("genres");

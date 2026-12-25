@@ -1611,7 +1611,8 @@ def register(app, shared) -> None:
                 albums = sort_albums(lib["albums"], sort, turned, shared.music_catalog.get(), counts(), rated) if lib["albums"] else []
                 return {"name": "Albums", "albums": albums, "tracks": [], "ratings": {a["id"]: rated[a["id"]] for a in albums if a["id"] in rated}}
             if view == "genres":
-                return {"name": "Genres", "genres": genres_with_plays(lib), "families": families_with_plays(lib), "tracks": []}
+                return {"name": "Genres", "genres": genres_with_plays(lib), "families": families_with_plays(lib), "tracks": [],
+                        "trees": {f["name"]: (family_tree(lib, f["name"]) or {"kids": []})["kids"] for f in lib["families"]}}
             if view == "genre":
                 from codetta.core.genres import genre_key
                 key = genre_key(genre)

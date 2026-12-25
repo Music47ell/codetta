@@ -165,6 +165,7 @@ function fit() {
     if (on) long.push(p.parentElement.dataset.genre);
   }
   const all = box.querySelector(".gt-all");
+  if (!all) return; // the tree of every genre opens its branches instead
   all.hidden = long.length < 2;
   const every = long.every((n) => opens.has(n));
   all.textContent = tr(every ? "Collapse all" : "Expand all");
@@ -181,9 +182,12 @@ async function fillLines(box, names) {
   if (!todo.length) return;
   const keys = new Map(todo.map((n) => [n, lineKey(n)]));
   try {
-    const d = await api("POST", "/api/genres/lines", { names: todo, lang: currentLanguage() });
-    for (const [n, k] of keys) lines.set(k, d.lines[n] || null);
-    put(todo);
+    for (let i = 0; i < todo.length; i += 400) { // as many as the server takes at a time
+      const some = todo.slice(i, i + 400);
+      const d = await api("POST", "/api/genres/lines", { names: some, lang: currentLanguage() });
+      for (const n of some) lines.set(keys.get(n), d.lines[n] || null);
+      put(some);
+    }
     credit(box);
   } catch { /* the tree says enough without them; asked again next time */ }
 }
@@ -208,9 +212,67 @@ function node(n) {
   kids);
 }
 
-/** Fill (or clear) the space at the bottom of a genre's page. */
+// ---- Every genre in one tree, at the bottom of Genres ------------------------------------------------------
+
+const branches = new Set(); // the families that are open, kept while the app is
+let firstTree = true; // the biggest family starts open
+
+/** All genres > Hip-Hop > Trap > Plugg: each family a branch that opens and closes, the genres in none of them last. */
+function wholeTree(box, y) {
+  const rest = y.genres.filter((g) => !g.family).sort((a, b) => b.songs - a.songs);
+  const list = y.families.map((f) => ({ id: f.name, family: true, name: f.name, songs: f.songs, covers: f.covers, kids: y.trees[f.name] || [] }));
+  if (rest.length) {
+    list.push({ id: "", name: tr("Other genres"), songs: 0, covers: [], kids: rest.map((g) => ({ name: g.name, songs: g.songs, covers: g.covers.slice(0, 3), kids: [] })) });
+  }
+  if (firstTree && list[0]?.kids.length) branches.add(list[0].id);
+  firstTree = false;
+  const all = h("button", { class: "link-btn gt-branches", type: "button" });
+  const foldable = [];
+  const label = () => { all.textContent = tr(foldable.every((b) => branches.has(b.id)) ? "Close all" : "Open all"); };
+  const branch = (b) => {
+    const inside = walk(b).slice(1), n = plural(inside.filter((k) => !k.via).length, "genre");
+    const ul = h("ul", { hidden: true });
+    const btn = !b.kids.length ? null : h("button", { class: "link-btn gt-write gt-fold", type: "button", "aria-label": `${b.name}: ${n}`,
+      onclick: () => { branches.has(b.id) ? branches.delete(b.id) : branches.add(b.id); show(); label(); } }, n);
+    const show = () => {
+      const open = branches.has(b.id);
+      btn.setAttribute("aria-expanded", String(open));
+      ul.hidden = !open;
+      if (!open) return;
+      if (!ul.firstChild) ul.append(...b.kids.map((k) => node(k))); // drawn, and its sentences asked for, once it's opened
+      fillLines(box, inside.map((k) => k.name));
+    };
+    if (btn) foldable.push({ id: b.id, show });
+    const name = h("span", { class: "gt-name", dir: "auto", translate: "no" }, b.name);
+    return h("li", {}, h("div", { class: "gt-node gt-family" },
+      h("div", { class: "gt-main" }, b.family ? h("a", { class: "gt-link", href: hashFor(yoursKey("family", b.name)) }, name) : name, btn),
+      h("span", { class: "gt-covers", "aria-hidden": "true" }, b.covers.slice(0, 3).map((c) => artImg(c.path, c.hash))),
+      b.songs ? h("span", { class: "gt-count" }, plural(b.songs, "song")) : null), btn ? ul : null);
+  };
+  const rows = list.map(branch);
+  all.addEventListener("click", () => {
+    const close = foldable.every((b) => branches.has(b.id));
+    for (const b of foldable) { close ? branches.delete(b.id) : branches.add(b.id); b.show(); }
+    label();
+  });
+  all.hidden = foldable.length < 2;
+  setKids(box, h("div", { class: "yours-sec-head" }, h("h2", {}, "Family tree"), h("span", { class: "spacer" }), all),
+    h("div", { class: "gt gt-whole" }, h("div", { class: "gt-root here" }, h("span", { class: "gt-name" }, "All genres"),
+      h("span", { class: "gt-count" }, plural(y.genres.length, "genre"))), h("ul", {}, rows)),
+    h("p", { class: "hint gt-credit", hidden: true }, "Descriptions from Wikipedia"));
+  for (const b of foldable) b.show();
+  label();
+}
+
+/** Fill (or clear) the space at the bottom of a genre's page, and of Genres itself. */
 export function renderGenreTree() {
-  const box = $("#genre-tree"), f = state.folder, tree = isGenre(f) ? f.yours.tree : null;
+  const box = $("#genre-tree"), f = state.folder;
+  if (f?.yours?.view === "genres" && f.yours.families.length) {
+    box.hidden = filtering();
+    if (!box.hidden && shownFor !== f) { shownFor = f; wholeTree(box, f.yours); }
+    return;
+  }
+  const tree = isGenre(f) ? f.yours.tree : null;
   if (!tree || filtering()) { box.hidden = true; if (!tree) { setKids(box); shownFor = null; } return; }
   box.hidden = false;
   if (shownFor === f) return;

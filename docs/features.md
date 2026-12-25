@@ -632,6 +632,8 @@ Soul, Shoegaze under Rock. A family's page has every song of its genres, with ch
 and a genre's page says which family it's part of. Genre mixes take in a whole family. Codetta works it
 out from the names your files already have and writes nothing to them. The menu beside the title sorts the
 genres, and switches between **Families** and **Every genre**.
+At the bottom is one **family tree** of everything: each family is a branch you open and close
+(**Open all** opens every one), with the genres that belong to no family under **Other genres**.
 
 A genre's page starts with two rows of its albums (**Artist** sorts them another way: release date,
 most played, date added...) and its first ten songs, each with **Show more** and **Show all**, and
