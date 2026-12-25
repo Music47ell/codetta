@@ -40,7 +40,9 @@ def moments(history: list[tuple[str, float, str]], songs: dict[str, SongInfo], n
     found: dict[tuple[str, str], dict] = {}
 
     def add(kind: str, key: str, at: float, weight: int, **what) -> None:
-        if at >= since:  # a later one of the same (25 plays, then 50) takes its place
+        before = found.get((kind, key))
+        # A later one of the same (25 plays, then 50) takes its place, unless it's smaller (a new, shorter streak).
+        if at >= since and not (before and what.get("n", 0) < before.get("n", 0)):
             found[(kind, key)] = {"kind": kind, "at": at, "weight": weight, **what}
 
     def song_out(path: str, info: SongInfo) -> dict:
@@ -62,7 +64,7 @@ def moments(history: list[tuple[str, float, str]], songs: dict[str, SongInfo], n
         nonlocal busiest
         if today_plays > busiest:
             if today_plays >= BUSY_DAY and at - start >= SETTLED:
-                add("busiest", "", at, 2, n=today_plays)
+                add("busiest", "", at, 4, n=today_plays)
             busiest = today_plays
 
     last_at = start
@@ -101,7 +103,7 @@ def moments(history: list[tuple[str, float, str]], songs: dict[str, SongInfo], n
                 if at - start >= SETTLED:
                     add("first", k, at, 1, **who)
             elif artist_plays[k] > KNOWN and at - artist_last[k] >= AWAY:
-                add("back", k, at, 2, days=int((at - artist_last[k]) // DAY), **who)
+                add("back", k, at, 3, days=int((at - artist_last[k]) // DAY), **who)
             if (w := _step(artist_plays[k], ARTIST_STEPS)) is not None:
                 add("artist", k, at, w, n=artist_plays[k], **who)
             artist_last[k] = at
