@@ -1184,13 +1184,22 @@ export function renderYoursBody(f) {
   const tile = (view, label, ico, sub) => h("a", { class: "yours-tile", "data-place": view, href: hashFor(yoursKey(view)), "data-path": yoursKey(view) },
     h("span", { class: "yours-ico", "data-kind": view }, icon(ico)), h("span", { class: "folder-text" },
       h("span", { class: "folder-name" }, label), h("span", { class: "folder-meta" }, sub)));
-  // The listening layout: four big buttons to the places you go most, not the manager's tiles.
-  const quick = (view, label, ico) => h("a", { class: "yours-quick-btn", "data-place": view, href: hashFor(yoursKey(view)), "data-path": yoursKey(view) },
-    h("span", { class: "yours-ico", "data-kind": view }, icon(ico)), h("span", {}, label));
+  // The listening layout: four buttons to the places you go most, each with a cover of yours, not the manager's tiles.
+  const quick = (view, label, ico, sub) => {
+    const c = y.quick?.[view];
+    return h("a", { class: "yours-quick-btn", "data-kind": view, "data-place": view, href: hashFor(yoursKey(view)), "data-path": yoursKey(view) },
+      h("span", { class: `yours-quick-art${c ? "" : " none"}` }, c ? h("img", { src: `/api/art?path=${encodeURIComponent(c.path)}${c.hash ? `&v=${c.hash}` : ""}&size=${TILE}`,
+        alt: "", decoding: "async", onerror: (e) => { e.currentTarget.parentElement.classList.add("none"); e.currentTarget.remove(); } }) : null,
+      h("span", { class: "yours-quick-ico" }, icon(ico))),
+      h("span", { class: "yours-quick-text" }, h("span", { class: "yours-quick-name" }, label), h("span", { class: "yours-quick-sub" }, sub)));
+  };
+  const many = (n) => (n ? n.toLocaleString() : "Nothing yet");
   setKids(els.folders,
     deskMode() ? null : heardCard("home"), // right under the greeting, until it's closed (a desktop has it in the sidebar)
     appMode() ? h("div", { class: "yours-quick" },
-      quick("albums", "Albums", "disc"), quick("songs", "Songs", "note"), quick("starred", "Favourites", "heart"), quick("most", "Most played", "pulse"))
+      quick("albums", "Albums", "disc", many(y.albums)), quick("songs", "Songs", "note", many(y.songs)),
+      quick("starred", "Favourites", "heart", many((y.starred || 0) + (y.starred_albums || 0) + (y.starred_artists || 0))),
+      quick("most", "Most played", "pulse", y.played ? "Your top 100" : "Nothing yet"))
     : h("div", { class: "yours-tiles" },
       tile("starred", "Favourites", "heart", [[y.starred_artists, "artist"], [y.starred_albums, "album"], [y.starred, "song"]]
         .filter(([n]) => n).map(([n, w]) => plural(n, w)).join("\u00a0· ") || "Nothing yet"),

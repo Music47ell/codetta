@@ -30,9 +30,8 @@ export function wrappedCard(w) {
     h("button", { class: "wr-card-open", type: "button", onclick: () => openWrapped() },
       h("span", { class: "wr-card-mark", "aria-hidden": "true" }, String(w.year)),
       h("span", { class: "wr-card-text" },
-        h("span", { class: "wr-card-title" }, tr("Your {year} Wrapped", { year: w.year }),
-          w.preview ? h("span", { class: "wr-chip" }, "Preview") : null),
-        h("span", { class: "wr-card-sub" }, tr("Your year in music. Open until {date}.", { date: day(w.open_until) })))),
+        h("span", { class: "wr-card-title" }, tr("Your {year} Wrapped", { year: w.year })), // one line each: Wrapped itself says it's a preview
+        h("span", { class: "wr-card-sub" }, tr("Open until {date}", { date: day(w.open_until) })))),
     h("button", { class: "wr-card-hide", type: "button", "aria-label": "Hide from Home", title: "Hide from Home (it stays on the Stats page)",
       onclick: async () => {
         try { await api("PUT", `/api/wrapped/hidden?hidden=true&${q()}`); } catch (err) { toast(err.message, "error"); return; }

@@ -3476,7 +3476,6 @@
   "Hi.": "Hola.",
   "Hi, {name}.": "Hola, {name}.",
   "Your {year} Wrapped": "Tu Wrapped {year}",
-  "Your year in music. Open until {date}.": "Tu año en música. Abierto hasta el {date}.",
   "Your year in music, worked out on your own server.": "Tu año en música, calculado en tu propio servidor.",
   "Your year in music so far, up to {date}. Worked out on your own server.": "Tu año en música hasta ahora, hasta el {date}. Calculado en tu propio servidor.",
   "Your first weeks with Codetta, since {date}.": "Tus primeras semanas con Codetta, desde el {date}.",
@@ -4543,6 +4542,7 @@
   "Take it off this list": "Quitarla de esta lista",
   "Replaces": "Sustituye a",
   "Artist and album": "Artista y álbum",
-  "* stands for anything": "* vale por cualquier cosa"
+  "* stands for anything": "* vale por cualquier cosa",
+  "Open until {date}": "Abierto hasta el {date}"
  }
 }

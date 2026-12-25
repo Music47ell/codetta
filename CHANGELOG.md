@@ -18,7 +18,7 @@ All notable changes to Codetta. Versions follow [Semantic Versioning](https://se
 
 - **Song recognition (beta).** Hear a song you like? Shazam it on your phone and it comes to Codetta: into your Shazamed playlist if you have it, and if not, Codetta finds the album it's from (and fetches it, with Soulseek on). There's a ready-made Shortcut for iPhone, and Android's Share menu works too. [How to set it up](docs/song-recognition.md).
 
-- **It feels like an app on your phone.** Pages slide in and back, sheets drag down to close, and songs and buttons press in under your finger. Swipe a song right to play it next, or left to add it to the queue. Once a page's title scrolls away it stays small at the top. Reduce Motion keeps things still.
+- **It feels like an app on your phone.** The four buttons on Home wear covers of your own: your most played song, your newest favourite. Pages slide in and back, sheets drag down to close, and songs and buttons press in under your finger. Swipe a song right to play it next, or left to add it to the queue. Once a page's title scrolls away it stays small at the top. Reduce Motion keeps things still.
 
 ### Listening
 

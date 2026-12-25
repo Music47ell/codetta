@@ -4624,14 +4624,26 @@ html.app-mode .search-wrap.active { animation: search-out 180ms var(--ease-out);
 .yours-hello-stats { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; color: var(--text);
   background: var(--surface); border: 1px solid var(--border); }
 .yours-hello-stats svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
-.yours-quick { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin: 10px 0 26px; }
-.yours-quick-btn { display: grid; justify-items: center; align-content: start; gap: 8px; min-width: 0; padding: 14px 4px 12px; border-radius: 18px;
-  background: var(--surface); border: 1px solid var(--border); color: var(--text); text-decoration: none; text-align: center;
-  font-size: 12.5px; font-weight: 620; line-height: 1.15; }
-.yours-quick-btn:active { background: var(--hover); }
+.yours-quick { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 10px 0 26px; }
+@media (min-width: 700px) { .yours-quick { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.yours-quick-btn { --kind: #1fb58a; display: flex; align-items: center; gap: 11px; min-width: 0; height: 60px; padding-right: 8px; overflow: hidden;
+  border-radius: 12px; background: linear-gradient(100deg, color-mix(in oklab, var(--kind) 34%, var(--surface)), color-mix(in oklab, var(--kind) 12%, var(--surface)));
+  color: var(--text); text-decoration: none; }
+.yours-quick-btn[data-kind="songs"] { --kind: #6d8bff; }
+.yours-quick-btn[data-kind="starred"] { --kind: #f0568a; }
+.yours-quick-btn[data-kind="most"] { --kind: #f08a3c; }
+.yours-quick-art { position: relative; flex: none; width: 60px; height: 60px; background: color-mix(in oklab, var(--kind) 72%, #000); }
+.yours-quick-art img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.yours-quick-ico { position: absolute; right: 4px; bottom: 4px; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 7px; background: rgba(0, 0, 0, 0.68); color: #fff; }
+.yours-quick-ico svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.yours-quick-art.none .yours-quick-ico { inset: 0; width: auto; height: auto; background: none; }
+.yours-quick-art.none .yours-quick-ico svg { width: 24px; height: 24px; }
+.yours-quick-text { display: grid; gap: 1px; min-width: 0; line-height: 1.2; }
+.yours-quick-name { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font-size: 14.5px; font-weight: 650; }
+.yours-quick-sub { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12.5px; color: var(--muted); }
+@media (max-width: 350px) { .yours-quick-btn { gap: 8px; } .yours-quick-art { width: 46px; } .yours-quick-name { font-size: 13.5px; } }
 .yours-ico[data-kind="albums"] { color: #1fb58a; }
 .yours-ico[data-kind="songs"] { color: #6d8bff; }
-.yours-quick-btn > span:last-child { max-width: 100%; overflow-wrap: anywhere; }
 
 /* ---- Phones: a pill at the bottom for Library, Your music and the inbox ---- */
 .tabbar { display: none; }
@@ -6157,6 +6169,7 @@ html.desk.side-art-open .heard-side { display: none; }
     font: inherit; font-size: 17px; font-weight: 650; letter-spacing: -0.01em; text-align: start; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
     cursor: pointer; opacity: 0; visibility: hidden; transform: translateY(10px); transform-origin: left center;
     transition: opacity 160ms ease, transform 220ms var(--ease-out), visibility 0s 220ms; }
+  .preview-tag { width: 10px; height: 10px; padding: 0; border-radius: 50%; font-size: 0; } /* a dot: the bar's title needs the room */
   .bar-title.shown { opacity: 1; visibility: visible; transform: none; transition-delay: 0s; }
 }
 @media (max-width: 760px) and (prefers-reduced-motion: reduce) { .bar-title { transform: none; transition: none; } }

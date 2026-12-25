@@ -2512,6 +2512,21 @@ def test_the_console_drops_down_and_knows_only_its_own_commands(page):
 
 
 @pytest.mark.parametrize("page", ["phone"], indirect=True)
+def test_homes_four_buttons_fit(page):
+    """Two by two, each with its cover (or its icon), its name and a count, down to the smallest phone."""
+    page.evaluate("localStorage.setItem('codetta-layout', 'app'); location.hash = '#yours'")
+    page.reload()
+    for width in (320, 390):
+        page.set_viewport_size({"width": width, "height": 700})
+        page.locator(".yours-quick-btn").nth(3).wait_for()
+        r = [rect(b) for b in page.locator(".yours-quick-btn").all()]
+        assert r[0]["top"] == r[1]["top"] and r[2]["top"] == r[3]["top"] and r[2]["top"] >= r[0]["bottom"]
+        assert all(x["right"] <= width and x["bottom"] - x["top"] >= 44 for x in r)
+        assert page.locator(".yours-quick-name").all_inner_texts() == ["Albums", "Songs", "Favourites", "Most played"]
+        assert page.evaluate("[...document.querySelectorAll('.yours-quick-name')].every((n) => n.scrollWidth <= n.clientWidth + 1 && n.scrollHeight <= n.clientHeight + 1)")
+
+
+@pytest.mark.parametrize("page", ["phone"], indirect=True)
 def test_a_long_greeting_leaves_stats_beside_it(page):
     """"Merry Christmas, gavin" pushed the Stats button onto a row of its own, looking lost."""
     page.evaluate("localStorage.setItem('codetta-layout', 'app'); location.hash = '#yours'")

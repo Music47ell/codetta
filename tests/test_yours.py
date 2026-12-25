@@ -65,6 +65,35 @@ def test_favourites_and_plays(client):
     assert client.post("/api/yours/star", json={"paths": ["../../etc/passwd"]}).status_code == 400
 
 
+def test_homes_buttons_wear_covers_of_yours(tmp_path):
+    """Each of the phone's four buttons gets a cover, from another album where it can: the song you play most, your newest favourite..."""
+    from tests.test_artwork import JPEG
+    engine = MetadataEngine()
+    for album in ("One", "Two", "Three", "Bare"):
+        f = tmp_path / "music" / "Artist" / album / "01.flac"
+        f.parent.mkdir(parents=True)
+        shutil.copy2(FIXTURES_DIR / "sample.flac", f)
+        engine.update_tags(f, {"title": album, "artist": "Artist", "album": album, "tracknumber": "1"})
+        engine.update_artwork(f, None if album == "Bare" else JPEG)
+    with TestClient(create_app(Settings(music_dir=tmp_path / "music", config_dir=tmp_path / "config"))) as c:
+        c.post("/api/auth/setup", json={"username": "owner", "password": PASSWORD})
+        for _ in range(100):
+            d = c.get("/api/yours").json()
+            if d["songs"] == 4:
+                break
+            time.sleep(0.1)
+        assert set(d["quick"]) == {"albums", "songs"}  # nothing played or hearted yet: those two show their icon
+        for _ in range(3):
+            c.post("/api/played", json={"path": "Artist/Bare/01.flac"})  # no cover: the next most played lends its own
+        c.post("/api/played", json={"path": "Artist/One/01.flac"})
+        c.post("/api/yours/star", json={"paths": ["Artist/One/01.flac"]})
+        c.post("/api/yours/star", json={"paths": ["Artist/Two/01.flac"]})
+        q = c.get("/api/yours").json()["quick"]
+        assert (q["most"]["path"], q["starred"]["path"], q["albums"]["path"]) == ("Artist/One/01.flac", "Artist/Two/01.flac", "Artist/Three/01.flac")
+        (tmp_path / "music/Artist/One/01.flac").unlink()
+        assert c.get("/api/yours").status_code == 200  # a song that's gone is no trouble
+
+
 def test_playlists(client):
     pid = client.post("/api/playlists", json={"name": "Road trip", "paths": [f"{A}/03.flac", f"{A}/01.flac"]}).json()["id"]
     d = client.get("/api/yours", params={"view": "playlist", "id": pid}).json()

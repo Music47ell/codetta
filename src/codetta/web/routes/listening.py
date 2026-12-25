@@ -9,6 +9,7 @@ import json
 import re
 import threading
 import time
+from collections.abc import Iterable
 from pathlib import Path
 from collections import Counter
 from typing import Literal
@@ -677,6 +678,30 @@ def register(app, shared) -> None:
                 if len(albums) >= n:
                     break
         return [song_out(by_path[p]) for _, p in latest[:n]], albums
+
+    def quick_covers(songs: dict, played: list[dict]) -> dict[str, dict]:
+        """A cover for each of Home's four buttons on a phone, each from another album where it can: the song
+        you play most, your newest favourite, the newest album, and what you played last (or added)."""
+        lib, by_path = library_now(), memo["by_path"]  # recently_played() has just filled it in
+
+        def of(paths: Iterable[str]) -> Iterable[tuple[str, dict]]:
+            for p in paths:
+                s = by_path.get(p)
+                if s is not None and s.track.get("art"):
+                    yield s.album_id, {"path": p, "hash": s.track["art"].get("hash")}
+
+        most = sorted((p for p, m in songs.items() if m.plays), key=lambda p: (-songs[p].plays, -(songs[p].last_played or 0)))
+        hearts = sorted((p for p, m in songs.items() if m.starred), key=lambda p: -songs[p].starred)
+        albums = [(a["id"], a["cover"]) for a in lib["recent_albums"] if a["cover"]]
+        out, used = {}, set()
+        for kind, found in (("most", of(most[:50])), ("starred", of(hearts[:50])), ("albums", albums),
+                            ("songs", of([t["path"] for t in (*played, *lib["recent_songs"])]))):
+            found = list(found)
+            pick = next((f for f in found if f[0] not in used), found[0] if found else None)
+            if pick:
+                used.add(pick[0])
+                out[kind] = pick[1]
+        return out
 
     def starred_ids(kind: str) -> list[str]:
         """Favourite albums ("a") or artists ("r"), the newest first."""
@@ -1571,6 +1596,7 @@ def register(app, shared) -> None:
                 played_songs, played_albums = recently_played(songs)
                 return {**summary(), "albums": len(lib["albums"]), "songs": len(lib["songs"]),
                         "played_songs": played_songs, "played_albums": played_albums,
+                        "quick": quick_covers(songs, played_songs),
                         "recent_albums": lib["recent_albums"],
                         "recent_songs": lib["recent_songs"],
                         "updated_albums": lib["updated_albums"],
