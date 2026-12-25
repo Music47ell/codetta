@@ -154,7 +154,7 @@ export function fitCover(img) { // for the square spots: grids, rows, small tile
   const check = () => {
     const r = img.naturalWidth && img.naturalHeight ? img.naturalWidth / img.naturalHeight : 1;
     const box = img.parentElement;
-    if (!box) return;
+    if (!box || box.querySelectorAll(":scope > img").length > 1) return; // a row of several isn't one cover's spot
     if (Math.abs(r - 1) < 0.04) { box.classList.remove("cover-shaped", "cover-wide", "cover-tall"); return; }
     box.style.setProperty("--ar", r.toFixed(4));
     box.classList.add("cover-shaped", r > 1 ? "cover-wide" : "cover-tall");

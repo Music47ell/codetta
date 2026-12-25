@@ -149,6 +149,8 @@ function lineOf(name) {
 
 // A long description is cut after a few lines: More opens it, Expand all opens every one of them.
 const opens = new Set(); // the genres whose whole description is open
+/** One small cover in a spot of its own: a cover that isn't square changes the box around it (fitCover). */
+const coverSpot = (c) => h("span", { class: "gt-cover" }, artImg(c.path, c.hash));
 const lineFor = (name) => [...$("#genre-tree").querySelectorAll(".gt-line")].find((el) => el.dataset.genre === name);
 function redo(names) {
   for (const el of $("#genre-tree").querySelectorAll(".gt-line")) if (names.includes(el.dataset.genre)) setKids(el, lineOf(el.dataset.genre));
@@ -207,7 +209,7 @@ function node(n) {
   }
   return h("li", {}, h("div", { class: `gt-node${n.via ? " via" : ""}${n.here ? " here" : ""}`, "aria-current": n.here ? "true" : null },
     h("div", { class: "gt-main" }, title, h("div", { class: "gt-line", "data-genre": n.name })),
-    n.via ? null : h("span", { class: "gt-covers", "aria-hidden": "true" }, n.covers.map((c) => artImg(c.path, c.hash))),
+    n.via ? null : h("span", { class: "gt-covers", "aria-hidden": "true" }, n.covers.map(coverSpot)),
     n.via ? null : h("span", { class: "gt-count" }, plural(n.songs, "song"))),
   kids);
 }
@@ -246,7 +248,7 @@ function wholeTree(box, y) {
     const name = h("span", { class: "gt-name", dir: "auto", translate: "no" }, b.name);
     return h("li", {}, h("div", { class: "gt-node gt-family" },
       h("div", { class: "gt-main" }, b.family ? h("a", { class: "gt-link", href: hashFor(yoursKey("family", b.name)) }, name) : name, btn),
-      h("span", { class: "gt-covers", "aria-hidden": "true" }, b.covers.slice(0, 3).map((c) => artImg(c.path, c.hash))),
+      h("span", { class: "gt-covers", "aria-hidden": "true" }, b.covers.slice(0, 3).map(coverSpot)),
       b.songs ? h("span", { class: "gt-count" }, plural(b.songs, "song")) : null), btn ? ul : null);
   };
   const rows = list.map(branch);

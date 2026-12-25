@@ -2417,6 +2417,42 @@ def test_genres_ends_with_one_tree_of_everything(page):
     assert page.evaluate("location.hash").startswith("#yours/family/Rock")
 
 
+def test_odd_shaped_covers_stay_small_in_the_tree(page):
+    """A cover that isn't square keeps its own shape inside its own little spot: it used to blow up the whole row."""
+    import io
+
+    from PIL import Image
+
+    def art(route):
+        size = {"wide": (640, 420), "tall": (420, 640)}.get(next((n for n in ("wide", "tall") if f"path={n}" in route.request.url), ""), (500, 500))
+        out = io.BytesIO()
+        Image.new("RGB", size, (190, 60, 60)).save(out, "PNG")
+        route.fulfill(body=out.getvalue(), content_type="image/png")
+    page.route("**/api/art?**", art)
+    covers = [{"path": n, "hash": n} for n in ("square", "wide", "tall")]  # the last one to load decided for the row
+    page.route("**/api/yours?view=genres*", lambda r: r.fulfill(json={"name": "Genres", "tracks": [],
+        "genres": [{"name": "Trap", "key": "trap", "songs": 5, "albums": 1, "covers": covers, "plays": 0, "spellings": [], "family": "Hip-Hop"}],
+        "families": [{"name": "Hip-Hop", "key": "hip-hop", "songs": 5, "albums": 2, "covers": covers, "plays": 0, "members": [{"name": "Trap", "songs": 5}]}],
+        "trees": {"Hip-Hop": [{"name": "Trap", "songs": 5, "covers": covers, "kids": []}]}}))
+    page.route("**/api/genres/lines", lambda r: r.fulfill(json={"lines": {}}))
+    page.evaluate("location.hash = '#yours/genres'")
+    tree = page.locator("#genre-tree")
+    tree.locator(".gt-family").first.wait_for()
+    tree.evaluate("(b) => b.scrollIntoView({ block: 'center' })")
+    page.wait_for_timeout(900)
+    for row in tree.locator(".gt-node").all():
+        assert rect(row)["bottom"] - rect(row)["top"] < 110
+    if page.layout.startswith("phone"):
+        assert tree.locator(".gt-covers img:visible").count() == 0  # no room for them there
+        return
+    assert tree.locator(".cover-shaped").count() == 4
+    for img in tree.locator(".gt-covers img").all():
+        r = rect(img)
+        assert r["right"] - r["left"] <= 34.5 and r["bottom"] - r["top"] <= 34.5
+    shot(page, "tree-covers")
+
+
+
 @pytest.mark.parametrize("page", ["phone", "desktop"], indirect=True)
 def test_a_genres_page_starts_small_and_ends_with_its_tree(page):
     """Whole rows of albums, ten songs that fade out, Show more and Show all, then the family tree under them."""
