@@ -2522,6 +2522,9 @@ def test_homes_four_buttons_fit(page):
         r = [rect(b) for b in page.locator(".yours-quick-btn").all()]
         assert r[0]["top"] == r[1]["top"] and r[2]["top"] == r[3]["top"] and r[2]["top"] >= r[0]["bottom"]
         assert all(x["right"] <= width and x["bottom"] - x["top"] >= 44 for x in r)
+        # One thin line around the whole button, none around the picture in it.
+        assert page.evaluate("getComputedStyle(document.querySelector('.yours-quick-btn'), '::after').borderTopWidth") == "1px"
+        assert page.evaluate("[...document.querySelectorAll('.yours-quick-art img')].every((i) => getComputedStyle(i).outlineStyle === 'none')")
         assert page.locator(".yours-quick-name").all_inner_texts() == ["Albums", "Songs", "Favourites", "Most played"]
         assert page.evaluate("[...document.querySelectorAll('.yours-quick-name')].every((n) => n.scrollWidth <= n.clientWidth + 1 && n.scrollHeight <= n.clientHeight + 1)")
 

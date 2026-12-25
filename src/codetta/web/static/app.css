@@ -4626,9 +4626,10 @@ html.app-mode .search-wrap.active { animation: search-out 180ms var(--ease-out);
 .yours-hello-stats svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 .yours-quick { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 10px 0 26px; }
 @media (min-width: 700px) { .yours-quick { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
-.yours-quick-btn { --kind: #1fb58a; display: flex; align-items: center; gap: 11px; min-width: 0; height: 60px; padding-right: 8px; overflow: hidden;
+.yours-quick-btn { --kind: #1fb58a; position: relative; display: flex; align-items: center; gap: 11px; min-width: 0; height: 60px; padding-right: 8px; overflow: hidden;
   border-radius: 12px; background: linear-gradient(100deg, color-mix(in oklab, var(--kind) 34%, var(--surface)), color-mix(in oklab, var(--kind) 12%, var(--surface)));
   color: var(--text); text-decoration: none; }
+.yours-quick-btn::after { content: ""; position: absolute; inset: 0; border: 1px solid var(--cover-line); border-radius: inherit; pointer-events: none; } /* one line around cover and name together */
 .yours-quick-btn[data-kind="songs"] { --kind: #6d8bff; }
 .yours-quick-btn[data-kind="starred"] { --kind: #f0568a; }
 .yours-quick-btn[data-kind="most"] { --kind: #f08a3c; }
@@ -6524,7 +6525,7 @@ button.pl-cover { cursor: pointer; }
 :root { --cover-line: rgba(0, 0, 0, 0.1); }
 :root[data-theme="dark"] { --cover-line: rgba(255, 255, 255, 0.16); }
 @media (prefers-color-scheme: dark) { :root:not([data-theme]) { --cover-line: rgba(255, 255, 255, 0.16); } }
-img:is([src^="/api/art?"], [src^="/api/musicbrainz/cover/"], [src^="/api/playlists/"], [src^="/api/shared/"]):not(.genre-art) { outline: 1px solid var(--cover-line); outline-offset: -1px; }
+img:is([src^="/api/art?"], [src^="/api/musicbrainz/cover/"], [src^="/api/playlists/"], [src^="/api/shared/"]):not(.genre-art, .yours-quick-art img) { outline: 1px solid var(--cover-line); outline-offset: -1px; }
 :where(img:is([src^="/api/art?"], [src^="/api/musicbrainz/cover/"], [src^="/api/playlists/"], [src^="/api/shared/"])) { border-radius: inherit; }
 
 /* ---- The console (Advanced mode, js/console.js): drops down over the page, dark in both themes ---- */
