@@ -3679,7 +3679,6 @@ dialog.settings::backdrop { background: var(--bg); }
 .cc-links a:hover, .cc-links a:focus-visible { color: var(--text); background: var(--hover); }
 .cc-links svg, .link-row svg { width: 21px; height: 21px; fill: currentColor; stroke: none; }
 .cc-links svg.wide, .link-row svg.wide { width: 27px; }
-.cc-links svg .line, .link-row svg .line { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .cc-links svg .bold, .link-row svg .bold { stroke: currentColor; stroke-width: 0.45; }
 #set-links > .set-row + .link-row { border-top: 1px solid var(--rule); }
 .link-row:not([hidden]) { display: grid; grid-template-columns: 28px minmax(0, 1fr); align-items: center; column-gap: 12px; }
