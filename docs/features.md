@@ -679,6 +679,11 @@ search bar is put away to give the pages its row: tap **Search** and it comes
 out with the keyboard up. It stays while there are results, and goes back when
 you cancel, open a result, or tap Search again with nothing typed.
 
+**Your links.** Put your profiles on MusicBrainz, ListenBrainz, Rate Your
+Music, Album of the Year and Discogs under your name in the account panel:
+type your name there, or paste a link, in **Settings → General → Your links**.
+They're only links, and each person in your household has their own.
+
 ## Sort your albums and songs
 
 Home's **Albums** and **Songs** have a chip beside the title that says how they're sorted. Tap it for

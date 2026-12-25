@@ -312,6 +312,8 @@
       <section class="cc-tile cc-who" id="cc-who" aria-label="Signed in">
         <span class="avatar-md" id="cc-avatar" aria-hidden="true"></span>
         <span class="profile-info"><span class="profile-sub">Signed in as</span><span class="profile-name" id="cc-name"></span></span>
+        <button class="cc-links-add" type="button" id="cc-links-add">Add links</button>
+        <div class="cc-links" id="cc-links" role="group" aria-label="Your links" hidden></div>
       </section>
 
       <div class="cc-grid" role="group" aria-label="Quick settings">
@@ -425,6 +427,8 @@
                 <p class="hint" id="pw-env-note" hidden>The password is set by the <code>CODETTA_PASSWORD</code> environment variable, so it can only be changed there.</p>
               </div>
             </div>
+            <h3 class="set-group" id="set-links-title">Your links</h3>
+            <div class="set-card" id="set-links"></div>
           </section>
 
           <section class="set-section" data-section="notifications" hidden>
@@ -848,6 +852,7 @@
   <!-- Every module at once, instead of the browser finding them one import at a time
        (tests/test_frontend.py keeps this list in step with static/js/). -->
   <link rel="modulepreload" href="/static/js/account.js">
+  <link rel="modulepreload" href="/static/js/profilelinks.js">
 <link rel="modulepreload" href="/static/js/wrapped.js">
   <link rel="modulepreload" href="/static/js/activity.js">
   <link rel="modulepreload" href="/static/js/activitypage.js">

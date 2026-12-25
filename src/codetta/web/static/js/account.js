@@ -19,6 +19,7 @@ import { loadSlskd, openInbox, sk } from "./inbox.js";
 import { closeNotifications, openNotifications, pollNotifications, showStatus } from "./notifications.js";
 import { bindEvents } from "./wiring.js";
 import { openSettings } from "./settings.js";
+import { renderProfileLinks, renderProfileLinkSettings, setupProfileLinks } from "./profilelinks.js";
 import { appMode } from "./appmode.js";
 import { resumeQueue } from "./player.js";
 import { setupDesk } from "./desk.js";
@@ -218,7 +219,8 @@ export function setPasswordOpen(open) {
 export function syncAccountSettings() {
   const a = state.auth || {};
   const signedIn = !!a.auth_enabled;
-  $("#set-account-title").hidden = $("#set-account-card").hidden = !signedIn;
+  $("#set-account-title").hidden = $("#set-account-card").hidden = $("#set-links-title").hidden = $("#set-links").hidden = !signedIn;
+  if (signedIn) renderProfileLinkSettings();
   $("#account-name").textContent = a.username || "";
   $("#pw-username").value = a.username || "";
   $("#pw-tile").hidden = !signedIn || !!a.desktop;
@@ -247,6 +249,7 @@ export function openAccount() {
   $("#cc-update-row").hidden = !u?.update_available;
   if (u?.update_available) $("#cc-update-title").textContent = `Codetta ${u.latest} is available`;
   syncAccountTiles();
+  renderProfileLinks();
   placeAccount();
   openDialog($("#account-dialog"));
 }
@@ -316,6 +319,7 @@ export async function boot() {
   document.addEventListener("click", (e) => { if (e.target.closest("[data-news]")) openNews(); });
   for (const r of document.querySelectorAll('input[name="welcome-mode"]')) r.addEventListener("change", welcomeModeChanged);
   $("#account-btn").addEventListener("click", openAccount);
+  setupProfileLinks();
   $("#password-form").addEventListener("submit", changePassword);
   $("#sign-out").addEventListener("click", signOut);
   $("#quit-app").addEventListener("click", async () => {

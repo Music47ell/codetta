@@ -4635,6 +4635,10 @@
   "Genres you have are linked by themselves, the first time you name them.": "Los géneros que tienes se enlazan solos la primera vez que los nombras.",
   "What to do with what you selected": "Qué hacer con lo seleccionado",
   "Look for a better copy of this album on Soulseek. You can edit the search before it's sent.": "Busca una copia mejor de este álbum en Soulseek. Puedes editar la búsqueda antes de enviarla.",
-  "Look for this album on Soulseek. You can edit the search before it's sent.": "Busca este álbum en Soulseek. Puedes cambiar la búsqueda antes de enviarla."
+  "Look for this album on Soulseek. You can edit the search before it's sent.": "Busca este álbum en Soulseek. Puedes cambiar la búsqueda antes de enviarla.",
+  "Add links": "Añadir enlaces",
+  "Your links": "Tus enlaces",
+  "{name} name or link": "Nombre o enlace de {name}",
+  "That isn't a {name} name or link": "Eso no es un nombre ni un enlace de {name}"
  }
 }

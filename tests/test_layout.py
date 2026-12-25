@@ -3199,3 +3199,51 @@ def test_the_library_album_page_keeps_its_tools_in_one_row(page):
     page.get_by_text("These songs are one album already").wait_for()
     shot(page, "keep-as-one")
     page.keyboard.press("Escape")
+
+
+SIGNED_IN = """async () => {
+  const { state } = await import(new URL("js/state.js", document.querySelector("script[type=module]").src).href);
+  state.auth = { ...state.auth, auth_enabled: true, username: "ann" };
+}"""
+
+
+@pytest.mark.parametrize("page", ["phone", "tablet", "desktop"], indirect=True)
+def test_your_links_sit_under_your_name(page):
+    """Nothing filled in: a quiet way there. Filled in: one icon each, big enough to tap, inside the panel."""
+    from playwright.sync_api import expect
+
+    page.route("**/api/listenbrainz", lambda r: r.fulfill(json={"enabled": True, "has_token": True, "user_name": "ann-lb"}))
+    page.evaluate(SIGNED_IN)
+    page.locator("#account-btn").click()
+    links = page.locator("#cc-links a")
+    expect(links).to_have_count(0)
+    page.locator("#cc-links-add").click()
+    field = lambda site: page.locator(f"#link-{site}")  # noqa: E731
+    expect(field("listenbrainz")).to_have_value("ann-lb")  # scrobbling knows it already
+    field("musicbrainz").fill("https://www.discogs.com/user/ann")
+    field("musicbrainz").press("Enter")
+    expect(page.locator("#link-musicbrainz-error")).to_be_visible()
+    for site, typed, after in (("musicbrainz", "ann b", "ann b"), ("rym", "https://rateyourmusic.com/~ann", "ann"), ("aoty", "ann", "ann"),
+                               ("discogs", "discogs.com/release/1", "discogs.com/release/1")):
+        field(site).fill(typed)
+        field(site).press("Enter")
+        expect(field(site)).to_have_value(after)
+    expect(page.locator("#link-musicbrainz-error")).to_be_hidden()
+    page.locator("#set-links").scroll_into_view_if_needed()
+    shot(page, "links-settings")
+    page.locator("#settings-dialog [data-close]:visible").first.click() if page.layout != "phone" else page.evaluate("() => history.go(-2)")
+    expect(page.locator("#settings-dialog")).to_be_hidden()
+    page.locator("#account-btn").click()
+    expect(links).to_have_count(5)
+    assert not page.evaluate("() => document.activeElement.matches('#cc-links a')")  # no ring around the first one
+    page.wait_for_timeout(1200)
+    shot(page, "links-panel")
+    assert links.evaluate_all("(els) => els.map((a) => a.href)") == [
+        "https://musicbrainz.org/user/ann%20b", "https://listenbrainz.org/user/ann-lb/", "https://rateyourmusic.com/~ann",
+        "https://www.albumoftheyear.org/user/ann/", "https://discogs.com/release/1"]
+    card = page.locator("#cc-who").bounding_box()
+    for i in range(5):
+        b = links.nth(i).bounding_box()
+        assert b["width"] >= 43.5 and b["height"] >= 43.5
+        assert b["x"] >= card["x"] and b["x"] + b["width"] <= card["x"] + card["width"] + 0.5
+        assert b["y"] + b["height"] <= card["y"] + card["height"] + 0.5

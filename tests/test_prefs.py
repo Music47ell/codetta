@@ -50,6 +50,17 @@ def test_routes_are_per_account_and_private(tmp_path):
         assert other.get("/api/account/prefs").json()["prefs"] == {"codetta-album-bg": "gradient"}
 
 
+def test_profile_links_only_lead_to_their_own_site(tmp_path):
+    s = PrefStore(tmp_path / "prefs.json")
+    for key, url in (("musicbrainz", "https://musicbrainz.org/user/ann%20b"), ("rym", "https://rateyourmusic.com/~ann"),
+                     ("aoty", "https://www.albumoftheyear.org/user/ann/"), ("discogs", "https://www.discogs.com/user/ann?x=1#y"), ("listenbrainz", "")):
+        assert s.set("ann", {f"codetta-link-{key}": url})[f"codetta-link-{key}"] == url
+    for bad in ("javascript:alert(1)", "http://musicbrainz.org/user/ann", "https://evil.example/musicbrainz.org", "https://musicbrainz.org.evil.example/",
+                "https://notmusicbrainz.org/", "https://musicbrainz.org@evil.example/", "https://musicbrainz.org/a b", "https://musicbrainz.org/\n", "https://musicbrainz.org/" + "x" * 300):
+        with pytest.raises(ValueError):
+            s.set("ann", {"codetta-link-musicbrainz": bad})
+
+
 def test_the_page_and_the_server_keep_the_same_list():
     import re
 

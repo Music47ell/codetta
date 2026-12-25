@@ -23,9 +23,22 @@ SYNCED = frozenset({
     "codetta-smart-shuffle", "codetta-quality-badges", "codetta-festive", "codetta-festive-snow", "codetta-festive-bank",
     "codetta-stats-period", "codetta-yours-played",
     "codetta-missing-off", "codetta-missing-show", "codetta-acoustid-notice", "codetta-heard-card", "codetta-side-sort", "codetta-quick-actions", "codetta-sort-albums", "codetta-sort-songs", "codetta-sort-genrealbums",
+    "codetta-link-musicbrainz", "codetta-link-listenbrainz", "codetta-link-rym", "codetta-link-aoty", "codetta-link-discogs",
 })
 MAX_VALUE = 64
 _VALUE = re.compile(r"^[\w .:,+-]*$")  # short words and numbers: these are choices, never text
+# Your profiles on other sites (js/profilelinks.js): an https address on that site, or "" for none.
+LINK_HOSTS = {"codetta-link-musicbrainz": "musicbrainz.org", "codetta-link-listenbrainz": "listenbrainz.org",
+              "codetta-link-rym": "rateyourmusic.com", "codetta-link-aoty": "albumoftheyear.org", "codetta-link-discogs": "discogs.com"}
+MAX_LINK = 300
+
+
+def _fits(name: str, value: str) -> bool:
+    host = LINK_HOSTS.get(name)
+    if host is None:
+        return len(value) <= MAX_VALUE and bool(_VALUE.match(value))
+    return value == "" or (len(value) <= MAX_LINK and re.fullmatch(
+        rf"https://(?:[a-z0-9-]+\.)*{re.escape(host)}(?:[/?#][!-~]*)?", value) is not None)
 
 
 class PrefStore:
@@ -48,7 +61,7 @@ class PrefStore:
         for k, v in changes.items():
             if k not in SYNCED:
                 raise ValueError(f"Not a preference Codetta keeps: {k}")
-            if v is not None and (len(v) > MAX_VALUE or not _VALUE.match(v)):
+            if v is not None and not _fits(k, v):
                 raise ValueError(f"That isn't a value for {k}")
         with self._lock:
             mine = self.people.setdefault(user, {})
