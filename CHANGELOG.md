@@ -100,6 +100,10 @@ All notable changes to Codetta. Versions follow [Semantic Versioning](https://se
 
 - **Quicker everywhere, above all on a phone.** In a library of 5,000 songs, the Songs page draws ten times faster, and tapping a song there answers in a fifth of a second instead of one and a half. Home downloads less, and mix covers are ready before you open it.
 
+## Unreleased
+
+- **Snow settles on the player.** With the holiday look and its snow on (the wreath at the bottom of Settings → About), a little snow gathers along the top of the player, and on "Resume playing from". It stops at a thin layer. Don't want it? **Shovel the player**, beside the snow's own switch.
+
 ## 0.25.1 (2026-12-24)
 
 - **A lighter Inbox.** Each album is one short row that says the one thing you need to know, like "Ready to file" or "Better than yours: MP3 320 → FLAC", with one button. Tap the row for the match, your copy next to the new one, and its songs. The rest is behind ⋯, and the tabs appear once the Inbox holds six albums or more.
