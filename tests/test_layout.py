@@ -2601,3 +2601,92 @@ def test_a_long_greeting_leaves_stats_beside_it(page):
         assert abs(stats["right"] - rect(page.locator(".yours-hello"))["right"]) < 1
         if os.environ.get("SHOTS"):
             page.screenshot(path=f"{os.environ['SHOTS']}/hello.png")
+
+
+def _flat_rows_fit(page, body):
+    """Every row says its piece on the left with its button on the right, inside the sheet, and none is a wall of buttons."""
+    assert page.evaluate("(b) => { const e = document.querySelector(b); return e.scrollWidth <= e.clientWidth; }", body)
+    for row in page.locator(f"{body} .ibx:visible").all():
+        r, main, acts = rect(row), rect(row.locator(".inbox-main")), rect(row.locator(".inbox-actions"))
+        assert main["right"] <= acts["left"] + 1 and acts["right"] <= r["right"] + 9, (r, main, acts)  # a phone's ⋯ hangs out a little, as in the Inbox
+        assert row.locator(".inbox-actions .btn").count() == 1 and main["right"] - main["left"] >= 120
+        if not row.locator(".ibx-more:visible").count():
+            assert r["bottom"] - r["top"] <= 140
+
+
+def test_library_health_auto_match_and_deleted_look_like_the_inbox(page):
+    """One flat row an album in each: the one thing to know, one button, the rest behind ⋯ or a tap."""
+    check = lambda i, label: {"id": i, "category": "tracks", "label": label, "about": "", "enabled": True}  # noqa: E731
+    issue = lambda n, album, message, **more: {"id": f"i{n}", "check": "gaps", "category": "tracks", "folder": f"{ALBUM}", "album": album,  # noqa: E731
+                                               "artist": "Young Thug", "tracks": 21, "message": message, "detail": ["Track 4"], "more": 0, "fix": None, "actions": ["open"], **more}
+    issues = [issue(1, "Slime Season 2", "1 track missing"),
+              issue(2, "A Rather Long Album Title That Goes On And On, Deluxe Edition", "12 songs with damaged audio that skip or stop early", folder="No/Cover Here", tracks=1),
+              issue(3, "Twice", "2 songs are here twice", fix={"label": "Keep the best copies", "summary": "", "kind": "keep"}),
+              issue(4, "Spread out", "Also in 1 other folder", folders=[ALBUM, "Somewhere Else/With A Long Folder Name (2015) [FLAC 24B-48kHz]"])]
+    health = {"enabled": True, "indexing": False, "audio_left": 0, "source_left": 0, "albums": 438, "tracks": 5000, "unmatched": 33, "count": 4, "shown_total": 4,
+              "categories": [{"id": "tracks", "label": "Tracks", "count": 3}, {"id": "tags", "label": "Tags & files", "count": 1}, {"id": "server", "label": "For your music server and apps", "count": 3}],
+              "checks": [check("gaps", "Missing tracks")], "category": "all", "offset": 0, "issues": issues, "ignored": [issue(9, "Left alone", "No cover")], "ignored_total": 1}
+    page.route("**/api/folder-covers", lambda r: r.fulfill(json={"covers": {ALBUM: {"path": f"{ALBUM}/01.flac", "hash": "a"}}}))
+    page.route("**/api/art?*", lambda r: r.fulfill(content_type="image/svg+xml", body='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 9 9"><path fill="#a43" d="M0 0h9v9H0z"/></svg>'))
+    page.route("**/api/library-health?*", lambda r: r.fulfill(json=health))
+    page.route("**/api/library-health/ignore", lambda r: r.fulfill(json={**health, "issues": issues[1:], "count": 3, "shown_total": 3}))
+    call = """async ([file, fn]) => { (await import(new URL(`js/${file}.js`, document.querySelector('script[type=module]').src).href))[fn](); }"""
+    page.evaluate(call, ["library", "openHealth"])
+    body = page.locator("#health-body")
+    body.locator(".ibx-cover img").first.wait_for()  # the album's own cover
+    _flat_rows_fit(page, "#health-body")
+    assert body.locator(".inbox-actions .btn").all_inner_texts() == ["Open", "Open", "Fix", "Open"]
+    tabs = rect(body.locator(".inbox-tabs"))
+    assert tabs["bottom"] - tabs["top"] <= 60  # one line, swiped sideways
+    row = body.locator(".ibx").first
+    row.locator(".inbox-toggle").click()
+    assert "Missing tracks" in row.locator(".ibx-more").inner_text() and "Track 4" in row.locator(".ibx-more").inner_text()
+    body.locator(".ibx").nth(3).locator(".inbox-toggle").click()
+    _flat_rows_fit(page, "#health-body")
+    if os.environ.get("SHOTS"):
+        page.wait_for_timeout(500)
+        page.screenshot(path=f"{os.environ['SHOTS']}/flat-health-{page.layout}.png")
+    row.locator(".inbox-more").click()
+    page.get_by_role("menuitem", name="Ignore").click()
+    page.wait_for_timeout(200)
+    assert body.locator(".inbox-title").first.inner_text().startswith("A Rather Long")
+    page.locator("#health-dialog [data-close]").first.click()
+    page.wait_for_timeout(400)
+
+    care = {"enabled": True, "mode": "tags", "paused": False, "done": 444, "total": 444, "started": 1766481720, "finished": 1766481740, "current": "", "running": False,
+            "counts": {"tagged": 23, "organized": 0, "skipped": 393, "review": 2, "error": 1, "ignored": 1}, "ignored": ["Artist/Left Alone"],
+            "review": [{"folder": ALBUM, "status": "review", "note": "Not sure it's the right album (82% match)", "title": ""},
+                       {"folder": "Los Tigres/En El Norte La Musica Nunca Se Acaba (Deluxe)", "status": "review", "note": "Couldn't find it online", "title": ""},
+                       {"folder": "Loose", "status": "error", "note": "Something went wrong while it was being written to the disk", "title": ""}]}
+    page.route("**/api/library-care", lambda r: r.fulfill(json=care))
+    page.evaluate(call, ["library", "openCare"])
+    page.locator(".care-sheet").wait_for()
+    page.locator(".care-ignored summary").evaluate("(s) => s.click()")
+    page.wait_for_timeout(500)
+    _flat_rows_fit(page, "#confirm-body")
+    assert page.locator(".care-sheet .inbox-actions .btn").all_inner_texts() == ["Open", "Open", "Open", "Show again"]
+    if os.environ.get("SHOTS"):
+        page.screenshot(path=f"{os.environ['SHOTS']}/flat-care-{page.layout}.png")
+    more = page.locator(".care-sheet .inbox-more").first
+    more.evaluate("(b) => b.scrollIntoView({ block: 'center' })")
+    more.click()
+    assert page.get_by_role("menuitem").count() == 2
+    page.get_by_role("menuitem", name="Try again").click(trial=True)
+    page.locator("#confirm-title").click()
+    page.locator("#confirm-ok").click()
+    page.wait_for_timeout(400)
+
+    now = page.evaluate("Date.now() / 1000")
+    items = [{"id": f"t{i}", "what": w, "files": 3, "size": 9e7, "deleted": now - 86400, "expires": now + 86400 * n}
+             for i, (w, n) in enumerate([("Artist/An Album With A Name That Is Rather Long (2015)", 12), ("song.flac", 0)])]
+    page.route("**/api/deleted", lambda r: r.fulfill(json={"items": items, "files": 6, "size": 18e7, "keep_days": 30}))
+    page.evaluate(call, ["files", "openTrash"])
+    page.locator(".trash-list .ibx").first.wait_for()
+    page.wait_for_timeout(400)
+    page.locator(".trash-list .inbox-toggle").first.click()
+    _flat_rows_fit(page, "#confirm-body")
+    if os.environ.get("SHOTS"):
+        page.screenshot(path=f"{os.environ['SHOTS']}/flat-deleted-{page.layout}.png")
+    page.locator(".trash-list .inbox-more").first.click()
+    page.get_by_role("menuitem", name="Delete now").click()
+    page.get_by_text("Number of files").wait_for()  # still asks for the number before anything is erased

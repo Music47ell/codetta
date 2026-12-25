@@ -4547,6 +4547,12 @@
   "Open all": "Abrir todo",
   "Close all": "Cerrar todo",
   "All genres": "Todos los géneros",
-  "Other genres": "Otros géneros"
+  "Other genres": "Otros géneros",
+  "Removed in {x}": "Se borra en {x}",
+  "Removed today": "Se borra hoy",
+  "To look at": "Por revisar",
+  "Check": "Comprobación",
+  "Was in": "Estaba en",
+  "Deleted": "Eliminados"
  }
 }

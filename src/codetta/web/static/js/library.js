@@ -1,7 +1,7 @@
 // Library health, Auto-match and Organize.
 // Part of Codetta's page; app.js is the entry point (see the note at its top).
 
-import { $, ask, closeDialog, h, icon, openDialog, sentences, setKids } from "./dom.js";
+import { $, ask, closeDialog, dragScroll, h, icon, openDialog, sentences, setKids } from "./dom.js";
 import { api } from "./api.js";
 import { els, isListener, plural, state, toast } from "./state.js";
 import { t as tr } from "./i18n.js";
@@ -15,6 +15,7 @@ import { openMusicBrainzFor } from "./musicbrainz.js";
 import { skReady } from "./inbox.js";
 import { openQuality } from "./quality.js";
 import { openSettings } from "./settings.js";
+import { fact, flatRow, rowCovers } from "./flatrow.js";
 
 // ---- Library health -----------------------------------------------------------------------------------
 //
@@ -22,7 +23,7 @@ import { openSettings } from "./settings.js";
 // every issue the checks found, one-tap fixes where they're obvious, and a
 // switch for each check.
 
-const health = { summary: null, at: 0, data: null, filter: "all", view: "issues", busy: false };
+const health = { summary: null, at: 0, data: null, filter: "all", view: "issues", busy: false, open: new Set() };
 const HEALTH_ICON = { splits: "rows", tracks: "disc", covers: "note", tags: "alert", server: "wifi" };
 
 export async function updateHealthSlot(force = false) {
@@ -143,7 +144,7 @@ export async function careSettings() {
     pick.box, h("div", { class: "set-actions" }, save));
 }
 
-async function openCare() {
+export async function openCare() {
   await loadCare();
   if (!care) return;
   const st = careStatus(care);
@@ -154,19 +155,25 @@ async function openCare() {
   const live = { text: h("span", {}, st.text), bar: careBar(care) }; // kept up to date while the window is open
   const when = [care.started ? `Started ${clock(care.started)}` : null,
     care.finished && care.done >= care.total ? `Finished ${clock(care.finished)}` : care.current && st.busy ? `Now: ${care.current.split("/").pop()}` : null].filter(Boolean).join("\u00a0· ");
-  const list = care.review.length ? h("ul", { class: "care-review" }, care.review.map((r) => h("li", {},
-    h("span", { class: "care-folder", dir: "auto", translate: "yes" }, h("strong", { translate: "no" }, r.folder.split("/").pop() || r.folder), h("span", {}, r.note)),
-    h("button", { class: "btn small", type: "button", onclick: () => { closeDialog($("#confirm-dialog")); navigate(r.folder); } }, "Open"),
-    h("button", { class: "link-btn", type: "button", onclick: async (e) => {
-      care = await api("POST", "/api/library-care/again", { folder: r.folder });
-      e.target.closest("li").remove(); toast("Codetta will try it again");
-    } }, "Try again"),
-    h("button", { class: "link-btn", type: "button", title: "Leave this one alone: it won't be matched or listed again", onclick: async () => {
-      try { care = await api("POST", "/api/library-care/ignore", { folder: r.folder, ignore: true }); } catch (err) { toast(err.message, "error"); return; }
-      closeDialog($("#confirm-dialog")); updateCareSlot(); setTimeout(openCare, 250);
-      toast(`Dismissed “${r.folder.split("/").pop() || r.folder}”. It's under Dismissed if you want it back.`, "success");
-    } }, "Dismiss"))))
-    : null;
+  const last = (folder) => folder.split("/").pop() || folder;
+  const above = (folder) => folder.split("/").slice(0, -1).pop() || "";
+  const go = (folder) => () => { closeDialog($("#confirm-dialog")); navigate(folder); };
+  const reopen = () => { closeDialog($("#confirm-dialog")); updateCareSlot(); setTimeout(openCare, 250); };
+  const list = care.review.length ? h("div", { class: "inbox-list" }, care.review.map((r) => {
+    const row = flatRow({ folder: r.folder, title: last(r.folder), sub: [above(r.folder)], says: r.note, tone: r.status === "error" ? "bad" : "warn",
+      main: { label: "Open", run: go(r.folder) },
+      more: [
+        { icon: "refresh", label: "Try again", run: async () => {
+          try { care = await api("POST", "/api/library-care/again", { folder: r.folder }); } catch (err) { toast(err.message, "error"); return; }
+          row.remove(); toast("Codetta will try it again");
+        } },
+        { icon: "close", label: "Dismiss", title: "Leave this one alone: it won't be matched or listed again", run: async () => {
+          try { care = await api("POST", "/api/library-care/ignore", { folder: r.folder, ignore: true }); } catch (err) { toast(err.message, "error"); return; }
+          reopen();
+          toast(`Dismissed “${last(r.folder)}”. It's under Dismissed if you want it back.`, "success");
+        } }] });
+    return row;
+  })) : null;
   const dismissAll = need > 1 ? h("button", { class: "link-btn", type: "button", onclick: async () => {
     if (!(await ask({ title: `Dismiss all ${need}?`, confirmLabel: "Dismiss all",
       message: "Auto-match will leave these albums alone and stop listing them. You can bring any of them back from Dismissed." }))) { setTimeout(openCare, 250); return; }
@@ -175,13 +182,12 @@ async function openCare() {
   } }, "Dismiss all") : null;
   const ignored = care.ignored?.length ? h("details", { class: "care-ignored" },
     h("summary", {}, `Dismissed (${care.ignored.length})`),
-    h("ul", { class: "care-review" }, care.ignored.map((f) => h("li", {},
-      h("span", { class: "care-folder", dir: "auto" }, h("strong", {}, f.split("/").pop() || f), f.includes("/") ? h("span", {}, f.slice(0, f.lastIndexOf("/"))) : null),
-      h("button", { class: "link-btn", type: "button", onclick: async () => {
+    h("div", { class: "inbox-list" }, care.ignored.map((f) => flatRow({ folder: f, title: last(f), sub: [above(f)],
+      main: { label: "Show again", run: async () => {
         try { care = await api("POST", "/api/library-care/ignore", { folder: f, ignore: false }); } catch (err) { toast(err.message, "error"); return; }
-        closeDialog($("#confirm-dialog")); updateCareSlot(); setTimeout(openCare, 250);
+        reopen();
         toast("Codetta will look at it again", "success");
-      } }, "Show again")))))
+      } } }))))
     : null;
   const pause = h("button", { class: "btn small", type: "button", onclick: async () => {
     care = await api("PUT", "/api/library-care", { paused: !care.paused }); closeDialog($("#confirm-dialog")); updateCareSlot();
@@ -211,17 +217,17 @@ async function openCare() {
     if (now.busy) setTimeout(follow, 2500);
   };
   if (st.busy) setTimeout(follow, 2500);
-  await ask({ title: "Auto-match", confirmLabel: "Done", cancelLabel: null,
-    details: h("div", { class: "care-sheet" },
-      h("p", { class: "care-mode" }, careMode(care.mode).title),
-      live.box = h("div", { class: "care-progress" }, live.text, live.bar, live.when = h("span", { class: "care-when", hidden: !when }, when || "")),
-      h("div", { class: "care-stats" }, stat(fixed, "fixed"), stat(n.skipped, "already fine"), stat(need, "need you", need ? "warn" : "")),
-      h("div", { class: "care-actions" }, pause, rerun, change),
-      need ? h("div", { class: "care-need" },
-        h("div", { class: "care-need-head" },
-          h("h3", { class: "care-need-title" }, "Need you", h("span", { class: "care-need-count" }, String(need))), dismissAll),
-        h("p", { class: "care-need-hint" }, "Codetta wasn't sure about these, so it left them alone. Open one to pick the right album, or dismiss it.")) : null,
-      list, ignored) });
+  const sheet = h("div", { class: "care-sheet flat-rows" },
+    h("p", { class: "care-mode" }, careMode(care.mode).title),
+    live.box = h("div", { class: "care-progress" }, live.text, live.bar, live.when = h("span", { class: "care-when", hidden: !when }, when || "")),
+    h("div", { class: "care-stats" }, stat(fixed, "fixed"), stat(n.skipped, "already fine"), stat(need, "need you", need ? "warn" : "")),
+    h("div", { class: "care-actions" }, pause, rerun, change),
+    need ? h("section", { class: "inbox-section" },
+      h("div", { class: "inbox-section-head" }, h("h3", {}, "Needs you", h("span", { class: "inbox-n" }, String(need))), dismissAll),
+      h("p", { class: "care-need-hint" }, "Codetta wasn't sure about these, so it left them alone. Open one to pick the right album, or dismiss it."), list) : null,
+    ignored);
+  rowCovers(sheet);
+  await ask({ title: "Auto-match", confirmLabel: "Done", cancelLabel: null, details: sheet });
 }
 
 export async function openHealth(view = "issues") {
@@ -304,53 +310,35 @@ async function healthIgnore(issue, ignore = true) {
 
 function healthItem(issue, ignored = false) {
   const check = health.data.checks.find((c) => c.id === issue.check);
-  const btn = (label, onclick, primary = false) => h("button", { class: `btn small${primary ? " primary" : ""}`, type: "button", onclick }, label);
-  const open = (folder) => { closeDialog($("#health-dialog")); navigate(folder); };
-  const actions = [];
-  if (!ignored) {
-    if (issue.fix) actions.push(btn(issue.fix.label, () => healthFix(issue), true));
-    const refresh = issue.actions.includes("refresh") && connectionOn("musicbrainz");
-    if (refresh) {
-      actions.push(btn("Review updates", () => {
-        closeDialog($("#health-dialog"));
-        openMusicBrainzFor({ body: { folder: issue.folder }, label: `“${issue.album}”` },
-          { refresh: true, onWritten: () => { health.at = 0; updateHealthSlot(true); } });
-      }, true));
-    }
-    actions.push(btn("Open", () => open(issue.folder), !issue.fix && !refresh));
-    if (issue.actions.includes("musicbrainz") && connectionOn("musicbrainz")) {
-      actions.push(btn("Match on MusicBrainz", () => {
-        closeDialog($("#health-dialog"));
-        openMusicBrainzFor({ body: { folder: issue.folder }, label: `“${issue.album}”` }, { onWritten: () => { health.at = 0; updateHealthSlot(true); } });
-      }));
-    }
-    if (issue.actions.includes("quality")) actions.push(btn("See why", () => openQuality({ folder: issue.folder })));
-    if (issue.actions.includes("slskd") && skReady()) {
-      actions.push(btn("Find in slskd", () => {
-        closeDialog($("#health-dialog"));
-        els.filter.value = [issue.artist, issue.album].filter(Boolean).join(" ");
-        setBang(true, issue.folder);
-        els.filter.focus();
-      }));
-    }
-    actions.push(h("button", { class: "link-btn inbox-skip", type: "button", onclick: () => healthIgnore(issue) }, "Ignore"));
-  } else {
-    actions.push(btn("Show again", () => healthIgnore(issue, false)));
-  }
-  const detail = issue.folders
-    ? h("div", { class: "health-folders" }, issue.folders.map((f) => h("button", { class: "link-btn", type: "button", dir: "auto", onclick: () => open(f) }, f)))
-    : issue.detail.length ? h("details", { class: "sk-files" }, h("summary", {}, "Details"),
-      h("ul", {}, issue.detail.map((d) => h("li", { dir: "auto" }, d)), issue.more ? h("li", {}, `and ${issue.more} more`) : null)) : null;
-  return h("div", { class: `inbox-item health-item ${issue.category}` },
-    h("span", { class: "mb-thumb mb-noart health-thumb", "aria-hidden": "true" }, icon(HEALTH_ICON[issue.category] || "alert")),
-    h("div", { class: "inbox-main" },
-      h("div", { class: "inbox-title", dir: "auto" }, issue.album, issue.artist ? h("span", { class: "inbox-artist" }, ` · ${issue.artist}`) : null),
-      h("div", { class: "mb-cand-meta", dir: "auto" }, issue.folder || "Library"),
-      h("div", { class: "inbox-status" },
-        h("span", { class: "inbox-chip review" }, check?.label || issue.check),
-        h("span", { class: "inbox-note" }, issue.message)),
-      detail),
-    h("div", { class: "inbox-actions" }, actions));
+  const leave = (run) => () => { closeDialog($("#health-dialog")); run(); };
+  const open = (folder) => leave(() => navigate(folder));
+  const match = (extra = {}) => leave(() => openMusicBrainzFor({ body: { folder: issue.folder }, label: `“${issue.album}”` },
+    { ...extra, onWritten: () => { health.at = 0; updateHealthSlot(true); } }));
+  const can = (what) => issue.actions.includes(what);
+  // The one button is the way to put it right; the others are in ⋯, by their full names.
+  const ways = ignored ? [] : [
+    issue.fix ? { short: "Fix", icon: "check", label: issue.fix.label, run: () => healthFix(issue) } : null,
+    can("refresh") && connectionOn("musicbrainz") ? { short: "Review", icon: "refresh", label: "Review updates", run: match({ refresh: true }) } : null,
+    { short: "Open", icon: "folder", label: "Open", run: open(issue.folder) },
+    can("musicbrainz") && connectionOn("musicbrainz") ? { icon: "musicbrainz", label: "Match on MusicBrainz", run: match() } : null,
+    can("quality") ? { icon: "pulse", label: "See why", run: () => openQuality({ folder: issue.folder }) } : null,
+    can("slskd") && skReady() ? { icon: "slskd", label: "Find in slskd", run: leave(() => {
+      els.filter.value = [issue.artist, issue.album].filter(Boolean).join(" ");
+      setBang(true, issue.folder);
+      els.filter.focus();
+    }) } : null,
+    { icon: "close", label: "Ignore", title: "Take it off this list", run: () => healthIgnore(issue) },
+  ].filter(Boolean);
+  const [first, ...more] = ways;
+  const link = (f) => h("button", { class: "link-btn", type: "button", dir: "auto", translate: "no", onclick: open(f) }, f);
+  return flatRow({ key: issue.id, opened: health.open, folder: issue.folder, ico: HEALTH_ICON[issue.category] || "alert",
+    title: issue.album, sub: [issue.artist, issue.tracks ? plural(issue.tracks, "song") : ""], says: issue.message, tone: ignored ? "" : "warn",
+    main: ignored ? { label: "Show again", run: () => healthIgnore(issue, false) } : { label: first.short, title: first.label, run: first.run }, more,
+    inside: () => [h("dl", {},
+      fact("Check", check?.label || issue.check),
+      issue.folders ? fact("Folders", h("span", { class: "flat-folders" }, issue.folders.map(link))) : fact("Folder", issue.folder ? link(issue.folder) : "Library")),
+    issue.detail.length && !issue.folders ? h("div", { class: "inbox-songs" }, h("ul", {}, issue.detail.map((d) => h("li", { dir: "auto" }, d)),
+      issue.more ? h("li", {}, `and ${issue.more} more`) : null)) : null] });
 }
 
 /** Switch the whole of Library health on or off (Account, the Checks view, setup). */
@@ -454,12 +442,14 @@ function renderHealth() {
   if (health.view === "ignored") {
     setKids(body, h("p", { class: "mb-lead" }, d.ignored.length ? "Issues you chose to ignore. Show one again to put it back on the list." : "Nothing ignored."),
       d.ignored.length ? h("div", { class: "inbox-list" }, d.ignored.map((i) => healthItem(i, true))) : null);
+    rowCovers(body);
     return;
   }
   // The server sends a page of issues for the chosen kind; "Show more" asks for the next.
   const shown = d.issues;
-  const chip = (id, label, count) => h("button", { class: `health-chip${health.filter === id ? " on" : ""}`, type: "button",
-    "aria-pressed": String(health.filter === id), onclick: () => { health.filter = id; loadHealth(); } }, label, h("span", {}, String(count)));
+  const tabsAt = $(".inbox-tabs", body)?.scrollLeft || 0; // a redraw keeps the row where it was swiped to
+  const chip = (id, label, count) => h("button", { type: "button", "aria-pressed": String(health.filter === id),
+    onclick: () => { health.filter = id; loadHealth(); } }, h("span", {}, label), " ", h("span", { class: "inbox-tab-n" }, count.toLocaleString()));
   const more = shown.length < (d.shown_total ?? shown.length)
     ? h("button", { class: "btn health-more", type: "button", onclick: async (e) => {
       const b = e.currentTarget; b.disabled = true; b.textContent = "Loading…";
@@ -470,6 +460,7 @@ function renderHealth() {
         const list = $("#health-body .health-list");
         if (list) {
           list.append(...next.issues.map((i) => healthItem(i)));
+          rowCovers(list);
           const left = d.shown_total - health.data.issues.length;
           if (left > 0) { b.disabled = false; b.textContent = `Show more (${left.toLocaleString()} left)`; } else b.remove();
         } else renderHealth();
@@ -485,13 +476,20 @@ function renderHealth() {
       d.unmatched ? " " : "",
       d.unmatched ? h("span", {}, d.unmatched === 1 ? "1 album isn't matched on MusicBrainz yet (Match on MusicBrainz on an album does it)."
         : `${plural(d.unmatched, "album")} aren't matched on MusicBrainz yet (Match on MusicBrainz on an album does it).`) : ""),
-    d.count ? h("div", { class: "health-chips", role: "group", "aria-label": "Show" },
+    d.count ? dragScroll(h("div", { class: "order-toggle inbox-tabs", role: "group", "aria-label": "Show" },
       chip("all", "All", d.count),
-      d.categories.filter((c) => c.count).map((c) => chip(c.id, c.label, c.count))) : null,
-    (d.shown_total ?? shown.length) > 1 ? h("div", { class: "health-bulk" }, h("button", { class: "link-btn", type: "button", onclick: healthIgnoreAll },
-      health.filter === "all" ? "Ignore all" : `Ignore all ${(d.categories.find((c) => c.id === health.filter)?.label || "").toLowerCase()}`)) : null,
-    shown.length ? h("div", { class: "inbox-list health-list" }, shown.map((i) => healthItem(i))) : null,
+      d.categories.filter((c) => c.count).map((c) => chip(c.id, c.label, c.count)))) : null,
+    shown.length ? h("section", { class: "inbox-section" },
+      h("div", { class: "inbox-section-head" }, h("h3", {}, "To look at", h("span", { class: "inbox-n" }, (d.shown_total ?? shown.length).toLocaleString())),
+        (d.shown_total ?? shown.length) > 1 ? h("button", { class: "link-btn", type: "button", onclick: healthIgnoreAll }, "Ignore all") : null),
+      h("div", { class: "inbox-list health-list" }, shown.map((i) => healthItem(i)))) : null,
     more);
+  const tabs = $(".inbox-tabs", body);
+  if (tabs) {
+    tabs.scrollLeft = tabsAt;
+    requestAnimationFrame(() => tabs.querySelector("[aria-pressed=true]")?.scrollIntoView({ block: "nearest", inline: "nearest" }));
+  }
+  rowCovers(body);
 }
 
 // ---- Organize: rename and move files from a pattern -------------------------------------------------

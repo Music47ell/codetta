@@ -1,6 +1,7 @@
 // The context menu, importing music, Recently deleted and Report a problem.
 // Part of Codetta's page; app.js is the entry point (see the note at its top).
 
+import { fact, flatRow } from "./flatrow.js";
 import { $, ask, closeDialog, floatMenu, h, icon, replay, setKids } from "./dom.js";
 import { api } from "./api.js";
 import { t as tr } from "./i18n.js";
@@ -767,20 +768,23 @@ export async function openTrash() {
   let d;
   try { d = await api("GET", "/api/deleted"); } catch (err) { toast(err.message, "error"); return; }
   const day = 86400000;
-  const box = h("div", { class: "trash-list" });
+  const box = h("div", { class: "trash-list flat-rows" }), opened = new Set();
   const draw = () => {
     if (!d.items.length) { setKids(box, h("p", { class: "hint" }, "Nothing here. Deleted files stay for 30 days, then they're removed for good.")); return; }
-    setKids(box, d.items.map((it) => {
-      const left = Math.max(0, Math.ceil((it.expires * 1000 - Date.now()) / day));
-      return h("div", { class: "trash-item" },
-        h("div", { class: "trash-main" },
-          h("strong", { dir: "auto" }, it.what.split("/").pop() || it.what),
-          h("span", {}, `${it.what} · ${plural(it.files, "file")} · ${fmtBytes(it.size)}`),
-          h("span", {}, `Deleted ${new Date(it.deleted * 1000).toLocaleDateString()} · ${left ? `removed in ${plural(left, "day")}` : "removed today"}`)),
-        h("div", { class: "trash-actions" },
-          h("button", { class: "btn small", type: "button", onclick: () => trashRestore([it.id]) }, "Put back"),
-          h("button", { class: "btn small danger", type: "button", onclick: () => trashErase([it.id], it.files, it.what) }, "Delete now")));
-    }));
+    setKids(box, h("section", { class: "inbox-section" },
+      h("div", { class: "inbox-section-head" }, h("h3", {}, "Deleted", h("span", { class: "inbox-n" }, d.items.length.toLocaleString())),
+        h("button", { class: "link-btn danger-link", type: "button",
+          onclick: () => { closeDialog($("#confirm-dialog")); setTimeout(() => trashErase(d.items.map((i) => i.id), d.files, "everything"), 250); } },
+        `Empty (${plural(d.files, "file")})`)),
+      h("div", { class: "inbox-list" }, d.items.map((it) => {
+        const left = Math.max(0, Math.ceil((it.expires * 1000 - Date.now()) / day));
+        return flatRow({ key: it.id, opened, ico: "trash", title: it.what.split("/").pop() || it.what, sub: ["", `${plural(it.files, "file")} · ${fmtBytes(it.size)}`],
+          says: left ? `Removed in ${plural(left, "day")}` : "Removed today",
+          main: { label: "Put back", run: () => trashRestore([it.id]) },
+          more: [{ icon: "trash", label: "Delete now", danger: true, run: () => trashErase([it.id], it.files, it.what) }],
+          inside: () => h("dl", {}, fact("Was in", h("span", { dir: "auto", translate: "no" }, it.what)),
+            fact("Deleted", new Date(it.deleted * 1000).toLocaleDateString())) });
+      }))));
   };
   const trashRestore = async (ids) => {
     try {
@@ -807,12 +811,9 @@ export async function openTrash() {
     openTrash();
   };
   draw();
-  const empty = d.items.length ? h("button", { class: "btn small danger", type: "button",
-    onclick: () => { closeDialog($("#confirm-dialog")); setTimeout(() => trashErase(d.items.map((i) => i.id), d.files, "everything"), 250); } },
-    `Empty (${plural(d.files, "file")})`) : null;
   await ask({ title: "Recently deleted", confirmLabel: "Done", cancelLabel: null, // one way out: nothing here needs a choice
     message: d.items.length ? `${plural(d.files, "file")}, ${fmtBytes(d.size)}. Each item is removed for good ${d.keep_days} days after it was deleted.` : "",
-    details: h("div", {}, box, empty ? h("div", { class: "trash-foot" }, empty) : null) });
+    details: box });
 }
 
 // ---- Report a problem: the details a bug report needs, ready to paste into a GitHub issue -------------
