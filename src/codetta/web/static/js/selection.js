@@ -2,6 +2,7 @@
 // tags (give stray tracks the album's album-wide tags so players group them).
 // Part of Codetta's page; app.js is the entry point (see the note at its top).
 
+import { inPlaylist, takeOutSelected } from "./playlistsongs.js";
 import { $, ask, closeDialog, h, icon, openDialog, sentences, setKids } from "./dom.js";
 import { api } from "./api.js";
 import { t as tr } from "./i18n.js";
@@ -246,6 +247,7 @@ export function syncSelectionTools() {
   paste.hidden = !state.clipboard;
   paste.title = state.clipboard ? `Paste ${Object.keys(state.clipboard.tags).map(fieldLabel).join(", ")}` : "";
   $("#sel-compare").hidden = n < 2 || n > 4;
+  $("#sel-remove").hidden = !inPlaylist();
 }
 
 export function setupSelectionTools() {
@@ -254,8 +256,9 @@ export function setupSelectionTools() {
   $("#sel-paste").addEventListener("click", pasteSelected);
   $("#sel-compare").addEventListener("click", compareSelected);
   $("#sel-match").addEventListener("click", matchSelected);
+  $("#sel-remove").addEventListener("click", takeOutSelected);
   // A small picture beside each button's name.
-  for (const [id, name] of [["sel-clear", "close"], ["sel-play", "play"], ["sel-next", "next"], ["sel-queue", "queue"], ["sel-copy", "copy"], ["sel-paste", "paste"], ["sel-add", "heart"], ["sel-match", "disc"],
+  for (const [id, name] of [["sel-clear", "close"], ["sel-play", "play"], ["sel-next", "next"], ["sel-queue", "queue"], ["sel-copy", "copy"], ["sel-paste", "paste"], ["sel-add", "heart"], ["sel-remove", "takeout"], ["sel-match", "disc"],
     ["sel-compare", "compare"], ["sel-preset", "preset"], ["sel-replace", "replace"], ["sel-actions", "wand"],
     ["sel-download", "download"], ["sel-edit", "pencil"]]) {
     const btn = $(`#${id}`);

@@ -25,6 +25,7 @@ import { doApply, openApply, openManage, refillApply, runPreview, syncApplyUi } 
 import { runTaggerScripts, setHealthEnabled } from "./library.js";
 import { setupSettings } from "./settings.js";
 import { openAddTo, setupYours } from "./yours.js";
+import { selectedSongItems } from "./playlistsongs.js";
 import { compareSelected, copySelected, matchSelected, pasteSelected, setupSelectionTools, syncSelectionTools } from "./selection.js";
 import { placeAccount, setPasswordOpen, syncAccountTiles } from "./account.js";
 import { setupArtistNames } from "./artists.js";
@@ -186,7 +187,8 @@ export function bindEvents() {
       { icon: "play", label: "Play", run: () => $("#sel-play").click() },
       { icon: "next", label: "Play next", run: () => $("#sel-next").click() },
       { icon: "queue", label: "Add to queue", run: () => $("#sel-queue").click() },
-      { icon: "heart", label: "Add to…", run: () => openAddTo(selMore) }] : [],
+      { icon: "heart", label: "Add to…", run: () => openAddTo(selMore) },
+      ...selectedSongItems()] : [],
     ...isListener() ? [] : [
     { icon: "copy", label: "Copy tags", run: copySelected },
     state.clipboard ? { icon: "paste", label: `Paste ${plural(Object.keys(state.clipboard.tags).length, "tag")}`, run: pasteSelected } : null,

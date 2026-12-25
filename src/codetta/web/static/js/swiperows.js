@@ -39,7 +39,7 @@ function clear(row, panel) {
 function take(s, host) {
   if (s.axis !== "x" || s.x < EDGE || s.x > window.innerWidth - EDGE) return false;
   if (!state.path.startsWith(YOURS) || state.selectMode || state.selected.size || reordering()) return false;
-  if (document.querySelector("dialog[open], .tools-menu")) return false; // a long press opened the menu first
+  if (document.querySelector("dialog[open], .tools-menu, .drag-active")) return false; // a long press opened the menu first
   const row = s.target.closest?.(".track-row[data-path], .yours-row.yours-song[data-path]");
   const track = row && yoursTrack(row.dataset.path);
   if (!track || track.error || !canPlay(track.format) || scrollsSideways(row, host)) return false;

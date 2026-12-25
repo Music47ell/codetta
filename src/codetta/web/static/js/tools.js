@@ -231,7 +231,7 @@ async function wipeTags(target) {
 
 /** Fill ``menu`` with ``items``: a tool, "-" for a line, or {node} drawn by whoever asked for it (a song's stars).
  *  Tools that name a group get a small heading above the first of them. One with ``items`` of its own opens them
- *  as a page in the same menu, with a way back. ``close`` runs before a tool does; ``place`` after a page changes. */
+ *  as a page in the same menu, with a way back. {tiles} is a row of buttons. ``close`` runs before a tool does; ``place`` after a page changes. */
 export function fillMenu(menu, items, close, place = () => {}) {
   const draw = (list, parent = null, dir = "", focus = null) => {
     // Lines around a group left empty (its items don't apply here) don't double up.
@@ -243,6 +243,8 @@ export function fillMenu(menu, items, close, place = () => {}) {
         t.group && t.group !== shown[i - 1]?.group ? h("div", { class: "tools-head", role: "presentation" }, t.group) : null,
         t === "-" ? h("div", { class: "ctx-sep", role: "separator" })
           : t.node ? t.node
+          : t.tiles ? h("div", { class: "menu-tiles", role: "group" }, t.tiles.map((b) => h("button", { class: `menu-tile${b.on ? " on" : ""}`, type: "button",
+            role: "menuitem", "aria-label": b.label, title: b.label, "data-item": b.label, onclick: () => { close(); b.run(); } }, icon(b.icon), h("span", {}, b.short))))
           : h("button", { class: `tools-item${t.danger ? " danger" : ""}${t.items ? " tools-page" : ""}`, type: "button", role: "menuitem", title: t.title || null,
             "aria-haspopup": t.items ? "menu" : null, "data-item": t.label,
             onclick: (e) => { if (t.items) draw(t.items, t, "forward", e.detail === 0 ? "" : null); else { close(); t.run(); } } },

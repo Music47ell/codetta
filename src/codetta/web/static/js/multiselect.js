@@ -226,7 +226,7 @@ export function withSelect(target, el) {
   if (!pick) return target;
   return { ...target, items: (at) => {
     const items = target.items(at).filter(Boolean);
-    if (items.some((x) => x.label === "Select")) return items;
+    if (items.some((x) => x.label === "Select" || x.items?.some((y) => y?.label === "Select"))) return items;
     let end = items.lastIndexOf("-");
     if (end < 0) end = items.length;
     return [...items.slice(0, end), { icon: "select", label: "Select", run: () => { if (isPhone() && el.closest(".track-row")) setSelectMode(true); pick(false); } }, ...items.slice(end)];

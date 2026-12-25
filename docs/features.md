@@ -107,7 +107,7 @@ Everything Codetta does. First the whole list, a line each; tap one to read more
 - [Genres as families](#home-favourites-plays-genres-and-playlists): Trap and Drill under Hip-Hop
 - [Several at once, anywhere](#home-favourites-plays-genres-and-playlists): Ctrl-click albums, songs, playlists or Up next, and a pill has the actions
 - [Genre descriptions that link to each other](#home-favourites-plays-genres-and-playlists), from Wikipedia or in your own words with `[[Plugg]]` and a little Markdown
-- [Playlists](#home-favourites-plays-genres-and-playlists), reordered by hand
+- [Playlists](#home-favourites-plays-genres-and-playlists), reordered by hand: hold a song to move or remove it, with Undo
 - [Folders for playlists and mixes](#home-favourites-plays-genres-and-playlists), made by dropping one on another, and exported as a list, a spreadsheet or playlist files
 - [Playlist pages](#home-favourites-plays-genres-and-playlists) with a cover mosaic or your own photo
 - [Share playlists](#sharing-playlists) with the people on your Codetta, or keep them out of music apps
@@ -563,17 +563,20 @@ has your **Favourites**, **Most played**, **Recently played** and your
 song you star in Symfonium is a favourite here too, and the other way round.
 Right-click or long-press a song or album here for a player's menu: **Play now** (on a song it
 starts a radio: the song plays and Autoplay fills the queue with songs like it), **Play next**,
-**Add to queue**, favourites, **Add to…** and Download. **Edit tags** is there too, and **Open in
-Library** goes to the file, where the menu has every tool. Settings → General → **Menus in Home**
+**Add to queue** and favourites as buttons on top, then **Add to…**, its album, its artist, your stars and
+**Edit tags**. **More** has Select, credits, Download, Get info and **Open in Library**, which goes to the file,
+where the menu has every tool. Settings → General → **Menus in Home**
 switches Home to the Library's full menu.
 
 **Recently played** is a shelf at the top: the albums you last listened to,
 newest first, or the last songs if you switch it to **Songs**; **See all** has
 your last 100.
 Select songs anywhere and use **Add to…** to add them to favourites or a
-playlist, or to make a new one; inside a playlist, Add to… can also take songs
-out, and **Reorder** lets you drag songs into a new order (or move them with the
-arrow keys). Each list plays, selects and edits like any folder. None of this touches
+playlist, or to make a new one. Inside a playlist, hold a song (or right-click it)
+for **Remove from this playlist**; the message that follows has an **Undo**, which puts
+it back where it was. To move one, keep holding and drag it (with a mouse, just drag the
+row), or use **Reorder**, which gives every song a grip and also works with the arrow
+keys. With several selected, Remove is in the selection bar. Each list plays, selects and edits like any folder. None of this touches
 your files: it's kept in `listening.sqlite3` in the config folder.
 
 **A page for each playlist.** A playlist opens like an album: its cover, name, how long it is, and

@@ -123,3 +123,28 @@ def test_pictures_too_large_to_open_are_refused(monkeypatch):
     monkeypatch.setattr(pc, "MAX_PIXELS", 1000)
     with pytest.raises(pc.CoverError):
         pc.own(picture((1, 2, 3)))
+
+
+def test_songs_come_out_of_a_playlist_by_place_and_go_back(client, tmp_path):
+    """Only the copy that was held, and Undo puts it back where it was, whatever is missing from the disk."""
+    c = client
+    paths = [song(0), song(1), song(2), song(0), song(3)]
+    pid = c.post("/api/playlists", json={"name": "Trip", "paths": paths}).json()["id"]
+    seen = lambda: [t["path"] for t in c.get("/api/yours", params={"view": "playlist", "id": pid}).json()["tracks"]]  # noqa: E731
+    out = [{"at": 3, "path": song(0)}]
+    assert c.put(f"/api/playlists/{pid}", json={"take": out}).status_code == 200
+    assert seen() == [song(0), song(1), song(2), song(3)]
+    assert c.put(f"/api/playlists/{pid}", json={"take": out}).status_code == 409  # another song is there now
+    assert c.put(f"/api/playlists/{pid}", json={"take": [{"at": 40, "path": song(0)}]}).status_code == 409
+    assert c.put(f"/api/playlists/{pid}", json={"put_back": out}).status_code == 200
+    assert seen() == paths
+    # A song whose file is gone isn't on the page: places are counted without it, and it keeps its own.
+    gone = tmp_path / "music" / song(1)
+    gone.rename(tmp_path / "away.flac")
+    two = [{"at": 0, "path": song(0)}, {"at": 2, "path": song(0)}]
+    assert c.put(f"/api/playlists/{pid}", json={"take": two}).status_code == 200
+    assert seen() == [song(2), song(3)]
+    assert c.put(f"/api/playlists/{pid}", json={"put_back": two}).status_code == 200
+    (tmp_path / "away.flac").rename(gone)
+    assert sorted(seen()) == sorted(paths) and [p for p in seen() if p != song(1)] == [p for p in paths if p != song(1)]
+    assert c.put(f"/api/playlists/{pid}", json={"put_back": [{"at": 0, "path": "../../etc/passwd"}]}).status_code >= 400

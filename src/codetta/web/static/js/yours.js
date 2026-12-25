@@ -19,6 +19,7 @@ import { playAll, togglePlay } from "./player.js";
 import { currentLanguage, t as tr } from "./i18n.js";
 import { heartButton, markSongs, seedSongs } from "./hearts.js";
 import { albumBio, albumCredits, artistAvatar, artistButton, artistName, bioTop } from "./artists.js";
+import { selectedSongItems, setupPlaylistSongs } from "./playlistsongs.js";
 import { coverMenu, describePlaylist, playlistCover, playlistHead } from "./playlistpage.js";
 import { sharedHead, sharedShelf } from "./sharing.js";
 import { statsHead, statsQuery } from "./stats.js";
@@ -129,7 +130,7 @@ export function favouritesChanged(d) {
 }
 
 /** Something changed: forget what's cached, and redraw if Your music is on screen. */
-function changed(d, { reload = true } = {}) {
+export function changed(d, { reload = true } = {}) {
   if (d && d.playlists) yours.summary = d;
   for (const key of [...folderCache.keys()]) if (key.startsWith(YOURS)) folderCache.delete(key);
   document.dispatchEvent(new CustomEvent("codetta:yours-changed")); // the desktop sidebar lists playlists too
@@ -1312,8 +1313,7 @@ export async function openAddTo(anchor, given = null) {
     allStarred || y?.view === "starred"
       ? { icon: "heart", label: "Remove from favourites", run: () => run(() => api("POST", "/api/yours/star", { paths, on: false }).then((d) => { markSongs(paths, false); return d; }), `Took ${plural(paths.length, "song")} out of favourites`) }
       : { icon: "heart", label: "Favourites", run: () => run(() => api("POST", "/api/yours/star", { paths, on: true }).then((d) => { markSongs(paths, true); return d; }), `Added ${plural(paths.length, "song")} to favourites`) },
-    y?.view === "playlist" ? { icon: "close", label: "Remove from this playlist", group: "This playlist",
-      run: () => run(() => api("PUT", `/api/playlists/${y.id}`, { remove: paths }), `Took ${plural(paths.length, "song")} out`) } : null,
+    ...given ? [] : selectedSongItems().map((t) => ({ ...t, group: "This playlist" })),
     ...s.playlists.filter((p) => !(y?.view === "playlist" && p.id === y.id)).map((p) => ({ icon: "note", label: p.name, group: "Playlists",
       run: () => run(() => api("PUT", `/api/playlists/${p.id}`, { add: paths }), `Added ${plural(paths.length, "song")} to “${p.name}”`) })),
     { icon: "plus", label: "New playlist…", group: "Playlists", run: () => newPlaylist(paths) },
@@ -1360,6 +1360,7 @@ function syncSearchTab() {
 }
 
 export function setupYours() {
+  setupPlaylistSongs();
   $("#tab-library").addEventListener("click", () => navigate("", { fresh: true }));
   $("#tab-yours").addEventListener("click", () => navigate(YOURS, { fresh: true }));
   $("#yours-btn").addEventListener("click", () => navigate(YOURS));
@@ -1408,14 +1409,14 @@ export function setReorder(on) {
 export const reordering = () => ro.on && state.folder?.yours?.view === "playlist" && state.folder.yours.id === ro.id
   && !state.filter && !state.tagFilters.length;
 
-const songRows = () => [...els.tracks.querySelectorAll(".track-row:not(.head)")];
+export const songRows = () => [...els.tracks.querySelectorAll(".track-row:not(.head)")];
 
 /** The grip that takes the play button's place while reordering (null otherwise). */
 export function reorderGrip(t) {
   if (!reordering()) return null;
   const grip = h("button", { class: "reorder-grip", type: "button", "aria-label": `Move “${t.tags?.title?.[0] || t.name}”`,
     title: "Drag to move it (or use the arrow keys)" }, icon("grip"));
-  grip.addEventListener("pointerdown", (e) => startDrag(e, grip));
+  grip.addEventListener("pointerdown", (e) => { if (e.button === 0) { e.preventDefault(); startDrag(e, grip.closest(".track-row"), grip); } });
   grip.addEventListener("click", (e) => e.stopPropagation());
   grip.addEventListener("keydown", (e) => {
     if (e.key !== "ArrowUp" && e.key !== "ArrowDown") return;
@@ -1428,13 +1429,16 @@ export function reorderGrip(t) {
   return grip;
 }
 
-function startDrag(e, grip) {
-  if (e.button !== 0) return;
-  e.preventDefault();
-  const row = grip.closest(".track-row");
+/** Drag ``row`` from where the pointer (``e``) is. ``held`` gets the pointer meanwhile: the grip, or the row itself
+ *  (js/playlistsongs.js). ``over`` is told when it's let go. */
+export function startDrag(e, row, held, over = null) {
   const rows = songRows();
   const from = rows.indexOf(row);
   if (from < 0) return;
+  const before = row.getBoundingClientRect().top;
+  row.classList.add("dragging");
+  els.tracks.classList.add("drag-active"); // draws the rows off screen too (CSS), so all of them can be measured
+  els.browser.scrollTop += row.getBoundingClientRect().top - before; // and the one you hold stays under your finger
   const rects = rows.map((r) => r.getBoundingClientRect()); // where everything was when the drag began
   const mids = rects.map((r) => r.top + r.height / 2);
   const step = rows.length > 1 ? rects[1].top - rects[0].top : rects[from].height; // rows are all one height
@@ -1442,9 +1446,7 @@ function startDrag(e, grip) {
   const scroll0 = scroller.scrollTop;
   const y0 = e.clientY;
   let y = y0, to = from, frame = 0;
-  row.classList.add("dragging");
-  els.tracks.classList.add("drag-active");
-  grip.setPointerCapture(e.pointerId);
+  try { held.setPointerCapture(e.pointerId); } catch { /* let go already */ }
   const update = () => {
     const dy = y - y0 + (scroller.scrollTop - scroll0);
     row.style.setProperty("transform", `translateY(${dy}px)`);
@@ -1470,20 +1472,27 @@ function startDrag(e, grip) {
     frame = requestAnimationFrame(edge);
   };
   frame = requestAnimationFrame(edge);
-  const move = (ev) => { y = ev.clientY; update(); };
-  const end = () => {
+  const move = (ev) => { if (ev.pointerId === e.pointerId) { y = ev.clientY; update(); } };
+  const esc = (ev) => { if (ev.key === "Escape") { ev.preventDefault(); ev.stopPropagation(); end(null); } };
+  const end = (ev) => {
+    if (ev && ev.pointerId !== e.pointerId) return;
     cancelAnimationFrame(frame);
-    grip.removeEventListener("pointermove", move);
-    grip.removeEventListener("pointerup", end);
-    grip.removeEventListener("pointercancel", end);
+    document.removeEventListener("pointermove", move);
+    document.removeEventListener("pointerup", end);
+    document.removeEventListener("pointercancel", end);
+    document.removeEventListener("keydown", esc, true);
     for (const r of rows) r.style.removeProperty("transform");
-    row.classList.remove("dragging");
+    const at = row.getBoundingClientRect().top;
     els.tracks.classList.remove("drag-active");
-    if (to !== from) commit(from, to, false);
+    els.browser.scrollTop += row.getBoundingClientRect().top - at;
+    row.classList.remove("dragging"); // last: from here on it would slide, and measure wrong
+    over?.();
+    if (ev?.type === "pointerup" && to !== from && row.isConnected) commit(from, to, false); // Escape, or the phone took over: back where it was
   };
-  grip.addEventListener("pointermove", move);
-  grip.addEventListener("pointerup", end);
-  grip.addEventListener("pointercancel", end);
+  document.addEventListener("pointermove", move);
+  document.addEventListener("pointerup", end);
+  document.addEventListener("pointercancel", end);
+  document.addEventListener("keydown", esc, true);
 }
 
 /** Move song ``from`` to place ``to``: on screen at once, then saved (the same order music apps see). */
@@ -1493,7 +1502,11 @@ async function commit(from, to, keyboard) {
   const [moved] = tracks.splice(from, 1);
   tracks.splice(to, 0, moved);
   f.positions = null; // the numbers follow
-  renderTracks();
+  // Only the row moves: drawing a long list again would lose your place in it.
+  const rows = songRows(), row = rows[from], { scrollTop } = els.browser;
+  if (to > from) rows[to].after(row); else rows[to].before(row);
+  songRows().forEach((r, i) => { const n = r.querySelector(".col-num"); if (n) n.textContent = String(i + 1); });
+  els.browser.scrollTop = scrollTop; // the browser would follow the row that moved
   if (keyboard) songRows()[to]?.querySelector(".reorder-grip")?.focus();
   try {
     const d = await api("PUT", `/api/playlists/${f.yours.id}`, { order: tracks.map((t) => t.path) });

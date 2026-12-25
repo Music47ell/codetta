@@ -1836,7 +1836,7 @@ def _on_screen(page, menu):
 def test_the_library_menu_has_pages(page):
     """The Library's menu: everything, with the rarer tools a page further in and a way back."""
     menu = _menu(page, ".track-row:not(.head)", 2)
-    top = [t.strip() for t in menu.locator("[role=menuitem]").all_inner_texts()]
+    top = menu.locator("[role=menuitem]").evaluate_all("(els) => els.map((e) => e.dataset.item)")
     assert top[:3] == ["Play now", "Play next", "Add to queue"] and top[-1] == "Delete…"
     assert {"Edit tags", "Actions…", "Replace file…", "Rename…", "Move to…", "More tag tools", "More"} <= set(top)
     assert not {"Copy tags…", "Get info", "Open in Library"} & set(top)
@@ -1846,7 +1846,7 @@ def test_the_library_menu_has_pages(page):
     page.wait_for_timeout(300)
     _on_screen(page, menu)
     menu.locator(".tools-back").click()
-    assert [t.strip() for t in menu.locator("[role=menuitem]").all_inner_texts()] == top
+    assert menu.locator("[role=menuitem]").evaluate_all("(els) => els.map((e) => e.dataset.item)") == top
     menu.locator('[data-item="More"]').click()
     page.wait_for_timeout(300)
     menu.get_by_role("menuitem", name="Get info").click()
@@ -1861,16 +1861,26 @@ def test_homes_menu_is_short_and_leads_to_the_library(page):
     page.locator(".track-row:not(.head)").nth(2).wait_for()
     page.wait_for_timeout(500)
     menu = _menu(page, ".track-row:not(.head)", 2)
-    items = [t.strip() for t in menu.locator("[role=menuitem]").all_inner_texts()]
-    assert items[-3:] == ["Edit tags", "Open in Library", "Get info"] and "Go to album" in items
-    assert not {"Replace file…", "Rename…", "Move to…", "Delete…", "More…", "More"} & set(items)
+    items = menu.locator("[role=menuitem]").evaluate_all("(els) => els.map((e) => e.dataset.item)")
+    assert items == ["Play now", "Play next", "Add to queue", "Add to favourites", "Add to…", "Go to album", "Go to artist", "Edit tags", "More"]
+    tiles = menu.locator(".menu-tile")  # the first four side by side, so it's short
+    assert tiles.count() == 4 and len({rect(t)["top"] for t in tiles.all()}) == 1
+    assert menu.bounding_box()["height"] < 400
     _on_screen(page, menu)
+    shot(page, "song-menu")
+    menu.get_by_role("menuitem", name="More").click()
+    page.wait_for_timeout(300)
+    assert menu.locator("[role=menuitem]").evaluate_all("(els) => els.map((e) => e.dataset.item)")[1:] == ["Select", "Song credits", "Download", "Open in Library", "Get info"]
+    shot(page, "song-menu-more")
+    menu.locator(".tools-back").click()
+    page.wait_for_timeout(300)
     menu.get_by_role("menuitem", name="Go to album").click()
     page.wait_for_function("() => location.hash.startsWith('#yours/album/')")  # its page in Home, not its folder
     page.locator(".yours-album-text").wait_for()
     page.wait_for_timeout(600)
     menu = _menu(page, ".track-row:not(.head)", 1)
     assert menu.get_by_role("menuitem", name="Go to album").count() == 0  # you're on it
+    menu.get_by_role("menuitem", name="More").click()
     menu.get_by_role("menuitem", name="Open in Library").click()
     page.locator(".track-row.row-flash").wait_for()
     assert "yours" not in page.url
@@ -1881,6 +1891,122 @@ def test_homes_menu_is_short_and_leads_to_the_library(page):
     menu = _menu(page, ".folder.yours-card[data-album]")
     menu.get_by_role("menuitem", name="Edit tags").click()
     page.locator("html.st-editor, .editor:not([hidden])").first.wait_for()
+
+
+@pytest.mark.parametrize("page", ["phone", "phone-app", "desktop"], indirect=True)
+def test_a_playlists_songs_are_held_to_remove_or_move_them(page):
+    """Hold a song in a playlist: Remove is right there, with an Undo; keep holding and move, and the song goes with
+    the finger. A finger that just scrolls moves nothing. With a mouse, a song is simply dragged."""
+    paths = [f"{ALBUM}/{n:02d} Song {n}.flac" for n in range(1, 6)]
+    paths.append(paths[1])  # Song 2 is in it twice
+    pid = page.evaluate("""async (paths) => (await (await fetch('/api/playlists', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name: 'Road trip', paths }) })).json()).id""", paths)
+    rows = page.locator(".tracks .track-row:not(.head)")
+    order = lambda: [int(t.split()[-1]) for t in rows.locator(".main-text").all_text_contents()]  # noqa: E731
+    saved = lambda: page.evaluate("""(id) => fetch(`/api/yours?view=playlist&id=${id}`).then((r) => r.json()).then((d) => d.tracks.map((t) => +t.tags.title[0].split(' ').pop()))""", pid)  # noqa: E731
+    fire = """([nth, x, y, type, touch]) => (nth === null ? document : document.querySelectorAll('.tracks .track-row:not(.head)')[nth]).dispatchEvent(new PointerEvent(type,
+      { bubbles: true, cancelable: true, pointerId: 7, pointerType: touch ? 'touch' : 'mouse', isPrimary: true, button: type === 'pointermove' ? -1 : 0, clientX: x, clientY: y }))"""
+    touch = page.layout != "desktop"
+    try:
+        page.evaluate(f"location.hash = '#yours/playlist/{pid}'")
+        page.locator(".yours-pl-page").wait_for()
+        page.wait_for_timeout(500)
+        assert order() == [1, 2, 3, 4, 5, 2]
+
+        def drag(a, b, hold=True, drop="pointerup"):
+            rows.nth(a).evaluate("(r) => r.scrollIntoView({ block: 'center' })")
+            page.wait_for_timeout(200)
+            r, to = rect(rows.nth(a)), rect(rows.nth(b))
+            x, y, dy = r["left"] + 90, r["top"] + 20, (to["top"] - r["top"]) * 1.05  # just past its middle
+            page.evaluate(fire, [a, x, y, "pointerdown", touch])
+            if touch and hold:
+                page.locator(".ctx-menu").wait_for()
+                menu = rect(page.locator(".ctx-menu"))
+                assert menu["top"] >= r["bottom"] or menu["bottom"] <= r["top"] or menu["bottom"] - menu["top"] > 300  # beside the song, where there's room
+                shot(page, f"pl-held-{a}")
+            for part in (0.3, 0.7, 1):
+                page.evaluate(fire, [a, x, y + dy * part, "pointermove", touch])  # a finger stays on what it touched
+            page.wait_for_timeout(250)
+            if hold:
+                assert page.locator(".track-row.dragging").count() == 1 and page.locator(".ctx-menu").count() == 0
+                shot(page, f"pl-drag-{a}")
+            else:
+                assert page.locator(".track-row.dragging").count() == 0
+            if drop == "Escape":
+                page.keyboard.press("Escape")
+            page.evaluate(fire, [a, x, y + dy, "pointerup", touch])
+            page.wait_for_timeout(400)
+
+        drag(0, 2)
+        assert order() == saved() == [2, 3, 1, 4, 5, 2]
+        assert rows.nth(2).locator(".col-num").text_content() == "3"
+        drag(3, 1)
+        assert order() == saved() == [2, 4, 3, 1, 5, 2]
+        drag(0, 2, drop="Escape")
+        assert order() == saved() == [2, 4, 3, 1, 5, 2]
+        if touch:
+            drag(1, 3, hold=False)  # a finger that didn't wait is scrolling
+            assert order() == saved() == [2, 4, 3, 1, 5, 2]
+        # Out, and back: only the copy that was held.
+        menu = _menu(page, ".tracks .track-row:not(.head)", 5)
+        assert menu.get_by_role("menuitem", name="Reorder").count() == 1
+        _on_screen(page, menu)
+        shot(page, "pl-menu")
+        menu.get_by_role("menuitem", name="Remove from this playlist").click()
+        undo = page.locator(".toast .toast-act")
+        undo.wait_for()
+        page.wait_for_timeout(400)
+        assert covered(undo) == "" and order() == saved() == [2, 4, 3, 1, 5]
+        shot(page, "pl-undo")
+        undo.click()
+        page.wait_for_timeout(500)
+        assert order() == saved() == [2, 4, 3, 1, 5, 2]
+        # Reorder, for anyone who'd rather have grips.
+        _menu(page, ".tracks .track-row:not(.head)", 1).get_by_role("menuitem", name="Reorder").click()
+        assert page.locator(".reorder-grip").count() == 6
+        page.locator(".folder-actions button", has_text="Done").click()
+        # Several: the bar has it too.
+        if not touch:
+            for n in (1, 2):
+                rows.nth(n).locator("input[type=checkbox]").check()
+            page.locator("#sel-remove").click()
+            page.wait_for_timeout(500)
+            assert order() == saved() == [2, 1, 5, 2] and not page.locator("#sel-remove").is_visible()
+    finally:
+        page.evaluate("(id) => fetch(`/api/playlists/${id}`, { method: 'DELETE' })", pid)
+
+
+@pytest.mark.parametrize("page", ["phone", "desktop"], indirect=True)
+def test_dragging_in_a_long_playlist_keeps_your_place(page):
+    """Far down a long list, which is drawn in boxes: the song stays under the finger, and so does the page."""
+    paths = [f"{ALBUM}/{n % 5 + 1:02d} Song {n % 5 + 1}.flac" for n in range(150)]
+    pid = page.evaluate("""async (paths) => (await (await fetch('/api/playlists', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name: 'Long', paths }) })).json()).id""", paths)
+    touch = page.layout != "desktop"
+    fire = """([nth, x, y, type, touch]) => (nth === null ? document : document.querySelectorAll('.tracks .track-row:not(.head)')[nth]).dispatchEvent(new PointerEvent(type,
+      { bubbles: true, cancelable: true, pointerId: 7, pointerType: touch ? 'touch' : 'mouse', isPrimary: true, button: type === 'pointermove' ? -1 : 0, clientX: x, clientY: y }))"""
+    try:
+        page.evaluate(f"location.hash = '#yours/playlist/{pid}'")
+        page.wait_for_function("() => document.querySelectorAll('.tracks .track-row:not(.head)').length === 150")
+        row = page.locator(".tracks .track-row:not(.head)").nth(100)
+        row.evaluate("(r) => r.scrollIntoView({ block: 'center' })")
+        page.wait_for_timeout(500)
+        r = rect(row)
+        x, y, step = r["left"] + 90, r["top"] + 20, r["bottom"] - r["top"]
+        page.evaluate(fire, [100, x, y, "pointerdown", touch])
+        if touch:
+            page.locator(".ctx-menu").wait_for()
+        page.evaluate(fire, [None, x, y + step, "pointermove", touch])
+        page.evaluate(fire, [None, x, y + step * 2 + 2, "pointermove", touch])
+        page.wait_for_timeout(200)
+        assert abs(rect(page.locator(".track-row.dragging"))["top"] - (r["top"] + step * 2)) < 3
+        page.evaluate(fire, [None, x, y + step * 2, "pointerup", touch])
+        page.wait_for_timeout(500)
+        assert abs(rect(page.locator(".tracks .track-row:not(.head)").nth(102))["top"] - (r["top"] + step * 2)) < 3
+        got = page.evaluate("(id) => fetch(`/api/yours?view=playlist&id=${id}`).then((r) => r.json()).then((d) => d.tracks.slice(99, 104).map((t) => +t.tags.title[0].split(' ').pop()))", pid)
+        assert got == [5, 2, 3, 1, 4]
+    finally:
+        page.evaluate("(id) => fetch(`/api/playlists/${id}`, { method: 'DELETE' })", pid)
 
 
 def shot(page, name):

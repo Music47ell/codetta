@@ -2013,6 +2013,20 @@ def register(app, shared) -> None:
             missing = Counter(pl.paths) - Counter(shown)
             listening.replace_playlist(pid, body.order + list(missing.elements()), name=body.name)
             return summary()
+        if body.take or body.put_back:
+            paths, there = list(pl.paths), set(existing(pl.paths))
+            seen = [i for i, p in enumerate(paths) if p in there]  # where the songs the page shows really are
+            if any(s.at >= len(seen) or paths[seen[s.at]] != s.path for s in body.take):
+                raise HTTPException(409, "This playlist changed somewhere else (a music app?). Here it is as it is now: try again.")
+            gone = {seen[s.at] for s in body.take}
+            paths = [p for i, p in enumerate(paths) if i not in gone]
+            checked([s.path for s in body.put_back])
+            for s in sorted(body.put_back, key=lambda s: s.at):
+                seen = [i for i, p in enumerate(paths) if p in there]
+                paths.insert(seen[s.at] if s.at < len(seen) else len(paths), s.path)
+                there.add(s.path)
+            listening.replace_playlist(pid, paths, name=body.name)
+            return summary()
         listening.update_playlist(pid, name=body.name, comment=body.comment, add=checked(body.add), remove_paths=body.remove)
         return summary()
 

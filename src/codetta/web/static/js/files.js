@@ -30,6 +30,7 @@ import { openQuality } from "./quality.js";
 import { visitArtist } from "./artists.js";
 import { sideTarget } from "./sidemenu.js";
 import { withSelect } from "./multiselect.js";
+import { playlistSongItems, selectedSongItems } from "./playlistsongs.js";
 
 // ---- Context menu: right-click on a computer, a long press on a phone ---------------------------------
 //
@@ -38,7 +39,7 @@ import { withSelect } from "./multiselect.js";
 // use most is at the top, Delete at the very bottom. Moves and deletes go through the same safe mover as Organize
 // (nothing overwritten, one undo); Delete sends things to "Recently deleted" for 30 days.
 
-const ctx = { menu: null, off: null, openedAt: 0, at: null, press: null, suppressClick: false };
+const ctx = { menu: null, held: null, off: null, openedAt: 0, at: null, press: null, suppressClick: false };
 const LONG_PRESS_MS = 500;
 // Firefox on Android can send one more press where the finger lifts after a long press: that is
 // the press that opened the menu, not a new one.
@@ -49,13 +50,29 @@ export function closeContextMenu() {
   ctx.off = null;
   ctx.menu?.remove();
   ctx.menu = null;
+  ctx.held?.classList.remove("menu-open");
+  ctx.held = null;
 }
 
-function openContextMenu(x, y, items, from = null) {
+// What a menu's first row of buttons is made of, and the word under each.
+const TILES = { play: "Play", shuffle: "Shuffle", next: "Next", queue: "Queue", heart: "Favourite" };
+
+/** Playing and queueing, side by side at the top instead of a line each: a menu under a thumb stays short.
+ *  Four at most (an album has no room left for its heart), and never a row of only one or two. */
+export function withTiles(items) {
+  const list = items.filter(Boolean);
+  const quick = list.filter((t) => TILES[t.icon] && !t.items && !t.group).slice(0, 4);
+  if (quick.length < 3 || quick[0].icon !== "play") return list;
+  return [{ tiles: quick.map((t) => ({ ...t, short: TILES[t.icon] })) }, "-", ...list.filter((t) => !quick.includes(t))];
+}
+
+/** ``held``: what the menu is about. It's lit while the menu is open, and on a phone the menu opens beside it,
+ *  not over it. */
+function openContextMenu(x, y, items, from = null, held = null) {
   closeContextMenu();
   document.querySelector(".tools-menu")?.remove();
   const menu = h("div", { class: "tools-menu ctx-menu", role: "menu" });
-  fillMenu(menu, items, closeContextMenu, () => place());
+  fillMenu(menu, withTiles(items), closeContextMenu, () => place());
   floatMenu(menu, from);
   // Next to the pointer, but always fully on screen, and above the phone's tab bar and the bar of the
   // song that's playing (never behind them). Too tall for the space: it scrolls.
@@ -63,9 +80,16 @@ function openContextMenu(x, y, items, from = null) {
     .filter((r) => r && r.height && r.top > window.innerHeight / 2).map((r) => r.top);
   const floor = Math.min(window.innerHeight, ...(isPhone() ? tops : [])) - 8;
   menu.style.setProperty("max-height", `${floor - 8}px`);
+  const spot = held?.getBoundingClientRect();
+  held?.classList.add("menu-open");
+  ctx.held = held;
   const place = () => {
     const left = Math.min(Math.max(8, x), window.innerWidth - menu.offsetWidth - 8);
-    const top = Math.max(8, Math.min(y, floor - menu.offsetHeight));
+    let top = Math.max(8, Math.min(y, floor - menu.offsetHeight));
+    if (isPhone() && spot) {
+      if (spot.bottom + 6 + menu.offsetHeight <= floor) top = spot.bottom + 6;
+      else if (spot.top - 6 - menu.offsetHeight >= 8) top = spot.top - 6 - menu.offsetHeight;
+    }
     Object.assign(menu.style, { left: `${left}px`, top: `${top}px` });
     menu.style.transformOrigin = `${x - left}px ${y - top}px`;
   };
@@ -131,7 +155,7 @@ async function editSongs(paths, page = null) {
   openEditor(paths);
 }
 
-function trackMenu(t) {
+function trackMenu(t, row = null) {
   const many = state.selected.has(t.path) && state.selected.size > 1;
   const paths = many ? [...state.selected] : [t.path];
   const title = first(t, "title") || t.name;
@@ -147,6 +171,8 @@ function trackMenu(t) {
     many ? { icon: "play", label: "Play", run: () => playAll(songs()) } : { icon: "play", label: "Play now", run: () => playNow(t) },
     { icon: "next", label: "Play next", run: () => queueTracks(many ? songs() : [t], true) },
     { icon: "queue", label: "Add to queue", run: () => queueTracks(many ? songs() : [t]) },
+    "-",
+    ...many ? selectedSongItems() : playlistSongItems(t, row),
     "-",
     { icon: "pencil", label: "Edit tags", run: () => editSongs(paths) },
     state.status?.matching ? { icon: "musicbrainz", label: "Match on MusicBrainz", run: () => openMusicBrainzFor({ body: { paths }, label }) } : null,
@@ -191,26 +217,38 @@ export function yoursTrack(path) {
 /** "Add to favourites", or "Remove from favourites" for a song that is one. */
 function favouriteItem(t) {
   const on = songHearted(t.path) || (state.folder?.yours?.starred || []).includes(t.path);
-  return { icon: "heart", label: on ? "Remove from favourites" : "Add to favourites", run: () => heartSong(t.path, !on) };
+  return { icon: "heart", on, label: on ? "Remove from favourites" : "Add to favourites", run: () => heartSong(t.path, !on) };
 }
 
 function playerSongMenu(t, el, at) {
   return [
-    { node: songStars(t.path) },
-    "-",
     { icon: "play", label: "Play now", run: () => playNow(t) },
     { icon: "next", label: "Play next", run: () => queueTracks([t], true) },
     { icon: "queue", label: "Add to queue", run: () => queueTracks([t]) },
-    "-",
     favouriteItem(t),
-    { icon: "plus", label: "Add to…", run: () => openAddTo(el, [t.path]) },
+    ...playlistSongItems(t, el),
     "-",
+    { icon: "plus", label: "Add to…", run: () => openAddTo(el, [t.path]) },
     onItsAlbum(t) ? null : albumItem(t),
     artistItem(t, at),
-    { icon: "info", label: "Song credits", run: () => openCredits(t) },
-    { icon: "download", label: "Download", run: () => downloadFile(t.path) },
+    ...restOfSong(t, el.closest(".track-row") ? el : null),
+  ];
+}
+
+/** The end of a song's menu: Edit tags, its stars, and what's needed less often a page further in. */
+function restOfSong(t, row = null, away = (fn) => fn) {
+  const [edit, ...files] = fileItems(t, away);
+  return [
+    edit,
     "-",
-    ...fileItems(t),
+    { node: songStars(t.path) },
+    "-",
+    { icon: "more", label: "More", items: [
+      row ? { icon: "select", label: "Select", run: () => { if (isPhone()) setSelectMode(true); toggleSelect(t.path, true, false); } } : null,
+      { icon: "credits", label: "Song credits", run: () => openCredits(t) },
+      { icon: "download", label: "Download", run: () => downloadFile(t.path) },
+      ...files,
+    ] },
   ];
 }
 
@@ -245,21 +283,15 @@ function queueSongMenu(t, qi, panel, at) {
   const here = { getBoundingClientRect: () => new DOMRect(at.x, at.y, 0, 0), closest: (s) => panel.closest(s) }; // the row may be redrawn meanwhile
   const away = (fn) => () => { const d = $("#player-dialog"); if (d?.open) closeDialog(d); fn(); };
   return [
-    { node: songStars(t.path) },
-    "-",
     { icon: "play", label: "Play now", run: () => queueJump(qi) },
     { icon: "next", label: "Play next", run: () => queueToNext([qi]) },
-    { icon: "close", label: "Remove from the queue", run: () => queueDrop([qi]) },
-    "-",
     favouriteItem(t),
-    { icon: "plus", label: "Add to…", run: () => openAddTo(here, [t.path]) },
+    { icon: "takeout", label: "Remove from the queue", run: () => queueDrop([qi]) },
     "-",
+    { icon: "plus", label: "Add to…", run: () => openAddTo(here, [t.path]) },
     albumItem(t, away),
     artistItem(t, at),
-    { icon: "info", label: "Song credits", run: () => openCredits(t) },
-    { icon: "download", label: "Download", run: () => downloadFile(t.path) },
-    "-",
-    ...fileItems(t, away),
+    ...restOfSong(t, null, away),
   ];
 }
 
@@ -507,7 +539,7 @@ function suggestTarget(el) {
   if (!hit) return null;
   const { e, cell } = hit;
   const leaving = new Set(["Go to album", "Go to artist", "Open in Library", "Edit tags"]);
-  const wrap = (items) => items.map((it) => (it && it !== "-" && leaving.has(it.label) ? { ...it, run: () => { leaveSearchBox(); it.run(); } } : it));
+  const wrap = (items) => items.map((it) => (it?.items ? { ...it, items: wrap(it.items) } : it && it !== "-" && leaving.has(it.label) ? { ...it, run: () => { leaveSearchBox(); it.run(); } } : it));
   if (e.kind === "song" && e.track && !e.track.error) return { player: true, items: (at) => wrap(playerSongMenu(e.track, cell, at)) };
   if (e.kind === "album" && (e.folder || e.id)) return { player: true, items: () => wrap(playerAlbumMenu(e.folder, e.tagged ? e.id : null)) };
   return null;
@@ -526,7 +558,7 @@ function contextTarget(el) {
       return { player: true, items: () => playerAlbumMenu(album.dataset.path, album.dataset.album || null, album.dataset.name || "") };
     }
   }
-  if (row?.dataset.path) { const t = trackByPath(row.dataset.path); return t && !t.error ? { items: () => trackMenu(t) } : null; }
+  if (row?.dataset.path) { const t = trackByPath(row.dataset.path); return t && !t.error ? { items: () => trackMenu(t, row) } : null; }
   if (song) { const t = yoursTrack(song.dataset.path); return t && !t.error ? { items: () => trackMenu(t) } : null; } // a file, not a folder
   const folder = el.closest(".folder[data-path]");
   if (folder && !isSpecialPath(folder.dataset.path) && !folder.dataset.path.startsWith(YOURS)) return { items: () => folderMenu(folder.dataset.path) };
@@ -546,6 +578,7 @@ export function setupContextMenu() {
   // The page's songs and folders, and (anywhere: the player is a window of its own) the songs in Up next.
   const pageTarget = (el) => (state.folder?.mb ? null : withSelect(contextTarget(el), el));
   const floating = (el) => withSelect(queueTarget(el), el) || suggestTarget(el) || sideTarget(el); // Up next in the player; the matches under the search box; the sidebar
+  const heldAt = (el) => el.closest(".track-row, .yours-song, .folder, [data-list], .ps-item");
   for (const [host, find] of [[els.tracks, pageTarget], [els.folders, pageTarget], [document.body, floating]]) {
     host.addEventListener("contextmenu", (e) => {
       if (e.shiftKey) return; // Shift: the browser's own menu, always
@@ -558,7 +591,7 @@ export function setupContextMenu() {
         ctx.press = null;
         ctx.suppressClick = true;
       }
-      openContextMenu(e.clientX, e.clientY, target.items({ x: e.clientX, y: e.clientY }), target.from);
+      openContextMenu(e.clientX, e.clientY, target.items({ x: e.clientX, y: e.clientY }), target.from, heldAt(e.target));
     });
     host.addEventListener("pointerdown", (e) => {
       if (e.pointerType === "mouse") return;
@@ -571,7 +604,7 @@ export function setupContextMenu() {
         if (Date.now() - ctx.openedAt < 700) return; // the browser's own long press opened it first
         ctx.suppressClick = true; // the finger lifting must not also open the track
         navigator.vibrate?.(10);
-        openContextMenu(start.x, start.y, target.items(start), target.from);
+        openContextMenu(start.x, start.y, target.items(start), target.from, heldAt(e.target));
       }, LONG_PRESS_MS) };
     });
     const cancel = (e) => {

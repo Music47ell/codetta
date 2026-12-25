@@ -96,12 +96,14 @@ export const isManager = () => state.auth?.role === "manager";
 /** Someone with their own account who isn't the owner (a listener or a library manager): their own settings only. */
 export const isPerson = () => isListener() || isManager();
 
-export function toast(message, kind = "") {
+/** ``action``: a button in it, { label, run } (Undo), and then it stays a little longer. */
+export function toast(message, kind = "", action = null) {
   // While the sign-in screen is up it already explains what's wrong.
   if (kind === "error" && !$("#auth").hidden) return;
   const el = h("div", { class: `toast ${kind}`, role: kind === "error" ? "alert" : "status" },
-    kind === "success" ? h("span", { class: "toast-icon", "aria-hidden": "true" }, icon("check")) : null, message);
-  showToast(el, kind === "error" ? 7000 : 3500);
+    kind === "success" ? h("span", { class: "toast-icon", "aria-hidden": "true" }, icon("check")) : null, message,
+    action ? h("button", { class: "toast-act", type: "button", onclick: () => { el.remove(); action.run(); } }, action.label) : null);
+  showToast(el, kind === "error" || action ? 7000 : 3500);
 }
 
 function showToast(el, ms) {

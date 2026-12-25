@@ -801,6 +801,11 @@ class ListOrderIn(BaseModel):
     folders: list[ListFolderIn] | None = Field(default=None, max_length=200)  # None: as they are
 
 
+class PlaylistPlaceIn(BaseModel):
+    at: int = Field(ge=0, le=100_000)  # its place in the list, as the page shows it (from 0)
+    path: str = Field(max_length=MAX_PATH_CHARS)
+
+
 class PlaylistChangeIn(BaseModel):
     name: str | None = Field(default=None, max_length=200)
     comment: str | None = Field(default=None, max_length=1000)  # its description, as music apps show it
@@ -808,6 +813,9 @@ class PlaylistChangeIn(BaseModel):
     remove: list[Annotated[str, Field(max_length=MAX_PATH_CHARS)]] = Field(default=[], max_length=MAX_PATHS_PER_REQUEST)  # every copy of these songs
     # The same songs in a new order (dragged on the page). Refused when the playlist changed meanwhile.
     order: list[Annotated[str, Field(max_length=MAX_PATH_CHARS)]] | None = Field(default=None, max_length=10_000)
+    # Songs taken out by their place (only that copy of a song that's in it twice), and put back there by Undo.
+    take: list[PlaylistPlaceIn] = Field(default=[], max_length=MAX_PATHS_PER_REQUEST)
+    put_back: list[PlaylistPlaceIn] = Field(default=[], max_length=MAX_PATHS_PER_REQUEST)
 
 
 class WipeIn(BaseModel):
