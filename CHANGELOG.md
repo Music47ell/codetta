@@ -72,8 +72,6 @@ All notable changes to Codetta. Versions follow [Semantic Versioning](https://se
 ### Your library
 
 - **Keep as one album.** Do a few songs show up as a second copy of their album? In the album's folder, **More → Keep as one album** gives every song the album tags most of them have. You see each change first, and Activity can undo it.
-- **Bonus songs stay with their album.** Songs that aren't on the MusicBrainz release you matched no longer become an album of their own when they're in the same folder.
-- **Every window has the same background.** The page behind a window is lightly blurred everywhere: Settings, menus, matching, questions and the rest used to differ.
 - **Up next says Autoplay once,** not in two lines above each other.
 - **Tidier album pages.** In Home and in the Library: a bigger cover, one row of buttons, and what the album is about beside it when there's room. Columns and badges that say the same on every row are gone, and wide screens get more space.
 - **Artist folders.** Choose the folder an artist's albums go in: "Bob Seger & The Silver Bullet Band" in "Bob Seger", ".38 Special" in "38 Special". It goes by the whole name, so Queen's folder leaves Queen Latifah alone, and your tags stay as they are. (#70)
@@ -107,9 +105,13 @@ All notable changes to Codetta. Versions follow [Semantic Versioning](https://se
 
 - **Quicker everywhere, above all on a phone.** In a library of 5,000 songs, the Songs page draws ten times faster, and tapping a song there answers in a fifth of a second instead of one and a half. Home downloads less, and mix covers are ready before you open it.
 
-## Unreleased
+## 0.25.2 (2026-12-25)
 
 - **Snow settles on the player.** With the holiday look and its snow on (the wreath at the bottom of Settings → About), a little snow gathers along the top of the player, and on "Resume playing from". It stops at a thin layer. Don't want it? **Shovel the player**, beside the snow's own switch.
+
+- **Bonus songs stay with their album.** Songs that aren't on the MusicBrainz release you matched no longer show up as a second copy of the album when they're in the same folder.
+
+- **Every window has the same background.** The page behind a window is lightly blurred everywhere; some windows blurred it and others only darkened it. Scrolling a long window stays as smooth as before.
 
 ## 0.25.1 (2026-12-24)
 
