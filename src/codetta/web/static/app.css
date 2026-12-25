@@ -5188,6 +5188,14 @@ dialog.sheet.mm { width: min(1060px, calc(100vw - 32px)); }
    colours; only the marks carry the spot. */
 .yours-ico[data-kind="stats"] { color: #9b7bff; }
 .st-head .st-periods { margin: 14px 0 0 -10px; }
+.st-today { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 14px; margin: 14px 0 0; font-size: 14px; color: var(--muted); }
+.st-today-label { font-weight: 600; }
+.st-today strong { font-size: 17px; font-weight: 700; color: var(--text); font-variant-numeric: tabular-nums; }
+.st-today-artist { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.st-moments { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); column-gap: 40px; }
+.st-moment-ico { display: grid; place-items: center; color: var(--spot); }
+.yours-row.st-plain, .yours-row.st-plain:hover, .yours-row.st-plain:active { background: none; cursor: default; }
+.st-moment-ico svg { width: 20px; height: 20px; }
 .st-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin: 8px 0 32px; }
 .st-tile { display: grid; gap: 4px; align-content: start; padding: 16px; border-radius: 16px; border: 1px solid var(--border);
   background: var(--surface); min-width: 0; }

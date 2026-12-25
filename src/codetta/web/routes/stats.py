@@ -14,8 +14,9 @@ from fastapi import HTTPException, Query
 from codetta.core import lbimport, lfimport
 from codetta.core import wrapped as wrapped_mod
 from codetta.core.listenbrainz import ListenBrainzError, http_get
+from codetta.core.moments import moments, today_so_far
 from codetta.core.people import current_person
-from codetta.core.stats import PERIODS, SongInfo, summarize
+from codetta.core.stats import DAY, PERIODS, SongInfo, summarize
 
 IMPORT_BYTES = 20_000_000  # one page of 1,000 listens is a few MB at most
 now = time.time  # tests set the date (Wrapped opens in December and January)
@@ -97,10 +98,24 @@ def register(app, shared) -> None:
         except Exception:  # noqa: BLE001 - no catalogue yet (still reading the library)
             songs = {}
         folders = top_folders(settings.music_dir)
-        out = summarize(shared.listening.play_history(), songs, time.time(), period, tz, folders)
-        for song in out["top_songs"]:  # the whole song, so the page can play it like any other row
+        history, t = shared.listening.play_history(), time.time()
+        out = summarize(history, songs, t, period, tz, folders)
+        out["today"] = today_so_far(history, songs, t, tz)
+        out["moments"] = moments(history, songs, t, period, tz, folders)
+        for song in [*out["top_songs"], *(m for m in out["moments"] if m["kind"] == "song")]:  # the whole song, so the page can play it like any other row
             song["track"] = {**cache["tracks"].get(song["path"], {}), "path": song["path"]}
         return {**out, "import": import_out(), "wrapped": wrapped_teaser(always=True)}
+
+    @app.get("/api/stats/today")
+    def get_stats_today(tz: int = Query(0, ge=-900, le=900)) -> dict:
+        """Only "Today so far", which the open page asks for again as you listen."""
+        shared.require_library()
+        try:
+            songs = infos(shared.music_catalog.get())
+        except Exception:  # noqa: BLE001 - no catalogue yet (still reading the library)
+            songs = {}
+        t = time.time()
+        return today_so_far(shared.listening.play_history(since=t - DAY), songs, t, tz)
 
     # ---- Codetta Wrapped: your year in music (core/wrapped.py) -------------------------------------
 

@@ -195,7 +195,7 @@ LISTENER_ROUTES = frozenset({
     ("GET", "/api/smart-playlists"), ("POST", "/api/smart-playlists"), ("DELETE", "/api/smart-playlists/{key}"), ("POST", "/api/smart-playlists/check"), ("GET", "/api/smart-playlists/{sid}/text"), ("PUT", "/api/smart-playlists/{key}"),
     ("GET", "/api/listenbrainz"), ("PUT", "/api/listenbrainz"), ("POST", "/api/listenbrainz/test"),
     ("GET", "/api/lastfm"), ("POST", "/api/lastfm/connect"), ("POST", "/api/lastfm/finish"), ("DELETE", "/api/lastfm"),
-    ("GET", "/api/stats"), ("GET", "/api/stats/import"), ("POST", "/api/stats/import"), ("DELETE", "/api/stats/import"),
+    ("GET", "/api/stats"), ("GET", "/api/stats/today"), ("GET", "/api/stats/import"), ("POST", "/api/stats/import"), ("DELETE", "/api/stats/import"),
     ("GET", "/api/navidrome"), ("PUT", "/api/navidrome/db"), ("DELETE", "/api/navidrome/db"),
     ("POST", "/api/navidrome/import"), ("DELETE", "/api/navidrome"),
     ("GET", "/api/navidrome/sync"), ("PUT", "/api/navidrome/sync"), ("DELETE", "/api/navidrome/sync"),

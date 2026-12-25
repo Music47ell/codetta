@@ -67,6 +67,7 @@ All notable changes to Codetta. Versions follow [Semantic Versioning](https://se
 
 - **Recent searches.** Tap the empty search box for the artists, albums and songs you looked for last. They stay in that browser, and signing out forgets them.
 
+- **Today so far, and Moments.** Stats now opens with how much you've listened today, keeping up as you play. Moments picks out small milestones: a song's 50th play, an album you've now heard every song on, an artist back after a year, your busiest day.
 - **Your links.** Your profiles on MusicBrainz, ListenBrainz, Rate Your Music, Album of the Year and Discogs can sit as small icons under your name in the account panel. Type your name or paste a link in Settings → General; only the ones you fill in show, and a switch there turns links off altogether.
 - **Smaller touches.** Rows of covers glide when you scroll or drag them on a computer, long titles no longer break in the middle of a word, and Home's Genres has a tidier header. A genre's page has Play and Shuffle, in one row with its other buttons. On a phone those sit under the description, so they don't take a line of their own.
 

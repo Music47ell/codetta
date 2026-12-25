@@ -17,6 +17,7 @@ const statsKey = () => `${YOURS}stats`; // a function: YOURS isn't there yet whi
 const PERIOD_KEY = "codetta-stats-period";
 const PERIODS = [["week", "Week"], ["month", "Month"], ["year", "Year"], ["all", "All time"]];
 const BEFORE = { week: "vs the week before", month: "vs the 30 days before", year: "vs the year before" };
+const SPAN_MOMENTS = { week: "From the last 7 days", month: "From the last 30 days", year: "The biggest of the last 12 months" };
 const SPAN = { week: "The last 7 days", month: "The last 30 days", year: "The last 12 months, month by month", all: "Since your first play" };
 
 /** Week, month, year or all time: this browser remembers which. */
@@ -58,9 +59,29 @@ export function statsHead(f) {
     h("h1", {}, "Stats"),
     h("p", {}, "Your listening in numbers. Worked out on your own server, for your eyes only."),
     wrappedLink(f.yours.stats.wrapped),
+    f.yours.stats.first_play == null ? null : todayLine(f.yours.stats.today),
     h("div", { class: "order-toggle st-periods", role: "group", "aria-label": "Show your listening for" },
       PERIODS.map(([id, label]) => h("button", { type: "button", "aria-pressed": String(now === id),
         onclick: () => { if (now !== id) setPeriod(id); } }, label))));
+}
+
+// ---- Today so far: one line that keeps up while the page is open ------------------------------------------
+
+const TODAY_EVERY = 30_000;
+
+function todayLine(first) {
+  const line = h("p", { class: "st-today" });
+  const draw = (d) => setKids(line, h("span", { class: "st-today-label" }, "Today so far"),
+    d.plays ? [h("strong", { translate: "no" }, listened(d.minutes)), h("span", {}, plural(d.plays, "play")),
+      d.artist ? h("span", { class: "st-today-artist" }, h("span", {}, "Mostly"), " ", h("span", { dir: "auto" }, d.artist)) : null]
+      : h("span", {}, "Nothing played yet"));
+  draw(first);
+  const timer = setInterval(async () => {
+    if (!line.isConnected) { clearInterval(timer); return; }
+    if (document.hidden) return;
+    try { draw(await api("GET", `/api/stats/today?tz=${-new Date().getTimezoneOffset()}`)); } catch { /* offline: the last one stays */ }
+  }, TODAY_EVERY);
+  return line;
 }
 
 // ---- The four numbers at the top ---------------------------------------------------------------------
@@ -199,9 +220,10 @@ function meter(plays, most) {
 const rank = (i) => h("span", { class: "st-rank", translate: "no", "aria-hidden": "true" }, String(i + 1));
 const count = (n) => h("span", { class: "st-count" }, plural(n, "play"));
 
+const artistHref = (a) => (a.folder ? hashFor(a.folder) : hashFor(`${SEARCH}artist: ${a.name.replace(/[,;]/g, " ").replace(/\s+/g, " ").trim()}`));
+
 function artistRow(a, i, most) {
-  const href = a.folder ? hashFor(a.folder) : hashFor(`${SEARCH}artist: ${a.name.replace(/[,;]/g, " ").replace(/\s+/g, " ").trim()}`);
-  return h("a", { class: "yours-row st-row", href }, rank(i),
+  return h("a", { class: "yours-row st-row", href: artistHref(a) }, rank(i),
     h("span", { class: "yours-thumb st-round" }, artistAvatar({ name: a.name, folder: a.folder }, 44)),
     h("span", { class: "yours-row-text" }, h("span", { class: "yours-row-name", dir: "auto", translate: "no" }, a.name),
       h("span", { class: "yours-row-meta" }, a.new ? h("span", { class: "st-new" }, "New to you") : listened(a.minutes))),
@@ -221,6 +243,47 @@ const albumCard = (a) => h("a", { class: "folder yours-card", href: a.id ? hashF
   h("span", { class: "folder-cover" }, art(a.cover, TILE)),
   h("span", { class: "folder-text" }, h("span", { class: "folder-name", dir: "auto", translate: "no" }, a.name),
     h("span", { class: "folder-meta" }, plural(a.plays, "play"))));
+
+// ---- Moments: small milestones (core/moments.py) ------------------------------------------------------
+
+/** "Today", "Yesterday", "12 Dec", "12 Dec 2025". */
+function when(at) {
+  const d = new Date(at * 1000), now = new Date();
+  const back = Math.round((new Date(now).setHours(0, 0, 0, 0) - new Date(d).setHours(0, 0, 0, 0)) / 86_400_000);
+  if (back <= 0) return "Today";
+  if (back === 1) return "Yesterday";
+  return d.toLocaleDateString(currentLanguage(), { day: "numeric", month: "short", ...(d.getFullYear() === now.getFullYear() ? {} : { year: "numeric" }) });
+}
+
+const away = (days) => (days >= 365 ? plural(Math.floor(days / 365), "year") : plural(Math.floor(days / 30), "month"));
+
+function momentRow(m) {
+  const reached = () => tr("Reached {x}", { x: `${num(m.n)} ${tr("plays")}` });
+  const [name, what, own] = {
+    song: () => [m.name, reached(), true],
+    artist: () => [m.name, reached(), true],
+    album: () => [m.name, "You've now heard every song on it", true],
+    first: () => [m.name, "Your first time hearing them", true],
+    back: () => [m.name, tr("Back after {x}", { x: away(m.days) }), true],
+    total: () => [`${num(m.n)} ${tr("plays")}`, "Everything you've played, counted"],
+    streak: () => [tr("{x} in a row", { x: plural(m.n, "day") }), "Music every single day"],
+    busiest: () => [plural(m.n, "play"), "Your busiest day so far"],
+  }[m.kind]();
+  const artist = ["artist", "first", "back"].includes(m.kind);
+  const thumb = artist ? h("span", { class: "yours-thumb st-round" }, artistAvatar({ name: m.name, folder: m.folder }, 44))
+    : own ? h("span", { class: "yours-thumb" }, art(m.cover), m.kind === "song" ? h("span", { class: "yours-play" }, icon("play")) : null)
+    : h("span", { class: "yours-thumb st-moment-ico" }, icon({ total: "chart", streak: "spark", busiest: "pulse" }[m.kind]));
+  const inside = [thumb, h("span", { class: "yours-row-text" },
+    h("span", { class: "yours-row-name", ...(own ? { dir: "auto", translate: "no" } : {}) }, name), h("span", { class: "yours-row-meta" }, what)),
+  h("span", { class: "st-count" }, when(m.at))];
+  if (m.kind === "song") return h("button", { class: "yours-row yours-song st-row", type: "button", "data-path": m.path, onclick: () => togglePlay(m.track, [m.track]) }, inside);
+  if (m.kind === "album") return h("a", { class: "yours-row st-row", href: hashFor(`${YOURS}album:${m.id}`) }, inside);
+  if (artist) return h("a", { class: "yours-row st-row", href: artistHref(m) }, inside);
+  return h("div", { class: "yours-row st-row st-plain" }, inside);
+}
+
+const momentsSec = (s) => (s.moments?.length ? sec("Moments", s.period === "all" ? "The biggest since your first play" : SPAN_MOMENTS[s.period],
+  h("div", { class: "yours-rows st-moments" }, s.moments.map(momentRow))) : null);
 
 /** Names with a bar each, the longest first: genres, and the apps you played with. */
 function bars(items, link) {
@@ -359,6 +422,7 @@ export function renderYoursStats(f) {
       h("p", {}, "Play something here or in a music app connected to Codetta, and your numbers start showing up."))
       : [tiles(s),
         sec("Plays over time", SPAN[s.period], timelineChart(s)),
+        momentsSec(s),
         quiet ? h("p", { class: "hint yours-empty st-quiet" }, "Nothing played in this time. Try a longer one above.") : [tops(s), clock(s), tastes(s)]],
     importCard(s.import), lastfmCard(s.import));
 }

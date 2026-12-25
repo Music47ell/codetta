@@ -824,10 +824,14 @@ it, and Settings switches each one on or off.
 **Home → Stats** is your listening in numbers, for the last **week**, **month**, **year** or
 **all time**:
 
+- **Today so far:** how long you've listened today, how many plays and who most. It keeps up
+  while the page is open.
 - **Four numbers at the top:** plays (and how that compares with the time before), time listened,
   how many different songs, and your **day streak** (days in a row with music) next to your longest.
 - **Plays over time:** a column a day, or a month for the longer views. Point at one (or tap it)
   for the exact count.
+- **Moments:** small milestones, like a song's 50th play, an artist's 500th, an album you've now
+  heard all of, a first listen, someone back after a year, or your busiest day.
 - **Top artists, songs, albums and genres.** Everyone credited on a song counts, so a feature
   counts for both artists. Artists you'd never played before are marked **New to you**. Tap a song
   to play it, or anything else to open it.

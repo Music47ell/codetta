@@ -3261,3 +3261,37 @@ def test_your_links_sit_under_your_name(page):
     switch.evaluate("(el) => el.click()")
     expect(field("musicbrainz")).to_have_value("ann b")
     expect(links).to_have_count(5)
+
+
+def test_today_and_moments_in_stats(page):
+    """Today so far keeps up by itself, and every kind of moment fits its row."""
+    from playwright.sync_api import expect
+
+    track = page.evaluate("(p) => fetch(`/api/browse?path=${encodeURIComponent(p)}`).then((r) => r.json()).then((d) => d.tracks[5])", ALBUM)
+    now, long = time.time(), "Somebody With Quite A Long Name For A Band Indeed, Really"
+    kinds = [{"kind": "song", "n": 50, "name": track["title"] if "title" in track else "Song 6", "path": track["path"], "track": track, "cover": None}, {"kind": "artist", "n": 500, "name": long, "folder": None},
+             {"kind": "album", "id": "al-x", "name": "Ultimate Northern Lights: The Complete And Expanded Collection", "cover": None},
+             {"kind": "back", "days": 800, "name": "Lee", "folder": None}, {"kind": "streak", "n": 30}, {"kind": "busiest", "n": 84}]
+
+    def stats(route):
+        d = route.fetch().json()
+        d.update(first_play=now - 1e7, today={"plays": 14, "minutes": 52, "artist": long}, moments=[{**m, "at": now - i * 90_000} for i, m in enumerate(kinds)])
+        route.fulfill(json=d)
+
+    page.route("**/api/stats?*", stats)
+    page.route("**/api/stats/today?*", lambda r: r.fulfill(json={"plays": 15, "minutes": 56, "artist": None}))
+    page.clock.install()
+    page.evaluate("() => { location.hash = '#yours/stats'; }")
+    rows = page.locator(".st-moments > *")
+    expect(rows).to_have_count(6)
+    expect(page.locator(".st-today")).to_contain_text("52 min")
+    page.locator(".st-moments").scroll_into_view_if_needed()
+    shot(page, "moments")
+    page.evaluate("() => document.querySelector('.st-today').scrollIntoView({ block: 'center' })")
+    shot(page, "today")
+    width = page.evaluate("() => document.documentElement.clientWidth")
+    for box in [page.locator(".st-today").bounding_box(), *(rows.nth(i).bounding_box() for i in range(6))]:
+        assert box["x"] >= 0 and box["x"] + box["width"] <= width + 0.5
+    expect(rows.nth(3)).to_contain_text("Back after 2 years")
+    page.clock.run_for(31_000)
+    expect(page.locator(".st-today")).to_contain_text("56 min")

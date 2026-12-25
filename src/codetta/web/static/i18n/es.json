@@ -180,6 +180,14 @@
   "problem": [
    "problema",
    "problemas"
+  ],
+  "month": [
+   "mes",
+   "meses"
+  ],
+  "year": [
+   "año",
+   "años"
   ]
  },
  "strings": {
@@ -4641,6 +4649,23 @@
   "{name} name or link": "Nombre o enlace de {name}",
   "That isn't a {name} name or link": "Eso no es un nombre ni un enlace de {name}",
   "Show links": "Mostrar enlaces",
-  "Your profiles on music sites, under your name": "Tus perfiles en webs de música, debajo de tu nombre"
+  "Your profiles on music sites, under your name": "Tus perfiles en webs de música, debajo de tu nombre",
+  "Today so far": "Hoy, por ahora",
+  "Nothing played yet": "Aún no ha sonado nada",
+  "Mostly": "Sobre todo",
+  "Moments": "Momentos",
+  "Reached {x}": "Llegó a {x}",
+  "You've now heard every song on it": "Ya has escuchado todas sus canciones",
+  "Your first time hearing them": "La primera vez que suena",
+  "Back after {x}": "De vuelta tras {x}",
+  "Everything you've played, counted": "Todo lo que has escuchado, contado",
+  "{x} in a row": "{x} seguidos",
+  "Music every single day": "Música todos los días",
+  "Your busiest day so far": "Tu día con más música hasta ahora",
+  "From the last 7 days": "De los últimos 7 días",
+  "From the last 30 days": "De los últimos 30 días",
+  "The biggest of the last 12 months": "Los mayores de los últimos 12 meses",
+  "The biggest since your first play": "Los mayores desde tu primera reproducción",
+  "plays": "reproducciones"
  }
 }
