@@ -205,8 +205,10 @@ def cmd_organize(args) -> int:
             sources.append(Source(rel, meta.tags, meta.format or "", "", sound_of(meta)))
         except (MetadataError, OSError) as exc:
             print(f"{_show(p)}: {exc}", file=sys.stderr)
+    from codetta.core import artistfolders
     from codetta.core.organize import enabled_scripts
-    moves = plan_moves(root, sources, pattern, scripts=enabled_scripts(_config() / "tagger-scripts.json"))  # as the app: tagger scripts first
+    moves = plan_moves(root, sources, pattern, scripts=enabled_scripts(_config() / "tagger-scripts.json"),
+                       artist_folders=artistfolders.load(_config() / "artist-folders.json"))  # as the app: tagger scripts first
     for m in moves:
         mark = {"move": "→", "same": "=", "conflict": "!", "error": "!", "keep": "·"}.get(m.status, "?")
         print(f"{mark} {m.src}" + (f"\n    {m.dst}" if m.status == "move" else f"  ({m.reason or m.status})" if m.status != "same" else ""))

@@ -648,6 +648,40 @@ export async function patternSettings() {
     h("div", { class: "set-actions" }, reset, save));
 }
 
+/** Settings → Library → Artist folders (#70): the folder an artist's albums go in, whatever the tag says. */
+export async function artistFolderSettings() {
+  let d;
+  try { d = await api("GET", "/api/artist-folders"); } catch (err) { return h("p", { class: "error-box" }, err.message); }
+  const list = h("div", { class: "af-list" }), after = h("div", {});
+  const names = h("datalist", { id: "af-names" }, d.names.slice(0, 5000).map((n) => h("option", { value: n })));
+  const save = h("button", { class: "btn primary", type: "button", disabled: true }, "Save");
+  const dirty = () => { save.disabled = false; };
+  const draw = () => setKids(list, d.artists.length ? d.artists.map((it, i) => {
+    const takes = d.takes.find((t) => t.folder === it.folder)?.from.map((n) => n.name) || [];
+    return h("div", { class: "af-item" },
+      h("input", { type: "text", value: it.artist, list: "af-names", placeholder: "Artist", "aria-label": "Artist", maxlength: "200", autocomplete: "off", oninput: (e) => { it.artist = e.target.value; dirty(); } }),
+      icon("chevron"),
+      h("input", { class: "af-folder", type: "text", value: it.folder, placeholder: "Folder", "aria-label": "Folder", maxlength: "200", autocomplete: "off", oninput: (e) => { it.folder = e.target.value; dirty(); } }),
+      h("button", { class: "icon-btn", type: "button", "aria-label": "Remove", title: "Remove", onclick: () => { d.artists.splice(i, 1); draw(); dirty(); } }, icon("trash")),
+      h("label", { class: "af-others" }, h("input", { type: "checkbox", checked: it.others, onchange: (e) => { it.others = e.target.checked; dirty(); } }), "Also with others, like “& The Band” or “feat. Someone”"),
+      takes.length ? h("p", { class: "hint af-takes" }, tr("In your library: "), h("span", { translate: "no", dir: "auto" }, takes.slice(0, 6).join(" \u00b7 "), takes.length > 6 ? ` +${takes.length - 6}` : "")) : null);
+  }) : h("p", { class: "hint" }, "None yet."));
+  draw();
+  const add = h("button", { class: "btn", type: "button", onclick: () => { d.artists.push({ artist: "", folder: "", others: true }); draw(); list.lastChild.querySelector("input").focus(); } }, icon("plus"), "Add an artist");
+  save.addEventListener("click", async () => {
+    save.disabled = true;
+    try {
+      d = await api("PUT", "/api/artist-folders", { artists: d.artists.map((x) => ({ ...x, folder: x.folder.trim() || x.artist })) }); // no folder typed: the artist's own name
+      draw();
+      setKids(after, d.takes.length ? h("p", { class: "hint" }, "Saved. New albums go there by themselves. For the ones you have, choose Organize in the Library: you see every move first.") : null);
+      toast("Saved", "success");
+    } catch (err) { toast(err.message, "error"); save.disabled = false; }
+  });
+  return h("div", { class: "set-pad" },
+    h("p", { class: "hint set-lead" }, "“Bob Seger & The Silver Bullet Band” can go in “Bob Seger”. Only folders change, never the tags. Queen's folder leaves Queen Latifah alone."),
+    names, list, h("div", { class: "set-actions" }, add, save), after);
+}
+
 // ---- Tagger scripts (Picard's, issue #40) -------------------------------------------------------------
 
 /** Settings → Library → Tagger scripts: pasted as they are, each on or off, in the order they run. */

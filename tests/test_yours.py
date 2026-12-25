@@ -399,6 +399,9 @@ def test_a_library_folder_knows_its_album_page(client):
     assert aid and client.get("/api/yours", params={"view": "album", "album": aid}).json()["album"]["folder"] == A
     assert client.get("/api/yours/album-of", params={"path": "Artist"}).json()["id"] == aid  # one level up: disc folders
     assert client.get("/api/yours/album-of", params={"path": "Nowhere"}).json() == {"id": None}
+    artist = client.get("/api/yours/artist-of", params={"path": "Artist"}).json()["id"]  # Show in Home, from their folder
+    assert client.get("/api/yours", params={"view": "artist", "artist": artist}).status_code == 200
+    assert client.get("/api/yours/artist-of", params={"path": "Nowhere"}).json() == {"id": None}
     assert client.get("/api/yours/album-of", params={"path": ""}).json() == {"id": None}
     # A folder whose songs have no artist isn't in Home: the answer says why, so the page can.
     edit = client.patch("/api/tracks", json={"paths": [f"{A}/0{n}.flac" for n in (1, 2, 3)], "changes": {"artist": None, "albumartist": None}})
@@ -570,7 +573,7 @@ def test_songs_are_sorted_before_a_big_library_is_cut(tmp_path, monkeypatch):
 
 def test_the_sidebars_order_and_what_was_played_are_kept(client):
     a, b = (client.post("/api/playlists", json={"name": n, "paths": []}).json()["id"] for n in ("One", "Two"))
-    assert client.get("/api/yours").json()["lists"] == {"order": [], "played": {}}
+    assert client.get("/api/yours").json()["lists"] == {"order": [], "played": {}, "folders": []}
     assert client.put("/api/yours/lists", json={"order": [str(b), "morning", str(a), str(b)]}).json()["order"] == [str(b), "morning", str(a)]
     for _ in range(2):
         played = client.post(f"/api/yours/lists/{b}/played").json()["played"]
@@ -580,4 +583,4 @@ def test_the_sidebars_order_and_what_was_played_are_kept(client):
     assert client.put("/api/yours/lists", json={"order": ["<b>"]}).status_code == 422
     # A deleted playlist is forgotten: a new one can get its number.
     left = client.delete(f"/api/playlists/{b}").json()["lists"]
-    assert left == {"order": ["morning", str(a)], "played": {}}
+    assert left == {"order": ["morning", str(a)], "played": {}, "folders": []}

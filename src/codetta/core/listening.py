@@ -493,6 +493,9 @@ class Listening:
                 self.set_pref("list_order", [k for k in order if k != str(pid)])
             if plays.pop(str(pid), None) is not None:
                 self.set_pref("list_plays", plays)
+            folders = self.pref("list_folders", []) or []
+            if any(str(pid) in f["lists"] for f in folders):
+                self.set_pref("list_folders", [{**f, "lists": [k for k in f["lists"] if k != str(pid)]} for f in folders])
             self.version += 1
             return bool(gone)
 

@@ -9,6 +9,7 @@ import { currentLanguage } from "./i18n.js";
 import { openSettings } from "./settings.js";
 import { SEARCH, YOURS, isYoursKey, navigate } from "./browse.js";
 import { popMenu } from "./tools.js";
+import { artistHomeLink } from "./yours.js";
 
 const resolved = new Map(); // credits -> Promise of [{name, folder, own}]
 const noPicture = new Set(); // artists the server has no picture for (initials, without asking again)
@@ -256,6 +257,7 @@ export function artistHead(f, counts) {
     pic,
     h("div", { class: "artist-title" },
       h("h1", { dir: "auto", translate: "no" }, f.name),
-      h("p", { class: "album-meta" }, counts.join("\u00a0· ") || plural(f.folders.length, "folder"))),
+      h("p", { class: "album-meta" }, counts.join("\u00a0· ") || plural(f.folders.length, "folder")),
+      artistHomeLink(folder)),
     slot);
 }

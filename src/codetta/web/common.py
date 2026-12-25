@@ -9,6 +9,7 @@ from dataclasses import dataclass
 from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path
 from typing import Annotated, Literal
+from urllib.parse import quote
 
 from pydantic import BaseModel, Field
 
@@ -181,8 +182,8 @@ LISTENER_ROUTES = frozenset({
     ("GET", "/api/albums/like"), ("GET", "/api/albums/elsewhere"), ("GET", "/api/genres/info"), ("POST", "/api/genres/lines"),
     ("GET", "/api/motion"), ("GET", "/api/motion/video"), ("GET", "/api/popular"), ("GET", "/api/popular/artist"),
     # Their own listening
-    ("GET", "/api/yours"), ("GET", "/api/yours/album-of"), ("GET", "/api/yours/credits"), ("GET", "/api/yours/credits/person"), ("GET", "/api/yours/sounds"), ("GET", "/api/yours/scrobble"), ("PUT", "/api/yours/scrobble"), ("GET", "/api/yours/scrobble/history"), ("DELETE", "/api/yours/scrobble/history"), ("GET", "/api/yours/starred"), ("POST", "/api/yours/star"),
-    ("PUT", "/api/yours/lists"), ("POST", "/api/yours/lists/{key}/played"), ("POST", "/api/yours/favourite"), ("GET", "/api/yours/rating"), ("PUT", "/api/yours/rating"), ("GET", "/api/yours/rating/sharing"), ("PUT", "/api/yours/rating/sharing"), ("POST", "/api/yours/hearts"), ("POST", "/api/played"),
+    ("GET", "/api/yours"), ("GET", "/api/yours/album-of"), ("GET", "/api/yours/artist-of"), ("GET", "/api/yours/credits"), ("GET", "/api/yours/credits/person"), ("GET", "/api/yours/sounds"), ("GET", "/api/yours/scrobble"), ("PUT", "/api/yours/scrobble"), ("GET", "/api/yours/scrobble/history"), ("DELETE", "/api/yours/scrobble/history"), ("GET", "/api/yours/starred"), ("POST", "/api/yours/star"),
+    ("PUT", "/api/yours/lists"), ("GET", "/api/yours/lists/export"), ("POST", "/api/yours/lists/{key}/played"), ("POST", "/api/yours/favourite"), ("GET", "/api/yours/rating"), ("PUT", "/api/yours/rating"), ("GET", "/api/yours/rating/sharing"), ("PUT", "/api/yours/rating/sharing"), ("POST", "/api/yours/hearts"), ("POST", "/api/played"),
     ("GET", "/api/queue"), ("PUT", "/api/queue"),
     ("POST", "/api/autoplay/next"), ("GET", "/api/mixes/settings"), ("PUT", "/api/mixes/settings"), ("GET", "/api/mixes/{mix_id}/cover"), ("GET", "/api/artists/about"), ("POST", "/api/mixes/{mix_id}/fresh"), ("PUT", "/api/mixes/{mix_id}/recreate"), ("DELETE", "/api/mixes/{mix_id}/recreate"),
     ("GET", "/api/mixes/custom"), ("GET", "/api/mixes/options"), ("POST", "/api/mixes/preview"),
@@ -415,6 +416,16 @@ class TaggerScriptIn(BaseModel):
     name: str = Field(default="", max_length=80)
     script: str = Field(max_length=10_000)
     on: bool = True
+
+
+class ArtistFolderIn(BaseModel):
+    artist: str = Field(max_length=200)
+    folder: str = Field(max_length=200)
+    others: bool = True  # also when they're credited together with someone
+
+
+class ArtistFoldersIn(BaseModel):
+    artists: list[ArtistFolderIn] = Field(max_length=1000)
 
 
 class TaggerScriptsIn(BaseModel):
@@ -771,8 +782,23 @@ class SpotifyImportIn(BaseModel):
     preview: bool = True
 
 
+def attachment(name: str) -> str:
+    ascii_name = "".join(c if c.isascii() and c.isprintable() and c not in '"\\' else "_" for c in name)
+    return f"attachment; filename=\"{ascii_name}\"; filename*=UTF-8''{quote(name)}"
+
+
+ListKey = Annotated[str, Field(max_length=40, pattern=r"^[A-Za-z0-9_-]+$")]
+
+
+class ListFolderIn(BaseModel):
+    id: str = Field(pattern=r"^folder-[a-z0-9]{4,20}$")
+    name: str = Field(min_length=1, max_length=100)
+    lists: list[ListKey] = Field(max_length=2000)
+
+
 class ListOrderIn(BaseModel):
-    order: list[Annotated[str, Field(max_length=40, pattern=r"^[A-Za-z0-9_-]+$")]] = Field(max_length=2000)
+    order: list[ListKey] = Field(max_length=2000)
+    folders: list[ListFolderIn] | None = Field(default=None, max_length=200)  # None: as they are
 
 
 class PlaylistChangeIn(BaseModel):

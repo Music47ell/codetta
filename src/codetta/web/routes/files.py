@@ -8,7 +8,6 @@ from collections.abc import Iterable
 from pathlib import Path
 from typing import Literal
 
-from urllib.parse import quote
 
 from fastapi import HTTPException, Query, Request
 from fastapi.responses import FileResponse, StreamingResponse
@@ -20,6 +19,7 @@ from codetta.core.fileinfo import file_info, folder_info
 from codetta.core.library import DELETED, LibraryPathError
 from codetta.core.organize import SIDECAR_SUFFIXES, Move, apply_moves, safe_name
 from codetta.web.common import (
+    attachment,
     MAX_PATH_CHARS,
     FileRenameIn,
     FilesIn,
@@ -201,10 +201,6 @@ def register(app, shared) -> None:
         return {"path": path.strip("/"), **info}
 
     prepared = Prepared()
-
-    def attachment(name: str) -> str:
-        ascii_name = "".join(c if c.isascii() and c.isprintable() and c not in '"\\' else "_" for c in name)
-        return f"attachment; filename=\"{ascii_name}\"; filename*=UTF-8''{quote(name)}"
 
     @app.get("/api/files/download")
     def download_file(path: str = Query(..., max_length=MAX_PATH_CHARS, description="File, relative to the music folder")):

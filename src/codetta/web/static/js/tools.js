@@ -244,7 +244,7 @@ export function fillMenu(menu, items, close, place = () => {}) {
           : h("button", { class: `tools-item${t.danger ? " danger" : ""}${t.items ? " tools-page" : ""}`, type: "button", role: "menuitem", title: t.title || null,
             "aria-haspopup": t.items ? "menu" : null, "data-item": t.label,
             onclick: (e) => { if (t.items) draw(t.items, t, "forward", e.detail === 0 ? "" : null); else { close(); t.run(); } } },
-          icon(t.icon), h("span", { class: "tools-label" }, t.label), t.items ? icon("chevron") : null)]));
+          icon(t.icon), h("span", { class: "tools-label", translate: t.own ? "no" : null, dir: t.own ? "auto" : null }, t.label), t.items ? icon("chevron") : null)]));
     if (!dir) return;
     menu.scrollTop = 0;
     place();

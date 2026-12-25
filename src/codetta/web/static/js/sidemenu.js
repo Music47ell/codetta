@@ -3,7 +3,7 @@
 // or a long press on a phone. The sidebar itself is drawn by desk.js, Home by yours.js.
 // Part of Codetta's page; app.js is the entry point (see the note at its top).
 
-import { $, ask, h, icon, setKids } from "./dom.js";
+import { $, ask, h, icon, reducedMotion, replay } from "./dom.js";
 import { api } from "./api.js";
 import { TILE, els, isListener, plural, state, toast } from "./state.js";
 import { YOURS, folderCache, hashFor, navigate } from "./browse.js";
@@ -17,6 +17,7 @@ import { openToolsMenu, refreshLibrary } from "./tools.js";
 import { closeContextMenu, openTrash, pickImport } from "./files.js";
 import { deskMode } from "./desk.js";
 import { openPlaylistImport } from "./playlistfiles.js";
+import { saveDownload } from "./backup.js";
 import { undoEntry } from "./activity.js";
 import { refreshInboxBadge, toastFiled } from "./inbox.js";
 import { activityKey } from "./activitypage.js";
@@ -44,30 +45,53 @@ function redraw() {
   if (home && state.path === YOURS) home.replaceWith(homePlaylists(state.folder.yours));
 }
 const seen = new WeakSet(); // the server's answers already taken in
-const side = { rows: [], order: [], played: {}, picked: null, dragging: false, moved: 0, scroll: 0 };
+const side = { rows: [], tree: [], order: [], folders: [], played: {}, picked: null, dragging: false, moved: 0, scroll: 0 };
 /** Whether a row is being dragged: the sidebar isn't redrawn under it. */
 export const sideBusy = () => side.dragging;
 
 // ---- The list ------------------------------------------------------------------------------------------
 
-/** Every row, in the order chosen. A list's key: a playlist's number, or a mix's ID (as the server names them). */
+/** What's shown, in the order chosen: lists, and folders with the lists in them (``rows``). A list's key: a
+ *  playlist's number, or a mix's ID (as the server names them); a folder's starts with "folder-". */
 function sorted(y) {
-  const all = [
-    ...(y.mixes || []).slice(0, MIXES_SHOWN).map((m) => ({ key: m.id, mix: m, name: tr(m.name), path: yoursKey("mix", m.id), sub: m.subject || plural(m.count, "song") })),
+  const lists = [
+    ...(y.mixes || []).map((m) => ({ key: m.id, mix: m, name: tr(m.name), path: yoursKey("mix", m.id), sub: m.subject || plural(m.count, "song") })),
     ...(y.playlists || []).map((p) => ({ key: String(p.id), list: p, name: p.name, path: yoursKey("playlist", p.id), sub: plural(p.tracks, "song") }))];
+  const byKey = new Map(lists.map((r) => [r.key, r]));
+  const folders = side.folders.map((f) => {
+    const rows = ordered(f.lists.map((k) => byKey.get(k)).filter(Boolean)); // a mix that isn't there today keeps its place in the folder
+    for (const r of rows) { byKey.delete(r.key); r.in = f.id; }
+    return { key: f.id, folder: f, name: f.name, rows, sub: insideOf(rows) };
+  });
+  const shown = new Set((y.mixes || []).slice(0, MIXES_SHOWN).map((m) => m.id));
+  const all = [...folders, ...lists.filter((r) => byKey.has(r.key) && (r.list || shown.has(r.key)))];
   const place = new Map(side.order.map((k, i) => [k, i]));
   const mine = all.map((r, i) => [place.has(r.key) ? place.get(r.key) : side.order.length + i, r]).sort((a, b) => a[0] - b[0]).map(([, r]) => r);
+  return ordered(mine);
+}
+
+/** Rows sorted by last played, most played or name; in "My order" as they are. A folder counts as what's in it. */
+function ordered(rows) {
   const by = sortNow(), of = (r) => side.played[r.key] || {};
-  if (by === "last") return mine.sort((a, b) => (of(b).last || 0) - (of(a).last || 0));
-  if (by === "most") return mine.sort((a, b) => (of(b).count || 0) - (of(a).count || 0));
-  if (by === "name") return mine.sort((a, b) => a.name.localeCompare(b.name));
-  return mine;
+  const last = (r) => (r.rows ? Math.max(0, ...r.rows.map(last)) : of(r).last || 0);
+  const count = (r) => (r.rows ? r.rows.reduce((n, x) => n + count(x), 0) : of(r).count || 0);
+  if (by === "last") return rows.sort((a, b) => last(b) - last(a));
+  if (by === "most") return rows.sort((a, b) => count(b) - count(a));
+  if (by === "name") return rows.sort((a, b) => a.name.localeCompare(b.name));
+  return rows;
+}
+
+/** "3 playlists", "2 mixes", "1 playlist · 2 mixes". */
+function insideOf(rows) {
+  const mixes = rows.filter((r) => r.mix).length, lists = rows.length - mixes;
+  return [lists ? plural(lists, "playlist") : null, mixes ? plural(mixes, "mix", "mixes") : null].filter(Boolean).join(" \u00b7 ") || tr("Empty");
 }
 
 /** Take in what the server sent: once per answer, as what was moved or played here since is newer than it. */
 function feed(y) {
-  if (y.lists && !seen.has(y.lists)) { seen.add(y.lists); side.order = y.lists.order || []; side.played = y.lists.played || {}; }
-  side.rows = sorted(y);
+  if (y.lists && !seen.has(y.lists)) { seen.add(y.lists); side.order = y.lists.order || []; side.played = y.lists.played || {}; side.folders = y.lists.folders || []; }
+  side.tree = sorted(y);
+  side.rows = side.tree.flatMap((r) => r.rows || [r]);
   if (side.picked) side.picked = new Set(side.rows.map((r) => r.key).filter((k) => side.picked.has(k)));
 }
 
@@ -75,10 +99,10 @@ function feed(y) {
 export function sideLists(y, again) {
   drawSidebar = again;
   feed(y);
-  if (!side.rows.length) return null;
+  if (!side.tree.length) return null;
   const old = $(".side-lists");
   if (old) side.scroll = old.scrollTop;
-  const box = h("div", { class: `side-lists${side.picked ? " picking" : ""}`, "data-lists": "side", onscroll: () => { side.scroll = box.scrollTop; } }, side.rows.map(rowOf));
+  const box = h("div", { class: `side-lists${side.picked ? " picking" : ""}`, "data-lists": "side", onscroll: () => { side.scroll = box.scrollTop; } }, withTrays(side.tree, "side", rowOf));
   requestAnimationFrame(() => { box.scrollTop = side.scroll; });
   return [side.picked ? h("div", { class: "side-head-row picking" }, pickedTools()) : listHead(), box];
 }
@@ -86,7 +110,7 @@ export function sideLists(y, again) {
 /** Home's playlists: covers or a list, in the same order as the sidebar's. */
 export function homePlaylists(y) {
   feed(yours.summary?.playlists && y.playlists !== yours.summary.playlists ? { ...y, playlists: yours.summary.playlists } : y);
-  const rows = side.rows.filter((r) => r.list), by = SORTS.find(([id]) => id === sortNow());
+  const rows = side.tree.filter((r) => r.list || r.folder), by = SORTS.find(([id]) => id === sortNow());
   const grid = yoursView("playlists") === "grid";
   return h("section", { class: `yours-pls${side.picked ? " picking" : ""}` },
     side.picked ? h("div", { class: "yours-pl-picked" }, pickedTools())
@@ -98,19 +122,119 @@ export function homePlaylists(y) {
           h("button", { class: "btn small", type: "button", "aria-haspopup": "menu",
             onclick: (e) => openPlaylistImport(e.currentTarget, () => { yours.summary = null; favouritesChanged(null); }) }, icon("download"), "Import"),
           h("button", { class: "btn small", type: "button", onclick: () => newPlaylist([]) }, icon("plus"), "New playlist"))),
-    rows.length ? h("div", { class: grid ? "yours-playlists" : "yours-rows yours-pl-rows", "data-lists": "home" }, rows.map((r) => homeRow(r, grid)))
+    rows.length ? h("div", { class: grid ? "yours-playlists" : "yours-rows yours-pl-rows", "data-lists": "home" }, withTrays(rows, "home", (r) => homeRow(r, grid)))
       : h("p", { class: "hint yours-empty" }, "No playlists yet. Make one here, or in any music app connected to Codetta."));
+}
+
+// ---- Folders: a tap opens one downward, showing what's in it ----------------------------------------------
+
+const OPEN_KEY = "codetta-list-folders"; // which are open, on this device
+const openOnes = () => new Set((read(OPEN_KEY) || "").split(",").filter(Boolean));
+const isOpen = (id) => openOnes().has(id);
+function setOpen(id, on) {
+  const open = openOnes();
+  if (on) open.add(id); else open.delete(id);
+  write(OPEN_KEY, [...open].filter((k) => k === id || side.folders.some((f) => f.id === k)).join(",") || null);
+}
+
+/** The rows, each open folder followed by its tray. */
+const withTrays = (rows, where, draw) => rows.flatMap((r) => (r.folder && isOpen(r.key)
+  ? [draw(r), h("div", { class: `pl-tray${where === "home" ? ` ${yoursView("playlists") === "grid" ? "yours-playlists" : "yours-rows yours-pl-rows"}` : ""}`, "data-tray": r.key, "data-lists": where, role: "group", "aria-label": r.name },
+    r.rows.length ? r.rows.map(draw) : h("p", { class: "hint pl-tray-empty" }, "Nothing in here yet. Drag a playlist onto the folder."))]
+  : [draw(r)]));
+
+const listCover = (r, size) => (r.mix ? mixCover(r.mix.id, r.mix.cover, size) : playlistCover(r.list, size));
+/** A folder's cover: the first four covers in it. */
+const folderCover = (r, size) => h("span", { class: "pl-folder-art", "aria-hidden": "true" },
+  r.rows.length ? r.rows.slice(0, 4).map((x) => h("span", {}, listCover(x, size))) : icon("folder"));
+const coverOf = (r, size) => (r.folder ? folderCover(r, Math.max(96, size / 2)) : listCover(r, size));
+
+function toggleFolder(r, where) {
+  const on = !isOpen(r.key);
+  setOpen(r.key, on);
+  redraw();
+  focusRow(where, r.key);
+  const tray = on && $(`[data-lists="${where}"][data-tray="${r.key}"]`);
+  if (tray) { replay(tray, "opening"); tray.scrollIntoView({ block: "nearest", behavior: reducedMotion() ? "auto" : "smooth" }); }
+}
+
+/** Ask for a folder's name; null when they changed their mind. */
+async function folderName(title, name, confirmLabel) {
+  const input = h("input", { type: "text", maxlength: "100", value: name, placeholder: tr("Road trips"), autocomplete: "off" });
+  setTimeout(() => { input.focus(); input.select(); }, 80);
+  return await ask({ title, details: h("label", { class: "field" }, h("span", { class: "field-label" }, "Name"), input), confirmLabel }) ? input.value.trim() || tr("New folder") : null;
+}
+
+const newId = () => `folder-${Math.random().toString(36).slice(2, 10).padEnd(4, "0")}`;
+const without = (keys) => side.folders.map((f) => ({ ...f, lists: f.lists.filter((k) => !keys.includes(k)) }));
+/** Folders that this emptied go, as on a phone's Home Screen; one that was empty before stays. */
+const notEmptied = (folders) => folders.filter((f) => f.lists.length || !side.folders.find((x) => x.id === f.id)?.lists.length);
+
+/** A new folder with ``keys`` in it, where ``at`` (one of them) stands. */
+async function groupLists(keys, at = keys[0]) {
+  const name = await folderName("New folder", "", "Make it");
+  if (name === null) { redraw(); return; }
+  const id = newId(), order = side.tree.map((r) => r.key), spot = order.indexOf(at);
+  const next = spot < 0 ? [id, ...order] : order.flatMap((k) => (k === at ? [id, k] : [k]));
+  setOpen(id, true);
+  await saveLists(next.filter((k) => !keys.includes(k)), [...notEmptied(without(keys)), { id, name, lists: keys }]);
+  toast(tr("Made “{name}”", { name }), "success");
+}
+
+function putInFolder(keys, id, before = null) {
+  const folders = notEmptied(without(keys).map((f) => {
+    if (f.id !== id) return f;
+    const i = before ? f.lists.indexOf(before) : -1;
+    return { ...f, lists: i < 0 ? [...f.lists, ...keys] : [...f.lists.slice(0, i), ...keys, ...f.lists.slice(i)] };
+  }));
+  return saveLists(side.tree.map((r) => r.key).filter((k) => !keys.includes(k)), folders);
+}
+
+/** Out of their folders: to just after the folder, or before or after ``at``. */
+function takeOut(keys, at = side.rows.find((r) => r.key === keys[0])?.in, after = true) {
+  const order = side.tree.map((r) => r.key), i = order.indexOf(at);
+  order.splice(i < 0 ? order.length : i + (after ? 1 : 0), 0, ...keys);
+  const folders = notEmptied(without(keys));
+  return saveLists(order.filter((k) => !k.startsWith("folder-") || folders.some((f) => f.id === k)), folders);
+}
+
+async function removeFolder(r) {
+  if (r.rows.length && !await ask({ title: tr("Take the folder “{name}” apart?", { name: r.name }), message: "Its playlists and mixes stay, where the folder was.", confirmLabel: "Take it apart" })) return;
+  const order = side.tree.flatMap((x) => (x.key === r.key ? r.rows.map((y) => y.key) : [x.key]));
+  saveLists(order, side.folders.filter((f) => f.id !== r.key));
+}
+
+/** "Put in a folder": the ones there are, or a new one. */
+function folderItem(keys, done = () => {}) {
+  const row = (k) => side.rows.find((r) => r.key === k), now = new Set(keys.map((k) => row(k)?.in));
+  return { icon: "folder", label: "Put in a folder", items: [
+    ...side.tree.filter((r) => r.folder).map((r) => ({ icon: now.size === 1 && now.has(r.key) ? "check" : "folder", label: r.name, own: true, run: () => { putInFolder(keys, r.key); done(); } })),
+    side.folders.length ? "-" : null,
+    { icon: "plus", label: "New folder…", run: async () => { await groupLists(keys, row(keys[0])?.in || keys[0]); done(); } },
+    [...now].some(Boolean) ? { icon: "upload", label: "Take out of the folder", run: () => { takeOut(keys.filter((k) => row(k)?.in)); done(); } } : null,
+  ].filter(Boolean) };
+}
+
+/** "Export": these lists (none: every playlist), as a list to read, a spreadsheet, or playlist files. */
+function exportItem(keys, label = "Export") {
+  const get = (format, done) => () => saveDownload(`/api/yours/lists/export?format=${format}&keys=${keys.map(encodeURIComponent).join(",")}`, null,
+    { fallback: `playlists.${format}`, failed: "Couldn't export it ({status}).", done });
+  return { icon: "download", label, items: [
+    { icon: "rows", label: "A list to read (.txt)", run: get("txt", "Saved the list") },
+    { icon: "chart", label: "A spreadsheet (.csv)", run: get("csv", "Saved the spreadsheet") },
+    { icon: "note", label: "For other players (.m3u8)", run: get("m3u", "Saved for other players") }] };
 }
 
 function homeRow(r, grid) {
   const tick = side.picked ? h("span", { class: "side-tick", "aria-hidden": "true" }, side.picked.has(r.key) ? icon("check") : null) : null;
   return listLink(r, grid ? "folder yours-pl" : "yours-row yours-pl-row", grid
-    ? [h("span", { class: "folder-cover" }, playlistCover(r.list, TILE), tick),
-      h("span", { class: "folder-text" }, h("span", { class: "folder-name", dir: "auto" }, r.name), h("span", { class: "folder-meta" }, r.sub))]
-    : [h("span", { class: "yours-thumb" }, playlistCover(r.list, 120)),
-      h("span", { class: "yours-row-text" }, h("span", { class: "yours-row-name", dir: "auto" }, r.name), h("span", { class: "yours-row-meta" }, r.sub)), tick],
-    { "data-path": r.path });
+    ? [h("span", { class: "folder-cover" }, coverOf(r, TILE), tick),
+      h("span", { class: "folder-text" }, h("span", { class: "folder-name", dir: "auto" }, r.name), h("span", { class: "folder-meta" }, r.sub, chevronOf(r)))]
+    : [h("span", { class: "yours-thumb" }, coverOf(r, 120)),
+      h("span", { class: "yours-row-text" }, h("span", { class: "yours-row-name", dir: "auto" }, r.name), h("span", { class: "yours-row-meta" }, r.sub)), tick, chevronOf(r)],
+    r.path ? { "data-path": r.path } : {});
 }
+const chevronOf = (r) => (r.folder ? h("span", { class: "pl-chevron", "aria-hidden": "true" }, icon("chevron")) : null);
 
 function listHead() {
   const by = sortNow();
@@ -125,26 +249,30 @@ const headItems = () => [
   "-",
   { icon: "select", label: "Select several", run: () => pick(null) },
   { icon: "plus", label: "New playlist", run: () => newPlaylist([]) },
+  { icon: "folder", label: "New folder", run: () => groupLists([]) },
+  side.rows.some((r) => r.list) ? exportItem([], "Export playlists") : null,
 ].filter(Boolean);
 
 function rowOf(r) {
   return listLink(r, "side-list", [
-    h("span", { class: "side-cover" }, r.mix ? mixCover(r.mix.id, r.mix.cover, 96) : playlistCover(r.list, 96)),
+    h("span", { class: "side-cover" }, coverOf(r, 96)),
     h("span", { class: "side-list-text" }, h("b", { dir: "auto", translate: r.mix ? null : "no" }, r.name), h("i", { dir: r.mix?.subject ? "auto" : null }, r.sub)),
-    side.picked ? h("span", { class: "side-tick", "aria-hidden": "true" }, side.picked.has(r.key) ? icon("check") : null) : null],
-  { title: r.mix?.subject || r.name, "aria-current": state.path === r.path ? "page" : null });
+    side.picked ? h("span", { class: "side-tick", "aria-hidden": "true" }, side.picked.has(r.key) ? icon("check") : null) : null, chevronOf(r)],
+  { title: r.mix?.subject || r.name, "aria-current": r.path && state.path === r.path ? "page" : null });
 }
 
 /** The row of ``key`` in the same place (the sidebar or Home) as ``where``, after a redraw. */
 const focusRow = (where, key) => $(`[data-lists="${where}"] [data-list="${CSS.escape(key)}"]`)?.focus({ preventScroll: true });
 
-/** One list as a link: opens it, or picks it while selecting; dragged, it moves. */
+/** One list as a link: opens it, or picks it while selecting; dragged, it moves. A folder is a button that opens downward. */
 function listLink(r, cls, inside, attrs = {}) {
-  const on = !!side.picked?.has(r.key);
-  const row = h("a", { class: `${cls}${on ? " picked" : ""}`, href: hashFor(r.path), draggable: "false", "data-list": r.key, ...attrs,
-    "aria-label": side.picked ? tr(on ? "{name}, selected" : "{name}, not selected", { name: r.name }) : null,
+  const on = !!side.picked?.has(r.key), folder = !!r.folder;
+  const row = h(folder ? "button" : "a", { class: `${cls}${on ? " picked" : ""}${folder ? ` pl-folder${isOpen(r.key) ? " open" : ""}` : ""}`,
+    ...folder ? { type: "button", "aria-expanded": String(isOpen(r.key)) } : { href: hashFor(r.path) }, draggable: "false", "data-list": r.key, ...attrs,
+    "aria-label": side.picked && !folder ? tr(on ? "{name}, selected" : "{name}, not selected", { name: r.name }) : null,
     onclick: (e) => {
       if (Date.now() - side.moved < 300) { e.preventDefault(); e.stopPropagation(); return; } // that was the end of a drag
+      if (folder) { e.stopPropagation(); toggleFolder(r, row.parentElement.dataset.lists); return; }
       if (!side.picked) return;
       e.preventDefault(); e.stopPropagation();
       const where = row.parentElement.dataset.lists;
@@ -157,7 +285,7 @@ function listLink(r, cls, inside, attrs = {}) {
       const step = { ArrowUp: -1, ArrowLeft: -1, ArrowDown: 1, ArrowRight: 1 }[e.key];
       if (!e.altKey || !step || side.picked) return;
       e.preventDefault();
-      const box = row.parentElement, from = [...box.children].indexOf(row);
+      const box = row.parentElement, from = rowsIn(box).indexOf(row);
       moveTo(box, from, from + step);
       focusRow(box.dataset.lists, r.key);
     } }, inside);
@@ -169,48 +297,85 @@ function listLink(r, cls, inside, attrs = {}) {
 
 // ---- Your own order: drag a row (on a phone: hold it, then move) ---------------------------------------------
 
-async function saveOrder(order) {
-  side.order = order;
-  if (yours.summary?.lists) yours.summary.lists.order = order;
+const saveOrder = (order) => saveLists(order, side.folders);
+
+/** The order, and the folders. Lists that aren't on screen (a mix that isn't there today) keep their place at the end. */
+async function saveLists(shown, folders) {
+  const inside = new Set(folders.flatMap((f) => f.lists)), there = new Set(folders.map((f) => f.id));
+  const order = shown.length ? [...new Set([...shown, ...side.order])].filter((k) => !inside.has(k) && (!k.startsWith("folder-") || there.has(k))) : [];
+  Object.assign(side, { order, folders });
+  if (yours.summary?.lists) Object.assign(yours.summary.lists, { order, folders });
   redraw();
-  try { await api("PUT", "/api/yours/lists", { order }); } catch (err) { toast(err.message, "error"); }
+  try { await api("PUT", "/api/yours/lists", { order, folders }); } catch (err) { toast(err.message, "error"); }
 }
+
+const rowsIn = (box) => [...box.children].filter((el) => el.dataset.list);
 
 /** Move a row of ``box`` to another place in it. Home shows only the playlists: they change places among
  *  themselves, and the mixes between them stay where they are. */
 function moveTo(box, from, to) {
-  const shown = [...box.children].map((el) => el.dataset.list);
+  const shown = rowsIn(box).map((el) => el.dataset.list);
   if (from < 0 || to < 0 || to >= shown.length || from === to) return;
   const here = new Set(shown);
   shown.splice(to, 0, ...shown.splice(from, 1));
-  const keys = side.rows.map((r) => (here.has(r.key) ? shown.shift() : r.key));
+  const tray = box.dataset.tray, keys = side.tree.map((r) => (!tray && here.has(r.key) ? shown.shift() : r.key));
   if (sortNow() !== "mine") { write(SORT_KEY, null); toast("Sorted your own way now"); } // starting from what was on screen
-  // Lists that aren't on screen (a mix that isn't there today) keep their place at the end.
-  saveOrder([...keys, ...side.order.filter((k) => !keys.includes(k))]);
+  if (tray) saveLists(keys, side.folders.map((f) => (f.id === tray ? { ...f, lists: [...shown, ...f.lists.filter((k) => !shown.includes(k))] } : f)));
+  else saveOrder(keys);
 }
 
+const HOLD_OVER = 240; // ms over another one until letting go puts them together
+
+/** Dragged between others, a row takes that place. Held over another one for a moment, the two go in a folder
+ *  (or it goes in that folder). Dragged off an open folder's tray, it comes out. */
 function startDrag(e, row) {
-  const box = row.parentElement, rows = [...box.children], from = rows.indexOf(row), touch = e.pointerType !== "mouse";
-  if (e.button !== 0 || side.picked || side.dragging || rows.length < 2) return;
-  const scroller = box.dataset.lists === "home" ? els.browser : box;
+  const box = row.parentElement, rows = rowsIn(box), from = rows.indexOf(row), touch = e.pointerType !== "mouse";
+  const tray = box.dataset.tray, home = box.dataset.lists === "home", isFolder = row.classList.contains("pl-folder");
+  if (e.button !== 0 || side.picked || side.dragging || (rows.length < 2 && !tray)) return;
+  const outer = tray ? box.parentElement : box, targets = tray ? rowsIn(outer) : rows;
+  const scroller = home ? els.browser : outer;
   const x0 = e.clientX, y0 = e.clientY, id = e.pointerId;
-  let x = x0, y = y0, to = from, frame = 0, rects = null, scroll0 = 0;
+  let x = x0, y = y0, to = from, frame = 0, rects = null, around = null, area = null, scroll0 = 0, deepest = 0, jump = [0, 0];
+  let over = null, onto = null, hold = 0, out = null; // the row under it, that one once held, and where it would go outside its tray
+  const mid = (b) => [b.left + b.width / 2, b.top + b.height / 2];
+  const mark = (el, cls) => { for (const t of targets) for (const c of ["drop-into", "drop-before", "drop-after"]) t.classList.toggle(c, t === el && c === cls); };
+  const hover = (el) => {
+    if (el === over) return;
+    clearTimeout(hold); over = el; onto = null;
+    if (el) hold = setTimeout(() => { onto = el; update(); }, HOLD_OVER);
+  };
   const update = () => {
-    const dx = scroller === box ? 0 : x - x0, dy = y - y0 + scroller.scrollTop - scroll0;
+    const dx = (home ? x - x0 : 0) + jump[0], dy = y - y0 + scroller.scrollTop - scroll0 + jump[1];
     row.style.setProperty("transform", `translate(${dx}px, ${dy}px)`);
-    const far = (b) => Math.hypot(b.left - rects[from].left - dx, b.top - rects[from].top - dy);
-    to = rects.reduce((best, b, i) => (far(b) < far(rects[best]) ? i : best), from); // the place it's nearest to
-    rows.forEach((el, i) => {
+    const [sx, sy] = mid(rects[from]), cx = sx + dx, cy = sy + dy;
+    const nearest = (list) => list.reduce((best, b, i) => { const [bx, by] = mid(b), [tx, ty] = mid(list[best]);
+      return Math.hypot(bx - cx, by - cy) < Math.hypot(tx - cx, ty - cy) ? i : best; }, 0);
+    const across = rects[from].width < (home ? els.browser.clientWidth * 0.7 : 0); // covers side by side, not rows
+    const first = (b) => (across ? cx < mid(b)[0] : cy < mid(b)[1]);
+    const outside = tray && (cy < area.top - 8 || cy > area.bottom + 8);
+    const near = nearest(tray ? around : rects), b = (tray ? around : rects)[near], el = targets[near], [bx, by] = mid(b);
+    const on = !isFolder && el !== row && (!tray || (outside && el.dataset.list !== tray)) && Math.abs(cy - by) < b.height * 0.3 && (!across || Math.abs(cx - bx) < b.width * 0.3);
+    hover(on ? el : null);
+    out = outside ? { key: el.dataset.list, after: !first(b) || el.dataset.list === tray } : null;
+    row.classList.toggle("going-in", !!onto); // smaller, so what it goes into shows
+    mark(onto || (out ? el : null), onto ? "drop-into" : out?.after ? "drop-after" : "drop-before");
+    if (outside) to = from;
+    else {
+      const i = tray ? nearest(rects) : near;
+      // Over the middle of another one it stays where it is, to be dropped on; past it, it makes room.
+      to = isFolder || tray || i === from ? i : on ? (i > from ? i - 1 : i + 1) : i > from ? (first(rects[i]) ? i - 1 : i) : first(rects[i]) ? i : i + 1;
+    }
+    rows.forEach((r, i) => {
       if (i === from) return;
       const at = i > from && i <= to ? i - 1 : i >= to && i < from ? i + 1 : i; // the others make room
-      el.style.setProperty("transform", at === i ? "" : `translate(${rects[at].left - rects[i].left}px, ${rects[at].top - rects[i].top}px)`);
+      r.style.setProperty("transform", at === i ? "" : `translate(${rects[at].left - rects[i].left}px, ${rects[at].top - rects[i].top}px)`);
     });
   };
   const edge = () => { // near the top or bottom: scroll
-    const b = scroller.getBoundingClientRect(), zone = scroller === box ? 30 : 90;
+    const b = scroller.getBoundingClientRect(), zone = home ? 90 : 14;
     const top = Math.max(b.top, 0) + zone, bottom = Math.min(b.bottom, window.innerHeight) - zone;
     const v = y < top ? -(top - y) / 5 : y > bottom ? (y - bottom) / 5 : 0;
-    if (v) { scroller.scrollTop += v; update(); }
+    if (v) { scroller.scrollTop = Math.min(scroller.scrollTop + v, deepest); update(); } // the row itself, dragged past the end, makes no more room
     frame = requestAnimationFrame(edge);
   };
   const move = (ev) => {
@@ -222,10 +387,15 @@ function startDrag(e, row) {
       if (touch && !document.querySelector(".ctx-menu")) { end(null); return; } // not held: the finger is scrolling
       closeContextMenu(); // held, and now it moves: like an app on a phone's Home Screen
       side.dragging = true;
-      rects = rows.map((el) => el.getBoundingClientRect());
-      scroll0 = scroller.scrollTop;
+      const was = row.getBoundingClientRect();
       row.classList.add("dragging");
-      box.classList.add("drag-active");
+      box.classList.add("drag-active"); // open folders fold away meanwhile (CSS): the row stays under the pointer
+      rects = rows.map((el) => el.getBoundingClientRect());
+      around = tray ? targets.map((el) => el.getBoundingClientRect()) : null;
+      area = tray ? box.getBoundingClientRect() : null;
+      jump = [was.left - rects[from].left, was.top - rects[from].top];
+      scroll0 = scroller.scrollTop;
+      deepest = scroller.scrollHeight - scroller.clientHeight;
       frame = requestAnimationFrame(edge);
     }
     update();
@@ -238,19 +408,33 @@ function startDrag(e, row) {
     document.removeEventListener("keydown", esc, true);
     if (!side.dragging) return;
     cancelAnimationFrame(frame);
+    clearTimeout(hold);
     side.dragging = false;
     side.moved = Date.now();
-    if (scroller === box) side.scroll = box.scrollTop;
+    if (!home) side.scroll = outer.scrollTop;
     for (const el of rows) el.style.removeProperty("transform");
-    row.classList.remove("dragging");
+    mark(null, "");
+    row.classList.remove("dragging", "going-in");
     box.classList.remove("drag-active");
-    if (ev?.type === "pointerup" && to !== from) moveTo(box, from, to); else redraw();
+    const key = row.dataset.list, dropped = ev?.type === "pointerup";
+    if (dropped && onto) { redraw(); dropOnto(key, onto.dataset.list); }
+    else if (dropped && out) takeOut([key], out.key, out.after);
+    else if (dropped && over && !tray) moveTo(box, from, rows.indexOf(over)); // let go over its middle, without waiting: its place
+    else if (dropped && to !== from) moveTo(box, from, to);
+    else redraw();
   };
   const esc = (ev) => { if (ev.key === "Escape" && side.dragging) { ev.preventDefault(); ev.stopPropagation(); end(null); } };
   document.addEventListener("pointermove", move);
   document.addEventListener("pointerup", end);
   document.addEventListener("pointercancel", end);
   document.addEventListener("keydown", esc, true);
+}
+
+function dropOnto(key, target) {
+  const folder = side.folders.find((f) => f.id === target);
+  if (!folder) { groupLists([target, key], target); return; }
+  putInFolder([key], target);
+  toast(tr("Put in “{name}”", { name: folder.name }), "success");
 }
 
 // ---- Several at once ---------------------------------------------------------------------------------------
@@ -277,6 +461,8 @@ function pickedItems() {
     { icon: "next", label: "Play next", run: () => queueLists(rows, true) },
     { icon: "queue", label: "Add to queue", run: () => queueLists(rows) },
     "-",
+    rows.length ? folderItem(rows.map((r) => r.key), unpick) : null,
+    rows.length ? exportItem(rows.map((r) => r.key)) : null,
     { icon: "plus", label: "Make one playlist of them", run: async () => { const t = await songsOf(rows); if (t.length) { await newPlaylist([...new Set(t.map((x) => x.path))]); unpick(); } } },
     { icon: "selectall", label: "Select all", run: () => { side.picked = new Set(side.rows.filter((r) => r.list || deskMode()).map((r) => r.key)); redraw(); } },
     lists.length ? "-" : null,
@@ -354,6 +540,7 @@ export function sideTarget(el) {
   if (at) {
     const r = rowFor(at.dataset.list);
     if (!r) return null;
+    if (r.folder) return { player: true, items: () => folderItems(r, at) };
     if (side.picked?.has(r.key)) return { player: true, items: pickedItems };
     return { player: true, items: () => listItems(r, at) };
   }
@@ -366,8 +553,31 @@ export function sideTarget(el) {
 /** A list by its key: one of the rows, or a mix that's only on Home's shelves. */
 function rowFor(key) {
   if (!side.rows.length && yours.summary) feed(yours.summary);
+  const f = side.tree.find((r) => r.key === key && r.folder);
+  if (f) return f;
   const m = side.rows.some((r) => r.key === key) ? null : (state.folder?.yours?.mixes || yours.summary?.mixes || []).find((x) => x.id === key);
   return m ? { key, mix: m, name: tr(m.name), path: yoursKey("mix", m.id) } : side.rows.find((r) => r.key === key);
+}
+
+function folderItems(r, at) {
+  const box = at.closest("[data-lists]"), where = box.dataset.lists, keys = r.rows.map((x) => x.key);
+  return [
+    ...keys.length ? [
+      { icon: "play", label: "Play now", run: () => playLists(r.rows) },
+      { icon: "shuffle", label: "Play shuffled", run: () => playLists(r.rows, true) },
+      { icon: "next", label: "Play next", run: () => queueLists(r.rows, true) },
+      { icon: "queue", label: "Add to queue", run: () => queueLists(r.rows) }, "-"] : [],
+    { icon: "folder", label: isOpen(r.key) ? "Close the folder" : "Open the folder", run: () => toggleFolder(r, where) },
+    { icon: "rename", label: "Rename", run: async () => {
+      const name = await folderName("Rename folder", r.name, "Rename");
+      if (name) saveLists(side.tree.map((x) => x.key), side.folders.map((f) => (f.id === r.key ? { ...f, name } : f)));
+    } },
+    keys.length ? exportItem([r.key]) : null,
+    keys.length ? { icon: "select", label: "Select what's in it", run: () => { setOpen(r.key, true); side.picked = new Set(keys); redraw(); } } : null,
+    rowsIn(box)[0] !== at ? { icon: "upload", label: "Move to the top", run: () => moveTo(box, rowsIn(box).findIndex((x) => x.dataset.list === r.key), 0) } : null,
+    "-",
+    { icon: "undo", label: keys.length ? "Take the folder apart" : "Remove the folder", run: () => removeFolder(r) },
+  ].filter(Boolean);
 }
 
 function listItems(r, at) {
@@ -388,10 +598,12 @@ function listItems(r, at) {
       m.recipe ? { icon: "pencil", label: "Edit this mix", run: () => openMixMaker(m.recipe) } : null,
       ...m.recreate && !smart ? recreateItems(m).map((x) => ({ ...x, group: undefined })) : [],
     ],
+    folderItem([r.key]),
+    exportItem([r.key]),
     { icon: "people", label: "Sharing…", run: () => openSharing(r.key, m ? m.name : r.name, { mix: !!m }) },
     "-",
     box ? { icon: "select", label: "Select", run: () => pick(r.key) } : null,
-    box && box.firstElementChild !== at ? { icon: "upload", label: "Move to the top", run: () => moveTo(box, [...box.children].findIndex((x) => x.dataset.list === r.key), 0) } : null,
+    box && rowsIn(box)[0] !== at ? { icon: "upload", label: "Move to the top", run: () => moveTo(box, rowsIn(box).findIndex((x) => x.dataset.list === r.key), 0) } : null,
     m && !smart ? { icon: "gear", label: "Mix settings", run: () => openSettings("listening", "set-mixes") } : null,
     r.list ? "-" : null,
     r.list ? { icon: "trash", label: "Delete playlist", danger: true, run: () => deletePlaylist(r.list.id, r.name) } : null,

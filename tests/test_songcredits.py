@@ -103,7 +103,13 @@ def test_facts_leave_out_what_the_file_doesnt_say():
 def test_how_it_sounds_in_words():
     even = "danceable:0.67,aggressive:0.65,happy:0.66,party:0.66,relaxed:0.64,sad:0.63"
     assert in_words({"energy": 0.77, "other_features": even}) == {"energy": "medium"}  # nothing stands out: it says nothing
-    assert in_words({"energy": 0.6, "other_features": "sad:0.69,relaxed:0.68,party:0.7,odd:9,happy:x"}) == {"energy": "low", "moods": ["sad", "relaxed"]}
+    sad = "danceable:0.6,aggressive:0.6,happy:0.62,party:0.59,relaxed:0.70,sad:0.69"
+    assert in_words({"energy": 0.6, "other_features": sad + ",odd:9,late:x"}) == {"energy": "low", "moods": ["sad", "relaxed"]}
+    assert in_words({"energy": 0.6, "other_features": "sad:0.9"}) == {"energy": "low"}  # nothing to compare it with
+    # Every mood a little high, as AudioMuse-AI scores a loud trap song: that isn't "sad". Nor is a mood that contradicts the energy.
+    loud = "danceable:0.68,aggressive:0.69,happy:0.68,party:0.67,relaxed:0.66,sad:0.68"
+    assert in_words({"energy": 0.824, "other_features": loud}) == {"energy": "high"}
+    assert in_words({"energy": 0.83, "other_features": sad}) == {"energy": "high"}
     assert in_words({}) == {} and in_words({"energy": 0, "other_features": None}) == {}
 
 
@@ -123,7 +129,7 @@ def test_sounds_like_this(tmp_path):
             return 200, json.dumps([{"title": "One", "author": "Someone else", "item_id": "x"}, {"title": "One", "author": "Ann", "item_id": "a1"}]).encode()
         if "/get_score" in url:
             assert "id=a1" in url
-            return 200, json.dumps({"energy": 0.83, "tempo": 188, "other_features": "party:0.7"}).encode()
+            return 200, json.dumps({"energy": 0.83, "tempo": 188, "other_features": "danceable:0.66,aggressive:0.63,happy:0.65,party:0.7,relaxed:0.6,sad:0.6"}).encode()
         return 200, json.dumps([{"title": t, "author": a} for t, a in (("One", "Ann"), ("Two", "Bob"), ("Gone", "Bob"), ("Two", "Bob"), ("Three", "Cat"))]).encode()
 
     s = Settings(music_dir=tmp_path / "music", config_dir=tmp_path / "config", auth=False, audiomuse_url="http://muse:8000")

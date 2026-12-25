@@ -46,6 +46,9 @@ All notable changes to Codetta. Versions follow [Semantic Versioning](https://se
 
 ### Getting around
 
+- **Folders for your playlists and mixes.** Hold one over another and the two become a folder; drop more on it to add them. Tap a folder and it opens downward. Give it a name, play or shuffle everything in it, or drag things out again. Everything can also be done from the menus, on your phone too.
+- **Export playlists, mixes and folders.** As a list to read, a spreadsheet, or playlist files for other players (a folder comes as a .zip).
+- **From an artist's folder to their page.** **Show in Home** on an artist in the Library, as albums have it.
 - **Playlists in your own order.** Drag them where you want them, in the sidebar on a computer or on Home (on a phone, hold one and move it), or sort by last played, most played or name. Home shows them as covers or a list. Right-click or hold one to play, rename, share or select it, and pick several to play together, combine or delete.
 - **Quick actions.** Right-click a place, or hold it on a phone, for shortcuts: play all your songs, undo the last change, rescan the library and more. You can turn them off in Settings → General.
 - **Black covers on a black page.** Every cover has a hairline edge now, too faint to notice on most, so a black cover no longer disappears in dark mode, or a white one in light.
@@ -66,6 +69,7 @@ All notable changes to Codetta. Versions follow [Semantic Versioning](https://se
 
 ### Your library
 
+- **Artist folders.** Choose the folder an artist's albums go in: "Bob Seger & The Silver Bullet Band" in "Bob Seger", ".38 Special" in "38 Special". It goes by the whole name, so Queen's folder leaves Queen Latifah alone, and your tags stay as they are. (#70)
 - **Replace a song's file.** Found a better copy? Choose **Replace file…** on a song in the Library. You see the two side by side first; your tags, cover, plays, hearts, ratings and playlists stay, and one Undo brings the old file back.
 
 - **Albums you don't have.** An artist's page ends with the albums MusicBrainz lists that aren't in your library. Look for one on Soulseek, or hide the ones you don't want to see. Settings → Library turns it off.

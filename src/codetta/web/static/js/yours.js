@@ -402,6 +402,16 @@ export function yoursLink(folder) {
   return [a, why];
 }
 
+/** "Show in Home" on an artist's folder in the Library: their page there, once the server has said which it is. */
+export function artistHomeLink(folder) {
+  const a = h("a", { class: "spot-chip yours-link", hidden: true, title: "Open this artist's page in Home, to listen" }, icon("play"), "Show in Home");
+  const show = (id) => { a.href = hashFor(yoursKey("artist", id)); a.hidden = false; };
+  if (artistOf.has(folder)) show(artistOf.get(folder));
+  else api("GET", `/api/yours/artist-of?path=${encodeURIComponent(folder)}`).then((d) => { if (d.id) { artistOf.set(folder, d.id); show(d.id); } }).catch(() => {});
+  return a;
+}
+const artistOf = new Map(); // folder -> its artist page's ID
+
 /** A mix's cover, drawn by the server (core/mixcovers.py): its colour, the name and a few of its albums.
  *  The same cover music apps show. ``key`` changes when the cover does, so each one is kept. */
 export function mixCover(id, key, size = 600) {

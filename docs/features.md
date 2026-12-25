@@ -66,6 +66,7 @@ Everything Codetta does. First the whole list, a line each; tap one to read more
 
 - [Name files and folders from their tags](#organize-your-files) with a pattern, previewed first
 - [Over 80 functions](#organize-your-files) from foobar2000 and MusicBrainz Picard
+- [Artist folders](#organize-your-files): choose the folder an artist's albums go in, bands and guests included
 - [Picard's naming scripts](#organize-your-files) and tagger scripts, pasted in as they are
 - [Import inbox](#import-inbox): new music matched and filed by itself, or after a quick look
 - [Import from your computer or phone](#import-inbox), or [Quick import](#import-inbox) straight into a folder
@@ -105,6 +106,7 @@ Everything Codetta does. First the whole list, a line each; tap one to read more
 - [Sort albums and songs](#sort-your-albums-and-songs) by artist, title, date added, release date or plays
 - [Genres as families](#home-favourites-plays-genres-and-playlists): Trap and Drill under Hip-Hop
 - [Playlists](#home-favourites-plays-genres-and-playlists), reordered by hand
+- [Folders for playlists and mixes](#home-favourites-plays-genres-and-playlists), made by dropping one on another, and exported as a list, a spreadsheet or playlist files
 - [Playlist pages](#home-favourites-plays-genres-and-playlists) with a cover mosaic or your own photo
 - [Share playlists](#sharing-playlists) with the people on your Codetta, or keep them out of music apps
 - [Make a playlist from a link](#home-favourites-plays-genres-and-playlists): Spotify, Apple Music or Deezer, from the songs you have
@@ -277,6 +279,13 @@ centre:
   played, most played or name instead; plays count from when you start one in Codetta. Home shows playlists
   as covers or a list. Right-click or hold one to play, queue, rename, share or delete it, or **Select**
   several to play together, combine into one playlist or delete.
+- **Folders.** Hold a playlist or mix over another for a moment and let go: the two become a folder. Drop
+  more on it to add them, tap it to open it downward, and drag something out to take it out. A folder's
+  menu plays or shuffles everything in it, renames it, exports it, or takes it apart (its playlists stay).
+  On a keyboard or phone, **Put in a folder** in a playlist's menu does the same. Each person has their
+  own. Music apps have no folders for playlists, so there they're one list, as before.
+- **Export.** A playlist, a mix, a folder or all your playlists: as a list to read (.txt), a spreadsheet
+  (.csv), or playlist files for other players (.m3u8, several in a .zip with a folder for each folder).
 - **Quick actions.** Right-click a place (Library, Songs…), or hold it on a phone, for a few shortcuts: **Play all** and **Play all
   shuffled** on Albums, Songs and Favourites, a random genre, **Rescan library** and **Tidy up names and
   folders…** on Library, **Undo the last change** on Activity, and more. Switch them off in Settings →
@@ -1027,6 +1036,13 @@ work too. For example
     {albumartist}/{releasetype}/{album}[ - {label} {catalognumber}] ({year})/{disctrack} {title}
 
 gives `Kōsei Mori/album/Northern Signal - Low Orbit Records LOR-014 (2021)/03 Harbour Lights.flac`.
+
+**Artist folders.** Settings → Library → Artist folders keeps an artist's albums in a folder with the name
+you want: "Bob Seger & The Silver Bullet Band" in `Bob Seger`, `.38 Special` in `38 Special`. Each line takes
+in the artist and, with its switch on, their work credited with others ("Queen + Paul Rodgers"). It goes by the
+whole name, so Queen's folder leaves Queen Latifah alone, and it lists the artists of yours it takes in. Only
+folders change, never tags or file names. New albums go there when they're filed; for the ones you have,
+Organize the library and check the preview.
 
 Two artists or albums with the same name stay apart with MusicBrainz's
 disambiguation, which Match on MusicBrainz writes: `{albumartistcomment}`

@@ -22,13 +22,14 @@ from codetta.core.lastfm import HEX32, LastfmApp, LastfmError, LastfmScrobbler
 from codetta.core.listenbrainz import ListenBrainzError, Scrobbler
 from codetta.core.listening import Listening, moves_in
 from codetta.core.people import ForPerson, PerPerson, current_person
-from codetta.core import mixcovers, playlistcovers
+from codetta.core import listexport, mixcovers, playlistcovers
+from codetta.core.organize import safe_name
 from codetta.core.albumfacts import album_facts
 from codetta.core.audiomuse import AudioMuseError
 from codetta.core import mixes as mixes_mod
 from codetta.core import smartplaylists as smart
 from codetta.core.quality import album_quality, quality
-from codetta.web.common import MAX_PATH_CHARS, VERSION, FavouriteIn, MixesIn, MixRecreateIn, CustomMixIn, GenreRenameIn, QuietIn, HeartsIn, LastfmAppIn, ListenBrainzIn, PlayedIn, ListOrderIn, PlaylistChangeIn, QueueIn, MAX_PATHS_PER_REQUEST, PlaylistIn, SmartIn, RatingIn, StarIn
+from codetta.web.common import MAX_PATH_CHARS, VERSION, attachment, FavouriteIn, MixesIn, MixRecreateIn, CustomMixIn, GenreRenameIn, QuietIn, HeartsIn, LastfmAppIn, ListenBrainzIn, PlayedIn, ListOrderIn, PlaylistChangeIn, QueueIn, MAX_PATHS_PER_REQUEST, PlaylistIn, SmartIn, RatingIn, StarIn
 
 LIST_SIZE = 100  # most played / recently played
 SONGS_MAX = 10_000  # Your music → Songs lists this many at most (search finds the rest)
@@ -798,7 +799,8 @@ def register(app, shared) -> None:
         own_covers = listening.playlist_cover_keys()
         lists = [{"id": pl.id, "name": pl.name, "tracks": len(pl.paths), "changed": pl.changed, "cover": playlist_cover_key(pl, own_covers)}
                  for pl in listening.playlists()]
-        return {"lists": {"order": listening.pref("list_order", []) or [], "played": listening.pref("list_plays", {}) or {}},
+        return {"lists": {"order": listening.pref("list_order", []) or [], "played": listening.pref("list_plays", {}) or {},
+                          "folders": listening.pref("list_folders", []) or []},
                 "starred": sum(1 for m in songs.values() if m.starred), "played": sum(1 for m in songs.values() if m.plays),
                 "starred_albums": len(favourite_albums()), "starred_artists": len(starred_ids("r")), "playlists": lists}
 
@@ -1758,6 +1760,21 @@ def register(app, shared) -> None:
         return {"name": person.name, "page": artist_named(person.name), "total": len(person.songs),
                 "songs": [{"track": song_out(by_path[p]), "roles": r} for p, r in list(person.songs.items())[:500]]}
 
+    @app.get("/api/yours/artist-of")
+    def artist_of_folder(path: str = Query(..., max_length=MAX_PATH_CHARS, description="An artist's folder, relative to the music folder")) -> dict:
+        """The artist page in Home for an artist's folder in the Library: the one the folder is named after,
+        or the album artist of most songs in it (``id`` is null when Home has no page for them)."""
+        from codetta.core.subsonic import artist_id
+
+        shared.require_library()
+        here, pages = path.strip("/"), artist_pages()
+        albums = shared.music_catalog.get().albums if pages else {}
+        inside = Counter(a for s in library_now()["songs"] if here and s.path.startswith(here + "/") and s.album_id in albums
+                         for a in albums[s.album_id].artist_ids)
+        named = artist_id(here.rsplit("/", 1)[-1])
+        ids = [named] if named in inside else [a for a, _n in inside.most_common(1)]
+        return {"id": next((a for a in ids if a in pages), None)}
+
     @app.get("/api/yours/album-of")
     def album_of_folder(path: str = Query("", max_length=MAX_PATH_CHARS, description="A folder, relative to the music folder"),
                         song: str = Query("", max_length=MAX_PATH_CHARS, description="Or one song: the album it's on")) -> dict:
@@ -1915,9 +1932,49 @@ def register(app, shared) -> None:
     # named as in routes/sharing.py: a playlist's number, or a mix's (or smart playlist's) ID.
     @app.put("/api/yours/lists")
     def order_lists(body: ListOrderIn) -> dict:
-        """The order they dragged them into ([]: back to the usual one)."""
+        """The order they dragged them into ([]: back to the usual one), and the folders they made. A folder has
+        a place in the order by its ID; a list is in one folder at most."""
+        if body.folders is not None:
+            taken: set[str] = set()
+            folders = []
+            for f in {f.id: f for f in body.folders}.values():
+                inside = [k for k in dict.fromkeys(f.lists) if k not in taken and not k.startswith("folder-")]
+                taken.update(inside)
+                folders.append({"id": f.id, "name": f.name.strip() or "New folder", "lists": inside})
+            listening.set_pref("list_folders", folders)
         listening.set_pref("list_order", list(dict.fromkeys(body.order)))
-        return {"order": listening.pref("list_order", [])}
+        return {"order": listening.pref("list_order", []), "folders": listening.pref("list_folders", []) or []}
+
+    def lists_to_export(keys: list[str]) -> list[tuple[str, str, list[str]]]:
+        """(folder, name, songs) for these playlists, mixes and folders; for none, everything in its folders."""
+        folders = listening.pref("list_folders", []) or []
+        by_id = {f["id"]: f for f in folders}
+        out, inside = [], {k: f["name"] for f in folders for k in f["lists"]}
+        if not keys:
+            every = [str(p.id) for p in listening.playlists()]
+            place = {k: i for i, k in enumerate(listening.pref("list_order", []) or [])}
+            keys = [f["id"] for f in folders] + sorted((k for k in every if k not in inside), key=lambda k: place.get(k, len(place)))
+        for key in dict.fromkeys(keys):
+            for k in by_id[key]["lists"] if key in by_id else [key]:
+                pl = listening.playlist(int(k)) if k.isdigit() and len(k) < 10 else mix_by_id(k)
+                if pl is not None:
+                    out.append((inside.get(k, ""), pl.name, existing(pl.paths)))
+        return out
+
+    @app.get("/api/yours/lists/export")
+    def export_lists(format: Literal["txt", "csv", "m3u"] = "txt",
+                     keys: str = Query("", max_length=8000, pattern=r"^[A-Za-z0-9_,-]*$")) -> Response:
+        """Playlists, mixes and whole folders as a list to read (txt), a spreadsheet (csv), or playlist files
+        for other players (m3u: one file, or a .zip with a folder for each folder)."""
+        lists = lists_to_export([k for k in keys.split(",") if k])
+        if not lists:
+            raise HTTPException(404, "There's nothing in it to export yet.")
+        stored = shared.lib_index.stored(list(dict.fromkeys(p for *_, paths in lists for p in paths)))
+        songs = {p: hit[2] for p, hit in stored.items() if hit}
+        one = [k for k in keys.split(",") if k]
+        stem = lists[0][1] if len(lists) == 1 else lists[0][0] if len(one) == 1 and lists[0][0] else "Playlists"
+        data, ext, kind = listexport.export(format, lists, songs)
+        return Response(data, media_type=kind, headers={"Content-Disposition": attachment(f"{safe_name(stem)}.{ext}"), "Cache-Control": "no-store"})
 
     @app.post("/api/yours/lists/{key}/played")
     def list_played(key: str) -> dict:

@@ -39,6 +39,7 @@ from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 from codetta.core import patterns
+from codetta.core.artistfolders import ArtistFolders
 from codetta.core.atomicwrite import rename_no_replace as _rename_no_replace
 from codetta.core.library import LibraryPathError, is_special
 from codetta.core.engine import SUPPORTED_EXTENSIONS, copy_details, file_lock
@@ -227,10 +228,20 @@ def _token_value(src: Source, expr: str, multi_disc: bool) -> str:
     return ""
 
 
-def render(pattern: str, src: Source, multi_disc: bool = False) -> str:
-    """The library-relative path ``src`` would get (extension included)."""
+# The tags that name an artist, and the one their folder is looked up by (core/artistfolders.py).
+_ARTIST_TAGS = {"albumartist": "albumartist", "albumartistsort": "albumartist", "artist": "artist", "artistsort": "artist"}
+
+
+def render(pattern: str, src: Source, multi_disc: bool = False, artist_folders: ArtistFolders | None = None) -> str:
+    """The library-relative path ``src`` would get (extension included). ``artist_folders``: the folder
+    names chosen for some artists, used in the folders of the path and never in the file's name."""
     parts = patterns.parse(check_pattern(pattern))
     ext = os.path.splitext(src.rel)[1].lower()
+
+    def filed(alt: str) -> str:
+        """The folder chosen for the artist this tag names, or ""."""
+        by = _ARTIST_TAGS.get(alt.strip().lower()) if artist_folders else None
+        return by and (artist_folders.get(src.every(by, multi_disc)) or artist_folders.get(src.value(by, multi_disc))) or ""
 
     def lookup(expr: str) -> str:
         # A tag's own / or \ never makes a folder ("AC/DC"); a / written in the pattern does.
@@ -256,6 +267,14 @@ def render(pattern: str, src: Source, multi_disc: bool = False) -> str:
 
     album, run = src.kept or (None, None)
     expanded_parts = patterns.evaluate(parts, lookup, fallback, lookup_all, album=album, session=run).split("/")
+    if any(filed(alt) for t in patterns.tags_in(parts) for alt in t.split("|")):
+        def for_folder(plain: Callable[[str], str]) -> Callable[[str], str]:
+            def look(expr: str) -> str:
+                alt = next((a for a in expr.split("|") if src.value(a, multi_disc)), "")
+                return filed(alt).replace("/", "_").replace("\\", "_") or plain(expr)
+            return look
+        folders = patterns.evaluate(parts, for_folder(lookup), fallback, for_folder(lookup_all), album=album, session=run).split("/")
+        expanded_parts = [*folders[:-1], expanded_parts[-1]]
     if keep_name:
         expanded_parts[-1] = src.value("filename", multi_disc)
     folders = [safe_name(p) for p in expanded_parts[:-1] if p.strip()]
@@ -516,7 +535,8 @@ def _folders_as_they_are(root: Root, wanted: dict[str, str]) -> dict[str, str]:
 
 
 def plan_moves(root: Root, sources: list[Source], pattern: str,
-               library_roots: Iterable[str] = (), scripts: list[str] = ()) -> list[Move]:
+               library_roots: Iterable[str] = (), scripts: list[str] = (),
+               artist_folders: ArtistFolders | None = None) -> list[Move]:
     """Where each file would go. Reads nothing but names; writes nothing.
 
     When ``library_roots`` lists mounted/linked sub-libraries inside the music folder (e.g.
@@ -553,7 +573,7 @@ def plan_moves(root: Root, sources: list[Source], pattern: str,
                 src_lib = top
         s_eff = s if s.library == src_lib else replace(s, library=src_lib)
         try:
-            dst = render(pattern, s_eff, album_key(s_eff) in multi)
+            dst = render(pattern, s_eff, album_key(s_eff) in multi, artist_folders)
         except PatternError as exc:
             unplaced[s.rel] = Move(s.rel, s.rel, "error", str(exc))
             continue

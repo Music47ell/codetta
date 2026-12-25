@@ -102,11 +102,15 @@ class AudioMuseClient:
         return got if isinstance(got, dict) else None
 
 
-# How AudioMuse-AI's numbers read in words. Its moods sit close together for every song (0.55 to 0.7), so what
-# says something is how far one is above where that mood usually is; same for energy, mostly 0.68 to 0.84.
-USUAL_MOOD = {"danceable": 0.67, "aggressive": 0.65, "happy": 0.66, "party": 0.66, "relaxed": 0.64, "sad": 0.63}
-MOOD_STANDS_OUT = 0.02
-LOW_ENERGY, HIGH_ENERGY = 0.745, 0.795
+# How AudioMuse-AI's numbers read in words. Its six moods rise and fall together (a song high in "happy" is
+# mostly high in "sad" too), so a high number alone says nothing: a loud trap song came out "sad". What tells
+# is a mood that stands out from the same song's others, each first compared with how it usually scores: its
+# mean and spread, measured over 188 songs of all kinds. Energy: a third of songs are low, a third high.
+USUAL_MOOD = {"danceable": (0.661, 0.037), "aggressive": (0.647, 0.045), "happy": (0.655, 0.035),
+              "party": (0.655, 0.039), "relaxed": (0.631, 0.052), "sad": (0.616, 0.055)}
+MOOD_STANDS_OUT = 0.7  # spreads above the song's other moods
+LOW_ENERGY, HIGH_ENERGY = 0.75, 0.798
+UNLIKELY = {"high": ("sad", "relaxed"), "low": ("party", "aggressive")}  # not said against the energy
 
 
 def in_words(score: dict) -> dict:
@@ -115,14 +119,19 @@ def in_words(score: dict) -> dict:
     energy = score.get("energy")
     if isinstance(energy, (int, float)) and energy > 0:
         out["energy"] = "low" if energy < LOW_ENERGY else "high" if energy > HIGH_ENERGY else "medium"
-    above = []
+    scores = {}
     for part in str(score.get("other_features") or "").split(","):
         name, _, value = part.partition(":")
         try:
-            above.append((float(value) - USUAL_MOOD[name.strip()], name.strip()))
+            usual, spread = USUAL_MOOD[name.strip()]
+            scores[name.strip()] = (float(value) - usual) / spread
         except (ValueError, KeyError):
             continue
-    moods = [name for by, name in sorted(above, reverse=True) if by >= MOOD_STANDS_OUT][:2]
+    if len(scores) < 3:
+        return out  # nothing to compare with
+    level = sum(scores.values()) / len(scores)
+    moods = [name for by, name in sorted(((v - level, k) for k, v in scores.items()), reverse=True)
+             if by >= MOOD_STANDS_OUT and name not in UNLIKELY.get(out.get("energy", ""), ())][:2]
     return {**out, "moods": moods} if moods else out
 
 

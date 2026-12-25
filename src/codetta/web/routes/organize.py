@@ -1,6 +1,8 @@
 """Organize: rename and move files from their tags."""
 from __future__ import annotations
 
+from collections import Counter
+
 from fastapi import HTTPException
 
 from codetta.core.library import is_special
@@ -30,7 +32,8 @@ from codetta.core.organize import (
 from codetta.core.organize import (
     PRESETS as ORGANIZE_PRESETS,
 )
-from codetta.web.common import MAX_ORGANIZE, OrganizeIn, PatternIn, TaggerRunIn, TaggerScriptsIn, _name, _unique
+from codetta.core import artistfolders
+from codetta.web.common import ArtistFoldersIn, MAX_ORGANIZE, OrganizeIn, PatternIn, TaggerRunIn, TaggerScriptsIn, _name, _unique
 
 
 def register(app, shared) -> None:
@@ -45,6 +48,7 @@ def register(app, shared) -> None:
 
     pattern_file = settings.config_dir / "organize.json"
     scripts_file = settings.config_dir / "tagger-scripts.json"
+    folders_file = settings.config_dir / "artist-folders.json"
 
     def organize_plan(body: OrganizeIn) -> tuple[str, list[Move], list[Source]]:
         require_library()
@@ -70,7 +74,8 @@ def register(app, shared) -> None:
                 sources.append(Source(rel, meta.tags, meta.format or "", top if top in lib_roots else "", sound_of(meta)))
             except (MetadataError, LibraryPathError, OSError) as exc:
                 errors.append(Move(rel, rel, "error", str(exc)))
-        moves = plan_moves(library.resolve, sources, pattern, library_roots=lib_roots, scripts=enabled_scripts(scripts_file))
+        moves = plan_moves(library.resolve, sources, pattern, library_roots=lib_roots, scripts=enabled_scripts(scripts_file),
+                           artist_folders=artistfolders.load(folders_file))
         for m in moves:
             if m.status == "move" and (library.in_readonly_library(m.src, ro_roots) or library.in_readonly_library(m.dst, ro_roots)):
                 m.status, m.reason = "error", "That library is read-only, so it stays where it is"
@@ -110,6 +115,32 @@ def register(app, shared) -> None:
             "catalognumber": ["LOR-014"],
         }, "flac", sample_lib)
         return {"ok": True, "single": render(body.pattern, sample, False), "multi": render(body.pattern, sample, True)}
+
+    def artist_folders_out(chosen: artistfolders.ArtistFolders) -> dict:
+        """The list, with the album artists in the library each line takes in (so you see what it does)."""
+        try:
+            names = Counter(a.artist for a in shared.music_catalog.get().albums.values() if a.artist)
+        except Exception:  # noqa: BLE001 - still reading the library: the list works without it
+            names = Counter()
+        takes: dict[str, list[dict]] = {}
+        for name, albums in sorted(names.items(), key=lambda x: x[0].casefold()):
+            if folder := chosen.get(name):
+                takes.setdefault(folder, []).append({"name": name, "albums": albums})
+        return {"artists": chosen.items, "takes": [{"folder": f, "from": n} for f, n in takes.items()], "names": sorted(names, key=str.casefold)}
+
+    @app.get("/api/artist-folders")
+    def get_artist_folders() -> dict:
+        """Which folder some artists' albums go in, whatever their album artist tag says (#70)."""
+        return artist_folders_out(artistfolders.load(folders_file))
+
+    @app.put("/api/artist-folders")
+    def put_artist_folders(body: ArtistFoldersIn) -> dict:
+        try:
+            return artist_folders_out(artistfolders.save(folders_file, [x.model_dump() for x in body.artists]))
+        except ValueError as exc:
+            raise HTTPException(422, str(exc)) from exc
+        except OSError as exc:
+            raise HTTPException(500, f"Could not save to the config folder: {exc}") from exc
 
     @app.get("/api/tagger-scripts")
     def tagger_scripts() -> dict:

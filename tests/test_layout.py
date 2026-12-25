@@ -2821,3 +2821,133 @@ def test_listening_in_the_inbox(page):
       if (!m.player.track) return ['nothing plays', document.querySelector('.toast')?.textContent, document.querySelectorAll('#inbox-body button.inbox-song').length, ''];
       const was = m.player.path; m.songsMoved({ [was]: was + '?new' }); return [was + '?new', m.player.path, m.player.track.path, m.player.audio.src]; }""")
     assert now[0] == now[1] == now[2] and "%3Fnew" in now[3]
+
+
+@pytest.mark.parametrize("page", ["phone", "desktop"], indirect=True)
+def test_playlists_dropped_on_each_other_make_a_folder(page):
+    """Hold one over another: a folder, open downward. More can go in, and out again; a menu exports it. In covers and rows, and the sidebar."""
+    desktop = page.layout == "desktop"
+    ids = page.evaluate("""async () => { const out = []; for (const name of ["Alpha", "Bravo", "Charlie", "Delta"]) out.push(String((await (await fetch("/api/playlists", { method: "POST",
+      headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name, paths: [] }) })).json()).id)); return out; }""")
+    where = "side" if desktop else "home"
+    at = lambda key: page.locator(f'[data-lists="{where}"] > [data-list="{key}"]')  # noqa: E731
+    fire = """([sel, x, y, type, kind]) => (sel ? document.querySelector(sel) : document).dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true,
+      pointerId: 7, pointerType: kind, isPrimary: true, button: type === "pointermove" ? -1 : 0, clientX: x, clientY: y }))"""
+    lists = lambda: page.evaluate("async () => (await (await fetch('/api/yours')).json()).lists")  # noqa: E731
+
+    def drag(key, spot, wait=500, look=None):
+        """Drag ``key`` until its middle is over ``spot()``, and wait there."""
+        el = at(key)
+        el.evaluate("(e) => e.scrollIntoView({ block: 'center' })")
+        page.wait_for_timeout(250)
+        kind, sel, b = "mouse" if desktop else "touch", f'[data-lists="{where}"] > [data-list="{key}"]', rect(el)
+        x, y = (b["left"] + b["right"]) / 2, (b["top"] + b["bottom"]) / 2
+        page.evaluate(fire, [sel, x, y, "pointerdown", kind])
+        if not desktop:
+            page.locator(".ctx-menu").wait_for()
+        page.evaluate(fire, [sel, x + 12, y + 12, "pointermove", kind])  # open folders fold away now
+        tx, ty = spot()
+        page.evaluate(fire, [sel, tx, ty, "pointermove", kind])
+        page.wait_for_timeout(wait)
+        if look:
+            shot(page, look)
+        page.evaluate(fire, [sel, tx, ty, "pointerup", kind])
+        page.wait_for_timeout(400)
+
+    def middle(key):
+        def of():
+            b = rect(at(key))
+            return (b["left"] + b["right"]) / 2, (b["top"] + b["bottom"]) / 2
+        return of
+    try:
+        page.reload()
+        if desktop:
+            at(ids[0]).wait_for()
+            if page.get_by_text("Try song recognition").count():  # room for the whole list
+                page.locator(".heard-side .heard-close").first.click()
+        else:
+            page.locator("#tab-yours").tap()
+            at(ids[0]).wait_for()
+        for view in ("list",) if desktop else ("grid", "list"):
+            if not desktop:
+                page.locator(f'.yours-pls .view-toggle [aria-label="Show as a {view}"]').tap()
+                page.wait_for_timeout(300)
+            drag(ids[1], middle(ids[0]), look=f"folder-drop-{view}")
+            page.locator("#confirm-dialog input").fill("Road trips")
+            page.locator("#confirm-ok").click()
+            page.wait_for_timeout(500)
+            got = lists()["folders"]
+            assert [(f["name"], f["lists"]) for f in got] == [("Road trips", [ids[0], ids[1]])], view
+            fid = got[0]["id"]
+            folder = page.locator(f'[data-lists="{where}"] > [data-list="{fid}"]')
+            tray = page.locator(f'[data-tray="{fid}"][data-lists="{where}"]')
+            assert folder.get_attribute("aria-expanded") == "true" and tray.locator("[data-list]").count() == 2  # opened downward
+            assert rect(tray)["top"] >= rect(folder)["bottom"] - 1
+            assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+            drag(ids[2], middle(fid))  # another one in
+            assert lists()["folders"][0]["lists"] == ids[:3], view
+            shot(page, f"folder-open-{view}")
+            folder.click()
+            page.wait_for_timeout(300)
+            assert tray.count() == 0 and folder.get_attribute("aria-expanded") == "false"
+            shot(page, f"folder-closed-{view}")
+            folder.click()
+            tray.wait_for()
+            page.wait_for_timeout(300)
+            drag(ids[0], middle(ids[3]), wait=60)  # out of the tray, let go at once: beside that one, not in a new folder
+            d = lists()
+            assert d["folders"][0]["lists"] == ids[1:3] and ids[0] in d["order"], (view, d)
+            # Its menu: export, and take it apart.
+            folder.click(button="right") if desktop else folder.evaluate("(e) => e.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 60, clientY: 300 }))")
+            menu = page.locator(".ctx-menu")
+            menu.get_by_text("Export", exact=True).click()
+            with page.expect_download() as dl:
+                menu.get_by_text("A list to read (.txt)").click()
+            assert dl.value.suggested_filename == "Road trips.txt"
+            page.wait_for_timeout(800)  # two menus within a moment are one long press
+            folder.click(button="right") if desktop else folder.evaluate("(e) => e.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 60, clientY: 300 }))")
+            menu.get_by_text("Take the folder apart").click()
+            page.locator("#confirm-ok").click()
+            page.wait_for_timeout(400)
+            d = lists()
+            assert d["folders"] == [] and set(ids) <= {e for e in page.locator(f'[data-lists="{where}"] > [data-list]').evaluate_all("(l) => l.map((e) => e.dataset.list)")}
+            page.evaluate("""() => fetch("/api/yours/lists", { method: "PUT", headers: { "Content-Type": "application/json" }, body: '{"order": [], "folders": []}' })""")
+            page.reload()
+            at(ids[0]).wait_for()
+    finally:
+        page.evaluate("""async (ids) => { for (const id of ids) await fetch(`/api/playlists/${id}`, { method: "DELETE" });
+          await fetch("/api/yours/lists", { method: "PUT", headers: { "Content-Type": "application/json" }, body: '{"order": [], "folders": []}' }); }""", ids)
+
+
+@pytest.mark.parametrize("page", ["phone", "desktop"], indirect=True)
+def test_artist_folders_in_settings(page):
+    page.evaluate("() => import(new URL('js/settings.js', document.querySelector('script[type=module]').src).href).then((m) => m.openSettings('library'))")
+    fold = page.locator("#set-artist-folders-fold")
+    fold.locator("summary").click()
+    fold.get_by_role("button", name="Add an artist").click()
+    fold.locator("input[type=text]").first.fill("Northern Lights")
+    fold.locator(".af-folder").fill("Northern")
+    fold.get_by_role("button", name="Save").click()
+    fold.locator(".af-takes").wait_for()
+    assert "Northern Lights" in fold.locator(".af-takes").inner_text()
+    fold.locator(".af-item").scroll_into_view_if_needed()
+    page.wait_for_timeout(300)
+    shot(page, "artist-folders")
+    assert fold.evaluate("(e) => e.scrollWidth <= e.clientWidth + 1")
+    fold.get_by_role("button", name="Remove").click()
+    fold.get_by_role("button", name="Save").click()
+    page.wait_for_timeout(400)
+    assert page.evaluate("async () => (await (await fetch('/api/artist-folders')).json()).artists.length") == 0
+
+
+@pytest.mark.parametrize("page", ["phone", "desktop"], indirect=True)
+def test_an_artists_folder_leads_to_their_page_in_home(page):
+    page.evaluate("() => { location.hash = '#/Northern%20Lights'; }")
+    link = page.locator(".artist-head .yours-link")
+    link.wait_for()
+    page.wait_for_timeout(400)
+    shot(page, "artist-show-in-home")
+    assert link.inner_text() == "Show in Home" and covered(link) == ""
+    link.click()
+    page.locator(".artist-hero").first.wait_for()
+    assert page.locator(".artist-hero h1").inner_text() == "Northern Lights"
