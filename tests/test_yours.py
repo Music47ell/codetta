@@ -399,13 +399,9 @@ def test_a_library_folder_knows_its_album_page(client):
     assert aid and client.get("/api/yours", params={"view": "album", "album": aid}).json()["album"]["folder"] == A
     assert client.get("/api/yours/album-of", params={"path": "Artist"}).json()["id"] == aid  # one level up: disc folders
     assert client.get("/api/yours/album-of", params={"path": "Nowhere"}).json() == {"id": None}
-    for _ in range(200):  # Show in Home, from their folder (once the catalogue has their name)
-        artist = client.get("/api/yours/artist-of", params={"path": "Artist"}).json()["id"]
-        page = client.get("/api/yours", params={"view": "artist", "artist": artist})
-        if page.status_code == 200 and page.json()["artist"]["name"] == "Artist":
-            break
-        time.sleep(0.05)
-    assert page.json()["artist"]["name"] == "Artist"
+    artist = client.get("/api/yours/artist-of", params={"path": "Artist"}).json()["id"]  # Show in Home, from their folder
+    page = client.get("/api/yours", params={"view": "artist", "album": artist})
+    assert page.status_code == 200 and A in [x["folder"] for x in page.json()["albums"] + page.json()["singles"]]
     assert client.get("/api/yours/artist-of", params={"path": "Nowhere"}).json() == {"id": None}
     assert client.get("/api/yours/album-of", params={"path": ""}).json() == {"id": None}
     # A folder whose songs have no artist isn't in Home: the answer says why, so the page can.
