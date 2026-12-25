@@ -69,6 +69,9 @@ All notable changes to Codetta. Versions follow [Semantic Versioning](https://se
 
 ### Your library
 
+- **Keep as one album.** Do a few songs show up as a second copy of their album? In the album's folder, **More → Keep as one album** gives every song the album tags most of them have. You see each change first, and Activity can undo it.
+- **Bonus songs stay with their album.** Songs that aren't on the MusicBrainz release you matched no longer become an album of their own when they're in the same folder.
+- **Tidier album pages.** In Home and in the Library: a bigger cover, one row of buttons, and what the album is about beside it when there's room. Columns and badges that say the same on every row are gone, and wide screens get more space.
 - **Artist folders.** Choose the folder an artist's albums go in: "Bob Seger & The Silver Bullet Band" in "Bob Seger", ".38 Special" in "38 Special". It goes by the whole name, so Queen's folder leaves Queen Latifah alone, and your tags stay as they are. (#70)
 - **Replace a song's file.** Found a better copy? Choose **Replace file…** on a song in the Library. You see the two side by side first; your tags, cover, plays, hearts, ratings and playlists stay, and one Undo brings the old file back.
 

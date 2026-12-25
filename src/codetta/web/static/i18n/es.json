@@ -4624,6 +4624,10 @@
   "Open this artist's page in Home, to listen": "Abrir la página de este artista en Inicio, para escuchar",
   "Shovel the player": "Quitar la nieve del reproductor",
   "Let it settle": "Que cuaje",
-  "Snow on the player": "Nieve en el reproductor"
+  "Snow on the player": "Nieve en el reproductor",
+  "Keep as one album": "Mantener como un solo álbum",
+  "When some songs show up as a separate album: gives every song here the same album tags (you see every change first)": "Cuando algunas canciones aparecen como otro álbum: da a todas las de aquí las mismas etiquetas de álbum (verás cada cambio antes)",
+  "Gives every song here the album tags most of them have, so Codetta and your music apps show one album.": "Da a todas las canciones de aquí las etiquetas de álbum que tiene la mayoría, para que Codetta y tus apps de música muestren un solo álbum.",
+  "These songs are one album already. Nothing to change.": "Estas canciones ya son un solo álbum. No hay nada que cambiar."
  }
 }

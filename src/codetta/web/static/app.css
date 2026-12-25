@@ -519,11 +519,12 @@ dialog.sheet.small { width: min(420px, calc(100vw - 32px)); }
 .track-row .col-num, .track-row .col-dur { color: var(--muted); text-align: right; }
 .track-row .col-num { font-variant-numeric: tabular-nums; font-weight: 600; } /* digits only: tabular keeps 01-99 aligned */
 /* One album: columns that would repeat the same value on every row are dropped. */
-.tracks.one-album .col-art, .tracks.one-album .col-album, .tracks.one-format .col-fmt, .tracks.same-artist .col-artist { display: none; }
+.tracks.one-cover .col-art, .tracks.one-album .col-album, .tracks.one-format .col-fmt, .tracks.same-artist .col-artist { display: none; }
 .track-row .col-title { font-weight: 600; }
 .track-row .col-title .untitled { color: var(--muted); font-weight: 400; font-style: italic; }
 .track-row .col-artist, .track-row .col-album { color: var(--muted); }
 .track-row .sub { display: none; }
+.track-row .sub.sub-untagged { display: block; font-size: 12px; font-weight: 400; color: var(--warning); }
 
 /* Album-art thumbnail on each track */
 .track-row .col-art { display: flex; align-items: center; justify-content: center; padding: 0 4px; overflow: visible; }
@@ -1442,7 +1443,7 @@ input[type="text"], input:not([type]), select, textarea {
 #folders.nav-forward, #folders.nav-back { animation-delay: 20ms; }
 #tracks.nav-forward, #tracks.nav-back, #tracks.nav-fade { animation-delay: 40ms; }
 /* Keep content readable on very wide monitors. */
-.browser > * { max-width: 1200px; margin-left: auto; margin-right: auto; }
+.browser > * { max-width: max(1200px, min(1560px, 64vw)); margin-left: auto; margin-right: auto; }
 
 /* While a slow folder loads, the current one stays visible, just dimmed. */
 .browser > * { transition: opacity var(--dur) ease; }
@@ -4679,7 +4680,15 @@ html.app-mode .search-wrap.active { animation: search-out 180ms var(--ease-out);
    is under it (genres, buttons, a bio): never left floating halfway down a tall column. */
 .album-head { align-items: start; }
 .album-head > .album-cover-btn { grid-row: 1 / span 2; align-self: start; margin-top: 10px; }
-@media (min-width: 761px) { .album-cover { width: min(400px, calc(240px * var(--ar, 1))); } }
+@media (min-width: 761px) {
+  .album-cover { width: min(400px, calc(240px * var(--ar, 1))); }
+  /* What you can do with it, in one row under the head: match and find first, then the tools. */
+  .folder-head:has(> .album-head) { row-gap: 22px; margin-bottom: 26px; }
+  .folder-head > .album-head, .folder-head > .album-head ~ .folder-actions { flex: 1 1 100%; }
+  .album-head ~ .folder-actions { flex-wrap: wrap; justify-content: flex-start; }
+  .album-head .mb-find.beside-genre { display: none; }
+  .album-head ~ .folder-actions > .mb-find.phone-only { display: inline-flex; margin-right: 0; }
+}
 /* A cover that isn't square, in a square spot: the cover at its own shape, as wide (or tall) as the spot,
    with the spot itself invisible. The corners and the shadow move onto the cover. On a shelf of cards it
    sits at the bottom of its spot, on the line with the squares beside it; in a small thumbnail, centred. */
@@ -4944,7 +4953,7 @@ a.album-tag:focus-visible { outline: 2px solid var(--accent); outline-offset: 2p
 .credits dt { color: var(--muted); font-size: 13px; white-space: nowrap; }
 .credits dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
 .credits + .hint { margin-top: 14px; }
-.yours-album-text .album-extra { margin-top: 14px; text-align: start; }
+.yours-album-head .album-extra { margin-top: 14px; text-align: start; }
 @media (max-width: 760px) {
   .yours-album-head { flex-direction: column; align-items: center; text-align: center; gap: 14px; }
   .yours-album-cover { width: min(64vw, 260px); height: min(64vw, 260px); }
@@ -4959,6 +4968,33 @@ a.album-tag:focus-visible { outline: 2px solid var(--accent); outline-offset: 2p
   .yours-album-actions .btn { min-height: 44px; }
 }
 
+@media (min-width: 761px) {
+  /* A big cover with everything about the album beside it, and one row of buttons. Where there's room,
+     what the album is about stands on the right; otherwise under the buttons. */
+  .folder-head:has(> .yours-album-head, > .album-head) { container: album-page / inline-size; }
+  .yours-album-head { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0 32px; flex: 1 1 100%; margin: 8px 0 18px; }
+  .yours-album-cover { grid-row: 1 / span 2; width: 240px; height: 240px; }
+  .yours-album-cover.cover-shape { width: min(400px, calc(240px * var(--ar, 1))); }
+  .yours-album-text h1 { font-size: 44px; line-height: 1.06; letter-spacing: -0.03em; padding-bottom: 2px; }
+  .yours-album-head .album-extra { grid-column: 2; margin-top: 18px; }
+  .yours-album-meta .yours-album-label { margin: 0; font-size: inherit; }
+  .yours-album-facts { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px; margin-top: 14px; }
+  .yours-album-facts > .album-tags { margin-top: 0; }
+  .yours-album-facts > .rate { margin: 0 0 0 -4px; }
+  .yours-album-actions { margin-top: 18px; align-items: center; }
+  .yours-album-actions > .folder-actions { display: contents; }
+}
+@media (min-width: 1100px) {
+  .yours-album-cover { width: 260px; height: 260px; }
+  .yours-album-cover.cover-shape { width: min(420px, calc(260px * var(--ar, 1))); }
+}
+@container album-page (min-width: 1080px) {
+  .yours-album-head:has(> .album-extra:not(:empty)), .album-head:has(> .album-extra:not(:empty)) { grid-template-columns: auto minmax(0, 1fr) clamp(330px, 31cqw, 520px); }
+  .yours-album-head > .album-extra, .album-head > .album-extra { grid-column: 3; grid-row: 1 / span 2; margin-top: 0; align-self: start; }
+  .album-head > .album-extra { margin-top: 10px; }
+  .album-head > .album-extra:not(.bio-open) .artist-bio-text, .yours-album-head > .album-extra:not(.bio-open) .artist-bio-text { -webkit-line-clamp: 5; line-clamp: 5; }
+}
+
 /* Audio quality badges: Hi-Res in Codetta's colour, Lossless quieter, lossy plainest. */
 .q-badge { flex: none; display: inline-flex; align-items: center; height: 20px; padding: 0 7px; border-radius: 6px;
   border: 1px solid var(--border); background: transparent; color: var(--muted); font: inherit; font-size: 11px; font-weight: 700;
@@ -4966,11 +5002,11 @@ a.album-tag:focus-visible { outline: 2px solid var(--accent); outline-offset: 2p
 .q-badge[data-tier="hires"] { color: var(--spot); border-color: color-mix(in oklab, var(--spot) 45%, transparent); background: var(--accent-soft); }
 .q-badge[data-tier="lossless"] { color: var(--text); }
 .track-row .main .q-badge { margin-left: 8px; }
+.track-row .main .q-badge.q-same { display: none; } /* it only repeats the album's own, at the top */
 .tracks.album-page .fname { display: none; }
 @media (max-width: 760px) {
   /* Song rows on a phone: the title comes first. It may run to two lines instead of being cut to a few
-     letters, a badge that only repeats the album's is left out, and the time and play button take less. */
-  .track-row .main .q-badge.q-same { display: none; }
+     letters, and the time and play button take less. */
   .track-row .col-title .main-text { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2;
     overflow: hidden; overflow-wrap: anywhere; line-height: 1.25; }
   .track-row .col-title .main:has(> .heart-btn) { align-items: center; }
@@ -6560,6 +6596,9 @@ button.yours-pl-row { border-width: 0 0 1px; background: none; font: inherit; co
 .drop-before::before { top: -3px; }
 .drop-after::after { bottom: -3px; }
 @media (prefers-reduced-motion: reduce) { .pl-tray.opening { animation: none; } .pl-chevron svg, .pl-tray.drag-active .side-list { transition: none; } }
+
+.keep-as { margin: 0 0 10px; font-size: 17px; }
+.keep-as:empty { display: none; }
 
 /* Settings → Library → Artist folders (js/library.js). */
 .af-list { display: grid; }

@@ -58,6 +58,22 @@ def shared_album_tags(tracks: Iterable[Mapping[str, list[str]]]) -> dict[str, li
     return out
 
 
+def one_album(tracks: Iterable[Mapping[str, list[str]]]) -> dict[str, list[str]]:
+    """What a folder's songs need to be one album: what most of them agree on, and always an album
+    name and album artist (the commonest ones, even when no value has a majority)."""
+    tracks = list(tracks)
+    out = shared_album_tags(tracks)
+    names = Counter(tuple(t["album"]) for t in tracks if t.get("album"))
+    if not names:
+        return {}
+    out.setdefault("album", list(names.most_common(1)[0][0]))
+    if "albumartist" not in out:
+        leads = Counter(tuple(t["albumartist"]) for t in tracks if t.get("albumartist")) or Counter(tuple(t["artist"][:1]) for t in tracks if t.get("artist"))
+        if leads:
+            out["albumartist"] = list(leads.most_common(1)[0][0])
+    return out
+
+
 def changes_for(tags: Mapping[str, list[str]], reference: Mapping[str, list[str]], remove_extra: bool) -> dict:
     """The tag changes that make one track's album-wide tags the same as ``reference``
     (``None`` removes a tag). Per-song tags are never touched."""

@@ -39,7 +39,7 @@ import { sharedCoverUrl, sharingButton } from "./sharing.js";
 import { renderYoursStats } from "./stats.js";
 import { activityKey, renderActivityPage } from "./activitypage.js";
 import { heartButton } from "./hearts.js";
-import { copySelected, pasteSelected } from "./selection.js";
+import { keepTogether, copySelected, pasteSelected } from "./selection.js";
 import { openCoverView } from "./coverview.js";
 import { animate, animateLater, forgetMotion, motionKnown, setAppleMotion } from "./motion.js";
 
@@ -95,6 +95,8 @@ function folderTools(f) {
       title: "Pick tags from these songs to paste onto others" } : null,
     f.tracks.length && !f.mb && state.clipboard ? { icon: "paste", label: `Paste ${plural(Object.keys(state.clipboard.tags).length, "tag")}`, group: "Fix tags",
       run: () => pasteSelected(songsOf(f)), title: "Paste the copied tags onto every song here (you see them first)" } : null,
+    f.tracks.length > 1 && !(f.search || f.yours) && !f.mb ? { icon: "disc", label: "Keep as one album", group: "Fix tags", run: keepTogether,
+      title: "When some songs show up as a separate album: gives every song here the same album tags (you see every change first)" } : null,
     f.tracks.length ? { icon: "tag", label: "Tags from file names", group: "Fix tags", run: () => openFromNames(target, label),
       title: "Fill in tags from file and folder names with a pattern (you see every change first)" } : null,
     f.tracks.length ? { icon: "tag", label: "Fill a tag", group: "Fix tags", run: () => openFillTag(target, label),
@@ -510,7 +512,7 @@ export function renderFolderHead() {
     const rename = () => els.folderHead.querySelector(".genre-rename"); // a genre's page: a button there, in ⋯ on a phone
     const renameHere = () => (rename() && !isListener() ? [{ icon: "rename", label: "Rename", title: "Rename this genre on every song, or merge it into another", run: () => rename()?.click() }] : []);
     const tools = [album?.id ? scrobbleItem(album.id, album.name) : null, ...playlist ? playlistTools(f) : [],
-      ...!f.tracks.length ? [] : playlist || f.yours.view === "shared" ? folderTools(f).map((t) => ({ ...t, primary: false })) : folderTools(f)].filter(Boolean);
+      ...!f.tracks.length ? [] : playlist || album || f.yours.view === "shared" ? folderTools(f).map((t) => ({ ...t, primary: false })) : folderTools(f)].filter(Boolean);
     els.folderHead.replaceChildren(yoursHead(f), ...!f.tracks.length && !playlist ? [] : [h("div", { class: "folder-actions" },
       ...tools.filter((t) => t.primary).map((t) => iconButton(t.icon, t.label, t.run, { title: t.title, cls: "tool-desktop tool-labelled" })),
       tools.some((t) => !t.primary) ? iconButton("more", "More", (e) => openToolsMenu(e.currentTarget, tuckAway([...tools.filter((t) => !t.primary), ...motionTools(f)])),
@@ -527,7 +529,8 @@ export function renderFolderHead() {
         ? h("a", { class: "btn phone-only show-in-lib", href: hashFor(f.yours.album.folder), title: "Open the album's folder, to edit its tags" }, icon("folder"), "Show in Library") : null)]);
     // A genre's page has a bio under its buttons: the tools go in the same row as Play. A phone has no room
     // there, so they end the line under the bio instead of taking one of their own.
-    const row = els.folderHead.querySelector(isPhone() ? ".genre-foot" : ".genre-actions"), actions = els.folderHead.querySelector(":scope > .folder-actions");
+    // A genre's buttons, and on a computer an album's: all in one row, with Play.
+    const row = els.folderHead.querySelector(isPhone() ? ".genre-foot" : ".genre-actions, .yours-album-head .yours-album-actions"), actions = els.folderHead.querySelector(":scope > .folder-actions");
     if (row && actions) row.append(actions);
     els.tracks.classList.toggle("selecting", state.selectMode);
     return;
@@ -830,20 +833,24 @@ export function renderTracks() {
   const sameAll = (fn) => readable.length > 1 && readable.every((t) => fn(t) === fn(readable[0]));
   const artistOf = (t) => (t.tags.artist || []).join(", ");
   const albumView = f.yours?.view === "album"; // an album's own page is one album, whatever its songs' tags say
-  const oneAlbum = albumView || (!f.search && sameAll((t) => first(t, "album")) && first(readable[0], "album") !== ""
-    && sameAll((t) => t.art?.hash || ""));
+  // Most songs say the same and none says otherwise: a couple without tags don't make it a mixed folder.
+  const agreed = (fn) => { const said = readable.map(fn).filter(Boolean); return said.length > 1 && said.length * 2 > readable.length && said.every((v) => v === said[0]) ? said[0] : ""; };
+  const oneAlbum = albumView || (!f.search && agreed((t) => first(t, "album")) !== "");
+  // Covers that differ stay in sight: they're worth fixing.
+  const oneCover = albumView || (oneAlbum && (agreed((t) => t.art?.hash) !== "" || readable.every((t) => !t.art?.hash)));
   const albumArtist = albumView ? (f.yours.album?.artist || "")
-    : oneAlbum ? first(readable[0], "albumartist") || (sameAll(artistOf) ? artistOf(readable[0]) : "") : "";
-  const sameArtist = oneAlbum && albumArtist !== "" && readable.every((t) => artistOf(t) === albumArtist);
+    : oneAlbum ? agreed((t) => first(t, "albumartist")) || agreed(artistOf) : "";
+  const sameArtist = oneAlbum && albumArtist !== "" && readable.every((t) => [albumArtist, ""].includes(artistOf(t)));
   const oneFormat = !f.search && sameAll((t) => t.format || "");
   els.tracks.classList.toggle("one-album", oneAlbum);
+  els.tracks.classList.toggle("one-cover", oneCover);
   els.tracks.classList.toggle("same-artist", sameArtist);
   els.tracks.classList.toggle("one-format", oneFormat);
   els.tracks.classList.toggle("album-page", ["album", "mix"].includes(f.yours?.view)); // album and mix pages: no file names
   els.tracks.classList.toggle("album-view", albumView); // on a phone: number, title and time, and a tap plays
   els.tracks.classList.toggle("in-home", !!f.yours); // every song's heart shows beside its title
   const col = (show, width) => (show ? [width] : []);
-  const cols = (withAlbum) => ["44px", "40px", ...col(!oneAlbum, "48px"), "minmax(0, 2.2fr)", ...col(!sameArtist, "minmax(0, 1.4fr)"),
+  const cols = (withAlbum) => ["44px", "40px", ...col(!oneCover, "48px"), "minmax(0, 2.2fr)", ...col(!sameArtist, "minmax(0, 1.4fr)"),
     ...col(!oneAlbum && withAlbum, "minmax(0, 1.4fr)"), ...col(!oneFormat, "76px"), `${60 + marksWidth()}px`, "56px"].join(" ");
   els.tracks.style.setProperty("--cols", cols(true));
   els.tracks.style.setProperty("--cols-mid", cols(false));
@@ -881,9 +888,9 @@ export function renderTracks() {
 /** The line under a track's title: its artist (with their pictures on phones) and album. */
 function subLine(t, { artist, album, title, oneAlbum, albumArtist }) {
   const text = t.error ? t.error
-    : oneAlbum ? (artist && artist !== albumArtist ? artist : "")
+    : oneAlbum && (artist || album || title) ? (artist && artist !== albumArtist ? artist : "")
       : [artist, album].filter(Boolean).join("\u00a0· ") || (title ? t.name : `${fmtLabel(t.format)} · No tags yet`);
-  const sub = h("span", { class: "sub", translate: t.error || !(artist || album || title) ? null : "no" }, h("span", { class: "sub-text" }, text));
+  const sub = h("span", { class: `sub${artist || album || title ? "" : " sub-untagged"}`, translate: t.error || !(artist || album || title) ? null : "no" }, h("span", { class: "sub-text" }, text));
   return sub;
 }
 

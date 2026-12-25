@@ -17,7 +17,7 @@ from codetta.core.foldercovers import COVER_NAMES
 from codetta.core.fromnames import PatternError, compile_pattern, suggest
 from codetta.core.tracklist import pair, parse
 from codetta.core.library import LibraryPathError, audio_files
-from codetta.core.matchtags import TRACK_KEYS, album_tags, changes_for, shared_album_tags
+from codetta.core.matchtags import TRACK_KEYS, album_tags, changes_for, shared_album_tags, one_album
 from codetta.core import matchrules
 from codetta.core import patterns as patlang
 from codetta.core.organize import Move, Source, apply_moves, multi_disc_albums, safe_name, sound_of
@@ -522,12 +522,28 @@ def register(app, shared) -> None:
         require_library()
         targets = _unique(body.paths)
         chosen = set(targets)
+        whole = not targets  # Keep as one album: every song in the folder, to what most of them say
+        if whole and not body.folder:
+            raise HTTPException(422, "Pick the songs to change, or an album's folder.")
 
         def read(rel: str) -> dict[str, list[str]]:
             return engine.load_metadata(library.resolve(rel)).tags
 
         try:
-            if body.track:
+            if whole:
+                folder = body.folder.strip("/")
+                targets = audio_files(library, folder, False, MAX_PATHS_PER_REQUEST)
+                tags = []
+                for rel in targets:
+                    try:
+                        tags.append(read(rel))
+                    except (MetadataError, LibraryPathError, OSError):
+                        continue
+                reference = one_album(tags)
+                if not reference:
+                    raise HTTPException(422, "None of these songs has an album name yet. Give one of them its album first.")
+                source = reference["album"][0]
+            elif body.track:
                 if body.track in chosen:
                     raise HTTPException(422, "Pick a song that isn't one of the ones being changed.")
                 reference = album_tags(read(body.track))
@@ -568,6 +584,9 @@ def register(app, shared) -> None:
         if body.dry_run or not plan:
             return out
         n = len(plan)
+        if whole:
+            done, failed = apply_per_file(plan, f"Kept “{source}” as one album: 1 song changed" if n == 1 else f"Kept “{source}” as one album: {n} songs changed")
+            return {**out, "changed": len(done), "failed": len(failed), "errors": failed[:20]}
         done, failed = apply_per_file(plan, f"Matched album tags to “{source}”: 1 song" if n == 1 else f"Matched album tags to “{source}”: {n} songs")
         return {**out, "changed": len(done), "failed": len(failed), "errors": failed[:20]}
 

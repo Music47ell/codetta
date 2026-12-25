@@ -5,7 +5,7 @@ import shutil
 from fastapi.testclient import TestClient
 
 from codetta.core.engine import MetadataEngine
-from codetta.core.matchtags import changes_for, is_track_key, shared_album_tags
+from codetta.core.matchtags import changes_for, one_album, is_track_key, shared_album_tags
 from codetta.web.app import Settings, create_app
 from tests.conftest import FIXTURES_DIR
 from tests.test_musicbrainz import PASSWORD, png
@@ -78,3 +78,43 @@ def test_match_one_track_and_keep_extras(tmp_path):
         bad = c.post("/api/tags/match", json={"paths": ["Future/The Real Me/05.opus"], "track": "Future/The Real Me/05.opus"})
         assert bad.status_code == 422
         assert c.post("/api/tags/match", json={"paths": ["Future/The Real Me/05.opus"], "track": "../x"}).status_code == 422
+
+
+def test_one_album_always_has_a_name_and_an_artist():
+    songs = [{"album": ["A"], "artist": ["X", "Y"]}, {"album": ["A"], "artist": ["X"]}, {"album": ["B"], "label": ["L"]}, {"album": ["C"]}]
+    assert one_album(songs) == {"album": ["A"], "albumartist": ["X"]}
+    assert one_album([{"title": ["T"]}]) == {}
+
+
+def test_keep_a_folder_as_one_album(tmp_path):
+    """No songs picked: the whole folder, to what most of it says. Undo puts the odd one back."""
+    album, engine, app = _client(tmp_path)
+    with TestClient(app) as c:
+        c.post("/api/auth/setup", json={"username": "owner", "password": PASSWORD})
+        before = engine.load_metadata(album / "05.opus").tags
+        dry = c.post("/api/tags/match", json={"folder": "Future/The Real Me"}).json()
+        assert dry["changing"] == 1 and dry["tracks"] == 5 and dry["source"] == "The Real Me" and dry["preview"][0]["path"].endswith("05.opus")
+        assert c.post("/api/tags/match", json={"folder": "Future/The Real Me", "dry_run": False}).json()["changed"] == 1
+        tags = engine.load_metadata(album / "05.opus").tags
+        assert tags["musicbrainz_albumid"] == ["rel-1"] and tags["albumartist"] == ["Future"] and tags["title"] == ["Song 5"]
+        entry = next(iter(c.get("/api/activity").json()))
+        assert "Kept “The Real Me” as one album" in str(entry)
+        assert c.post(f"/api/activity/{entry['id']}/undo").status_code == 200
+        assert engine.load_metadata(album / "05.opus").tags == before
+        assert c.post("/api/tags/match", json={}).status_code == 422 and c.post("/api/tags/match", json={"folder": "../x"}).status_code == 422
+
+
+def test_a_bonus_song_without_a_release_id_stays_with_its_album():
+    from codetta.core.subsonic import Catalog
+
+    rel = "ccac3a5a-959e-4549-b0c1-b382fc8a0696"
+    row = lambda path, **tags: (path, 1, 1, {"tags": {k: [v] for k, v in tags.items()}})  # noqa: E731
+    on = {"album": "The Real Me", "albumartist": "Future", "artist": "Future"}
+    cat = Catalog([row("F/T/2-23.wav", title="Bonus", album="The Real Me", artist="Future"), row("F/T/01.flac", title="One", musicbrainz_albumid=rel, **on),
+                   row("F/T/02.flac", title="Two", musicbrainz_albumid=rel, **on)])
+    assert [len(a.songs) for a in cat.albums.values()] == [3]
+    # Another folder's copy, another album in the folder, or two releases side by side: nothing is guessed.
+    other = rel.replace("c", "d")
+    assert len(Catalog([row("F/T/01.flac", title="One", musicbrainz_albumid=rel, **on), row("F/U/01.flac", title="One", **on)]).albums) == 2
+    assert len(Catalog([row("F/T/01.flac", title="One", musicbrainz_albumid=rel, **on), row("F/T/02.flac", title="Two", musicbrainz_albumid=other, **on),
+                        row("F/T/03.flac", title="Three", **on)]).albums) == 3

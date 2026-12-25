@@ -697,7 +697,7 @@ class FormatIn(BaseModel):
 
 
 class MatchTagsIn(BaseModel):
-    paths: list[str] = Field(min_length=1, max_length=MAX_PATHS_PER_REQUEST)  # the tracks to change
+    paths: list[str] = Field(default=[], max_length=MAX_PATHS_PER_REQUEST)  # the tracks to change (none: every song in ``folder``, kept as one album)
     folder: str | None = Field(default=None, max_length=MAX_PATH_CHARS)  # match what this folder's other tracks share...
     track: str | None = Field(default=None, max_length=MAX_PATH_CHARS)  # ...or this one track (None + None: the first track's folder)
     remove_extra: bool = True  # also remove album-wide tags the reference doesn't have

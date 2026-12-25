@@ -163,9 +163,13 @@ export async function compareSelected() {
 
 const match = { token: 0, timer: null };
 
-export function matchSelected() {
-  const paths = selectedPaths();
-  if (!paths.length) return;
+/** Keep as one album: every song in the open folder gets the album tags most of them have. */
+export const keepTogether = () => matchSelected(state.path);
+
+export function matchSelected(whole = null) {
+  if (typeof whole !== "string") whole = null; // a click's event
+  const paths = whole ? [] : selectedPaths();
+  if (!paths.length && !whole) return;
   const inFolder = !isSpecialPath(state.path);
   const others = inFolder ? (state.folder?.tracks || []).filter((t) => !t.error && !state.selected.has(t.path)) : [];
   const mode = (value, label, checked) => h("label", { class: "choice" },
@@ -173,11 +177,11 @@ export function matchSelected() {
   const trackSelect = h("select", { "aria-label": "Song to match", disabled: true },
     others.map((t) => h("option", { value: t.path }, `${first(t, "tracknumber") ? `${first(t, "tracknumber").split("/")[0]}. ` : ""}${trackName(t)}`)));
   const removeExtra = h("input", { type: "checkbox", role: "switch", checked: true });
-  const preview = h("div", { class: "rep-preview" });
+  const preview = h("div", { class: "rep-preview" }), as = h("p", { class: "keep-as" });
   const go = h("button", { class: "btn primary", type: "button", disabled: true }, "Match");
   const body = () => {
     const from = $('input[name="match-from"]:checked', dialog())?.value || "folder";
-    return { paths, track: from === "track" ? trackSelect.value : null, folder: null, remove_extra: removeExtra.checked };
+    return { paths, track: from === "track" ? trackSelect.value : null, folder: whole, remove_extra: removeExtra.checked };
   };
   const run = async () => {
     trackSelect.disabled = $('input[name="match-from"]:checked', dialog())?.value !== "track";
@@ -189,8 +193,9 @@ export function matchSelected() {
       if (token !== match.token) return;
       go.disabled = !d.changing;
       go.textContent = d.changing ? `Match ${plural(d.changing, "song")}` : "Match";
+      if (whole) setKids(as, h("b", { dir: "auto", translate: "no" }, d.reference.album[0]), d.reference.albumartist ? [" \u00b7 ", h("span", { dir: "auto", translate: "no" }, d.reference.albumartist.join(", "))] : null);
       setKids(preview,
-        h("p", { class: "rep-count" }, d.changing ? changeLine(d) : "These songs already match. Nothing to change."),
+        h("p", { class: "rep-count" }, d.changing ? changeLine(d) : whole ? "These songs are one album already. Nothing to change." : "These songs already match. Nothing to change."),
         d.preview.length ? h("ul", { class: "rep-list" }, d.preview.map((p) => h("li", {},
           h("span", { class: "rep-file", dir: "auto" }, p.path.split("/").pop()),
           p.changes.map((ch) => h("span", { class: "rep-change" }, h("b", {}, fieldLabel(ch.key)), " ",
@@ -210,12 +215,14 @@ export function matchSelected() {
       refreshAfterWrite();
     } catch (err) { toast(err.message, "error"); go.disabled = false; }
   });
-  show("Match album tags", [
+  show(whole ? "Keep as one album" : "Match album tags", [
+    whole ? as : null,
     h("p", { class: "hint" }, sentences([
-      paths.length === 1 ? "Gives the selected song the same album tags as the rest of the album, so music players group them as one."
+      whole ? "Gives every song here the album tags most of them have, so Codetta and your music apps show one album."
+        : paths.length === 1 ? "Gives the selected song the same album tags as the rest of the album, so music players group them as one."
         : `Gives the ${plural(paths.length, "selected song")} the same album tags as the rest of the album, so music players group them as one.`,
       "Tags about the song stay as they are: title, track artist, track and disc number, credits, lyrics, ISRC and song IDs."])),
-    h("fieldset", { class: "choices match-from", onchange: soon },
+    whole ? null : h("fieldset", { class: "choices match-from", onchange: soon },
       mode("folder", inFolder ? "What the other songs in this folder share" : "What the other songs in their folder share", true),
       others.length ? h("div", { class: "match-track" }, mode("track", "One song", false), trackSelect) : null),
     h("label", { class: "switch-row" },

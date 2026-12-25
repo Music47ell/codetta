@@ -242,6 +242,8 @@ function albumHead(f) {
   const mins = Math.round((a.duration || 0) / 60);
   const facts = a.facts || {};
   const labels = (facts.labels || []).filter((name) => !/^\[.*\]$/.test(name.trim())); // "[no label]" is MusicBrainz saying there's none
+  const from = labels.length ? h(phone ? "p" : "span", { class: "yours-album-label" }, labels.map((name, i) => [i ? ", " : "", h("a", { href: hashFor(SEARCH + `label:"${name}"`),
+    translate: "no", dir: "auto", title: tr("Everything in your library from this label") }, name)])) : null;
   return h("div", { class: "yours-album-head" },
     albumPageCover(a),
     h("div", { class: "yours-album-text" },
@@ -250,17 +252,15 @@ function albumHead(f) {
       h("p", { class: "yours-album-artist", dir: "auto", translate: "no" },
         a.artist ? artistButton(a.artist, albumCredits(a.artist, f.tracks), { pictures: true, faces: albumCredits(a.artist, f.tracks).slice(1), plain: true }) : ""),
       h("p", { class: "yours-album-meta" }, [(facts.date && longDate(facts.date)) || a.year, plural(a.songs, "song"), mins ? `${mins} min` : ""].filter(Boolean).join("\u00a0· "),
-        qualityBadge(a.quality, { album: true })),
-      labels.length ? h("p", { class: "yours-album-label" }, labels.map((name, i) => [i ? ", " : "", h("a", { href: hashFor(SEARCH + `label:"${name}"`),
-        translate: "no", dir: "auto", title: tr("Everything in your library from this label") }, name)])) : null,
-      albumTags(a),
-      phone ? null : albumStars(a, f.yours.rating, f.yours.household),
+        phone ? null : from, qualityBadge(a.quality, { album: true })),
+      phone ? from : null,
+      phone ? albumTags(a) : h("div", { class: "yours-album-facts" }, albumTags(a), albumStars(a, f.yours.rating, f.yours.household)),
       h("div", { class: "yours-album-actions" },
         h("button", { class: "btn primary", type: "button", disabled: !f.tracks.length, onclick: () => playAll(f.tracks) }, icon("play"), "Play"),
         h("button", { class: "btn", type: "button", disabled: f.tracks.length < 2, onclick: () => playAll(f.tracks, true) }, icon("shuffle"), "Shuffle"),
         a.folder != null ? h("a", { class: "btn show-in-lib", href: hashFor(a.folder), title: "Open the album's folder, to edit its tags" }, icon("folder"), "Show in Library") : null),
-      phone ? albumStars(a, f.yours.rating, f.yours.household) : null, // under Play there: above it, they'd push Play behind the player
-      a.folder != null ? albumBio(a.folder) : null));
+      phone ? albumStars(a, f.yours.rating, f.yours.household) : null), // under Play there: above it, they'd push Play behind the player
+    a.folder != null ? albumBio(a.folder) : null);
 }
 
 // ---- Mixes: playlists that build themselves (server: core/mixes.py) ------------------------------------

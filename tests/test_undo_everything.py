@@ -105,6 +105,7 @@ STEPS = [
                                          {"folder": F, "tag": "title", "pattern": "$upper({title}) [{year}]", "dry_run": False})),
     ("rename a genre", _index_ready, ("POST", "/api/genres/rename", {"name": "Rock", "new_name": "Alt Rock", "dry_run": False})),
     ("match album tags", _stray, ("POST", "/api/tags/match", lambda c: {"paths": _files(c)[:1], "dry_run": False})),
+    ("keep as one album", _stray, ("POST", "/api/tags/match", {"folder": F, "dry_run": False})),
     ("wipe all tags", None, ("POST", "/api/tags/wipe", {"folder": F, "dry_run": False})),
     ("change case", None, ("POST", "/api/actions/tagtools.case/run",
                            {"folder": F, "options": {"field": "all", "style": "upper"}, "dry_run": False})),

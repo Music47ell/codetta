@@ -2909,7 +2909,7 @@ def test_playlists_dropped_on_each_other_make_a_folder(page):
             menu.get_by_text("Export", exact=True).click()
             with page.expect_download() as dl:
                 menu.get_by_text("A list to read (.txt)").click()
-            assert dl.value.suggested_filename == "Road trips.txt"
+            assert dl.value.suggested_filename.replace("_", " ") == "Road trips.txt"  # WebKit writes the space its own way
             page.wait_for_timeout(800)  # two menus within a moment are one long press
             folder.click(button="right") if desktop else folder.evaluate("(e) => e.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 60, clientY: 300 }))")
             menu.get_by_text("Take the folder apart").click()
@@ -2985,3 +2985,27 @@ def test_snow_settles_on_the_player_and_stays_thin(page):
     assert bank.count() == 1
     page.evaluate("fest.setFestive(false)")
     assert bank.count() == 0
+
+
+@pytest.mark.parametrize("page", ["phone", "desktop", "desktop-small"], indirect=True)
+def test_the_library_album_page_keeps_its_tools_in_one_row(page):
+    """An album with a cover: match, find and the tools in one row under the head, all in reach."""
+    page.evaluate("() => { location.hash = '#/Northern%20Lights'; }")
+    page.locator("#folders .folder").first.click()
+    page.locator(".folder-actions").wait_for()
+    page.wait_for_timeout(500)
+    acts = page.locator(".folder-actions > *:visible")
+    boxes = [rect(a) for a in acts.all()]
+    assert boxes and max(b["top"] for b in boxes) - min(b["top"] for b in boxes) < 40, boxes
+    if page.layout.startswith("desktop") and page.locator(".album-head").count():
+        assert boxes[0]["top"] >= rect(page.locator(".album-head"))["bottom"] - 1
+    # Keep as one album, from its menu
+    page.locator(".folder-actions button[aria-label=More]:visible, .folder-actions .tool-more:visible").first.click()
+    menu = page.locator(".tools-menu")
+    item = menu.get_by_text("Keep as one album")
+    if not item.is_visible():
+        menu.get_by_text("Fix tags").click()
+    item.click()
+    page.get_by_text("These songs are one album already").wait_for()
+    shot(page, "keep-as-one")
+    page.keyboard.press("Escape")
