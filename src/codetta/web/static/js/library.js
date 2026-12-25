@@ -234,6 +234,7 @@ export async function openHealth(view = "issues") {
   health.view = view;
   openDialog($("#health-dialog"));
   if (!health.data) setKids($("#health-body"), h("p", { class: "loading" }, "Checking your library…"));
+  creditsFill();
   await loadHealth();
 }
 
@@ -269,6 +270,40 @@ function copyPicker(issue) {
           ? [plural(c.songs, "song"), c.quality, c.matched ? tr("matched on MusicBrainz") : "", c.cover ? "" : tr("no cover")].filter(Boolean).join(" · ")
           : c.quality))))));
   return h("div", { class: "keep-picker" }, groups);
+}
+
+/** Songs matched on MusicBrainz that credit nobody: how many, and a button that fills them in. While it works, how
+ *  far it is. Nothing to do and nothing just done: it isn't there. */
+const credits = { state: null, timer: 0 };
+
+async function creditsFill(method = "GET") {
+  clearTimeout(credits.timer);
+  const was = credits.state;
+  try { credits.state = await api(method, "/api/credits-fill"); } catch (err) {
+    if (method !== "GET") toast(err.message, "error");
+    return;
+  }
+  const slot = $("#credits-fill");
+  if (slot) creditsRow(slot);
+  if (was?.running && !credits.state.running) { folderCache.clear(); refreshActivity(); }
+  if (credits.state.running && $("#health-dialog").open) credits.timer = setTimeout(creditsFill, 2000);
+}
+
+function creditsRow(slot) {
+  const c = credits.state;
+  const row = (title, text, button, extra) => h("div", { class: "credits-fill" }, h("div", { role: "status" }, h("b", {}, title), h("span", {}, text), extra), button);
+  const button = (label, method) => h("button", { class: "btn small", type: "button", onclick: (e) => { e.currentTarget.disabled = true; creditsFill(method); } }, label);
+  if (c?.running) {
+    setKids(slot, row("Filling in credits", tr("Album {n} of {all}. {songs} filled in so far.", { n: Math.min(c.done + 1, c.albums), all: c.albums, songs: plural(c.songs, "song") }),
+      button("Stop", "DELETE"), h("progress", { max: c.albums, value: c.done, "aria-label": "Filling in credits" })));
+  } else if (c?.finished) {
+    setKids(slot, row(tr("Credits filled in for {songs}", { songs: plural(c.songs, "song") }),
+      c.error || (c.failed ? tr("{songs} couldn't be changed.", { songs: plural(c.failed, "song") }) : "Activity can undo each album. The rest have none on MusicBrainz yet."),
+      c.left.songs && c.available ? button("Carry on", "POST") : null));
+  } else if (c?.available && c.left.songs) {
+    setKids(slot, row(tr("{songs} without credits", { songs: plural(c.left.songs, "song") }),
+      "See who wrote, produced and mixed them. Only credits MusicBrainz has are added; nothing else changes.", button("Fill in", "POST")));
+  } else setKids(slot, null);
 }
 
 async function healthFix(issue) {
@@ -476,6 +511,7 @@ function renderHealth() {
       d.unmatched ? " " : "",
       d.unmatched ? h("span", {}, d.unmatched === 1 ? "1 album isn't matched on MusicBrainz yet (Match on MusicBrainz on an album does it)."
         : `${plural(d.unmatched, "album")} aren't matched on MusicBrainz yet (Match on MusicBrainz on an album does it).`) : ""),
+    h("div", { id: "credits-fill" }),
     d.count ? dragScroll(h("div", { class: "order-toggle inbox-tabs", role: "group", "aria-label": "Show" },
       chip("all", "All", d.count),
       d.categories.filter((c) => c.count).map((c) => chip(c.id, c.label, c.count)))) : null,
@@ -484,6 +520,7 @@ function renderHealth() {
         (d.shown_total ?? shown.length) > 1 ? h("button", { class: "link-btn", type: "button", onclick: healthIgnoreAll }, "Ignore all") : null),
       h("div", { class: "inbox-list health-list" }, shown.map((i) => healthItem(i)))) : null,
     more);
+  creditsRow($("#credits-fill"));
   const tabs = $(".inbox-tabs", body);
   if (tabs) {
     tabs.scrollLeft = tabsAt;

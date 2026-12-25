@@ -1877,41 +1877,64 @@ def test_homes_menu_is_short_and_leads_to_the_library(page):
     page.locator("html.st-editor, .editor:not([hidden])").first.wait_for()
 
 
+def shot(page, name):
+    """See what it looked like, with LAYOUT_SHOTS=<folder>."""
+    if os.environ.get("LAYOUT_SHOTS"):
+        page.screenshot(path=os.path.join(os.environ["LAYOUT_SHOTS"], f"{name}-{page.layout}.png"))
+
+
 @pytest.mark.parametrize("page", ["phone", "desktop"], indirect=True)
-def test_the_players_cards(page):
-    """Scroll down in the player: credits, more by the same people, the artist. The controls stay whole on the first screen."""
+def test_learn_more_under_the_player(page):
+    """An arrow at the bottom of the player leads to the song's page: who made it, how it sounds, the release, the artist."""
     track = page.evaluate("(p) => fetch(`/api/browse?path=${encodeURIComponent(p)}`).then((r) => r.json()).then((d) => d.tracks[5])", ALBUM)
     people = [{"name": n, "roles": r, "songs": k, "page": None} for n, r, k in [("Kim Writer", ["writer", "producer"], 3), ("Pat Producer With Quite A Long Name Indeed", ["producer"], 1),
                                                                                ("Lee", ["lyricist"], 1), ("Mo", ["mixer"], 1), ("En", ["engineer"], 1)]]
-    page.route("**/api/yours/credits?*", lambda r: r.fulfill(json={"people": people, "artist": {"id": "ar-x", "name": "Northern Lights"},
-                                                                  "more": [{"name": n, "role": "producer", "track": track} for n in ("Pat Producer With Quite A Long Name", "Lee")] * 3}))
+    page.route("**/api/yours/credits?*", lambda r: r.fulfill(json={
+        "people": people, "artist": {"id": "ar-x", "name": "Northern Lights"}, "artists": [{"name": "Northern Lights", "songs": 21, "page": "ar-x"}],
+        "facts": {"album": "Ultimate Northern Lights", "released": "2005-04-04", "label": "Blackground Records", "genres": ["Pop", "R&B"], "bpm": 94, "key": "G#"},
+        "more": [{"name": n, "role": "producer", "track": track} for n in ("Pat Producer With Quite A Long Name", "Lee")] * 3}))
     page.route("**/api/yours/credits/person?*", lambda r: r.fulfill(json={"name": "Kim Writer", "page": None, "total": 3, "songs": [{"track": track, "roles": ["producer"]}] * 3}))
     page.route("**/api/artists/about?*", lambda r: r.fulfill(json={"bio": {"text": "A band from up north. " * 30, "url": "https://en.wikipedia.org/wiki/X", "lang": "en"}, "similar": [], "can": {}}))
+    heard = []
+    page.route("**/api/yours/sounds?*", lambda r: (heard.append(r.request.url), r.fulfill(json={"energy": "high", "moods": ["party", "danceable"], "similar": [track] * 3})))
     if page.layout == "desktop":
         page.locator(".np-art").first.click()
     else:
         page.locator(".np-info").click()
     d = page.locator("#player-dialog[open]")
-    d.locator(".sc-card").first.wait_for()
+    learn = d.locator(".ps-learn")
+    learn.wait_for()
     page.wait_for_timeout(600)
-    for b in d.locator(".ps-foot .ps-btn, .ps-controls .ps-btn").all():
+    shot(page, "learn-more-arrow")
+    for b in d.locator(".ps-foot .ps-btn, .ps-controls .ps-btn, .ps-learn").all():
         assert covered(b) == "", b.get_attribute("class")
-    first, body = d.locator(".sc-card").first.bounding_box(), page.locator("#player-body").bounding_box()
-    assert 20 < body["y"] + body["height"] - first["y"] < 90  # its top peeks out, so you know it's there
+    assert learn.bounding_box()["height"] >= 44
+    body = page.locator("#player-body").bounding_box()
+    assert d.locator(".sc-part").first.bounding_box()["y"] >= body["y"] + body["height"] - 1  # nothing peeks
+    assert not d.locator(".ps-mini").is_visible() and not heard  # asked for only once you look
+    learn.click()
+    d.locator(".ps-mini").wait_for()
+    d.locator(".sc-tile", has_text="Energy").wait_for()
+    page.wait_for_timeout(900)
+    shot(page, "learn-more-top")
+    first = d.locator(".sc-part").first.bounding_box()
+    assert abs(first["y"] - body["y"]) < 30  # it lands at the top of the page
     assert abs((first["x"] - body["x"]) - (body["x"] + body["width"] - first["x"] - first["width"])) < 2  # in the middle
     assert page.evaluate("() => { const b = document.getElementById('player-body'); return b.scrollWidth <= b.clientWidth; }")
-    tops = {round(t.bounding_box()["y"]) for t in d.locator(".sc-tile .sc-art").all()}
-    assert len(tops) == 1, tops  # the covers in line, whether the text under them takes one line or two
-    assert not d.locator(".ps-mini").is_visible()
+    assert d.locator(".sc-part h3").all_inner_texts() == ["Who made it", "How it sounds", "Sounds like this", "More from these people", "The release", "About the artist"]
+    assert "94" in d.locator(".sc-tiles").inner_text() and "April 4, 2005" in d.locator(".sc-facts").inner_text()
+    d.locator(".ps-mini-main").click()  # and all the way back up
+    page.wait_for_timeout(1200)
+    assert page.locator("#player-body").evaluate("(b) => b.scrollTop") < 2
     page.locator("#player-body").evaluate("(b) => b.scrollTo(0, b.scrollHeight)")
-    d.locator(".ps-mini").wait_for()
-    page.wait_for_timeout(300)
-    assert "up north" in d.locator(".sc-bio").inner_text()  # asked for only now
+    page.wait_for_timeout(400)
+    shot(page, "learn-more-end")
+    assert "up north" in d.locator(".sc-bio").inner_text() and len(heard) == len(set(heard))  # once for each song (the short test songs move on)
     for b in d.locator(".ps-mini button, .sheet-head [data-close]").all():
         assert covered(b) == ""
-    d.locator(".sc-more", has_text="Show all 5").click()
-    page.locator("#confirm-dialog[open] .sc-person").nth(4).wait_for()
-    page.locator("#confirm-dialog .sc-person").first.click()
+    d.locator(".sc-more", has_text="Show all 6").click()
+    page.locator("#confirm-dialog[open] .sc-person").nth(5).wait_for()
+    page.locator("#confirm-dialog .sc-person", has_text="Kim").click()
     page.locator("#confirm-dialog[open] .sc-song").first.wait_for()
     page.wait_for_timeout(400)
     assert covered(page.locator("#confirm-dialog .sc-song").first) == ""
@@ -1920,10 +1943,10 @@ def test_the_players_cards(page):
     assert page.locator("#confirm-dialog[open]").count() == 0
     assert "Song 6" in d.locator(".ps-title").inner_text()  # it plays, in the player, back at the top
     assert page.locator("#player-body").evaluate("(b) => b.scrollTop") == 0
-    # Lyrics takes the screen as before; the cards step aside.
+    # Lyrics takes the screen as before; Learn more steps aside.
     d.locator("[aria-label='Up next']").click()
     page.wait_for_timeout(300)
-    assert not d.locator(".sc-card").first.is_visible() and covered(d.locator(".ps-play")) == ""
+    assert not d.locator(".sc-part").first.is_visible() and not learn.is_visible() and covered(d.locator(".ps-play")) == ""
 
 
 @pytest.mark.parametrize("page", ["phone", "desktop"], indirect=True)
@@ -2612,6 +2635,35 @@ def _flat_rows_fit(page, body):
         assert row.locator(".inbox-actions .btn").count() == 1 and main["right"] - main["left"] >= 120
         if not row.locator(".ibx-more:visible").count():
             assert r["bottom"] - r["top"] <= 140
+
+
+@pytest.mark.parametrize("page", ["phone", "desktop"], indirect=True)
+def test_filling_in_credits_from_library_health(page):
+    base = {"running": False, "available": True, "left": {"albums": 302, "songs": 3507}, "albums": 0, "done": 0, "songs": 0, "failed": 0, "album": "", "error": None, "finished": False}
+    now = [base]
+
+    def answer(r):
+        if r.request.method == "POST":
+            now[0] = {**base, "running": True, "albums": 302, "done": 40, "songs": 411}
+        elif r.request.method == "DELETE":
+            now[0] = {**base, "finished": True, "albums": 302, "done": 41, "songs": 420, "left": {"albums": 261, "songs": 3000}}
+        r.fulfill(json=now[0])
+
+    page.route("**/api/credits-fill", answer)
+    page.evaluate("() => import(document.querySelector('script[type=module][src]').src.replace('app.js', 'js/library.js')).then((m) => m.openHealth())")
+    row = page.locator("#health-dialog .credits-fill")
+    row.wait_for()
+    page.wait_for_timeout(400)
+    assert "3507 songs without credits" in row.inner_text() and covered(row.locator(".btn")) == ""
+    shot(page, "credits-fill")
+    row.locator(".btn", has_text="Fill in").click()
+    row.locator("progress").wait_for()
+    assert "Album 41 of 302. 411 songs" in row.inner_text()
+    shot(page, "credits-filling")
+    row.locator(".btn", has_text="Stop").click()
+    row.locator(".btn", has_text="Carry on").wait_for()
+    assert page.evaluate("() => { const b = document.getElementById('health-body'); return b.scrollWidth <= b.clientWidth; }")
+
 
 
 def test_library_health_auto_match_and_deleted_look_like_the_inbox(page):

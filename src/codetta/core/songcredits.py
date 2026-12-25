@@ -45,6 +45,20 @@ def build(songs) -> dict[str, Person]:
     return index
 
 
+def facts(tags: dict) -> dict:
+    """What the file says about the song and its release, empty things left out. A BPM of 0 is a tagger's "don't know"."""
+    def first(key: str) -> str:
+        return str((tags.get(key) or [""])[0]).strip()
+
+    try:
+        bpm = round(float(first("bpm").replace(",", ".")))
+    except (ValueError, OverflowError):
+        bpm = 0
+    out = {"album": first("album"), "released": first("date") or first("originaldate"), "label": ", ".join(dict.fromkeys(tags.get("label") or [])),
+           "genres": [g for g in tags.get("genre") or [] if g][:6], "bpm": bpm if 20 <= bpm <= 400 else 0, "key": first("initialkey")}
+    return {k: v for k, v in out.items() if v}
+
+
 def _same(tags: dict) -> tuple[str, str]:
     return tuple(sfold((tags.get(k) or [""])[0]) for k in ("title", "artist"))
 

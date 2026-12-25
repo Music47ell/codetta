@@ -432,6 +432,13 @@ class Autoplay:
                 out += self._by_title(s["title"], s["artist"])
         return out
 
+    def sounds_like(self, title: str, artist: str, n: int = 20) -> list[str]:
+        """Songs here that AudioMuse-AI finds closest to this one, each once (raises AudioMuseError)."""
+        if not (title and artist and self.audiomuse):
+            return []
+        near = self.audiomuse.similar(title, artist, n)
+        return list(dict.fromkeys(p for s in near if s["title"].casefold() != title.casefold() for p in self._by_title(s["title"], s["artist"])))
+
     @staticmethod
     def _ranked(position: int, of: int) -> float:
         """SIMILAR for the first similar artist, down to SIMILAR_LAST for the last."""

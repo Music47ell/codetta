@@ -8,7 +8,8 @@ All notable changes to Codetta. Versions follow [Semantic Versioning](https://se
 
 - **Artist pages.** Tap an artist anywhere in Home or the player for a page of their own: their picture, Play and Shuffle, their most popular songs (or your own most played, with a switch), albums, singles, the albums they appear on, similar artists you have, and a bio. Is their picture the wrong one? The pencil on it lets you choose a photo or one of their covers.
 
-- **Scroll down in the player.** Under the controls, **Credits** says who wrote, produced and mixed the song: tap someone for everything of theirs in your library. **More from these people** finds your other songs they worked on, and the last card is the artist. The credits are your files' own tags, so nothing is looked up for them while you listen.
+- **Learn more, under the player.** Tap the small arrow at the bottom of the player (or scroll down) for the story of the song: who wrote, produced and mixed it, how it sounds, your songs that sound like it, the release, and the artist. Tap someone for everything of theirs in your library. It comes from your files' own tags, and the sound from your own AudioMuse-AI if you have one; what isn't known isn't shown.
+- **Fill in missing credits.** Library health counts the matched songs that credit nobody, and **Fill in** adds the writers, producers and engineers MusicBrainz has for them. Nothing else in the files changes, and Activity can undo each album.
 
 - **Playlists from a link.** Paste a Deezer, Spotify or Apple Music playlist link, or just a list of songs, and Codetta makes the playlist from the music you have. Only the song list is read; nothing is downloaded from the service. Missing songs are listed, and with Soulseek on you can tick the ones to look for: each joins the playlist once it's filed.
 

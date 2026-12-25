@@ -19,7 +19,7 @@ import { openCoverView } from "./coverview.js";
 import { animate } from "./motion.js";
 import { openAddTo } from "./yours.js";
 import { openToolsMenu } from "./tools.js";
-import { setupSongCards, showSongCards } from "./songcards.js";
+import { glide, setupSongCards, showSongCards } from "./songcards.js";
 import { t as tr } from "./i18n.js";
 
 /** Is Autoplay on (in this browser)? */
@@ -1413,7 +1413,7 @@ function psBuild() {
   // The cover's own box takes the height the rest leaves (see app.css), so the spare room goes to the cover.
   const top = h("div", { class: "ps-top" }, h("div", { class: "ps-coverbox" }, e.cover),
     h("div", { class: "ps-meta" }, h("div", { class: "ps-title-row" }, e.title, e.heart = h("span", { class: "ps-heart" })), e.artist, e.from));
-  // The player itself fills the window but for the top of the first card below it (songcards.js).
+  // The player itself fills the window; Learn more is below it, with an arrow at the bottom (songcards.js).
   e.cards = h("div", { class: "ps-cards" });
   setKids($("#player-body"), h("div", { class: "ps-screen" }, top, e.lyricLine, e.queue, e.lyrics,
     h("div", { class: "ps-seekrow" }, e.now, e.seek, e.left, e.fmt),
@@ -1427,9 +1427,9 @@ function psBuild() {
   e.miniPlay = h("button", { class: "ps-btn", type: "button", onclick: () => player.track && togglePlay(player.track) });
   $("#player-dialog .ps-grabber").after(h("div", { class: "ps-mini" },
     h("button", { class: "ps-mini-main", type: "button", title: "Back to the player",
-      onclick: () => $("#player-body").scrollTo({ top: 0, behavior: reducedMotion() ? "auto" : "smooth" }) }, e.miniArt, h("span", { class: "ps-mini-text" }, e.miniTitle, e.miniArtist)),
+      onclick: () => glide(false) }, e.miniArt, h("span", { class: "ps-mini-text" }, e.miniTitle, e.miniArtist)),
     e.miniPlay));
-  setupSongCards(e.cards, $("#player-body"));
+  $(".ps-screen", $("#player-body")).append(setupSongCards(e.cards, $("#player-body")));
   // Closing the player hands the two lists back to the desktop panel.
   $("#player-dialog").addEventListener("close", () => { dockPanel(); renderPlayerSheet(); });
   psSwipes($("#player-dialog"));

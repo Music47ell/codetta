@@ -92,6 +92,39 @@ class AudioMuseClient:
                             "album": "" if album.lower() == "unknown" else album})
         return out
 
+    def score(self, title: str, artist: str) -> dict | None:
+        """What it measured for a song: {"energy", "other_features", ...}."""
+        found = self.call("/api/search_tracks", {"search_query": f"{title} {artist}"})
+        want = (title.casefold(), artist.casefold())
+        item = next((x["item_id"] for x in found if isinstance(x, dict) and x.get("item_id")
+                     and (str(x.get("title") or "").casefold(), str(x.get("author") or "").casefold()) == want), None) if isinstance(found, list) else None
+        got = self.call("/external/get_score", {"id": item}) if item else None
+        return got if isinstance(got, dict) else None
+
+
+# How AudioMuse-AI's numbers read in words. Its moods sit close together for every song (0.55 to 0.7), so what
+# says something is how far one is above where that mood usually is; same for energy, mostly 0.68 to 0.84.
+USUAL_MOOD = {"danceable": 0.67, "aggressive": 0.65, "happy": 0.66, "party": 0.66, "relaxed": 0.64, "sad": 0.63}
+MOOD_STANDS_OUT = 0.02
+LOW_ENERGY, HIGH_ENERGY = 0.745, 0.795
+
+
+def in_words(score: dict) -> dict:
+    """{"energy": "low" | "medium" | "high", "moods": up to two that stand out}, leaving out what it doesn't say."""
+    out: dict = {}
+    energy = score.get("energy")
+    if isinstance(energy, (int, float)) and energy > 0:
+        out["energy"] = "low" if energy < LOW_ENERGY else "high" if energy > HIGH_ENERGY else "medium"
+    above = []
+    for part in str(score.get("other_features") or "").split(","):
+        name, _, value = part.partition(":")
+        try:
+            above.append((float(value) - USUAL_MOOD[name.strip()], name.strip()))
+        except (ValueError, KeyError):
+            continue
+    moods = [name for by, name in sorted(above, reverse=True) if by >= MOOD_STANDS_OUT][:2]
+    return {**out, "moods": moods} if moods else out
+
 
 # --- Settings -------------------------------------------------------------------------
 
@@ -166,3 +199,7 @@ class AudioMuse:
         if not self.ready:
             return []
         return self.client().similar(title, artist, n)
+
+    def sound(self, title: str, artist: str) -> dict:
+        """How a song sounds, in words (see ``in_words``); {} when AudioMuse-AI doesn't know it."""
+        return in_words(self.client().score(title, artist) or {}) if self.ready and title and artist else {}

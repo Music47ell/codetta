@@ -24,6 +24,7 @@ from codetta.core.listening import Listening, moves_in
 from codetta.core.people import ForPerson, PerPerson, current_person
 from codetta.core import mixcovers, playlistcovers
 from codetta.core.albumfacts import album_facts
+from codetta.core.audiomuse import AudioMuseError
 from codetta.core import mixes as mixes_mod
 from codetta.core import smartplaylists as smart
 from codetta.core.quality import album_quality, quality
@@ -1655,9 +1656,14 @@ def register(app, shared) -> None:
         starred = [p for p in paths if p in songs and songs[p].starred]
         return {"name": name, "tracks": [t.model_dump() for t in shared.tracks_out(paths)], "plays": plays, "starred": starred, **extra}
 
+    def singers(tags: dict) -> list[str]:
+        """A song's artists, one by one where the file lists them so."""
+        return list(dict.fromkeys(n for n in tags.get("artists") or tags.get("artist") or [] if n))
+
     def credited() -> tuple[dict, dict]:
         """(Everyone the library credits, its songs by path), worked out once per catalogue."""
         from codetta.core import songcredits
+        from codetta.core.subsonic import sfold
 
         try:
             cat = shared.music_catalog.get()
@@ -1665,6 +1671,7 @@ def register(app, shared) -> None:
             return {}, {}
         if memo.get("credits_for") is not cat:
             memo["credits"] = (songcredits.build(library_now()["songs"]), {s.path: s for s in cat.songs.values()})
+            memo["sung"] = Counter(k for s in cat.songs.values() for k in {sfold(n) for n in singers(s.track.get("tags") or {})})
             memo["credits_for"] = cat
         return memo["credits"]
 
@@ -1679,18 +1686,36 @@ def register(app, shared) -> None:
         """The cards under the player: who made this song (with how many songs here each of them made), other
         songs by them, and the artist. From the files' own tags: nothing is asked online."""
         from codetta.core import songcredits
+        from codetta.core.subsonic import sfold
 
         shared.require_library()
         index, by_path = credited()
         song = by_path.get(path)
         if song is None:
-            return {"people": [], "more": [], "artist": None}
+            return {"people": [], "more": [], "artist": None, "artists": [], "facts": {}}
         tags = song.track.get("tags") or {}
         people = [{"name": name, "roles": roles, "songs": len(index[key].songs) if key in index else 1, "page": artist_named(name)}
                   for key, (name, roles) in songcredits.people_of(tags).items()]
         artist = next(({"id": aid, "name": n} for n in [*(tags.get("artists") or []), *(tags.get("artist") or [])] if (aid := artist_named(n))), None)
-        return {"people": people, "artist": artist,
+        artists = [{"name": n, "songs": memo["sung"].get(sfold(n), 1), "page": artist_named(n)} for n in singers(tags)]
+        return {"people": people, "artist": artist, "artists": artists, "facts": songcredits.facts(tags),
                 "more": [{"name": m["name"], "role": m["role"], "track": song_out(by_path[m["path"]])} for m in songcredits.more_from(song, index, by_path)]}
+
+    @app.get("/api/yours/sounds")
+    def song_sounds(path: str = Query(..., max_length=MAX_PATH_CHARS, description="A song, relative to the music folder")) -> dict:
+        """How a song sounds, and songs of yours that sound alike, from your own AudioMuse-AI ({} without it)."""
+        shared.require_library()
+        by_path = credited()[1]
+        song = by_path.get(path)
+        if song is None or not shared.audiomuse.ready:
+            return {}
+        tags = song.track.get("tags") or {}
+        title, artist = ((tags.get(k) or [""])[0] for k in ("title", "artist"))
+        try:
+            return {**shared.audiomuse.sound(title, artist),
+                    "similar": [song_out(by_path[p]) for p in shared.autoplay.sounds_like(title, artist) if p in by_path and p != path][:5]}
+        except AudioMuseError:
+            return {}  # it's down: the rest of the page doesn't need it
 
     @app.get("/api/yours/credits/person")
     def person_credits(name: str = Query(..., max_length=300)) -> dict:

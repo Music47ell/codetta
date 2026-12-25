@@ -4288,41 +4288,55 @@ html.abg-paused dialog.player-sheet.ps-app::before { animation-play-state: pause
   .ps-app.now-mode .ps-cover { width: min(100cqw, 100cqh); }
   .ps-app.now-mode .ps-cover.cover-shape { width: min(100cqw, calc(100cqh * var(--ar, 1))); }
 }
-/* The player is one screen, and the cards about the song are below it: the first one's top shows, so you know.
-   (With Lyrics or Up next open there are no cards, and the screen's box is out of the way of their layout.) */
+/* The player is one screen, and Learn more is below it: a small arrow at the bottom says so.
+   (With Lyrics or Up next open there's no Learn more, and the screen's box is out of the way of their layout.) */
 .ps-screen { display: contents; }
 .ps-cards { display: none; }
 .ps-app.now-mode .sheet-body { overflow-y: auto; overscroll-behavior: contain; gap: 0; padding-bottom: 0; scrollbar-width: none; }
 .ps-app.now-mode .sheet-body::-webkit-scrollbar { display: none; }
-.ps-app.now-mode .ps-screen { display: flex; flex-direction: column; justify-content: space-between; gap: 16px; flex: 0 0 auto; padding-bottom: 22px; }
+.ps-app.now-mode .ps-screen { display: flex; flex-direction: column; justify-content: space-between; gap: 16px; flex: 0 0 auto; padding-bottom: max(6px, env(safe-area-inset-bottom)); }
 @media (min-height: 521px) {
   .ps-app.now-mode .ps-screen { flex-basis: 100%; }
-  .ps-app.now-mode.has-cards .ps-screen { flex-basis: calc(100% - 56px); padding-bottom: 16px; }
 }
-.ps-app.now-mode.has-cards .ps-cards { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; max-width: none; margin-inline: -10px; padding-bottom: max(24px, env(safe-area-inset-bottom)); }
-.sc-card { padding: 16px 18px; border-radius: 20px; background: rgba(255, 255, 255, 0.09); overflow: hidden; }
-.sc-card h3 { margin: 0 0 6px; font-size: 18px; font-weight: 750; letter-spacing: -0.01em; }
-.sc-person { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; padding: 6px 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.ps-learn { display: none; }
+.ps-app.now-mode .ps-learn { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; align-self: center; min-width: 120px; min-height: 44px; margin: -4px 0; padding: 0 16px; border: 0; background: none; color: rgba(255, 255, 255, 0.72); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+.ps-app.now-mode:not(.has-cards) .ps-learn { visibility: hidden; } /* its room stays, so nothing moves when it comes */
+.ps-learn:hover { color: #fff; }
+.ps-learn svg { width: 14px; height: 14px; rotate: 90deg; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.ps-app.now-mode.has-cards .ps-cards { display: block; width: 100%; max-width: 640px; min-height: 100%; margin-inline: auto; padding-bottom: max(24px, env(safe-area-inset-bottom)); }
+.sc-part { padding-top: 22px; }
+.sc-part[hidden] { display: none; }
+.sc-part h3 { margin: 0 0 4px; font-size: 13px; font-weight: 600; color: var(--muted); }
+.sc-person { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 60px; padding: 8px 0; border: 0; background: none; color: inherit; font: inherit; text-align: start; }
+button.sc-person { cursor: pointer; }
 .sc-person + .sc-person { border-top: 1px solid var(--rule); }
 .sc-text { flex: 1; min-width: 0; }
-.sc-text b, .sc-tile b { display: block; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.sc-text > span, .sc-tile > span:last-child { display: block; font-size: 13.5px; line-height: 1.35; color: var(--muted); }
+.sc-text b { display: block; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sc-text > span { display: block; font-size: 13.5px; line-height: 1.35; color: var(--muted); }
+.sc-play .sc-text > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sc-count { flex: none; font-size: 13px; color: var(--muted); }
 .sc-person > svg { flex: none; width: 17px; height: 17px; fill: none; stroke: var(--muted); stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.sc-btn { position: relative; flex: none; height: 34px; padding: 0 14px; border: 0; border-radius: 17px; background: rgba(255, 255, 255, 0.12); color: inherit; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+.sc-btn:hover { background: rgba(255, 255, 255, 0.2); }
+.sc-btn::after { content: ""; position: absolute; inset: -5px 0; } /* 44px to a finger */
 .sc-more { min-height: 44px; padding: 0; border: 0; background: none; color: var(--muted); font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; }
 .sc-more:hover { color: var(--text); }
 .sc-art { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 7px; overflow: hidden; background: var(--hover); }
 .sc-art img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .sc-art svg { width: 45%; height: 45%; fill: none; stroke: var(--faint); stroke-width: 1.5; }
-.sc-shelf { display: flex; align-items: flex-start; gap: 12px; margin: 4px -18px 0; padding: 0 18px; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity; scroll-padding: 18px; scrollbar-width: none; }
-.sc-shelf::-webkit-scrollbar { display: none; }
-.sc-tile { flex: none; width: 136px; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; scroll-snap-align: start; }
-.sc-tile .sc-art { width: 136px; height: 136px; margin-bottom: 8px; border-radius: 10px; }
-.sc-artist { display: flex; flex-direction: column; padding-top: 0; }
-.sc-artist h3 { margin: 14px 0 2px; font-size: 22px; font-weight: 800; }
-.sc-pic { width: calc(100% + 36px); height: 210px; margin-inline: -18px; object-fit: cover; object-position: center 25%; }
+.sc-tiles { display: flex; gap: 10px; }
+.sc-tiles:empty { display: none; }
+.sc-tile { flex: 0 1 calc((100% - 20px) / 3); min-width: 0; padding: 10px 14px; border-radius: 12px; background: rgba(255, 255, 255, 0.08); }
+.sc-tile b { display: block; font-size: 20px; font-weight: 700; line-height: 1.25; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sc-tile span { font-size: 13px; color: var(--muted); }
+.sc-mood { margin: 10px 0 0; font-size: 15px; }
+.sc-facts { margin: 4px 0 0; display: grid; gap: 10px; font-size: 15px; }
+.sc-facts > div { display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 12px; }
+.sc-facts dt { color: var(--muted); }
+.sc-facts dd { margin: 0; overflow-wrap: anywhere; }
+.sc-who { display: flex; align-items: center; gap: 14px; padding: 8px 0 12px; }
+.sc-who b { flex: 1; min-width: 0; font-size: 18px; font-weight: 700; overflow-wrap: anywhere; }
 .sc-bio { margin: 0; font-size: 15px; line-height: 1.5; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 5; line-clamp: 5; overflow: hidden; }
-.sc-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .sc-from { display: inline-flex; align-items: center; min-height: 44px; font-size: 13px; color: var(--muted); }
 .sc-from[hidden] { display: none; }
 .sc-album { margin: 16px 0 2px; font-size: 14px; font-weight: 600; color: var(--muted); }
@@ -4385,8 +4399,7 @@ html.abg-paused dialog.player-sheet.ps-app::before { animation-play-state: pause
   .ps-app.now-mode .sheet-head { padding-top: max(2px, env(safe-area-inset-top)); }
   .ps-app.now-mode .sheet-head .icon-btn { margin-block: -4px; }
   .ps-app.now-mode .sheet-body { padding-top: 0; }
-  .ps-app.now-mode .ps-screen { gap: 8px; padding-bottom: max(10px, env(safe-area-inset-bottom)); }
-  .ps-app.now-mode.has-cards .ps-screen { padding-bottom: 10px; }
+  .ps-app.now-mode .ps-screen { gap: 8px; padding-bottom: max(2px, env(safe-area-inset-bottom)); }
   .ps-app.now-mode .ps-top { gap: 16px; }
   .ps-app.now-mode .ps-controls .ps-btn { width: 56px; height: 56px; }
   .ps-app.now-mode .ps-controls .ps-btn svg { width: 32px; height: 32px; }
@@ -6678,3 +6691,11 @@ button.ibx-open { cursor: pointer; }
 .flat-rows .ibx-more .link-btn { text-align: start; overflow-wrap: anywhere; }
 #health-foot .btn.small:not(.primary) { border: 0; box-shadow: none; background: var(--hover); font-weight: 600; }
 #health-foot .btn.small:not(.primary):hover { background: color-mix(in oklab, var(--text) 12%, transparent); }
+/* Library health: the songs that credit nobody, and filling them in. */
+.credits-fill { display: flex; align-items: center; gap: 14px; margin: 14px 0 0; padding: 12px 0; border-block: 1px solid var(--rule); }
+.credits-fill > div { flex: 1; min-width: 0; }
+.credits-fill b { display: block; font-weight: 600; }
+.credits-fill span { display: block; font-size: 13.5px; line-height: 1.4; color: var(--muted); }
+.credits-fill progress { display: block; width: 100%; height: 4px; margin-top: 8px; }
+.credits-fill .btn { flex: none; border: 0; box-shadow: none; background: var(--hover); font-weight: 600; }
+@media (max-width: 760px) { .credits-fill .btn { min-height: 44px; } }

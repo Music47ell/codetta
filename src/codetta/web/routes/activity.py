@@ -22,9 +22,10 @@ def register(app, shared) -> None:
     library = shared.library
     require_library = shared.require_library
 
-    def apply_per_file(per_file: dict[str, dict], message: str) -> tuple[list[str], list[dict]]:
+    def apply_per_file(per_file: dict[str, dict], message: str, source: str = "") -> tuple[list[str], list[dict]]:
         """Write different tag changes to each file (safe writes, a few at once) and log them as
-        one undoable activity entry. Returns (files done, failures)."""
+        one undoable activity entry. Returns (files done, failures). ``source``: "musicbrainz" when the
+        values are its own, so a later refresh doesn't take them for edits by hand."""
         undo_files: dict = {}
 
         def one(item):
@@ -64,6 +65,7 @@ def register(app, shared) -> None:
             ok=not failed, files=done + [f["path"] for f in failed],
             changes=[{"key": k, "old": shown("before", k), "new": shown("after", k)} for k in keys],
             errors=failed, undo={"type": "tags", "files": undo_files} if undo_files else None,
+            extra={"source": source} if source else None,
         )
         lib_index.mark_dirty(done)
         return done, failed

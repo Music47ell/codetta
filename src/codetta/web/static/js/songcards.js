@@ -1,29 +1,33 @@
-// The cards under the player: scroll down for who made the song (tap someone for everything they made that you
-// have), more songs by the same people, and the artist. From the files' own tags; only the artist's bio may come
-// from Wikipedia, as on their page, and only once you've scrolled.
-// Server: routes/listening.py ``song_credits``, core/songcredits.py.
+// Learn more, under the player: who made the song (tap someone for everything they made that you have), how it
+// sounds, songs that sound alike, more by the same people, the release, and the artist. Flat rows, like the Inbox.
+// From the files' own tags, and your own AudioMuse-AI if you have one; only the artist's bio may come from
+// Wikipedia, as on their page. Those two are asked only once you look.
+// Server: routes/listening.py ``song_credits`` and ``song_sounds``, core/songcredits.py.
 // Part of Codetta's page; app.js is the entry point (see the note at its top).
 
-import { $, ask, closeDialog, h, icon, setKids } from "./dom.js";
+import { $, ask, closeDialog, h, icon, reducedMotion, setKids } from "./dom.js";
 import { api } from "./api.js";
 import { t as tr } from "./i18n.js";
-import { THUMB, TILE, first, plural } from "./state.js";
+import { THUMB, first, plural } from "./state.js";
 import { YOURS, navigate } from "./browse.js";
 import { artUrlFor } from "./editor.js";
-import { artistAvatar, artistPhoto } from "./artists.js";
+import { artistAvatar } from "./artists.js";
 import { aboutOf } from "./artistpage.js";
 import { playHere } from "./player.js";
 
-const ROLE = { composer: "Composer", writer: "Writer", lyricist: "Lyricist", producer: "Producer", arranger: "Arranger", conductor: "Conductor",
+const ROLE = { artist: "Artist", composer: "Composer", writer: "Writer", lyricist: "Lyricist", producer: "Producer", arranger: "Arranger", conductor: "Conductor",
   remixer: "Remixer", mixer: "Mixer", djmixer: "DJ mixer", engineer: "Engineer" };
 const DID = { composer: "{name} wrote it", writer: "{name} wrote it", lyricist: "{name} wrote the words", producer: "{name} produced it",
   arranger: "{name} arranged it", conductor: "{name} conducted it", remixer: "{name} remixed it", mixer: "{name} mixed it", djmixer: "{name} mixed it",
   engineer: "{name} engineered it" };
-const FEW = 4; // people shown before "Show all"
+const FEW = 5; // people shown before "Show all"
+const ENERGY = { low: "Low", medium: "Medium", high: "High" };
+const MOOD = { danceable: "Danceable", aggressive: "Aggressive", happy: "Happy", party: "Party", relaxed: "Relaxed", sad: "Sad" };
 const KEEP = 2 * 60 * 1000;
 
 const known = new Map(); // song -> its credits, or a Promise of them
-const sc = { host: null, body: null, path: null, about: null }; // about: asks for the artist's bio, once
+const sounds = new Map(); // song -> how it sounds
+const sc = { host: null, body: null, button: null, path: null, later: [], goal: null }; // later: what's asked for once you scroll down
 
 function creditsOf(path) {
   if (!known.has(path)) {
@@ -43,10 +47,31 @@ const roles = (list) => list.map((r) => tr(ROLE[r] || r)).join(", ");
 const cover = (t, size) => h("span", { class: "sc-art" }, t.art ? h("img", { src: artUrlFor(t, size), alt: "", loading: "lazy", decoding: "async" }) : icon("note"));
 const leave = (key) => { closeDialog($("#player-dialog")); navigate(key); };
 
-const personRow = (p) => h("button", { class: "sc-person", type: "button", onclick: () => openPerson(p.name) },
-  artistAvatar({ name: p.name }, 42, { picture: !!p.page }), // a picture only for artists of yours: nobody else is looked up
-  h("span", { class: "sc-text" }, h("b", { dir: "auto", translate: "no" }, p.name), h("span", { translate: "no" }, roles(p.roles))),
-  p.songs > 1 ? h("span", { class: "sc-count" }, plural(p.songs, "song")) : null, icon("chevron"));
+/** Someone on the song. The people it credits open everything they made; an artist with only their name on it, their page. */
+const personRow = (p) => {
+  const go = p.credited ? () => openPerson(p.name) : p.page ? () => leave(`${YOURS}artist:${p.page}`) : null;
+  return h(go ? "button" : "div", { class: "sc-person", type: go ? "button" : null, onclick: go },
+    artistAvatar({ name: p.name }, 42, { picture: !!p.page }), // a picture only for artists of yours: nobody else is looked up
+    h("span", { class: "sc-text" }, h("b", { dir: "auto", translate: "no" }, p.name), h("span", { translate: "no" }, roles(p.roles))),
+    p.songs > 1 ? h("span", { class: "sc-count" }, plural(p.songs, "song")) : null, go ? icon("chevron") : null);
+};
+
+/** The song's artists first, then everyone it credits; one row for someone who's both. */
+function everyone(d) {
+  const out = new Map((d?.artists || []).map((a) => [a.name.toLowerCase(), { ...a, roles: ["artist"], credited: false }]));
+  for (const p of d?.people || []) {
+    const was = out.get(p.name.toLowerCase());
+    out.set(p.name.toLowerCase(), { ...p, page: p.page || was?.page, songs: Math.max(p.songs, was?.songs || 0), roles: [...(was?.roles || []), ...p.roles], credited: true });
+  }
+  return [...out.values()];
+}
+
+/** A song of yours in a list, with its own Play. */
+const songRow = (t, says) => h("div", { class: "sc-person sc-play" }, cover(t, THUMB),
+  h("span", { class: "sc-text" }, h("b", { dir: "auto", translate: "no" }, first(t, "title") || t.name), h("span", { dir: "auto", translate: "no" }, says)),
+  h("button", { class: "sc-btn", type: "button", "aria-label": tr("Play {name}", { name: first(t, "title") || t.name }), onclick: () => play(t) }, "Play"));
+
+const section = (title, ...what) => h("section", { class: "sc-part" }, h("h3", {}, title), ...what);
 
 /** In a window over the player: everyone on this song. */
 function openEveryone(t, people) {
@@ -82,53 +107,97 @@ function play(t) {
 function artistCard(a) {
   const text = h("p", { class: "sc-bio", dir: "auto" });
   const from = h("a", { class: "sc-from", target: "_blank", rel: "noopener noreferrer", hidden: true }, "From Wikipedia");
-  const card = h("section", { class: "sc-card sc-artist" },
-    h("img", { class: "sc-pic", alt: "", loading: "lazy", decoding: "async", src: artistPhoto(a, 400),
-      onerror: (e) => { e.currentTarget.remove(); card.classList.add("no-pic"); } }),
-    h("h3", { dir: "auto", translate: "no" }, a.name), text,
-    h("div", { class: "sc-foot" }, h("button", { class: "sc-more", type: "button", onclick: () => leave(`${YOURS}artist:${a.id}`) }, "Go to artist"), from));
-  sc.about = () => {
-    sc.about = null;
-    aboutOf(a.id).then((d) => {
-      if (!d?.bio || !card.isConnected) return;
-      text.textContent = d.bio.text;
-      text.lang = d.bio.lang || "";
-      from.href = d.bio.url;
-      from.hidden = false;
-    });
-  };
+  const card = section("About the artist",
+    h("div", { class: "sc-who" }, artistAvatar({ name: a.name }, 64, { picture: true }), h("b", { dir: "auto", translate: "no" }, a.name),
+      h("button", { class: "sc-btn", type: "button", onclick: () => leave(`${YOURS}artist:${a.id}`) }, "Go to artist")), text, from);
+  sc.later.push(() => aboutOf(a.id).then((d) => {
+    if (!d?.bio || !card.isConnected) return;
+    text.textContent = d.bio.text;
+    text.lang = d.bio.lang || "";
+    from.href = d.bio.url;
+    from.hidden = false;
+  }));
   return card;
 }
 
+/** "2005-04-04" -> "April 4, 2005" the way your language writes it; a year or a month stays as short as it is. */
+function dateText(s) {
+  const [, y, m, d] = /^(\d{4})(?:-(\d\d))?(?:-(\d\d))?/.exec(s) || [];
+  if (!y || !m || m === "00") return y || s;
+  const at = new Date(Date.UTC(+y, m - 1, d > 0 ? +d : 1));
+  return Number.isNaN(+at) ? y : at.toLocaleDateString(document.documentElement.lang || undefined, { timeZone: "UTC", year: "numeric", month: "long", ...(d > 0 ? { day: "numeric" } : {}) });
+}
+
+/** BPM and key as the file has them; energy and mood as AudioMuse-AI heard them. Nothing known: not there at all. */
+function soundPart(facts) {
+  const tile = (big, small) => h("div", { class: "sc-tile" }, h("b", {}, big), h("span", {}, small));
+  const tiles = h("div", { class: "sc-tiles" }, facts.bpm ? tile(String(facts.bpm), "BPM") : null, facts.key ? tile(facts.key, "Key") : null);
+  const mood = h("p", { class: "sc-mood", hidden: true });
+  const part = section("How it sounds", tiles, mood);
+  part.hidden = !tiles.children.length;
+  const alike = section("Sounds like this");
+  alike.hidden = true;
+  const path = sc.path;
+  sc.later.push(async () => {
+    if (!sounds.has(path)) {
+      sounds.set(path, api("GET", `/api/yours/sounds?path=${encodeURIComponent(path)}`).catch(() => { sounds.delete(path); return {}; }));
+      if (sounds.size > 60) sounds.delete(sounds.keys().next().value);
+    }
+    const d = await sounds.get(path);
+    if (!part.isConnected) return;
+    if (d.energy) tiles.append(tile(tr(ENERGY[d.energy]), "Energy"));
+    if (d.moods?.length) { mood.textContent = d.moods.map((m) => tr(MOOD[m])).join(" \u00b7 "); mood.hidden = false; }
+    part.hidden = !tiles.children.length && mood.hidden;
+    if (d.similar?.length) { alike.append(...d.similar.map((t) => songRow(t, first(t, "artist")))); alike.hidden = false; }
+  });
+  return [part, alike];
+}
+
 function draw(t, d) {
-  sc.about = null;
-  const people = d?.people || [], more = d?.more || [];
-  setKids(sc.host,
-    people.length ? h("section", { class: "sc-card" }, h("h3", {}, "Credits"), people.slice(0, FEW).map(personRow),
+  sc.later = [];
+  const people = everyone(d), more = d?.more || [], facts = d?.facts || {};
+  const line = (label, text) => (text ? h("div", {}, h("dt", {}, label), h("dd", { dir: "auto", translate: "no" }, text)) : null);
+  const release = [line("Album", facts.album), line("Released", facts.released && dateText(facts.released)), line("Label", facts.label), line("Genre", facts.genres?.join(", "))].filter(Boolean);
+  setKids(sc.host, d ? [
+    people.length ? section("Who made it", people.slice(0, FEW).map(personRow),
       people.length > FEW ? h("button", { class: "sc-more", type: "button", onclick: () => openEveryone(t, people) }, `Show all ${people.length}`) : null) : null,
-    more.length ? h("section", { class: "sc-card" }, h("h3", {}, "More from these people"),
-      h("div", { class: "sc-shelf" }, more.map((m) => h("button", { class: "sc-tile", type: "button", onclick: () => play(m.track) },
-        cover(m.track, TILE), h("b", { dir: "auto", translate: "no" }, first(m.track, "title") || m.track.name),
-        h("span", { dir: "auto", translate: "no" }, tr(DID[m.role] || "{name}", { name: m.name })))))) : null,
-    d?.artist ? artistCard(d.artist) : null);
-  $("#player-dialog").classList.toggle("has-cards", !!sc.host.children.length);
+    ...soundPart(facts),
+    more.length ? section("More from these people", more.slice(0, FEW).map((m) => songRow(m.track,
+      [tr(DID[m.role] || "{name}", { name: m.name }), first(m.track, "artist")].filter(Boolean).join(" \u00b7 ")))) : null,
+    release.length ? section("The release", h("dl", { class: "sc-facts" }, release)) : null,
+    d.artist ? artistCard(d.artist) : null] : null);
+  $("#player-dialog").classList.toggle("has-cards", !!(people.length || release.length));
   scrolled();
+}
+
+const go = () => sc.body.scrollTo({ top: sc.goal(), behavior: reducedMotion() ? "auto" : "smooth" });
+
+/** Glide to Learn more, or back up to the player. A finger or the wheel takes over. */
+export function glide(down) {
+  sc.goal = down ? () => Math.min(sc.host.offsetTop - sc.body.offsetTop, sc.body.scrollHeight - sc.body.clientHeight) : () => 0;
+  go();
 }
 
 /** Past the cover, the song's name and Play stay on top. */
 function scrolled() {
   const top = sc.body.scrollTop;
-  $("#player-dialog").classList.toggle("ps-scrolled", $("#player-dialog").classList.contains("now-mode") && top > sc.body.clientHeight * 0.5);
-  if (top > 8) sc.about?.();
+  const d = $("#player-dialog"), was = d.classList.contains("ps-scrolled");
+  const now = d.classList.toggle("ps-scrolled", d.classList.contains("now-mode") && top > sc.body.clientHeight * 0.5);
+  if (sc.goal && Math.abs(top - sc.goal()) < 2) sc.goal = null;
+  if (sc.goal && was !== now) requestAnimationFrame(() => { if (sc.goal) go(); }); // the bar coming in stops a glide on an iPhone: go on
+  if (top > 8) for (const ask1 of sc.later.splice(0)) ask1();
 }
 
-/** Set up once, with the player: ``host`` holds the cards, ``body`` scrolls. */
+/** Set up once, with the player: ``host`` holds the page, ``body`` scrolls. Returns the arrow that leads there. */
 export function setupSongCards(host, body) {
   sc.host = host; sc.body = body;
   body.addEventListener("scroll", scrolled, { passive: true });
+  for (const ev of ["touchstart", "wheel"]) body.addEventListener(ev, () => { sc.goal = null; }, { passive: true });
+  return h("button", { class: "ps-learn", type: "button",
+    onclick: () => glide(true) }, h("span", {}, "Learn more"), icon("chevron"));
 }
 
-/** The cards for the song that's playing. The last song's stay until this one's are here, so nothing jumps. */
+/** Learn more for the song that's playing. The last song's stay until this one's are here, so nothing jumps. */
 export async function showSongCards(t) {
   scrolled();
   if (sc.path === t.path) return;

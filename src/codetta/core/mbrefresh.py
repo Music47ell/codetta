@@ -80,7 +80,7 @@ def hand_edits(entries: list[dict], undone: set[int], paths: Iterable[str]) -> d
     wanted = set(paths)
     out: dict[str, set[str]] = {}
     for e in entries:
-        if e.get("id") in undone or e.get("kind") == "undo":
+        if e.get("id") in undone or e.get("kind") == "undo" or e.get("source") == "musicbrainz":
             continue
         written = {p: k for p, k in _tag_keys(e.get("undo")).items() if p in wanted}
         if e.get("kind") == "musicbrainz":

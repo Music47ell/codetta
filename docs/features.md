@@ -711,10 +711,16 @@ or **Off**. **Player colours**, below it, does the same for the full player.
 **Popular songs.** With the **Popular songs** connection on (Settings → Connections), an album's most
 played songs have a star beside them.
 
-**Scroll down in the player** for cards about the song: **Credits** (tap someone for everything they
-made that's in your library), **More from these people** (your other songs they worked on) and the
-artist, with a bio if Wikipedia is on. The credits are your files' own tags, written by a match on
-MusicBrainz or Discogs; a song without any shows only the artist.
+**Learn more.** Tap the small arrow at the bottom of the player, or scroll down: **Who made it** (tap
+someone for everything they made that's in your library), **How it sounds**, **Sounds like this** (your
+songs that sound alike), **More from these people**, **The release** and the artist, with a bio if
+Wikipedia is on. Credits, BPM and key are your files' own tags; the energy, mood and similar songs come
+from your own AudioMuse-AI, if you connected one. A part with nothing to say isn't there.
+
+**Fill in credits.** Library health says how many songs you matched on MusicBrainz credit nobody.
+**Fill in** adds the writers, producers and engineers MusicBrainz has for them, about an album every
+few seconds, in the background. Only the credit tags are written, and only in songs without any;
+Activity can undo each album.
 
 **Song credits.** Long-press or right-click a song and choose **Song credits** for who performed,
 wrote, produced, engineered, mixed, arranged and remixed it, as far as its tags say.
