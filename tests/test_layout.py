@@ -3247,3 +3247,17 @@ def test_your_links_sit_under_your_name(page):
         assert b["width"] >= 43.5 and b["height"] >= 43.5
         assert b["x"] >= card["x"] and b["x"] + b["width"] <= card["x"] + card["width"] + 0.5
         assert b["y"] + b["height"] <= card["y"] + card["height"] + 0.5
+    # Not for everyone: one switch puts them away, and back again as they were.
+    page.evaluate("() => document.querySelector('#open-settings').click()")
+    if page.layout == "phone":
+        page.locator("#set-nav-list button", has_text="General").click()
+    switch = page.locator("#set-links .set-row")
+    switch.click()
+    expect(field("musicbrainz")).to_be_hidden()
+    shot(page, "links-off")
+    page.evaluate("() => document.querySelector('#account-btn').click()")
+    expect(links).to_have_count(0)
+    expect(page.locator("#cc-links-add")).to_be_hidden()
+    switch.evaluate("(el) => el.click()")
+    expect(field("musicbrainz")).to_have_value("ann b")
+    expect(links).to_have_count(5)

@@ -61,7 +61,7 @@ const dialog = () => $("#settings-dialog");
 
 // ---- Small pieces ----------------------------------------------------------------------------------
 
-function row(title, sub, control, { keys = "" } = {}) {
+export function row(title, sub, control, { keys = "" } = {}) {
   // A switch's row is its label: the whole row toggles it (a big target on phones) and names it for screen readers.
   const tag = control?.tagName === "INPUT" ? "label" : "div";
   return h(tag, { class: "switch-row set-row", "data-keys": keys },
@@ -86,7 +86,7 @@ function pickOne(name, options, value, onPick) {
   return box;
 }
 
-function toggle(on, onChange) {
+export function toggle(on, onChange) {
   const input = h("input", { type: "checkbox", role: "switch", checked: on });
   input.addEventListener("change", () => onChange(input.checked));
   return input;

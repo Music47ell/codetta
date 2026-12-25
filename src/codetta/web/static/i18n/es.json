@@ -4639,6 +4639,8 @@
   "Add links": "Añadir enlaces",
   "Your links": "Tus enlaces",
   "{name} name or link": "Nombre o enlace de {name}",
-  "That isn't a {name} name or link": "Eso no es un nombre ni un enlace de {name}"
+  "That isn't a {name} name or link": "Eso no es un nombre ni un enlace de {name}",
+  "Show links": "Mostrar enlaces",
+  "Your profiles on music sites, under your name": "Tus perfiles en webs de música, debajo de tu nombre"
  }
 }

@@ -682,7 +682,8 @@ you cancel, open a result, or tap Search again with nothing typed.
 **Your links.** Put your profiles on MusicBrainz, ListenBrainz, Rate Your
 Music, Album of the Year and Discogs under your name in the account panel:
 type your name there, or paste a link, in **Settings → General → Your links**.
-They're only links, and each person in your household has their own.
+They're only links, and each person in your household has their own. Not for
+you? **Show links** there turns them off.
 
 ## Sort your albums and songs
 

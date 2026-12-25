@@ -3681,7 +3681,8 @@ dialog.settings::backdrop { background: var(--bg); }
 .cc-links svg.wide, .link-row svg.wide { width: 27px; }
 .cc-links svg .line, .link-row svg .line { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .cc-links svg .bold, .link-row svg .bold { stroke: currentColor; stroke-width: 0.45; }
-.link-row { display: grid; grid-template-columns: 28px minmax(0, 1fr); align-items: center; column-gap: 12px; }
+#set-links > .set-row + .link-row { border-top: 1px solid var(--rule); }
+.link-row:not([hidden]) { display: grid; grid-template-columns: 28px minmax(0, 1fr); align-items: center; column-gap: 12px; }
 .link-row label { display: grid; place-items: center; color: var(--muted); }
 .link-row .field-error { grid-column: 2; margin-top: 6px; }
 .conn-toggle.cc-settings { justify-content: flex-start; }
