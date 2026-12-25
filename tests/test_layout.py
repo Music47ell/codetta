@@ -235,6 +235,13 @@ def test_a_right_click_menu_opens_over_the_player(page):
         assert covered(item) == "", item.inner_text()
 
 
+def test_two_quick_taps_dont_zoom_the_page(page):
+    """Only pinching does; and what you drag by a handle still keeps the page still."""
+    assert page.evaluate("getComputedStyle(document.documentElement).touchAction") == "manipulation"
+    assert page.evaluate("""() => { const g = document.body.appendChild(Object.assign(document.createElement("button"), { className: "reorder-grip" }));
+      const is = getComputedStyle(g).touchAction; g.remove(); return is; }""") == "none"
+
+
 def test_the_last_song_scrolls_clear_of_the_player(page):
     select_a_song(page)  # the most in the way it gets: player and selection bar
     last = page.locator(".track-row:not(.head)").last

@@ -109,6 +109,10 @@ All notable changes to Codetta. Versions follow [Semantic Versioning](https://se
 
 - **Quicker everywhere, above all on a phone.** In a library of 5,000 songs, the Songs page draws ten times faster, and tapping a song there answers in a fifth of a second instead of one and a half. Home downloads less, and mix covers are ready before you open it.
 
+## Unreleased
+
+- **Fix: two quick taps zoomed the page in** on a phone, in the installed app too. They're just two taps now. Pinching still zooms.
+
 ## 0.25.2 (2026-12-25)
 
 - **Snow settles on the player.** With the holiday look and its snow on (the wreath at the bottom of Settings → About), a little snow gathers along the top of the player, and on "Resume playing from". It stops at a thin layer. Don't want it? **Shovel the player**, beside the snow's own switch.
