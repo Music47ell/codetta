@@ -4628,6 +4628,12 @@
   "Keep as one album": "Mantener como un solo álbum",
   "When some songs show up as a separate album: gives every song here the same album tags (you see every change first)": "Cuando algunas canciones aparecen como otro álbum: da a todas las de aquí las mismas etiquetas de álbum (verás cada cambio antes)",
   "Gives every song here the album tags most of them have, so Codetta and your music apps show one album.": "Da a todas las canciones de aquí las etiquetas de álbum que tiene la mayoría, para que Codetta y tus apps de música muestren un solo álbum.",
-  "These songs are one album already. Nothing to change.": "Estas canciones ya son un solo álbum. No hay nada que cambiar."
+  "These songs are one album already. Nothing to change.": "Estas canciones ya son un solo álbum. No hay nada que cambiar.",
+  "Link a genre": "Enlazar un género",
+  "Your genres": "Tus géneros",
+  "For more:": "Para más:",
+  "**bold**": "**negrita**",
+  "*italic*": "*cursiva*",
+  "Genres you have are linked by themselves, the first time you name them.": "Los géneros que tienes se enlazan solos la primera vez que los nombras."
  }
 }

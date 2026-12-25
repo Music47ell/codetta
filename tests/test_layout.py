@@ -2171,6 +2171,49 @@ def test_what_the_play_modes_are_is_always_said(page):
     assert pill.count() == 0
 
 
+def test_a_genres_description_links_to_other_genres(page):
+    """The way down to a genre, links in its text, and picking a genre while writing one's own."""
+    page.route("**/api/genres/info*", lambda r: r.fulfill(json={"own": "", "wiki": False, "bio": {
+        "text": "Dark plugg is a subgenre of Plugg.", "url": "https://en.wikipedia.org", "lang": "en",
+        "parts": [{"t": "Dark plugg is a subgenre of "}, {"t": "Plugg", "genre": "Plugg"}, {"t": "."}]}}))
+    page.route("**/api/tags/genres", lambda r: r.fulfill(json={"genres": ["Hip-Hop", "Dark Plugg", "Plugg", "Jazz"]}))
+
+    def genre(route):
+        res = route.fetch(url=route.request.url.split("?")[0] + "?view=genre&genre=test")
+        node = {"songs": 1, "covers": []}
+        here = {**node, "name": "Dark Plugg", "here": True, "kids": []}
+        tree = {**node, "name": "Hip-Hop", "root": True, "rest": [], "kids": [{**node, "name": "Trap", "via": True, "kids": [
+            {**node, "name": "Plugg", "kids": [here]}]}]}
+        route.fulfill(response=res, json={**res.json(), "name": "Dark Plugg", "part_of": "Hip-Hop", "tree": tree})
+    page.route("**/api/yours?view=genre&*", genre)
+    page.evaluate("() => { location.hash = '#yours/genre/Dark%20Plugg'; }")
+    path = page.locator(".genre-part-of")
+    path.wait_for()
+    assert "".join(path.inner_text().split()) == "Hip-Hop›Trap›Plugg"
+    assert path.locator("a").all_inner_texts() == ["Hip-Hop", "Plugg"]  # no songs of Trap here: only its name
+    link = page.locator(".artist-bio-text a.genre-link")
+    link.wait_for()
+    assert link.get_attribute("href") == path.locator("a").last.get_attribute("href")
+    shot(page, "genre-links")
+    page.get_by_role("button", name="Write your own text for this genre").click()
+    box = page.locator(".genre-own-input")
+    box.fill("A child of ")
+    page.get_by_role("button", name="Link a genre").click()
+    page.keyboard.type("pl")
+    picks = page.locator(".genre-link-picks .album-tag")
+    picks.first.wait_for()
+    page.wait_for_function("() => document.querySelectorAll('.genre-link-picks .album-tag').length === 2")
+    assert picks.all_inner_texts() == ["Plugg", "Dark Plugg"]
+    small = page.viewport_size["width"] <= 760
+    area = rect(page.locator(".genre-own-edit"))
+    for b in picks.all():
+        r = rect(b)
+        assert r["left"] >= area["left"] - 1 and r["right"] <= area["right"] + 1 and (not small or r["bottom"] - r["top"] >= 43.5)
+    shot(page, "genre-link-picks")
+    page.keyboard.press("Enter")
+    assert box.input_value() == "A child of [[Plugg]]" and not picks.count()
+
+
 @pytest.mark.parametrize("view", ["genre/test", "family/Hip-Hop"])
 def test_a_genres_buttons_are_one_tidy_group(page, view):
     """Play, Shuffle and the page's tools together under the counts, with room above and below, then the bio."""

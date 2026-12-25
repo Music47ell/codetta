@@ -596,6 +596,14 @@ def register(app, shared) -> None:
             memo["cat"], memo["lib"] = cat, tagged_library(cat)
         return memo["lib"]
 
+    def genre_pages() -> tuple[dict[str, str], set[str]]:
+        """Every genre with a page of its own (key -> name), and which of them are only a family's page."""
+        lib = library_now()
+        own = {g["key"]: g["name"] for g in lib["genres"]}
+        fams = {f["key"]: f["name"] for f in lib["families"] if f["key"] not in own}
+        return {**own, **fams}, set(fams)
+    shared.genre_pages = genre_pages  # a genre's description links to them (routes/artists.py)
+
     def artist_pages() -> dict:
         """Home's artist pages (core/artistpages.py), worked out once per catalogue."""
         from codetta.core import artistpages

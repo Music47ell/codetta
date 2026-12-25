@@ -25,6 +25,7 @@ import { statsHead, statsQuery } from "./stats.js";
 import { activityHead, activityQuery } from "./activitypage.js";
 import { appMode, onLayoutChange } from "./appmode.js";
 import { festiveHello } from "./festive.js";
+import { descriptionParts, genrePath, linkHelper } from "./genretext.js";
 import { scrubber } from "./scrubber.js";
 import { openMixMaker } from "./mixmaker.js";
 import { openSmartEditor } from "./smartlists.js";
@@ -588,8 +589,7 @@ export function yoursHead(f) {
     const others = (y.spellings || []).filter((s) => s.name !== f.name);
     return h("div", { class: "yours-head" }, h("h1", { dir: "auto", translate: "no" }, f.name),
       h("p", {}, y.albums.length ? `${songs} · ${plural(y.albums.length, "album")}` : songs),
-      y.partOf ? h("p", { class: "genre-part-of" }, h("a", { href: hashFor(yoursKey("family", y.partOf)) },
-        icon("layers"), tr("Part of {family}", { family: y.partOf }))) : null,
+      y.partOf ? genrePath(y.tree, y.partOf) : null,
       others.length ? h("p", { class: "hint genre-spellings" },
         tr("Also spelled {names} in some files. They're shown together here, and Rename can write one spelling to all of them.",
           { names: others.map((s) => `“${s.name}”`).join(", ") })) : null,
@@ -687,7 +687,8 @@ function genreBio(name) {
     setKids(slot,
       text ? h("div", { class: "artist-bio bio-card" },
         bioTop("About", !!bio),
-        h("p", { class: `artist-bio-text${showOwn ? " own" : ""}`, dir: "auto", lang: bio ? bio.lang : null }, text),
+        h("p", { class: `artist-bio-text${showOwn ? " own" : ""}`, dir: "auto", lang: bio ? bio.lang : null },
+          descriptionParts(showOwn ? d.own_parts : bio.parts, text)),
         h("p", { class: "artist-bio-foot" },
           h("button", { class: "btn artist-bio-more", type: "button", "aria-expanded": "false", onclick: (e) => {
             const open = slot.classList.toggle("bio-open");
@@ -735,7 +736,7 @@ function genreBio(name) {
       } catch (err) { toast(err.message, "error"); btn.disabled = false; }
     };
     setKids(linkLine);
-    setKids(slot, h("div", { class: "genre-own-edit" }, box,
+    setKids(slot, h("div", { class: "genre-own-edit" }, box, linkHelper(box),
       h("p", { class: "hint" }, "Everyone who uses your Codetta sees this. It's never sent anywhere."),
       h("div", { class: "inbox-settings-actions" },
         own ? h("button", { class: "btn", type: "button", onclick: (e) => save("", e.currentTarget) }, "Remove your text") : null,

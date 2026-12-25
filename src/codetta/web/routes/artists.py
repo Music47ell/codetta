@@ -323,15 +323,30 @@ def register(app, shared) -> None:
         """A genre's bio in Your music: your own text (kept on this server) and Wikipedia's (only with the
         Wikipedia connection on). ``wiki``: you switched back to Wikipedia's for now (yours is kept)."""
         note = notes.get(name)
-        return {"bio": info.genre_bio(name, lang.split("-")[0].lower()), "own": note["text"], "wiki": note["wiki"],
-                "can": info.genre_ready()}
+        bio = info.genre_bio(name, lang.split("-")[0].lower())
+        out = {"bio": bio, "own": note["text"], "wiki": note["wiki"], "can": info.genre_ready()}
+        # Both texts as the page shows them: links to the genres they name, and your own one's Markdown.
+        if bio or note["text"]:
+            from codetta.core.genres import genre_key
+            from codetta.core.genretext import pieces
+            pages, families = shared.genre_pages()
+
+            def parts(text: str, markdown: bool) -> list[dict]:
+                return [{**p, "family": True} if p.get("genre") and genre_key(p["genre"]) in families else p
+                        for p in pieces(text, pages, name, markdown)]
+            if bio:
+                out["bio"] = {**bio, "parts": parts(bio["text"], False)}
+            if note["text"]:
+                out["own_parts"] = parts(note["text"], True)
+        return out
 
     @app.post("/api/genres/lines")
     def genre_lines(body: GenreLinesIn) -> dict:
         """A few words about each genre, for the family tree: your own text, else Wikipedia's first sentence."""
+        from codetta.core.genretext import plain
         own = {n: note["text"] for n in body.names if (note := notes.get(n))["text"] and not note["wiki"]}
         found = info.genre_lines([n for n in body.names if n not in own], body.lang.split("-")[0].lower())
-        return {"lines": {**found, **{n: {"text": t, "own": True} for n, t in own.items()}}}
+        return {"lines": {**found, **{n: {"text": plain(t), "own": True} for n, t in own.items()}}}
 
     @app.put("/api/genres/info")
     def put_genre_info(body: GenreNoteIn) -> dict:

@@ -6019,10 +6019,24 @@ html.st-scrubber .browser { padding-right: max(36px, env(safe-area-inset-right))
   .genre-foot { min-height: 44px; }
 }
 /* A genre's page: the family it's part of (core/genretree.py), a link under its counts. */
-.genre-part-of { margin-top: 4px; }
-.genre-part-of a { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; color: var(--accent); font-weight: 600; text-decoration: none; }
+.genre-part-of { margin-top: 4px; display: flex; flex-wrap: wrap; align-items: center; gap: 0 7px; font-weight: 600; color: var(--muted); }
+.genre-part-of a { display: inline-flex; align-items: center; min-height: 32px; color: var(--accent); text-decoration: none; }
+.genre-path-sep { color: var(--faint); font-weight: 400; }
+@media (max-width: 760px) { .genre-part-of a { min-height: 44px; } }
+/* Links inside a genre's description (js/genretext.js): the text's own colour, underlined in the accent. */
+.genre-link { color: inherit; text-decoration: underline; text-decoration-color: color-mix(in oklab, var(--accent) 75%, transparent);
+  text-decoration-thickness: 1.5px; text-underline-offset: 3px; }
+.genre-link:hover { color: var(--accent); }
+.genre-link:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 3px; }
+.genre-link-help { display: grid; gap: 4px; }
+.genre-link-picks { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 4px; }
+.genre-link-picks:empty { display: none; }
+.genre-link-picks .album-tag { cursor: pointer; font-family: inherit; }
+.genre-link-help code { font-size: 12px; padding: 1px 5px; border-radius: 5px; background: var(--hover); white-space: nowrap; }
+.genre-link-help > .btn { justify-self: start; }
+@media (max-width: 760px) { .genre-link-picks .album-tag { height: 44px; } .genre-link-help > .btn { min-height: 44px; } }
 .genre-part-of a:hover { text-decoration: underline; }
-.genre-part-of svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linejoin: round; }
+.genre-part-of svg { flex: none; color: var(--accent); width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linejoin: round; }
 .family-genres { margin-top: 10px; }
 /* A genre's page (js/genrepage.js): its albums in whole rows, its first songs fading out, and the family tree. */
 .genre-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 24px 20px; margin-top: 14px; }
