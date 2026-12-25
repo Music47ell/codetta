@@ -116,7 +116,7 @@ Everything Codetta does. First the whole list, a line each; tap one to read more
 - [Recreate a mix](#mixes): fresh picks today, or its own length
 - [Genres](#home-favourites-plays-genres-and-playlists), however they're spelled, and rename one everywhere
 - [Album pages](#album-pages-and-audio-quality-badges) with label, edition, release type and song credits
-- [Artist pages](#artist-pages) with bios and similar artists
+- [An Artists page](#artists), and [artist pages](#artist-pages) with bios and similar artists
 - [Top songs](#artist-pages) for every artist: what everyone plays most, or what you do
 - [Song recognition](#song-recognition-beta): Shazam a song on your phone and it comes to Codetta
 - [Rate albums and songs](#home-favourites-plays-genres-and-playlists), one to five stars
@@ -933,6 +933,12 @@ page takes it away and Codetta won't look for it again (**Bring back animated
 cover** undoes that). Music apps keep showing the still cover: the Subsonic API
 has no way to send video.
 
+## Artists
+
+**Artists**, in the sidebar and on Home, is everyone with an album, single or EP of their own in your
+library, with their pictures. Sort them by name ("The Beatles" is under B), most played or date added.
+Artists who are only guests on someone else's songs aren't listed; search finds them.
+
 ## Artist pages
 
 Tap an artist in Home or the player and they get a page of their own:
@@ -1396,6 +1402,13 @@ What needs a decision is under **Needs you**, and what's done under **Filed**.
 <p align="center">
   <img src="media/inbox.webp" alt="The inbox with four downloaded songs: three matched to their albums, one of them already in the library, one not found. Reviewing Hyperballad and writing its tags from Björk's Post" width="900">
 </p>
+
+### Listen before you file
+
+Not sure about an album yet? Tap the play button on its cover in the Inbox, or a song in its details.
+Like it: **File**. Don't: **Remove**, behind ⋯. If albums file themselves, **Hold for a listen** (⋯) keeps
+one in the Inbox until you choose **Done listening** or file it. Plays from the Inbox aren't counted
+or scrobbled, and filing an album you're listening to doesn't stop the music.
 
 ## Song recognition (beta)
 

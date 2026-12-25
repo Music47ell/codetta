@@ -298,6 +298,31 @@ def test_rename_a_genre(tmp_path):
         assert c.post("/api/genres/rename", json={"name": "Hip-Hop", "new_name": "Rap; Trap"}).status_code == 422
 
 
+def test_the_artists_page(tmp_path):
+    """#68: everyone with music of their own, by name (without "The"), plays or date added; guests aren't listed."""
+    music, engine = tmp_path / "music", MetadataEngine()
+    for rel, tags in {
+        "The Zombies/One/01.flac": {"artist": "The Zombies", "album": "One", "albumartist": "The Zombies"},
+        "Björk/Vespertine/01.flac": {"artist": "Björk", "album": "Vespertine", "albumartist": "Björk"},
+        "Björk/Homogenic/01.flac": {"artist": ["Björk", "Some Guest"], "artists": ["Björk", "Some Guest"], "album": "Homogenic", "albumartist": "Björk"},
+        "The The/Dusk/01.flac": {"artist": "The The", "album": "Dusk", "albumartist": "The The"},
+    }.items():
+        (music / rel).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(FIXTURES_DIR / "sample.flac", music / rel)
+        engine.update_tags(music / rel, {"title": rel, **tags})
+    with TestClient(create_app(Settings(music_dir=music, config_dir=tmp_path / "config", auth=False))) as c:
+        wait_for_index(c, 4)
+        ask = lambda **q: c.get("/api/yours", params={"view": "artists", **q}).json()["artists"]  # noqa: E731
+        names = lambda **q: [a["name"] for a in ask(**q)]  # noqa: E731
+        assert names() == ["Björk", "The The", "The Zombies"] and names(turned=True) == ["The Zombies", "The The", "Björk"]
+        assert (ask()[0]["albums"], ask()[0]["songs"], ask()[0]["folder"]) == (2, 2, "Björk")
+        assert c.get("/api/yours", params={"view": "artist", "album": ask()[0]["id"]}).json()["name"] == "Björk"
+        c.post("/api/played", json={"path": "The Zombies/One/01.flac"})
+        assert names(sort="played")[0] == "The Zombies" and len(names(sort="added")) == 3
+        d = c.get("/api/yours").json()
+        assert d["artists"] == 3 and d["top_artists"][0]["name"] == "The Zombies"
+
+
 def test_recently_played_albums_and_songs_newest_first(tmp_path):
     """The overview's Recently played: the last songs, and their albums once each, by latest play."""
     music = tmp_path / "music"

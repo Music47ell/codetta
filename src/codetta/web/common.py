@@ -244,7 +244,7 @@ MANAGER_ROUTES = LISTENER_ROUTES | frozenset({
     ("GET", "/api/library-care"), ("GET", "/api/library-care/preview"), ("POST", "/api/library-care/again"),
     ("POST", "/api/library-care/ignore"), ("POST", "/api/library-care/rerun"),
     ("GET", "/api/inbox"), ("POST", "/api/inbox/accept"), ("POST", "/api/inbox/accept-ready"), ("POST", "/api/inbox/dismiss"),
-    ("POST", "/api/inbox/dismiss-all"), ("POST", "/api/inbox/rematch"), ("POST", "/api/inbox/remove"), ("POST", "/api/inbox/skip"),
+    ("POST", "/api/inbox/dismiss-all"), ("POST", "/api/inbox/rematch"), ("POST", "/api/inbox/remove"), ("POST", "/api/inbox/skip"), ("GET", "/api/inbox/songs"), ("POST", "/api/inbox/hold"),
     ("GET", "/api/slskd"), ("POST", "/api/slskd/search"), ("POST", "/api/playlists/{pid}/fetch"), ("DELETE", "/api/slskd/blocklist"),
     ("DELETE", "/api/slskd/jobs/{job_id}"), ("POST", "/api/slskd/jobs/{job_id}/cancel"),
     ("GET", "/api/slskd/jobs/{job_id}/candidates/{index}/folder"), ("POST", "/api/slskd/jobs/{job_id}/import"),
@@ -454,6 +454,11 @@ class InboxActionIn(BaseModel):
     recordings: dict[str, list[str]] = Field(default={}, max_length=MAX_PATHS_PER_REQUEST)
     tagged: bool = False  # the review dialog just wrote the tags, as chosen there: don't write them again
     replace: bool = False  # it takes the place of the copy already in the library, which is set aside
+
+
+class InboxHoldIn(BaseModel):
+    key: str = Field(max_length=2000)
+    held: bool = True
 
 
 class SlskdSettingsIn(BaseModel):

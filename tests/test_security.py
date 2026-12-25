@@ -962,7 +962,7 @@ def test_library_managers_reach_the_library_and_nothing_of_the_owners(music, tmp
         ("POST", "/api/harmony"), ("GET", "/api/harmony/open"), ("PUT", "/api/import"), ("POST", "/api/import/start"), ("POST", "/api/import/done"),
         ("GET", "/api/inbox"), ("POST", "/api/inbox/accept"), ("POST", "/api/inbox/accept-ready"),
         ("POST", "/api/inbox/dismiss"), ("POST", "/api/inbox/dismiss-all"), ("POST", "/api/inbox/rematch"),
-        ("POST", "/api/inbox/remove"), ("POST", "/api/inbox/skip"), ("GET", "/api/library-care"),
+        ("POST", "/api/inbox/remove"), ("POST", "/api/inbox/skip"), ("GET", "/api/inbox/songs"), ("POST", "/api/inbox/hold"), ("GET", "/api/library-care"),
         ("POST", "/api/library-care/again"), ("POST", "/api/library-care/ignore"),
         ("GET", "/api/library-care/preview"), ("POST", "/api/library-care/rerun"), ("POST", "/api/quality/songs"), ("POST", "/api/quality/check"),
         ("POST", "/api/quality/fine"), ("GET", "/api/quality/picture"), ("GET", "/api/library-health"),

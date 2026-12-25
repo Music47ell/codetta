@@ -55,8 +55,12 @@ def test_a_listener_cant_reach_the_inbox_through_a_queue_or_a_playlist(home):
     assert kid.post("/api/playlists", json={"name": "x", "paths": [SECRET]}).status_code == 400
     assert kid.post("/api/yours/star", json={"paths": [SECRET]}).status_code == 400
     assert kid.post("/api/played", json={"path": SECRET}).status_code == 400
-    owner.put("/api/queue", json={"paths": [SECRET], "current": 0, "device": "x"})  # the owner still can
-    assert [t["path"] for t in owner.get("/api/queue").json()["tracks"]] == [SECRET]
+    assert kid.get("/api/stream", params={"path": SECRET}).status_code != 200
+    assert owner.get("/api/stream", params={"path": SECRET}).status_code == 200  # the owner still can
+    # What waits in the Inbox isn't kept in anyone's queue: listening to it leaves the queue you had (#69).
+    owner.put("/api/queue", json={"paths": ["A/1.flac"], "current": 0, "device": "x"})
+    owner.put("/api/queue", json={"paths": [SECRET], "current": 0, "device": "x"})
+    assert [t["path"] for t in owner.get("/api/queue").json()["tracks"]] == ["A/1.flac"]
 
 
 def test_listeners_are_told_apart_where_paths_are_resolved(tmp_path):

@@ -66,7 +66,7 @@ export async function fetchYours(path) {
   }
   const extra = view === "playlist" ? `&id=${id}` : view === "genre" || view === "family" ? `&genre=${encodeURIComponent(genre)}&sort=${listSort("genrealbums").by}&turned=${listSort("genrealbums").turned}`
     : view === "album" || view === "mix" || view === "artist" ? `&album=${encodeURIComponent(album)}`
-    : view === "albums" || view === "songs" ? `&sort=${listSort(view).by}&turned=${listSort(view).turned}` : ""; // sorted by the server: Songs can have more than the page shows
+    : view === "albums" || view === "songs" || view === "artists" ? `&sort=${listSort(view).by}&turned=${listSort(view).turned}` : ""; // sorted by the server: Songs can have more than the page shows
   const d = await api("GET", `/api/yours?view=${encodeURIComponent(view)}${extra}`);
   if (Array.isArray(d.tracks) && Array.isArray(d.starred)) {
     seedSongs(d.tracks.map((t) => t.path), d.starred);
@@ -86,6 +86,10 @@ export async function fetchYours(path) {
   if (view === "albums") {
     return { path, name: d.name, breadcrumbs: [...crumbs(), { name: d.name, path, ui: true }], folders: [], tracks: [], skipped: 0,
       yours: { view, albums: d.albums, ratings: d.ratings || {} } };
+  }
+  if (view === "artists") {
+    return { path, name: d.name, breadcrumbs: [...crumbs(), { name: d.name, path, ui: true }], folders: [], tracks: [], skipped: 0,
+      yours: { view, artists: d.artists } };
   }
   if (view === "genres") {
     return { path, name: d.name, breadcrumbs: [...crumbs(), { name: d.name, path, ui: true }], folders: [], tracks: [], skipped: 0,
@@ -595,6 +599,12 @@ export function yoursHead(f) {
       genreActions(f),
       ...genreBio(f.name));
   }
+  if (y.view === "artists") {
+    const n = y.artists.length;
+    return h("div", { class: "yours-head" },
+      h("div", { class: "yours-title-row" }, h("h1", {}, f.name), n ? listSortChip(y.view) : null, n ? viewToggle(y.view) : null),
+      h("p", {}, n ? plural(n, "artist") : NO_ARTISTS));
+  }
   if (y.view === "albums" || y.view === "songs") {
     const n = y.view === "albums" ? y.albums.length : f.tracks.length;
     const line = y.view === "albums"
@@ -738,10 +748,11 @@ function genreBio(name) {
 // ---- Albums and songs: grid (a streaming app's shelf) or list (easier to scan and search) -------------
 
 const NO_ALBUMS = "Albums show up here once their songs have an album title and an album artist. Match on MusicBrainz fills those in.";
+const NO_ARTISTS = "Artists show up here once their albums have an album title and an album artist. Match on MusicBrainz fills those in.";
 const NO_SONGS = "Songs show up here once they have a title and an artist.";
 const NO_GENRES = "Genres show up here once your songs have a genre tag. Match on MusicBrainz can fill it in.";
 // Every shelf of covers can be a list instead; each remembers its own choice.
-const VIEW_KEYS = { albums: "codetta-yours-albums", songs: "codetta-yours-songs", played: "codetta-yours-played-view",
+const VIEW_KEYS = { artists: "codetta-yours-artists", albums: "codetta-yours-albums", songs: "codetta-yours-songs", played: "codetta-yours-played-view",
   mixes: "codetta-yours-mixes-view", playlists: "codetta-yours-playlists-view", genres: "codetta-yours-genres-view", favartists: "codetta-yours-fav-artists-view",
   favalbums: "codetta-yours-fav-albums-view", genrealbums: "codetta-yours-genre-albums-view",
   // An artist's page: one choice for its three shelves (albums, singles and EPs, appears on)
@@ -924,6 +935,8 @@ const LIST_SORTS = {
   played: { label: "Most played", order: "Most played first", turned: "Least played first", icon: "plays" },
   rated: { label: "Highest rated", order: "Highest rated first", turned: "Lowest rated first", icon: "star" },
 };
+const SORTS_OF = { artists: ["artist", "played", "added"] }; // the ones that say something about an artist; every other list has them all
+const sortsOf = (view) => Object.entries(LIST_SORTS).filter(([k]) => !SORTS_OF[view] || SORTS_OF[view].includes(k));
 const listSortKey = (view) => `codetta-sort-${view}`; // "added", or "added:turned"
 
 /** How ``view`` ("albums", "songs", or "genrealbums": the albums on a genre's page) is sorted: { by, turned }. */
@@ -931,7 +944,8 @@ function listSort(view) {
   let saved = "";
   try { saved = localStorage.getItem(listSortKey(view)) || ""; } catch { /* private mode */ }
   const [by, way] = saved.split(":");
-  return { by: LIST_SORTS[by] ? by : "artist", turned: LIST_SORTS[by] ? way === "turned" : false };
+  const ok = sortsOf(view).some(([k]) => k === by);
+  return { by: ok ? by : "artist", turned: ok ? way === "turned" : false };
 }
 
 async function setListSort(view, by, turned) {
@@ -952,14 +966,14 @@ export function listSortChip(view) {
   let menu;
   const open = (e) => {
     menu = h("div", { class: "tools-menu sort-menu", role: "menu" }, h("div", { class: "tools-head", role: "presentation" }, "Sort by"),
-      Object.entries(LIST_SORTS).map(([k, o]) => item(o.label, k === by, () => { if (k !== by) setListSort(view, k, false); }, o.icon)),
+      sortsOf(view).map(([k, o]) => item(view === "artists" && k === "artist" ? "Name" : o.label, k === by, () => { if (k !== by) setListSort(view, k, false); }, o.icon)),
       h("div", { class: "ctx-sep", role: "separator" }),
       item(now.order, !turned, () => { if (turned) setListSort(view, by, false); }, "chevron"),
       item(now.turned, turned, () => { if (!turned) setListSort(view, by, true); }, "swap"));
     popMenu(e.currentTarget, menu);
   };
   return h("button", { class: "sort-chip", type: "button", "aria-haspopup": "menu", title: tr(turned ? now.turned : now.order), onclick: open },
-    h("span", {}, now.label), h("span", { class: "sort-dir", "aria-hidden": "true" }, turned ? "↑" : "↓"));
+    h("span", {}, view === "artists" && by === "artist" ? "Name" : now.label), h("span", { class: "sort-dir", "aria-hidden": "true" }, turned ? "↑" : "↓"));
 }
 
 // ---- Sorting genres: Most songs (the default), A to Z or Most played, and the other way round ----------
@@ -1062,11 +1076,13 @@ const artistCard = (a) => {
   const href = artistHref(a);
   return h("a", { class: "folder yours-card yours-artist", href, "data-path": a.folder || "", title: a.name },
     h("span", { class: "folder-cover yours-artist-pic" }, artistAvatar({ name: a.name, folder: a.folder }, 160)),
-    h("span", { class: "folder-text" }, h("span", { class: "folder-name", dir: "auto", translate: "no" }, a.name)));
+    h("span", { class: "folder-text" }, h("span", { class: "folder-name", dir: "auto", translate: "no" }, a.name),
+      a.albums ? h("span", { class: "folder-meta" }, plural(a.albums, "album")) : null));
 };
 const artistRow = (a) => h("a", { class: "yours-row", href: artistHref(a), "data-path": a.folder || "" },
   h("span", { class: "yours-thumb yours-artist-thumb" }, artistAvatar({ name: a.name, folder: a.folder }, 88)),
-  h("span", { class: "yours-row-text" }, h("span", { class: "yours-row-name", dir: "auto", translate: "no" }, a.name)));
+  h("span", { class: "yours-row-text" }, h("span", { class: "yours-row-name", dir: "auto", translate: "no" }, a.name)),
+  a.albums ? h("span", { class: "yours-row-end" }, [plural(a.albums, "album"), plural(a.songs, "song")].join("\u00a0· ")) : null);
 const SEARCH_KEY = (name) => SEARCH + `artist: ${name.replace(/[,;]/g, " ").replace(/\s+/g, " ").trim()}`; // as an artist link does
 
 
@@ -1161,6 +1177,16 @@ export function renderYoursLibrary(f) {
     scrubber(!q && by === "az" && !reversed ? genres.map((g) => ({ path: genreTarget(g), name: g.name })) : null);
     return;
   }
+  if (y.view === "artists") {
+    const q = fold(state.filter);
+    const artists = q ? y.artists.filter((a) => fold(a.name).includes(q)) : y.artists;
+    const { by, turned } = listSort("artists"), grid = yoursView("artists") === "grid";
+    els.folders.classList.toggle("yours-grid", grid);
+    els.folders.classList.toggle("yours-list", !grid);
+    drawInBatches(els.folders, artists, grid ? artistCard : artistRow);
+    scrubber(!q && by === "artist" && !turned ? artists.map((a) => ({ path: a.folder || "", name: a.sortname })) : null);
+    return;
+  }
   if (y.view === "albums") {
     const q = fold(state.filter);
     const found = q ? y.albums.filter((a) => fold(`${a.name} ${a.artist} ${a.year || ""}`).includes(q)) : y.albums;
@@ -1216,6 +1242,10 @@ export function renderYoursBody(f) {
     smartShelf((y.mixes || []).filter((m) => m.family === "smart")),
     section("albums", "Albums", y.albums || 0, y.recent_albums || [], y.updated_albums || y.recent_albums || [], NO_ALBUMS),
     section("songs", "Songs", y.songs || 0, y.recent_songs || [], y.updated_songs || y.recent_songs || [], NO_SONGS),
+    y.top_artists?.length ? h("section", { class: "yours-sec" },
+      h("div", { class: "yours-sec-head" }, h("h2", { "data-place": "artists" }, "Artists"), h("span", { class: "yours-sec-count" }, plural(y.artists, "artist")),
+        h("span", { class: "spacer" }), viewToggle("artists"), h("a", { class: "yours-all", href: hashFor(yoursKey("artists")) }, "See all")),
+      shelfOf("artists", y.top_artists, artistCard, artistRow, { rows: 6, cls: "yours-fav-artists" })) : null,
     genreSection(y.genres || 0, y.top_genres || [], y.top_families || []),
     homePlaylists(y),
     sharedShelf(y.shared));

@@ -27,6 +27,7 @@ const PLACES = [
   ["home", "Home", "home", () => YOURS],
   ["folder", "Library", "library", () => ""],
   ["disc", "Albums", "albums", () => yoursKey("albums")],
+  ["user", "Artists", "artists", () => yoursKey("artists")],
   ["note", "Songs", "songs", () => yoursKey("songs")],
   ["tag", "Genres", "genres", () => yoursKey("genres")],
   ["heart", "Favourites", "starred", () => yoursKey("starred")],

@@ -696,7 +696,7 @@ export function renderFolders() {
   if (yv === "activity") { els.folders.classList.remove("as-list", "yours-lib", "yours-grid", "yours-list"); renderActivityPage(state.folder); return; }
   if (yv === "stats") { els.folders.classList.remove("as-list", "yours-lib", "yours-grid", "yours-list"); renderYoursStats(state.folder); return; }
   if (yv === "starred") { els.folders.classList.remove("as-list", "yours-lib", "yours-grid", "yours-list"); renderYoursFavourites(state.folder); return; }
-  const shelf = yv === "albums" || yv === "genres" || (yv === "songs" && yoursView("songs") === "grid");
+  const shelf = yv === "albums" || yv === "artists" || yv === "genres" || (yv === "songs" && yoursView("songs") === "grid");
   els.folders.classList.toggle("yours-lib", shelf);
   if (!shelf) els.folders.classList.remove("yours-grid", "yours-list");
   if (shelf) { els.folders.classList.remove("as-list"); renderYoursLibrary(state.folder); return; }

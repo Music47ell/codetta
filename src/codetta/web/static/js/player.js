@@ -43,7 +43,7 @@ export function canPlay(format) {
   return playable.get(format);
 }
 
-const player = {
+export const player = {
   handoff: null, // the device a waiting song was picked up from (the resume pill shows), or null
   audio: null, spare: null, resumeAt: 0, wantPlay: null, reloading: 0, path: null, folder: null, folderName: "", track: null, seeking: false, restored: false,
   queue: [], order: [], pos: -1, // what plays (folder order), the play order (shuffled or not), where we are in it
@@ -763,6 +763,18 @@ function reloadAt(t, at) {
   a.play().catch(() => { /* still not loading: the "error" event comes back here; not allowed: paused for a tap */ }).finally(syncPlayer);
 }
 
+/** Songs just moved (an album filed from the Inbox while you listen to it): the queue follows, and the one that's
+ *  playing goes on from the same place. ``moves``: { old path: new path }. */
+export function songsMoved(moves = {}) {
+  const to = (p) => (Object.hasOwn(moves, p) ? moves[p] : p);
+  for (const x of player.queue) x.path = to(x.path);
+  player.played = player.played.map(to);
+  const t = player.track;
+  if (!t || to(player.path) === player.path) return;
+  t.path = player.path = to(player.path);
+  if (player.audio?.getAttribute("src")) { player.wantPlay = !player.audio.paused; reloadAt(t, player.audio.currentTime || 0); }
+}
+
 async function songFailed() {
   const a = player.audio, t = player.track;
   if (!a?.error || !t || !player.path) return; // an old song's failure arriving late
@@ -978,6 +990,7 @@ function lightRow(row, track, current, on) {
 }
 
 export function syncPlayer() {
+  document.dispatchEvent(new CustomEvent("codetta:player")); // the Inbox's play buttons follow it
   const playing = player.audio && !player.audio.paused && !player.audio.ended;
   if ("mediaSession" in navigator) { // the lock screen's play/pause button shows the right one
     try { navigator.mediaSession.playbackState = !player.track ? "none" : playing ? "playing" : "paused"; } catch { /* older browsers */ }

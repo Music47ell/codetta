@@ -25,7 +25,7 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
 from codetta.core.atomicwrite import atomic_write
-from codetta.core.library import Library
+from codetta.core.library import Library, is_special
 
 # Statuses an album in the inbox can have.
 DOWNLOADING = "downloading"  # files changed moments ago (still arriving): wait before looking it up
@@ -80,6 +80,7 @@ class Group:
     source: str = ""  # the Soulseek job that brought it ("" = it just appeared)
     upgrade: str = ""  # a library folder it replaces when filed (Find in slskd on an album)
     lossy: dict | None = None  # Check quality: {"odd": songs that look made from a lossy copy, "of": songs checked}
+    held: bool = False  # kept here until you've listened: never filed by itself
     updated: float = 0.0
 
 
@@ -264,7 +265,7 @@ class InboxStore:
                     # so its Soulseek request keeps following it. A refetch is a new download.
                     keep = g is not None and not refetched
                     self.groups[key] = Group(key=key, paths=paths, signature=sig, updated=now,
-                                             source=g.source if keep else "", upgrade=g.upgrade if keep else "",
+                                             source=g.source if keep else "", upgrade=g.upgrade if keep else "", held=keep and g.held,
                                              status=WAITING if settled else DOWNLOADING,
                                              note="" if settled else arriving)
                 else:
@@ -281,6 +282,11 @@ class InboxStore:
                 del self.groups[g.key]
             self.save()
             return list(self.groups.values())
+
+    def holds(self, path: str) -> bool:
+        """Is this song still in the inbox (not in the library yet)?"""
+        base = self.settings.folder
+        return is_special(path) or bool(base) and path.startswith(base + "/")
 
     def _arrived(self, paths: list[str]) -> bool:
         if self.arrived is None:

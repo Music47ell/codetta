@@ -29,7 +29,7 @@ export const isSearchKey = (key) => typeof key === "string" && key.startsWith(SE
 // URLs: "#mb?q=…", "#mb/artist/<id>", "#mb/rg/<id>".
 export const MBX = "\x01";
 const isMbKey = (key) => typeof key === "string" && key.startsWith(MBX);
-// Your music (yours.js) is a "path" too: YOURS + "" | "starred" | "most" | "recent" | "albums" | "songs" | "genres"
+// Your music (yours.js) is a "path" too: YOURS + "" | "starred" | "most" | "recent" | "albums" | "artists" | "songs" | "genres"
 // | "playlist:<id>" | "genre:<name>" | "album:<id>" | "stats" (stats.js). URLs: "#yours", "#yours/starred", "#yours/playlist/3",
 // "#yours/genre/Hip%20Hop", "#yours/album/a-…" (an album's own page, with audio quality badges).
 export const YOURS = "\x02";

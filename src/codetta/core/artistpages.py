@@ -9,6 +9,7 @@ filed for several artists together doesn't get a page of its own: its artists do
 
 from __future__ import annotations
 
+import re
 from collections.abc import Iterable
 from dataclasses import dataclass, field
 
@@ -28,6 +29,15 @@ class ArtistPage:
     with_: dict[str, list[str]] = field(default_factory=dict)  # album ID -> the other album artists
     appears: list[str] = field(default_factory=list)  # albums they're only on as a song's artist
     songs: list[str] = field(default_factory=list)  # song paths they're credited on
+
+
+_ARTICLE = re.compile(r"^(the|el|la|los|las|le|les) (?=.)")
+
+
+def letters(name: str) -> str:
+    """What an artist files under in a list: "The Beatles" under B, as music apps do."""
+    folded = sfold(name)
+    return _ARTICLE.sub("", folded) or folded
 
 
 def _tag_list(tags: dict, key: str) -> list[str]:

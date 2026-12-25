@@ -1911,12 +1911,21 @@ def test_learn_more_under_the_player(page):
     assert learn.bounding_box()["height"] >= 44
     body = page.locator("#player-body").bounding_box()
     assert d.locator(".sc-part").first.bounding_box()["y"] >= body["y"] + body["height"] - 1  # nothing peeks
-    assert not d.locator(".ps-mini").is_visible() and not heard  # asked for only once you look
+    assert not d.locator(".ps-mini").is_visible()
+    # Watch the glide, frame by frame: it only ever goes down, and the page keeps its size as the bar comes in.
+    page.wait_for_timeout(900)
+    page.evaluate("""() => { const b = document.getElementById('player-body'); window.seen = [];
+      const f = () => { window.seen.push([b.scrollTop, b.clientHeight, b.querySelector('.ps-cards').offsetTop]); if (window.seen.length < 90) requestAnimationFrame(f); }; f(); }""")
     learn.click()
     d.locator(".ps-mini").wait_for()
     d.locator(".sc-tile", has_text="Energy").wait_for()
     page.wait_for_timeout(900)
     shot(page, "learn-more-top")
+    seen = page.evaluate("() => window.seen")
+    tops = [x[0] for x in seen]
+    assert all(b >= a - 1 for a, b in zip(tops, tops[1:], strict=False)), tops
+    assert len({x[1] for x in seen}) == 1 and len({x[2] for x in seen}) == 1, seen
+    assert learn.evaluate("(b) => getComputedStyle(b).opacity") == "0"  # faded away
     first = d.locator(".sc-part").first.bounding_box()
     assert abs(first["y"] - body["y"]) < 30  # it lands at the top of the page
     assert abs((first["x"] - body["x"]) - (body["x"] + body["width"] - first["x"] - first["width"])) < 2  # in the middle
@@ -2742,3 +2751,73 @@ def test_library_health_auto_match_and_deleted_look_like_the_inbox(page):
     page.locator(".trash-list .inbox-more").first.click()
     page.get_by_role("menuitem", name="Delete now").click()
     page.get_by_text("Number of files").wait_for()  # still asks for the number before anything is erased
+
+
+@pytest.mark.parametrize("page", ["phone", "desktop"], indirect=True)
+def test_the_artists_page(page):
+    """#68: every artist with their picture, sorted by name, plays or date, and a shelf of them on Home."""
+    page.evaluate("() => import(document.querySelector('script[type=module][src]').src.replace('app.js', 'js/browse.js')).then((m) => m.navigate(m.YOURS + 'artists'))")
+    cards = page.locator("#folders .yours-artist")
+    cards.first.wait_for()
+    page.wait_for_timeout(500)
+    shot(page, "artists")
+    assert page.locator(".yours-title-row h1").inner_text() == "Artists"
+    assert page.evaluate("() => document.documentElement.scrollWidth <= innerWidth")
+    box = cards.first.locator(".folder-cover").bounding_box()
+    assert abs(box["width"] - box["height"]) < 2 and box["width"] > 80
+    page.locator(".sort-chip").click()
+    page.locator(".sort-menu").wait_for()
+    assert page.locator(".sort-menu [role=menuitemradio]").all_inner_texts()[:3] == ["Name", "Date added", "Most played"]
+    page.locator(".sort-menu [role=menuitemradio]", has_text="Most played").first.click()
+    page.wait_for_timeout(500)
+    assert "Most played" in page.locator(".sort-chip").inner_text()
+    page.locator(".view-toggle [aria-label='Show as a list']").first.click()
+    page.locator("#folders a.yours-row").first.wait_for()
+    shot(page, "artists-list")
+    page.locator("#folders a.yours-row").first.click()
+    page.locator(".artist-hero-pic").first.wait_for()
+
+
+@pytest.mark.parametrize("page", ["phone", "desktop"], indirect=True)
+def test_listening_in_the_inbox(page):
+    """#69: a play button on the cover, songs you can tap, and Hold; filing goes on playing from the library."""
+    tracks = page.evaluate("(p) => fetch(`/api/browse?path=${encodeURIComponent(p)}`).then((r) => r.json()).then((d) => d.tracks.slice(0, 3))", ALBUM)
+    paths = [t["path"] for t in tracks]
+    d = _inbox([("Slime Season 2", "ready"), ("Another", "review")])
+    d["groups"][0].update(paths=paths, files=3, held=False)
+    sent = []
+
+    def hold(r):
+        sent.append(r.request.post_data_json)
+        d["groups"][0]["held"] = sent[-1]["held"]
+        r.fulfill(json=d)
+
+    page.route("**/api/inbox", lambda r: r.fulfill(json=d))
+    page.route("**/api/inbox/hold", hold)
+    page.route("**/api/inbox/songs?*", lambda r: r.fulfill(json={"tracks": tracks}))
+    page.evaluate("() => import(document.querySelector('script[type=module][src]').src.replace('app.js', 'js/inbox.js')).then((m) => m.openInbox())")
+    row = page.locator("#inbox-body .ibx").first
+    play = row.locator(".ibx-play")
+    play.wait_for()
+    page.wait_for_timeout(500)
+    assert covered(play) == "" and play.bounding_box()["height"] >= 44
+    play.click()
+    row.locator(".ibx-play.on").wait_for()
+    shot(page, "inbox-listen")
+    row.locator(".inbox-toggle").click()
+    songs = row.locator("button.inbox-song")
+    songs.nth(2).click()
+    page.wait_for_function("() => document.querySelectorAll('#inbox-body button.inbox-song')[2].classList.contains('on')")
+    row.locator(".inbox-more").click()
+    page.locator(".tools-item", has_text="Hold for a listen").click()
+    row.locator(".ibx-says", has_text="Held for a listen").wait_for()
+    assert sent == [{"key": d["groups"][0]["key"], "held": True}]
+    shot(page, "inbox-held")
+    assert page.locator("#inbox-dialog button", has_text="confident match").count() == 0  # "File all" leaves it alone
+    # Filed while it plays: the queue goes by the songs' new places.
+    now = page.evaluate("""async () => { const m = await import(new URL('js/player.js', document.querySelector('script[type=module]').src).href);
+      document.querySelector('#inbox-body button.inbox-song').click();
+      for (let i = 0; !m.player.track && i < 150; i++) await new Promise((r) => setTimeout(r, 20));
+      if (!m.player.track) return ['nothing plays', document.querySelector('.toast')?.textContent, document.querySelectorAll('#inbox-body button.inbox-song').length, ''];
+      const was = m.player.path; m.songsMoved({ [was]: was + '?new' }); return [was + '?new', m.player.path, m.player.track.path, m.player.audio.src]; }""")
+    assert now[0] == now[1] == now[2] and "%3Fnew" in now[3]

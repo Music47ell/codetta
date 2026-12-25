@@ -1,7 +1,7 @@
 // Learn more, under the player: who made the song (tap someone for everything they made that you have), how it
 // sounds, songs that sound alike, more by the same people, the release, and the artist. Flat rows, like the Inbox.
 // From the files' own tags, and your own AudioMuse-AI if you have one; only the artist's bio may come from
-// Wikipedia, as on their page. Those two are asked only once you look.
+// Wikipedia, as on their page. The bio is asked for only once you look.
 // Server: routes/listening.py ``song_credits`` and ``song_sounds``, core/songcredits.py.
 // Part of Codetta's page; app.js is the entry point (see the note at its top).
 
@@ -27,7 +27,7 @@ const KEEP = 2 * 60 * 1000;
 
 const known = new Map(); // song -> its credits, or a Promise of them
 const sounds = new Map(); // song -> how it sounds
-const sc = { host: null, body: null, button: null, path: null, later: [], goal: null }; // later: what's asked for once you scroll down
+const sc = { host: null, body: null, button: null, path: null, later: [], soon: 0 }; // later: what's asked for once you scroll down
 
 function creditsOf(path) {
   if (!known.has(path)) {
@@ -110,13 +110,13 @@ function artistCard(a) {
   const card = section("About the artist",
     h("div", { class: "sc-who" }, artistAvatar({ name: a.name }, 64, { picture: true }), h("b", { dir: "auto", translate: "no" }, a.name),
       h("button", { class: "sc-btn", type: "button", onclick: () => leave(`${YOURS}artist:${a.id}`) }, "Go to artist")), text, from);
-  sc.later.push(() => aboutOf(a.id).then((d) => {
+  sc.later.push({ run: () => aboutOf(a.id).then((d) => {
     if (!d?.bio || !card.isConnected) return;
     text.textContent = d.bio.text;
     text.lang = d.bio.lang || "";
     from.href = d.bio.url;
     from.hidden = false;
-  }));
+  }) });
   return card;
 }
 
@@ -138,7 +138,8 @@ function soundPart(facts) {
   const alike = section("Sounds like this");
   alike.hidden = true;
   const path = sc.path;
-  sc.later.push(async () => {
+  // Fetched a moment after the song shows, so it's in place before you scroll and nothing shifts under your finger.
+  sc.later.push({ soon: true, run: async () => {
     if (!sounds.has(path)) {
       sounds.set(path, api("GET", `/api/yours/sounds?path=${encodeURIComponent(path)}`).catch(() => { sounds.delete(path); return {}; }));
       if (sounds.size > 60) sounds.delete(sounds.keys().next().value);
@@ -149,7 +150,7 @@ function soundPart(facts) {
     if (d.moods?.length) { mood.textContent = d.moods.map((m) => tr(MOOD[m])).join(" \u00b7 "); mood.hidden = false; }
     part.hidden = !tiles.children.length && mood.hidden;
     if (d.similar?.length) { alike.append(...d.similar.map((t) => songRow(t, first(t, "artist")))); alike.hidden = false; }
-  });
+  } });
   return [part, alike];
 }
 
@@ -167,32 +168,32 @@ function draw(t, d) {
     release.length ? section("The release", h("dl", { class: "sc-facts" }, release)) : null,
     d.artist ? artistCard(d.artist) : null] : null);
   $("#player-dialog").classList.toggle("has-cards", !!(people.length || release.length));
+  clearTimeout(sc.soon);
+  sc.soon = setTimeout(() => { if ($("#player-dialog").open) look(false); }, 700);
   scrolled();
 }
 
-const go = () => sc.body.scrollTo({ top: sc.goal(), behavior: reducedMotion() ? "auto" : "smooth" });
+/** Glide to Learn more, or back up to the player. */
+export const glide = (down) => sc.body.scrollTo({ top: down ? sc.host.offsetTop - sc.body.offsetTop : 0, behavior: reducedMotion() ? "auto" : "smooth" });
 
-/** Glide to Learn more, or back up to the player. A finger or the wheel takes over. */
-export function glide(down) {
-  sc.goal = down ? () => Math.min(sc.host.offsetTop - sc.body.offsetTop, sc.body.scrollHeight - sc.body.clientHeight) : () => 0;
-  go();
+/** Past the cover, the song's name and Play stay on top; the arrow fades once you're on your way. */
+function scrolled() {
+  const top = sc.body.scrollTop, cl = $("#player-dialog").classList, on = cl.contains("now-mode");
+  cl.toggle("ps-scrolled", on && top > sc.body.clientHeight * 0.5);
+  cl.toggle("ps-moved", on && top > 24);
+  if (top > 8) look();
 }
 
-/** Past the cover, the song's name and Play stay on top. */
-function scrolled() {
-  const top = sc.body.scrollTop;
-  const d = $("#player-dialog"), was = d.classList.contains("ps-scrolled");
-  const now = d.classList.toggle("ps-scrolled", d.classList.contains("now-mode") && top > sc.body.clientHeight * 0.5);
-  if (sc.goal && Math.abs(top - sc.goal()) < 2) sc.goal = null;
-  if (sc.goal && was !== now) requestAnimationFrame(() => { if (sc.goal) go(); }); // the bar coming in stops a glide on an iPhone: go on
-  if (top > 8) for (const ask1 of sc.later.splice(0)) ask1();
+/** Ask for what waits until you look, each once. ``all`` false: only what your own server answers. */
+function look(all = true) {
+  clearTimeout(sc.soon);
+  for (const job of sc.later.splice(0)) if (all || job.soon) job.run(); else sc.later.push(job);
 }
 
 /** Set up once, with the player: ``host`` holds the page, ``body`` scrolls. Returns the arrow that leads there. */
 export function setupSongCards(host, body) {
   sc.host = host; sc.body = body;
   body.addEventListener("scroll", scrolled, { passive: true });
-  for (const ev of ["touchstart", "wheel"]) body.addEventListener(ev, () => { sc.goal = null; }, { passive: true });
   return h("button", { class: "ps-learn", type: "button",
     onclick: () => glide(true) }, h("span", {}, "Learn more"), icon("chevron"));
 }

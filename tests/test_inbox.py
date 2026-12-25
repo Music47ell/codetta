@@ -322,6 +322,36 @@ def test_offline_files_by_own_tags(make_client, music):
     assert (music / "Coda Collective" / "Fixture Album (2024)" / "01 Opening.flac").exists()  # by its own tags
 
 
+def test_listen_before_filing(make_client, music):
+    """#69: hear an album in the Inbox first, and hold it there. What you play from it counts nowhere."""
+    c = make_client()
+    c.put("/api/inbox/settings", json={"folder": "Downloads"})
+    key = settle(c)["groups"][0]["key"]
+    songs = c.get("/api/inbox/songs", params={"key": key}).json()["tracks"]
+    assert [t["tags"]["title"][0] for t in songs] == ["Opening", "Middle", "Closing"]
+    path = songs[0]["path"]
+    assert c.get("/api/stream", params={"path": path}).status_code == 200
+    assert c.post("/api/played", json={"path": path}).json() == {"ok": True}
+    assert c.get("/api/yours").json()["played"] == 0
+    c.put("/api/queue", json={"paths": [path], "current": 0, "position": 1, "device": "x", "playing": True})
+    assert c.get("/api/queue").json()["tracks"] == []  # the queue you had stays
+    # Held: neither "File all" nor filing by itself takes it, however it's matched again.
+    assert c.post("/api/inbox/hold", json={"key": key}).json()["groups"][0]["held"] is True
+    assert c.post("/api/inbox/accept-ready").json()["total"] == 0
+    c.put("/api/inbox/settings", json={"folder": "Downloads", "auto": True})
+    c.post("/api/inbox/rematch", json={"key": key})
+    g = settle(c)["groups"][0]
+    assert g["status"] == "ready" and g["held"]
+    (music / ALBUM_DIR / "01.flac").touch()  # changed in place: still held
+    assert settle(c)["groups"][0]["held"]
+    # Your own File does, and says where each song went (the player goes on from there).
+    r = c.post("/api/inbox/accept", json={"key": key}).json()
+    assert r["status"] == "filed" and set(r["moves"]) == {t["path"] for t in songs}
+    assert all((music / p).exists() for p in r["moves"].values())
+    assert c.get("/api/inbox/songs", params={"key": key}).status_code == 404
+    assert c.post("/api/inbox/hold", json={"key": "nope"}).status_code == 404
+
+
 def test_skip_and_rematch(make_client):
     c = make_client()
     c.put("/api/inbox/settings", json={"folder": "Downloads"})

@@ -420,6 +420,12 @@ async function playAnyAlbum() {
     toast(tr("Playing “{name}”", { name: a.name }));
   } catch (err) { toast(err.message, "error"); }
 }
+async function openAnyArtist() {
+  try {
+    const a = anyOf((await api("GET", "/api/yours?view=artists")).artists);
+    if (a) navigate(yoursKey("artist", a.id)); else toast("There's nothing here yet.");
+  } catch (err) { toast(err.message, "error"); }
+}
 async function playAnyGenre() {
   try {
     const g = anyOf((await api("GET", "/api/yours?view=genres")).genres.filter((x) => x.songs > 4 || x.songs === undefined));
@@ -471,6 +477,7 @@ const PLACE_ITEMS = {
     { icon: "upload", label: "Import music…", run: () => pickImport() },
     { icon: "trash", label: "Recently deleted", run: openTrash }]),
   albums: () => [...playBoth("view=songs&sort=artist", "Albums", "albums"), { icon: "disc", label: "Play a random album", run: playAnyAlbum }],
+  artists: () => [{ icon: "user", label: "Open a random artist", run: openAnyArtist }],
   songs: () => playBoth("view=songs&sort=title", "Songs", "songs"),
   genres: () => [{ icon: "tag", label: "Play a random genre", run: playAnyGenre }, { icon: "shuffle", label: "Play all shuffled", run: () => playSection("view=songs", "Genres", yoursKey("genres"), true) }],
   starred: () => playBoth("view=starred", "Favourites", "starred").map((x) => ({ ...x, title: undefined })),

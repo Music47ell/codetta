@@ -411,13 +411,16 @@ def register(app, shared) -> None:
 
     @app.post("/api/played")
     def played(body: PlayedIn) -> dict:
-        """Codetta's own player finished (most of) a song: count it, and scrobble it when set up."""
+        """Codetta's own player finished (most of) a song: count it, and scrobble it when set up. One still in
+        the Inbox was only being tried out: it isn't in the library, so it counts nowhere."""
         try:
             target = library.resolve(body.path)
         except (LibraryPathError, ValueError):
             raise HTTPException(400, "That file isn't in your music folder") from None
         if not target.is_file():
             raise HTTPException(404, "No such file")
+        if shared.inbox.holds(body.path):
+            return {"ok": True}
         known = shared.lib_index.stored([body.path]).get(body.path)
         track = known[2] if known else {}
         tags = track.get("tags") or {}
@@ -545,8 +548,11 @@ def register(app, shared) -> None:
         # queue were checked when they went in (and are checked again when it's read), so only new ones
         # are looked up on disk. A thousand-song queue costs one small write, not a thousand lookups.
         before = listening.queue()
-        known = set(before[0]) if before else set()
-        fresh = set(existing([p for p in dict.fromkeys(body.paths) if p not in known]))
+        waiting = {p for p in body.paths if shared.inbox.holds(p)}  # not in the library yet
+        if waiting and len(waiting) == len(set(body.paths)):  # only listening to the Inbox: the queue you had stays
+            return {"changed": before[3] if before else 0}
+        known = (set(before[0]) if before else set()) - waiting
+        fresh = set(existing([p for p in dict.fromkeys(body.paths) if p not in known and p not in waiting]))
         paths = [p for p in body.paths if p in known or p in fresh]
         playing = body.paths[body.current] if body.current < len(body.paths) else None
         current = paths.index(playing) if playing in paths else 0
@@ -605,6 +611,19 @@ def register(app, shared) -> None:
         return memo["artists"]
 
     shared.share(artist_pages=artist_pages)
+
+    def artist_list(plays: dict[str, int]) -> list[dict]:
+        """Every artist with an album, single or EP of their own here (not those who are only a guest), A to Z."""
+        from codetta.core import artistpages
+        from codetta.core.artists import top_folders
+        from codetta.core.subsonic import sfold
+
+        added = {a["id"]: a["added"] for a in library_now()["albums"]}
+        folders = top_folders(settings.music_dir)
+        out = [{"id": p.id, "page": p.id, "name": p.name, "sortname": artistpages.letters(p.name), "folder": folders.get(sfold(p.name)), "albums": len(p.albums), "songs": len(p.songs),
+                "plays": sum(plays.get(s, 0) for s in p.songs), "added": max((added.get(a, 0) for a in p.albums), default=0)}
+               for p in artist_pages().values() if p.albums]
+        return sorted(out, key=lambda a: a["sortname"])
 
     def artist_page(artist: str, songs: dict) -> dict:
         """One artist's page in Home: their albums (singles and EPs apart), the albums they're on, their
@@ -1590,7 +1609,7 @@ def register(app, shared) -> None:
                     "tracks": [song_out(s) for s in shown], "total": len(found),
                     "plays": {s.path: songs[s.path].plays for s in shown if s.path in songs},
                     "starred": [s.path for s in shown if s.path in songs and songs[s.path].starred]}
-        if view in ("", "albums", "songs", "genres", "genre"):
+        if view in ("", "albums", "artists", "songs", "genres", "genre"):
             lib = library_now()
             if view == "":
                 # Recently added: when files arrived (a tag edit doesn't count). Recently updated: last changed.
@@ -1598,6 +1617,8 @@ def register(app, shared) -> None:
                 return {**summary(), "albums": len(lib["albums"]), "songs": len(lib["songs"]),
                         "played_songs": played_songs, "played_albums": played_albums,
                         "quick": quick_covers(songs, played_songs),
+                        # the ones you play most (before you've played any: those with the most songs)
+                        "artists": len(everyone := artist_list(counts())), "top_artists": sorted(everyone, key=lambda a: (-a["plays"], -a["songs"]))[:12],
                         "recent_albums": lib["recent_albums"],
                         "recent_songs": lib["recent_songs"],
                         "updated_albums": lib["updated_albums"],
@@ -1611,6 +1632,13 @@ def register(app, shared) -> None:
                 rated = {k: m.rating for k, m in listening.marks().get("a", {}).items() if m.rating}
                 albums = sort_albums(lib["albums"], sort, turned, shared.music_catalog.get(), counts(), rated) if lib["albums"] else []
                 return {"name": "Albums", "albums": albums, "tracks": [], "ratings": {a["id"]: rated[a["id"]] for a in albums if a["id"] in rated}}
+            if view == "artists":
+                found = artist_list(counts())
+                if sort in ("played", "added"):
+                    found = _in_order(found, lambda a: a["plays" if sort == "played" else "added"] or None, not turned)
+                elif turned:
+                    found.reverse()
+                return {"name": "Artists", "artists": found, "tracks": []}
             if view == "genres":
                 return {"name": "Genres", "genres": genres_with_plays(lib), "families": families_with_plays(lib), "tracks": [],
                         "trees": {f["name"]: (family_tree(lib, f["name"]) or {"kids": []})["kids"] for f in lib["families"]}}

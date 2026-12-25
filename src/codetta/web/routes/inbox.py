@@ -7,7 +7,7 @@ import threading
 import time
 from pathlib import Path
 
-from fastapi import HTTPException
+from fastapi import HTTPException, Query
 
 from codetta.core import replacing
 from codetta.core.engine import SUPPORTED_EXTENSIONS
@@ -43,6 +43,7 @@ from codetta.core.subsonic import album_id_of, fingerprint
 from codetta.web.common import (
     _name,
     InboxActionIn,
+    InboxHoldIn,
     InboxSettingsIn,
     log,
     MatchingIn,
@@ -204,6 +205,8 @@ def register(app, shared) -> None:
         """File a confident match without asking? Soulseek downloads follow the
         Soulseek setting (review by default), everything else the inbox's."""
         g = inbox.groups.get(key)
+        if g is not None and g.held:
+            return False  # you want to hear it first
         if g is not None and g.source:
             return not soulseek_store.settings.review
         return inbox.settings.auto
@@ -286,7 +289,8 @@ def register(app, shared) -> None:
             if job.playlist:  # a playlist's song (the playlist importer): now it's in the library, into the playlist
                 filed = [r["dst"] for r in org["results"] if r["ok"]] if (inbox.settings.organize or old) and ok else list(g.paths)
                 add_to_playlist(job, filed)
-        return {"status": status, "moved_to": moved_to, "note": "; ".join(notes), "replaced": bool(aside and moved_to)}
+        return {"status": status, "moved_to": moved_to, "note": "; ".join(notes), "replaced": bool(aside and moved_to),
+                "moves": {r["src"]: r["dst"] for r in ok}}  # for a player in the middle of one of them
 
     def tags_of(rel: str) -> dict:
         try:
@@ -606,7 +610,7 @@ def register(app, shared) -> None:
                 title, artist = arriving_name(g) if coming else (g.title, g.artist)
                 return {"key": g.key, "files": len(g.paths), "paths": g.paths[:1000], "status": g.status,
                         "title": title, "artist": artist, "release": g.release, "score": g.score,
-                        "recordings": g.recordings, "note": g.note, "dest": g.dest,
+                        "recordings": g.recordings, "note": g.note, "dest": g.dest, "held": g.held,
                         "lossy": g.lossy if (g.lossy or {}).get("flag") and g.status != FILED else None,
                         "owned": owned_out(g),
                         "transfer": (imports.get(g.key) or (folder_progress(transfers, {p.rsplit("/", 1)[-1] for p in g.paths})
@@ -682,7 +686,7 @@ def register(app, shared) -> None:
         """File every confident match in one go. One that can't be filed right now (MusicBrainz had a
         hiccup) never stops the others: it stays ready to file, and ``why`` says what happened."""
         require_library()
-        keys = [g.key for g in list(inbox.groups.values()) if g.status == READY]
+        keys = [g.key for g in list(inbox.groups.values()) if g.status == READY and not g.held]
         filed, waiting, why, in_a_row = 0, 0, "", 0
         for n, k in enumerate(keys):
             try:
@@ -751,6 +755,22 @@ def register(app, shared) -> None:
     @app.post("/api/inbox/skip")
     def inbox_skip(body: InboxActionIn) -> dict:
         if inbox.update(body.key, status=SKIPPED, note="Skipped: left where it is") is None:
+            raise HTTPException(404, "That album is no longer in the inbox")
+        return inbox_out()
+
+    @app.get("/api/inbox/songs")
+    def inbox_songs(key: str = Query(..., max_length=2000)) -> dict:
+        """An album's songs, to listen to before it joins the library."""
+        require_library()
+        g = inbox.groups.get(key)
+        if g is None or g.status == FILED:
+            raise HTTPException(404, "That album is no longer in the inbox")
+        return {"tracks": [t.model_dump() for t in shared.tracks_out(g.paths)]}
+
+    @app.post("/api/inbox/hold")
+    def inbox_hold(body: InboxHoldIn) -> dict:
+        """Keep an album in the inbox until you've listened: nothing files it by itself, nor "File all"."""
+        if inbox.update(body.key, held=body.held) is None:
             raise HTTPException(404, "That album is no longer in the inbox")
         return inbox_out()
 

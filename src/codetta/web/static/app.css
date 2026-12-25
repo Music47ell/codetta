@@ -4302,6 +4302,13 @@ html.abg-paused dialog.player-sheet.ps-app::before { animation-play-state: pause
 .ps-app.now-mode .ps-learn { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; align-self: center; min-width: 120px; min-height: 44px; margin: -4px 0; padding: 0 16px; border: 0; background: none; color: rgba(255, 255, 255, 0.72); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
 .ps-app.now-mode:not(.has-cards) .ps-learn { visibility: hidden; } /* its room stays, so nothing moves when it comes */
 .ps-learn:hover { color: #fff; }
+/* It fades in with the song, its arrow gives a small double bounce now and then, and it fades away as you scroll. */
+.ps-learn { opacity: 0; transition: opacity 320ms ease; }
+.ps-app.has-cards .ps-learn { opacity: 1; }
+.ps-app.has-cards.ps-moved .ps-learn { opacity: 0; }
+.ps-app.has-cards:not(.ps-moved) .ps-learn svg { animation: ps-learn-bounce 2.8s ease-in-out 900ms infinite; }
+@keyframes ps-learn-bounce { 0%, 44%, 100% { translate: 0 0; } 12% { translate: 0 5px; } 22% { translate: 0 0; } 32% { translate: 0 3px; } }
+@media (prefers-reduced-motion: reduce) { .ps-learn { transition: none; } .ps-app.has-cards .ps-learn svg { animation: none !important; } }
 .ps-learn svg { width: 14px; height: 14px; rotate: 90deg; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .ps-app.now-mode.has-cards .ps-cards { display: block; width: 100%; max-width: 640px; min-height: 100%; margin-inline: auto; padding-bottom: max(24px, env(safe-area-inset-bottom)); }
 .sc-part { padding-top: 22px; }
@@ -4342,9 +4349,11 @@ button.sc-person { cursor: pointer; }
 .sc-album { margin: 16px 0 2px; font-size: 14px; font-weight: 600; color: var(--muted); }
 /* The bar at the top once you're among the cards. */
 .ps-mini { display: none; }
-.ps-app.ps-scrolled .ps-grabber { display: none; }
-.ps-app.ps-scrolled .sheet-head { padding-bottom: 8px; border-bottom: 1px solid var(--rule); }
-.ps-app.ps-scrolled .ps-mini { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0; animation: ps-mini-in 180ms ease-out; }
+/* It lies over the head's empty middle, so the page under your finger keeps its height: nothing moves as it comes in. */
+.ps-app .sheet-head { position: relative; }
+.ps-app.ps-scrolled .ps-grabber { visibility: hidden; }
+.ps-app.ps-scrolled .sheet-head { box-shadow: 0 1px var(--rule); }
+.ps-app.ps-scrolled .ps-mini { position: absolute; inset-inline: 12px 60px; align-self: center; display: flex; align-items: center; gap: 8px; animation: ps-mini-in 180ms ease-out; }
 @keyframes ps-mini-in { from { opacity: 0; translate: 0 -6px; } }
 @media (prefers-reduced-motion: reduce) { .ps-app.ps-scrolled .ps-mini { animation: none; } }
 .ps-mini-main { flex: 1; min-width: 0; min-height: 44px; display: flex; align-items: center; gap: 10px; padding: 0 0 0 4px; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
@@ -5551,6 +5560,7 @@ html[data-preview] [data-version]::after { content: " · preview"; }
 /* Shelves shown as a list (see shelfOf): an artist's picture stays round, a genre's tile keeps its colour. */
 .yours-artist-thumb { border-radius: 50%; overflow: hidden; }
 .yours-artist-thumb .artist-av { width: 100%; height: 100%; }
+.yours-artist-thumb .artist-av-ini { font-size: 16px; }
 .genre-thumb { overflow: hidden; }
 .yours-thumb .mix-cover, .yours-thumb .mix-cover img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .yours-sec-head .view-toggle { margin-left: 2px; }
@@ -6623,6 +6633,15 @@ dialog.con::backdrop { background: rgba(0, 0, 0, 0.25); }
 :is(#inbox-body, #soulseek-body, .flat-rows) .ibx.filed, :is(#inbox-body, #soulseek-body, .flat-rows) .ibx.skipped { opacity: 1; }
 :is(#inbox-body, #soulseek-body, .flat-rows) .ibx .mb-thumb { width: 56px; height: 56px; border-radius: 8px; }
 .ibx-cover { display: grid; }
+/* Listen: a play button on the cover, as big as the cover to a finger. */
+.ibx-cover:has(.ibx-play) { position: relative; }
+.ibx-play { position: absolute; inset: 0; display: grid; place-items: center; padding: 0; border: 0; border-radius: 8px; background: none; color: #fff; cursor: pointer; }
+.ibx-play svg { width: 26px; height: 26px; padding: 6px; border-radius: 50%; background: rgba(0, 0, 0, 0.5); fill: currentColor; }
+.ibx-play:hover svg, .ibx-play.on svg { background: var(--accent); color: var(--on-accent); }
+button.inbox-song { min-height: 32px; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: start; cursor: pointer; }
+button.inbox-song:hover, button.inbox-song.on { color: var(--spot); }
+button.inbox-song.on { font-weight: 600; }
+@media (max-width: 760px) { button.inbox-song { min-height: 44px; } }
 .ibx .inbox-main { min-width: 0; }
 .ibx-open { display: grid; gap: 2px; width: 100%; min-height: 56px; align-content: center; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; }
 button.ibx-open { cursor: pointer; }

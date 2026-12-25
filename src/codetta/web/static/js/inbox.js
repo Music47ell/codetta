@@ -15,6 +15,7 @@ import { pollNotifications } from "./notifications.js";
 import { pickImport } from "./files.js";
 import { openSettings } from "./settings.js";
 import { openQuality } from "./quality.js";
+import { pausePlayback, playAll, player, songsMoved, togglePlay } from "./player.js";
 
 // ---- Inbox: new music waiting to be filed -------------------------------------------------------------
 
@@ -91,6 +92,7 @@ async function inboxAction(url, body, done, el = null) {
   try {
     const res = await working(el, () => api("POST", url, body));
     if (!res) return;
+    if (res.moves) songsMoved(res.moves); // you were listening to it: the music goes on from the library
     inboxState.data = res.inbox || res;
     if (done) done(res);
     renderInbox();
@@ -151,6 +153,38 @@ export function toastFiled(res) {
   if (left) toast(tr("Filed {filed}. {left} left to try again: {why}", { filed, left: left.toLocaleString(), why: res.why }), res.filed ? undefined : "error");
   else toast(look <= 0 ? `Filed ${filed}` : look === 1 ? `Filed ${filed} (1 needs a look)` : `Filed ${filed} (${look} need a look)`, "success");
 }
+
+// ---- Listen before you file it ---------------------------------------------------------------------------
+// A play button on each album's cover. Nothing you play from here counts in your stats (the server sees to it).
+
+const canListen = (g) => g.paths.length > 0 && !["filed", "downloading"].includes(g.status);
+const playingIt = (g) => !!player.path && g.paths.includes(player.path);
+
+/** Play the album from ``path`` (or its first song); pause or go on when it's the one playing. */
+async function listen(g, path = null) {
+  if (playingIt(g) && (!path || path === player.path)) { togglePlay(player.track); return; }
+  try {
+    const { tracks } = await api("GET", `/api/inbox/songs?key=${encodeURIComponent(g.key)}`);
+    if (!tracks.length) return;
+    if (path) togglePlay(tracks.find((t) => t.path === path) || tracks[0], tracks);
+    else playAll(tracks, false, { path: "@inbox", name: "Inbox" });
+  } catch (err) { toast(err.message, "error"); }
+}
+
+/** The covers and songs of what's playing say so. */
+function lightInbox() {
+  if (!$("#inbox-dialog")?.open) return;
+  const on = !!player.audio && !player.audio.paused;
+  for (const b of document.querySelectorAll("#inbox-body .ibx-play")) {
+    const g = inboxState.data?.groups.find((x) => x.key === b.dataset.key), now = !!g && playingIt(g);
+    const name = g ? inboxName(g) : "";
+    b.classList.toggle("on", now);
+    b.setAttribute("aria-label", tr(now && on ? "Pause {name}" : "Listen to {name}", { name }));
+    setKids(b, icon(now && on ? "pause" : "play"));
+  }
+  for (const b of document.querySelectorAll("#inbox-body .inbox-song[data-path]")) b.classList.toggle("on", b.dataset.path === player.path);
+}
+document.addEventListener("codetta:player", lightInbox);
 
 /** "All 40 · Ready to file 12 · Check match 3 · Problem 1": one tab per group that has something in it. The one
  *  you're on stays when its last album leaves, so the list never jumps to another under your finger. */
@@ -218,6 +252,7 @@ function renderInbox() {
     return;
   }
   const ready = d.groups.filter((g) => g.status === "ready");
+  const fileable = ready.filter((g) => !g.held);
   // One entry that can't be drawn must never hide the rest of the inbox (#4): show it plainly instead.
   const safeItem = (g) => {
     try { return inboxItem(g, d); } catch (err) {
@@ -260,13 +295,13 @@ function renderInbox() {
   if (tabFocus != null) tabs?.querySelector(`[data-tab="${tabFocus}"]`)?.focus({ preventScroll: true });
   // The button for what's in front of you: on its own tab, a problem's is "Try again".
   const retry = tab === "error" && shown.length;
-  const file = ready.length && ["", "ready"].includes(tab);
+  const file = fileable.length && ["", "ready"].includes(tab);
   $("#inbox-foot").hidden = !retry && !file; // only there when there's something to do for all of them
   setKids($("#inbox-foot"), h("span", { class: "spacer" }),
     retry ? h("button", { class: "btn primary", type: "button", "data-act": "retry-problems",
       onclick: (e) => inboxAction("/api/inbox/retry-problems", {}, null, e.currentTarget) }, `Try again on ${plural(shown.length, "problem")}`)
       : file ? h("button", { class: "btn primary", type: "button", "data-act": "accept-ready", onclick: (e) => inboxAction("/api/inbox/accept-ready", {}, (res) =>
-        toastFiled(res), e.currentTarget) }, `File ${plural(ready.length, "confident match", "confident matches")}`) : null);
+        toastFiled(res), e.currentTarget) }, `File ${plural(fileable.length, "confident match", "confident matches")}`) : null);
   restoreWorking(body, $("#inbox-foot"));
 }
 
@@ -286,14 +321,15 @@ const SONG_STATES = { done: "Done", waiting: "Waiting", failed: "Didn't arrive" 
 
 /** What's in the album, song by song (with how far each is, while it arrives). */
 function inboxSongs(g) {
-  const songs = g.transfer?.songs || g.paths.map((p) => ({ name: p.split("/").pop() }));
+  const songs = g.transfer?.songs || g.paths.map((p) => ({ path: p, name: p.split("/").pop() }));
   const all = inboxState.allSongs.has(g.key) || songs.length <= SONGS_SHOWN + 1;
   const flip = (e) => {
     inboxState.allSongs[all ? "delete" : "add"](g.key);
     setKids(e.currentTarget.closest(".inbox-songs"), inboxSongs(inboxState.data.groups.find((x) => x.key === g.key) || g));
   };
   return [h("ul", {}, (all ? songs : songs.slice(0, SONGS_SHOWN)).map((s) => h("li", { class: s.state || "" },
-    h("span", { class: "inbox-song", dir: "auto" }, s.name.replace(/\.[^.]+$/, "")),
+    s.path && canListen(g) ? h("button", { class: `inbox-song${s.path === player.path ? " on" : ""}`, type: "button", dir: "auto", "data-path": s.path, title: "Listen", onclick: () => listen(g, s.path) }, s.name.replace(/\.[^.]+$/, ""))
+      : h("span", { class: "inbox-song", dir: "auto" }, s.name.replace(/\.[^.]+$/, "")),
     s.state ? h("span", { class: "inbox-song-state" }, SONG_STATES[s.state] || `${Math.round(s.progress * 100)}%`) : null))),
   songs.length > SONGS_SHOWN + 1 ? h("button", { class: "link-btn", type: "button", onclick: flip }, all ? tr("Show less") : tr("Show all {n}", { n: songs.length.toLocaleString() })) : null];
 }
@@ -331,6 +367,7 @@ function inboxItem(g, d) {
     if (await ask({ title: `Remove “${name}” from the inbox?`, danger: true, confirmLabel: "Move to Recently deleted",
       message: g.files === 1 ? "Its 1 file goes to Recently deleted for 30 days. Activity can put it back."
         : `Its ${plural(g.files, "file")} go to Recently deleted for 30 days. Activity can put them back.` })) {
+      if (playingIt(g)) pausePlayback();
       inboxAction("/api/inbox/remove", { key: g.key }, () => toast(`Removed “${name}”. Undo is in Activity.`, "success"), el);
     }
   };
@@ -343,6 +380,9 @@ function inboxItem(g, d) {
     g.status === "nomatch" && !copy ? { icon: "tag", label: "Keep its own tags", run: () => accept(el) } : null,
     choose ? { icon: "search", label: "Review", run: review } : null,
     g.owned ? { icon: "folder", label: "Open the one in your library", run: openYours } : null,
+    !["filed", "skipped"].includes(g.status) ? { icon: g.held ? "check" : "listen", label: g.held ? "Done listening" : "Hold for a listen",
+      title: g.held ? "It can be filed again" : "Nothing files it until you say so",
+      run: () => inboxAction("/api/inbox/hold", { key: g.key, held: !g.held }, null, el) } : null,
     ["ready", "review", "nomatch", "local", "error"].includes(g.status)
       ? { icon: "next", label: "Skip", title: "Leave it where it is", run: () => inboxAction("/api/inbox/skip", { key: g.key }, null, el) } : null,
     g.status === "filed" ? { icon: "close", label: "Dismiss", title: "Take it off this list (the album stays in your library)",
@@ -388,7 +428,9 @@ function inboxItem(g, d) {
     : h("button", { class: "ibx-open inbox-toggle", type: "button", "aria-expanded": "false", "aria-controls": id, onclick: () => show() }, words);
   const thumb = rel?.id && d.online ? mbThumb(rel.id, 250, own) : mbThumb(null, 250, own);
   const el = h("div", { class: `inbox-item ibx ${g.status}`, "data-key": g.key },
-    h("div", { class: "ibx-cover", onclick: filed ? null : () => show() }, thumb),
+    h("div", { class: "ibx-cover", onclick: filed || canListen(g) ? null : () => show() }, thumb,
+      canListen(g) ? h("button", { class: `ibx-play${playingIt(g) ? " on" : ""}`, type: "button", "data-key": g.key, "data-act": `listen:${g.key}`,
+        "aria-label": tr("Listen to {name}", { name }), title: "Listen", onclick: () => listen(g) }, icon(playingIt(g) && !player.audio?.paused ? "pause" : "play")) : null),
     h("div", { class: "inbox-main" }, head,
       t ? h("div", { class: "inbox-arriving" }, progressBar(t.progress, arrivingText(t)), h("p", { class: "hint inbox-hint" }, arrivingHint(t))) : null),
     h("div", { class: "inbox-actions" }, main, extras ? h("button", { class: "icon-btn inbox-more", type: "button", "aria-label": tr("More for {name}", { name }), "data-act": `more:${g.key}`,
@@ -401,6 +443,7 @@ function inboxItem(g, d) {
 /** The one thing to know about an album, in a few plain words, and how it feels: [tone, words]. The rest is a tap away. */
 function inboxSays(g, copy) {
   if (g.status === "filed") return ["", g.dest ? tr("In {folder}", { folder: g.dest }) : g.note];
+  if (g.held && !["waiting", "matching", "downloading", "error", "skipped"].includes(g.status)) return ["", "Held for a listen"];
   if (copy) {
     const q = g.owned.quality?.verdict;
     if (q === "worse") return ["warn", "Your copy is better"];
