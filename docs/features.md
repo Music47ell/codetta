@@ -1637,7 +1637,8 @@ Vorbis comments, APEv2 items, WMA attributes and embedded pictures).
 ### The console
 
 With Advanced mode on, press **~** (or **`**, the same key on most keyboards) and a console drops down over the
-page. On a phone, open it from Settings → General → **Console**. It shows Codetta's log as it happens, and takes
+page. On a phone or tablet, pull down with two fingers from the top half of the screen, and push up with two to
+close it (or open it from Settings → General → **Console**). It shows Codetta's log as it happens, and takes
 commands: `help` lists them all.
 
 | Type | To |
@@ -1649,6 +1650,7 @@ commands: `help` lists them all.
 | `rescan` | look at the music folder again |
 | `inbox`, `soulseek` | see what's waiting, and what's downloading |
 | `show requests` | see what the page asks the server, and how long each answer takes |
+| `devrefresh` | load the newest version of the page, once the server answers: an installed app has no reload button |
 | `report` | copy the version and recent warnings, ready for a bug report |
 
 The up arrow brings back what you typed before, and Tab finishes a word. It isn't a shell: it knows Codetta's own

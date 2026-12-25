@@ -2931,6 +2931,56 @@ def test_the_console_drops_down_and_knows_only_its_own_commands(page):
     assert not box.evaluate("(b) => b.open")
 
 
+@pytest.mark.parametrize("page", ["phone-app", "desktop"], indirect=True)
+def test_two_fingers_bring_the_console_down_and_devrefresh_reloads(page):
+    """Two fingers pulled down from the top open it, and pushed up close it; one finger, a pinch, or Advanced mode
+    off do nothing. devrefresh waits for a server that's away, then loads the page again and says so."""
+    box, line = page.locator("dialog.con"), page.locator(".con-type input")
+    touch = """([type, points]) => { const e = new Event(type, { bubbles: true, cancelable: true });
+      Object.defineProperty(e, 'touches', { value: points.map(([x, y]) => ({ clientX: x, clientY: y })) }); document.body.dispatchEvent(e); }"""
+
+    def pull(a, b):
+        page.evaluate(touch, ["touchstart", a])
+        for part in (0.3, 0.6, 1):
+            page.evaluate(touch, ["touchmove", [[p[0] + (q[0] - p[0]) * part, p[1] + (q[1] - p[1]) * part] for p, q in zip(a, b, strict=True)]])
+        page.evaluate(touch, ["touchend", []])
+        page.wait_for_timeout(400)
+    is_open = lambda: box.count() == 1 and box.evaluate("(b) => b.open")  # noqa: E731
+    down = [[[120, 100], [220, 110]], [[125, 200], [225, 212]]]
+    pull(*down)
+    assert not is_open()  # Advanced mode is off
+    page.evaluate("""async () => { const at = (f) => new URL(`js/${f}`, document.querySelector('script[type=module]').src).href;
+        (await import(at('editor.js'))).setAdvanced(true); }""")
+    pull([[120, 100]], [[120, 250]])  # one finger scrolls
+    pull([[120, 150], [220, 160]], [[40, 230], [330, 260]])  # a pinch
+    low = page.viewport_size["height"] - 200
+    pull([[120, low], [220, low]], [[120, low + 100], [220, low + 100]])  # not from the top
+    assert not is_open()
+    pull(*down)
+    assert is_open()
+    pull(*reversed(down))
+    assert not is_open()
+    pull(*down)
+    page.evaluate("window.wasHere = true")
+    down_for = {"n": 2}
+
+    def answer(route):
+        if route.request.resource_type == "fetch" and down_for["n"]:
+            down_for["n"] -= 1
+            route.fulfill(status=502, body="Bad gateway")
+        else:
+            route.continue_()
+    page.route(lambda u: u.split("#")[0].rstrip("/").count("/") == 2, answer)
+    at = page.evaluate("location.hash")
+    line.fill("devrefresh")
+    line.press("Enter")
+    page.locator(".con-say", has_text="isn't answering yet").wait_for()
+    assert page.evaluate("window.wasHere") is True
+    page.wait_for_function("() => !window.wasHere")
+    page.locator(".toast", has_text="Refreshed").wait_for()
+    assert page.evaluate("location.hash") == at
+
+
 @pytest.mark.parametrize("page", ["phone"], indirect=True)
 def test_homes_four_buttons_fit(page):
     """Two by two, each with its cover (or its icon), its name and a count, down to the smallest phone."""

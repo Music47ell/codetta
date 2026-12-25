@@ -5,7 +5,8 @@
 
 import { $, closeDialog, h, icon, setKids, stackWindow } from "./dom.js";
 import { api, requests } from "./api.js";
-import { baseName, fmtDuration, isPerson, plural, state } from "./state.js";
+import { baseName, fmtDuration, isPerson, plural, state, toast } from "./state.js";
+import { closeEditor, confirmDiscard } from "./editor.js";
 import { copyText } from "./account.js";
 import { trackByPath } from "./browse.js";
 import { openInbox } from "./inbox.js";
@@ -109,7 +110,7 @@ const song = (t) => [t.tags.title?.[0] || baseName(t.path), t.tags.artist?.[0]].
 const uptime = (s) => (s < 3600 ? `${Math.floor(s / 60)} min` : s < 86400 ? `${Math.floor(s / 3600)} h ${Math.floor(s % 3600 / 60)} min` : `${Math.floor(s / 86400)} d ${Math.floor(s % 86400 / 3600)} h`);
 
 const COMMANDS = {
-  help: { about: "what you can type", run: () => table(Object.entries(COMMANDS).map(([k, c]) => [`${k}${c.takes ? ` ${c.takes}` : ""}`, c.about])) },
+  help: { about: "what you can type", run: () => table(Object.entries(COMMANDS).filter(([, c]) => !c.same).map(([k, c]) => [`${k}${c.takes ? ` ${c.takes}` : ""}`, c.about])) },
   status: { about: "this Codetta at a glance", run: () => status() },
   play: { takes: "[words]", about: "play what matches, or this page", run: async (words) => {
     const songs = words ? (await found(words)).tracks : scope().songs;
@@ -152,6 +153,8 @@ const COMMANDS = {
   open: { takes: Object.keys(PLACES).join("|"), about: "go there", run: (where) => (PLACES[where] ? leave(PLACES[where]) : say(`Open what? ${Object.keys(PLACES).join(", ")}`, "error")) },
   show: { takes: Object.keys(VIEWS).join("|"), about: "which lines you see", run: (what) => (VIEWS[what] ? show(VIEWS[what]) : say(`Show what? ${Object.keys(VIEWS).join(", ")}`, "error")) },
   look: { takes: LOOKS.join("|"), about: "how the console looks", run: (look) => (LOOKS.includes(look) ? setConsoleLook(look) : say(`Which look? ${LOOKS.join(", ")}`, "error")) },
+  devrefresh: { about: "load the newest version of the page, once the server answers", run: devRefresh },
+  devrestart: { about: "the same as devrefresh", same: true, run: devRefresh },
   report: { about: "copy the version and recent warnings, for a bug report", run: copyReport },
   clear: { about: "empty the console", run: () => setKids(con.out) },
   exit: { about: "close the console", run: () => closeDialog(con.box) },
@@ -162,6 +165,46 @@ async function status(kind = "") {
   table([["version", `Codetta ${r.version}${s.preview ? ` (${s.preview})` : ""}, ${r.install}, Python ${r.python}`], ["up for", uptime(r.uptime)],
     ["library", `${r.tracks.toLocaleString()} songs in ${s.music_dir}${s.music_dir_writable ? "" : " (read-only)"}`],
     ["connections", r.connections.join(", ") || "none"], ["warnings", `${r.log.length} in the log`]], kind);
+}
+
+// ---- Refreshing: an installed app has no reload button -----------------------------------------------------
+
+const REFRESHED = "codetta-refreshed";
+const WAIT = 90_000; // ms: how long a restarting server is waited for
+const stampIn = (text) => text.match(/\/static\/v-(\w+)\//)?.[1] || "";
+
+/** Load the page again, from the server and not from what the phone kept. A server that's restarting is waited
+ *  for: reloading without it would leave an installed app on an empty screen, with no way back. */
+async function devRefresh() {
+  if (con.refreshing || !(await confirmDiscard())) return;
+  con.refreshing = true;
+  try {
+    let page = "", told = false;
+    for (const until = Date.now() + WAIT; !page && con.box.open; ) {
+      try {
+        const r = await fetch("/", { cache: "reload", signal: AbortSignal.timeout(8000) }); // also replaces the kept copy
+        if (r.ok) page = await r.text();
+      } catch { /* restarting, or no connection: again in a moment */ }
+      if (stampIn(page)) break;
+      page = "";
+      if (Date.now() > until) { say("Codetta still isn't answering, so nothing was reloaded.", "error"); return; }
+      if (!told) { say("Codetta isn't answering yet. Refreshing as soon as it does (close the console to stop)…"); told = true; }
+      await new Promise((r) => setTimeout(r, 1500));
+    }
+    if (!page) return; // closed meanwhile
+    const fresh = stampIn(page) !== stampIn(import.meta.url);
+    say(fresh ? "There's a newer page. Refreshing…" : "The page hasn't changed. Refreshing anyway…");
+    try { sessionStorage.setItem(REFRESHED, fresh ? "new" : "same"); } catch { /* private mode: no message after */ }
+    if (state.editor) closeEditor(true);
+    location.reload();
+  } finally { con.refreshing = false; }
+}
+
+/** Back from a refresh: say so, since a page that hardly changed looks as if nothing happened. */
+function sayRefreshed() {
+  let was = null;
+  try { was = sessionStorage.getItem(REFRESHED); sessionStorage.removeItem(REFRESHED); } catch { /* private mode */ }
+  if (was) toast(was === "new" ? "Refreshed to the newest version" : "Refreshed. The page hadn't changed.", "success");
 }
 
 async function copyReport() {
@@ -185,7 +228,7 @@ async function run(text) {
 /** What the word being typed could become: a command, or one of the words it takes. */
 function options(text) {
   const [, name, gap, rest] = text.match(/^\s*(\S*)(\s*)(.*)$/s);
-  if (!gap) return Object.keys(COMMANDS).filter((k) => k.startsWith(name.toLowerCase()));
+  if (!gap) return Object.keys(COMMANDS).filter((k) => k.startsWith(name.toLowerCase()) && !COMMANDS[k].same);
   const takes = Object.hasOwn(COMMANDS, name) ? COMMANDS[name].takes || "" : "";
   return takes.includes("|") ? takes.split("|").filter((w) => w.startsWith(rest)).map((w) => `${name} ${w}`) : [];
 }
@@ -202,7 +245,7 @@ function complete() {
 
 function suggest() {
   const typed = con.input.value;
-  const some = typed ? options(typed).slice(0, 6) : ["help", "status", "play", "find", "inbox", "rescan"];
+  const some = typed ? options(typed).slice(0, 6) : ["help", "devrefresh", "status", "play", "find", "inbox", "rescan"];
   setKids($(".con-tips", con.box), some.map((o) => h("button", { type: "button", tabindex: "-1", onclick: () => {
     if (COMMANDS[o]?.takes?.startsWith("<")) { con.input.value = `${o} `; con.input.focus(); suggest(); } else { con.input.value = ""; run(o); suggest(); }
   } }, h("b", {}, o), COMMANDS[o] ? h("span", {}, COMMANDS[o].about) : null)));
@@ -278,8 +321,44 @@ export function openConsole() {
   poll();
 }
 
+const PULL = 70; // px both fingers go before it counts
+
+/** On a touch screen: two fingers pulled down from the top half bring it down, and pushed up send it away.
+ *  Two that move apart or together are a pinch, and that stays the browser's. */
+function setupPull() {
+  let s = null;
+  const apart = (t) => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
+  const move = (e) => {
+    if (!s || e.touches.length !== 2) { stop(); return; }
+    const dy = [0, 1].map((i) => (e.touches[i].clientY - s.y[i]) * (s.open ? -1 : 1)), least = Math.min(...dy);
+    if (Math.abs(apart(e.touches) - s.apart) > 45 || Math.max(...dy) < -20) { stop(); return; }
+    if (least > 4 && e.cancelable) e.preventDefault(); // ours: the page doesn't scroll or zoom under it
+    if (least < PULL) return;
+    const { open } = s;
+    stop();
+    if (open) closeDialog(con.box); else openConsole();
+  };
+  const stop = () => {
+    s = null;
+    document.removeEventListener("touchmove", move);
+    document.removeEventListener("touchend", stop);
+    document.removeEventListener("touchcancel", stop);
+  };
+  document.addEventListener("touchstart", (e) => {
+    stop();
+    const t = [...e.touches], open = !!con.box?.open;
+    if (t.length !== 2 || !allowed() || (!open && t.some((p) => p.clientY > innerHeight / 2))) return;
+    s = { y: t.map((p) => p.clientY), apart: apart(t), open };
+    document.addEventListener("touchmove", move, { passive: false }); // only now: one always there would slow scrolling
+    document.addEventListener("touchend", stop);
+    document.addEventListener("touchcancel", stop);
+  }, { passive: true });
+}
+
 /** ~ (or ` : the same key, wherever the keyboard puts it) opens and closes it, never while you're typing. */
 export function setupConsole() {
+  sayRefreshed();
+  setupPull();
   document.addEventListener("keydown", (e) => {
     if (!(e.code === "Backquote" || e.key === "`" || e.key === "~") || e.metaKey || e.ctrlKey || e.altKey || e.repeat) return;
     if (con.box?.open) { e.preventDefault(); closeDialog(con.box); return; }

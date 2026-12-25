@@ -4669,6 +4669,9 @@
   "plays": "reproducciones",
   "Queue": "Cola",
   "Favourite": "Favorita",
-  "Took “{name}” out": "Se quitó “{name}”"
+  "Took “{name}” out": "Se quitó “{name}”",
+  "The live log, and commands. Or pull down with two fingers.": "El registro en directo y comandos. O desliza hacia abajo con dos dedos.",
+  "Refreshed to the newest version": "Actualizado a la versión más reciente",
+  "Refreshed. The page hadn't changed.": "Actualizado. La página no había cambiado."
  }
 }

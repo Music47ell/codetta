@@ -133,8 +133,8 @@ function drawGeneral() {
         toggle(state.advanced, (on) => { setAdvanced(on); syncAccountTiles(); drawGeneral(); toast(on ? "Advanced mode on" : "Advanced mode off"); }),
         { keys: "advanced raw tags native names log debug console terminal" })),
     state.advanced && !isPerson() ? group("Console",
-      row("Console", "The live log, and commands. On a keyboard, press ~ anywhere.",
-        h("button", { class: "btn small", type: "button", onclick: openConsole }, "Open"), { keys: "console terminal log commands developer tilde" }),
+      row("Console", isPhone() ? "The live log, and commands. Or pull down with two fingers." : "The live log, and commands. On a keyboard, press ~ anywhere.",
+        h("button", { class: "btn small", type: "button", onclick: openConsole }, "Open"), { keys: "console terminal log commands developer tilde refresh reload gesture two fingers" }),
       row("Console look", "Codetta's own, or a plain black terminal.",
         pickOne("Console look", [["original", "Original"], ["terminal", "Terminal"]], consoleLook(), setConsoleLook),
         { keys: "console terminal look theme debian black" })) : null);

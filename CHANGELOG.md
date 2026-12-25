@@ -97,7 +97,8 @@ All notable changes to Codetta. Versions follow [Semantic Versioning](https://se
 
 - **Export your library.** Every song with its tags, as a spreadsheet or JSON, from Settings → Backup. **Download tags** in a folder's menu does just that folder.
 
-- **A console, for the curious.** Turn on Advanced mode and press **~**: a console drops down with Codetta's log as it happens, and commands like `play`, `find`, `status` and `inbox`. `show requests` lists what the page asks the server and how long it takes, and `report` copies what a bug report needs. It has two looks, Codetta's own and a plain black terminal. On a phone it's in Settings → General.
+- **A console, for the curious.** Turn on Advanced mode and press **~**: a console drops down with Codetta's log as it happens, and commands like `play`, `find`, `status` and `inbox`. `show requests` lists what the page asks the server and how long it takes, and `report` copies what a bug report needs. It has two looks, Codetta's own and a plain black terminal. On a phone or tablet, pull down with two fingers from the top half of the screen (and push up to close it).
+- **Refresh from inside the app.** Type `devrefresh` in the console to load the newest version of the page, handy in an installed app, which has no reload button. If Codetta is restarting, it waits until it's back.
 
 - **Codetta in the terminal: `codetta tag`.** Show and set tags, apply presets, and rename files with your pattern, with `--dry-run` to see first and an undo. [How to use it](docs/cli.md).
 
