@@ -2153,6 +2153,19 @@ def test_a_genres_buttons_are_one_tidy_group(page, view):
     buttons = [rect(b) for b in page.locator(".folder-head .btn:visible, .folder-head .icon-btn:visible").all()
                if not b.evaluate("(b) => !!b.closest('.bio-card')")]
     assert len(buttons) >= 4
+    small = page.viewport_size["width"] <= 760
+    if small:  # Play and Shuffle are the only row; the tools end the line under the bio, beside your own text's link
+        foot, link = rect(page.locator(".genre-foot")), rect(page.locator(".genre-own-link .link-btn").first)
+        tools, buttons = [b for b in buttons if b["top"] > box["bottom"]], [b for b in buttons if b["top"] < box["bottom"]]
+        assert len(buttons) == 2 and len(tools) == 2 and foot["top"] >= rect(page.locator(".bio-card"))["bottom"]
+        assert abs(max(b["right"] for b in tools) - box["right"]) <= 2 and link["right"] < min(b["left"] for b in tools)
+        assert all(b["top"] < link["bottom"] and b["bottom"] > link["top"] for b in tools)
+        page.locator(".genre-foot .tool-more").click()
+        assert page.get_by_role("menuitem", name="Rename", exact=True).count() == (1 if view.startswith("genre") else 0)
+        page.keyboard.press("Escape")
+        if os.environ.get("SHOTS"):
+            page.evaluate("document.querySelector('.tools-menu')?.remove()")
+            page.screenshot(path=f"{os.environ['SHOTS']}/genre-{page.layout}-{view.split('/')[0]}.png")
     for b in buttons:  # every one of them in the row, inside the page
         assert b["top"] >= box["top"] - 1 and b["bottom"] <= box["bottom"] + 1, (b, box)
         assert b["left"] >= head["left"] - 1 and b["right"] <= head["right"] + 1, (b, head)

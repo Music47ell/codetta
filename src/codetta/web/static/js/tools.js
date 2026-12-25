@@ -507,13 +507,15 @@ export function renderFolderHead() {
     // An album's page also has "Scrobbling…" (everyone's, listeners too: it's about their own plays).
     const album = f.yours.view === "album" ? f.yours.album : null;
     const playlist = f.yours.view === "playlist", mix = f.yours.view === "mix" ? f.yours.mix : null;
+    const rename = () => els.folderHead.querySelector(".genre-rename"); // a genre's page: a button there, in ⋯ on a phone
+    const renameHere = () => (rename() && !isListener() ? [{ icon: "rename", label: "Rename", title: "Rename this genre on every song, or merge it into another", run: () => rename()?.click() }] : []);
     const tools = [album?.id ? scrobbleItem(album.id, album.name) : null, ...playlist ? playlistTools(f) : [],
       ...!f.tracks.length ? [] : playlist || f.yours.view === "shared" ? folderTools(f).map((t) => ({ ...t, primary: false })) : folderTools(f)].filter(Boolean);
     els.folderHead.replaceChildren(yoursHead(f), ...!f.tracks.length && !playlist ? [] : [h("div", { class: "folder-actions" },
       ...tools.filter((t) => t.primary).map((t) => iconButton(t.icon, t.label, t.run, { title: t.title, cls: "tool-desktop tool-labelled" })),
       tools.some((t) => !t.primary) ? iconButton("more", "More", (e) => openToolsMenu(e.currentTarget, tuckAway([...tools.filter((t) => !t.primary), ...motionTools(f)])),
         { title: "More for these songs", cls: "tool-desktop tool-labelled" }) : null,
-      tools.length ? iconButton("more", "More", (e) => openToolsMenu(e.currentTarget, tuckAway([...tools, ...motionTools(f)])), { cls: "tool-more" }) : null,
+      tools.length ? iconButton("more", "More", (e) => openToolsMenu(e.currentTarget, tuckAway([...renameHere(), ...tools, ...motionTools(f)])), { cls: "tool-more" }) : null,
       reordering() ? h("button", { class: "btn primary", type: "button", onclick: () => setReorder(false) }, icon("check"), "Done") : null,
       playlist ? sharingButton(String(f.yours.id), f.name, { shared: f.yours.shared })
         : mix ? sharingButton(mix.id, mix.name, { shared: mix.shared, mix: mix.family !== "smart" }) : null,
@@ -523,8 +525,9 @@ export function renderFolderHead() {
       selectButtons(f),
       f.yours.view === "album" && f.yours.album?.folder != null
         ? h("a", { class: "btn phone-only show-in-lib", href: hashFor(f.yours.album.folder), title: "Open the album's folder, to edit its tags" }, icon("folder"), "Show in Library") : null)]);
-    // A genre's page has a bio under its buttons: the tools go in the same row as Play, not beside the bio.
-    const row = els.folderHead.querySelector(".genre-actions"), actions = els.folderHead.querySelector(":scope > .folder-actions");
+    // A genre's page has a bio under its buttons: the tools go in the same row as Play. A phone has no room
+    // there, so they end the line under the bio instead of taking one of their own.
+    const row = els.folderHead.querySelector(isPhone() ? ".genre-foot" : ".genre-actions"), actions = els.folderHead.querySelector(":scope > .folder-actions");
     if (row && actions) row.append(actions);
     els.tracks.classList.toggle("selecting", state.selectMode);
     return;

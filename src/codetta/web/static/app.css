@@ -5972,12 +5972,16 @@ html.st-scrubber .browser { padding-right: max(36px, env(safe-area-inset-right))
 .folder-head:has(.genre-actions) { margin-bottom: 28px; }
 .genre-actions { align-items: center; margin-top: 18px; }
 .genre-actions > .folder-actions { display: contents; }
+.genre-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 10px; }
+.genre-foot > .folder-actions { flex: none; margin-left: auto; }
 .yours-head > .genre-bio { margin-top: 24px; gap: 10px; }
-.yours-head > .genre-bio .genre-own-link { margin: 0; }
+.yours-head > .genre-bio:empty { display: none; }
+.genre-foot > .genre-own-link { min-width: 0; margin: 0; }
 .genre-own-link .link-btn { padding-inline: 0; }
 @media (max-width: 760px) {
-  .genre-actions > .btn.owner-only { font-size: 15px; }
-  .genre-actions > .folder-actions { grid-column: 2; display: flex; align-items: center; justify-content: flex-end; } /* at the edge, with or without Rename beside them */
+  .genre-actions > .genre-rename { display: none; } /* it's in ⋯, so Play and Shuffle are the only row */
+  .yours-head > .genre-bio { margin-top: 20px; }
+  .genre-foot { min-height: 44px; }
 }
 /* A genre's page: the family it's part of (core/genretree.py), a link under its counts. */
 .genre-part-of { margin-top: 4px; }

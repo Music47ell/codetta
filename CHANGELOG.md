@@ -57,7 +57,7 @@ All notable changes to Codetta. Versions follow [Semantic Versioning](https://se
 
 - **Recent searches.** Tap the empty search box for the artists, albums and songs you looked for last. They stay in that browser, and signing out forgets them.
 
-- **Smaller touches.** Rows of covers glide when you scroll or drag them on a computer, long titles no longer break in the middle of a word, and Home's Genres has a tidier header. A genre's page has Play and Shuffle, in one row with its other buttons.
+- **Smaller touches.** Rows of covers glide when you scroll or drag them on a computer, long titles no longer break in the middle of a word, and Home's Genres has a tidier header. A genre's page has Play and Shuffle, in one row with its other buttons. On a phone those sit under the description, so they don't take a line of their own.
 
 ### Your library
 

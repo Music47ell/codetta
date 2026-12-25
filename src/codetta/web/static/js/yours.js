@@ -580,9 +580,9 @@ export function yoursHead(f) {
         tr("Also spelled {names} in some files. They're shown together here, and Rename can write one spelling to all of them.",
           { names: others.map((s) => `“${s.name}”`).join(", ") })) : null,
       genreActions(f,
-        h("button", { class: "btn owner-only", type: "button", title: "Rename this genre on every song, or merge it into another",
+        h("button", { class: "btn owner-only genre-rename", type: "button", title: "Rename this genre on every song, or merge it into another",
           onclick: (e) => renameGenre(f.name, e.currentTarget, others.length > 0) }, icon("rename"), "Rename")),
-      genreBio(f.name));
+      ...genreBio(f.name));
   }
   if (y.view === "family") {
     // A family of genres (Hip-Hop: Trap, Drill, Boom Bap…): every song of them, its genres to narrow it down.
@@ -593,7 +593,7 @@ export function yoursHead(f) {
       dragScroll(h("div", { class: "album-tags family-genres" }, y.members.map((m) => h("a", { class: "album-tag", href: hashFor(yoursKey("genre", m.name)),
         translate: "no", dir: "auto", title: plural(m.songs, "song") }, icon("tag"), m.name)))),
       genreActions(f),
-      genreBio(f.name));
+      ...genreBio(f.name));
   }
   if (y.view === "albums" || y.view === "songs") {
     const n = y.view === "albums" ? y.albums.length : f.tracks.length;
@@ -648,6 +648,8 @@ let draft = null; // { name, text, d }: a text being written survives the head b
 
 function genreBio(name) {
   const slot = h("div", { class: "artist-extra genre-bio" });
+  // Under the bio: the links to your own text, and on a phone the page's tools at the other end of the line (tools.js).
+  const linkLine = h("p", { class: "genre-own-link" }), foot = h("div", { class: "genre-foot" }, linkLine);
   const key = `${name.toLowerCase()}\u001f${currentLanguage()}`;
   let editing = false;
   const fill = (d) => {
@@ -673,8 +675,8 @@ function genreBio(name) {
             e.currentTarget.setAttribute("aria-expanded", String(open));
           } }, "More"),
           bio ? h("a", { href: bio.url, target: "_blank", rel: "noopener noreferrer" }, "From Wikipedia")
-            : h("span", {}, "Your own text"))) : null,
-      h("p", { class: "genre-own-link" }, links.filter(Boolean).flatMap((b, i) => (i ? [" · ", b] : [b]))));
+            : h("span", {}, "Your own text"))) : null);
+    setKids(linkLine, ...links.filter(Boolean).flatMap((b, i) => (i ? [" · ", b] : [b])));
     // "More" only when the text is cut off (a short text of your own fits whole).
     requestAnimationFrame(() => {
       const p = slot.querySelector(".artist-bio-text");
@@ -712,6 +714,7 @@ function genreBio(name) {
         done();
       } catch (err) { toast(err.message, "error"); btn.disabled = false; }
     };
+    setKids(linkLine);
     setKids(slot, h("div", { class: "genre-own-edit" }, box,
       h("p", { class: "hint" }, "Everyone who uses your Codetta sees this. It's never sent anywhere."),
       h("div", { class: "inbox-settings-actions" },
@@ -720,7 +723,7 @@ function genreBio(name) {
         h("button", { class: "btn primary", type: "button", onclick: (e) => save(box.value, e.currentTarget) }, "Save"))));
     if (text == null) box.focus();
   };
-  if (draft?.name === name) { edit(draft.d, draft.text); return slot; }
+  if (draft?.name === name) { edit(draft.d, draft.text); return [slot, foot]; }
   draft = null; // another genre: a text left unsaved is dropped
   const known = bioCache.get(key);
   if (known && !(known instanceof Promise)) fill(known);
@@ -729,7 +732,7 @@ function genreBio(name) {
     slot.prepend(lookingFor("Looking for the genre on Wikipedia…"));
     genreInfo(name).then(fill);
   }
-  return slot;
+  return [slot, foot];
 }
 
 // ---- Albums and songs: grid (a streaming app's shelf) or list (easier to scan and search) -------------
