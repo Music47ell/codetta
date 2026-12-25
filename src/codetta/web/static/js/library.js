@@ -3,10 +3,10 @@
 
 import { $, ask, closeDialog, dragScroll, h, icon, openDialog, sentences, setKids } from "./dom.js";
 import { api } from "./api.js";
-import { els, isListener, plural, state, toast } from "./state.js";
+import { isListener, plural, state, toast } from "./state.js";
 import { t as tr } from "./i18n.js";
 import { folderCache, loadFolder, navigate, renderSelectionBar } from "./browse.js";
-import { setBang } from "./search.js";
+import { findOnSlskd } from "./search.js";
 import { folderCovers } from "./tools.js";
 import { confirmDiscard } from "./editor.js";
 import { refreshActivity } from "./activity.js";
@@ -357,11 +357,7 @@ function healthItem(issue, ignored = false) {
     { short: "Open", icon: "folder", label: "Open", run: open(issue.folder) },
     can("musicbrainz") && connectionOn("musicbrainz") ? { icon: "musicbrainz", label: "Match on MusicBrainz", run: match() } : null,
     can("quality") ? { icon: "pulse", label: "See why", run: () => openQuality({ folder: issue.folder }) } : null,
-    can("slskd") && skReady() ? { icon: "slskd", label: "Find in slskd", run: leave(() => {
-      els.filter.value = [issue.artist, issue.album].filter(Boolean).join(" ");
-      setBang(true, issue.folder);
-      els.filter.focus();
-    }) } : null,
+    can("slskd") && skReady() ? { icon: "slskd", label: "Find in slskd", run: leave(() => findOnSlskd([issue.artist, issue.album].filter(Boolean).join(" "), issue.folder)) } : null,
     { icon: "close", label: "Ignore", title: "Take it off this list", run: () => healthIgnore(issue) },
   ].filter(Boolean);
   const [first, ...more] = ways;

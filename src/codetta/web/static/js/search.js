@@ -108,9 +108,7 @@ export function renderMbHead(f) {
       h("div", { class: "folder-actions" },
         d.in_library != null ? h("button", { class: "btn primary", type: "button", onclick: () => navigate(d.in_library) }, "Open in library") : null,
         skReady() ? h("button", { class: "mb-find sk-find in-actions", type: "button", onclick: () => {
-          els.filter.value = [d.artist, d.title].filter(Boolean).join(" ");
-          setBang("slskd", d.in_library || "");
-          els.filter.focus();
+          findOnSlskd([d.artist, d.title].filter(Boolean).join(" "), d.in_library || "");
         } }, h("span", { class: "mb-find-inner" }, icon("slskd"), h("span", { class: "mb-find-long" }, "Find in slskd"), h("span", { class: "mb-find-short" }, "Find"))) : null,
         h("a", { class: "btn", href: `https://musicbrainz.org/release-group/${d.id}`, target: "_blank", rel: "noopener noreferrer" }, "View on MusicBrainz")));
   }
@@ -247,7 +245,7 @@ async function catalogSearch(source, q) {
         : h("span", { class: "catalog-actions" },
           a.url ? h("a", { class: "link-btn", href: a.url, target: "_blank", rel: "noopener noreferrer" }, `Open on ${{ deezer: "Deezer", itunes: "Apple Music", discogs: "Discogs" }[source]}`) : null,
           skReady() ? h("button", { class: "link-btn", type: "button", onclick: () => {
-            closeDialog($("#confirm-dialog")); setTimeout(() => skSearch(`${a.artist} ${a.title}`.trim(), ""), 250);
+            closeDialog($("#confirm-dialog")); setTimeout(() => findOnSlskd(`${a.artist} ${a.title}`.trim()), 250);
           } }, "Find in slskd") : null)));
   await ask({ title: `${name}: “${query}”`, confirmLabel: "Done", cancelLabel: null,
     message: d.albums.length ? `${plural(d.albums.length, "album")} on ${name}.` : `${name} has nothing for “${query}”.`,
@@ -462,17 +460,18 @@ function albumQuery() {
   return (state.path || "").split("/").filter(Boolean).slice(-2).join(" ");
 }
 
-/** Find in slskd: fills the search bar (chip + words) so the search can be edited before it's sent. */
-function findInSlskd() {
-  els.filter.value = albumQuery();
-  setBang(true, state.path);
+/** Find in slskd, wherever it's offered: fills the search bar (chip + words), so the search can be edited before
+ *  Enter sends it. ``upgrade``: the album's folder, when it's a better copy of one you have. */
+export function findOnSlskd(query, upgrade = "") {
+  els.filter.value = query.trim();
+  setBang(true, upgrade);
   els.filter.focus();
   els.filter.select();
 }
 
 export function skFindButton(where) {
   return h("button", {
-    class: `mb-find sk-find ${where}`, type: "button", onclick: findInSlskd,
+    class: `mb-find sk-find ${where}`, type: "button", onclick: () => findOnSlskd(albumQuery(), state.path),
     "aria-label": "Find in slskd", title: "Look for a better copy of this album on Soulseek. You can edit the search before it's sent.",
   }, h("span", { class: "mb-find-inner" }, icon("slskd"),
     h("span", { class: "mb-find-long" }, "Find in slskd"), h("span", { class: "mb-find-short" }, "Find")));

@@ -7,7 +7,7 @@ import { THUMB, els, first, fmtDuration, state, toast, modeToast, isListener } f
 import { discInfo, navigate, visibleTracks } from "./browse.js";
 import { artUrlFor, openEditor } from "./editor.js";
 import { aimAtArtist, artistButton, artistName } from "./artists.js";
-import { heartButton } from "./hearts.js";
+import { heartButton, markSongs } from "./hearts.js";
 import { lineAt, lyricsFound, lyricsSave, parseLrc, wordAt } from "./lyrics.js";
 import { coverColour, coverTone } from "./theme.js";
 import { coverPalette, luminanceOf, onPlayerBgChange, playerBgChoice } from "./albumbg.js";
@@ -17,10 +17,11 @@ import { coverPalette, luminanceOf, onPlayerBgChange, playerBgChoice } from "./a
 const PS_MAX_L = 0.1, PS_MIN_L = 0.03;
 import { openCoverView } from "./coverview.js";
 import { animate } from "./motion.js";
-import { openAddTo } from "./yours.js";
+import { favouritesChanged, openAddTo } from "./yours.js";
 import { openToolsMenu } from "./tools.js";
 import { glide, setupSongCards, showSongCards } from "./songcards.js";
 import { t as tr } from "./i18n.js";
+import { showPill } from "./multiselect.js";
 
 /** Is Autoplay on (in this browser)? */
 export const autoplayOn = () => player.autoplay;
@@ -1574,19 +1575,52 @@ function queueSelect(on) {
   renderPlayerSheet();
 }
 
-/** What decides the queue right now: how your songs play, and how Autoplay goes on after them. */
-function modeLine() {
+const chosenSongs = () => waiting().filter((qi) => qs.picked?.has(qi));
+
+function queuePill() {
+  const done = (run) => () => { run(chosenSongs()); queueSelect(false); };
+  return { count: qs.picked.size, clear: () => queueSelect(false),
+    actions: [["next", "Play next", done(queueToNext), { main: true }],
+      ["plus", "Add to…", (at) => openAddTo(at, chosenSongs().map((qi) => player.queue[qi].path))],
+      ["trash", "Remove from the queue", done(queueDrop)]],
+    more: () => [{ icon: "selectall", label: "Select all", run: () => { qs.picked = new Set(waiting()); renderPlayerSheet(); } },
+      { icon: "heart", label: "Add to favourites", run: async () => {
+        const paths = chosenSongs().map((qi) => player.queue[qi].path);
+        try { favouritesChanged(await api("POST", "/api/yours/star", { paths, on: true })); markSongs(paths, true); toast("Added to favourites", "success"); }
+        catch (err) { toast(err.message, "error"); }
+      } }] };
+}
+
+/** Ctrl-click (or Select) on a waiting song: a function that chooses it, or null. */
+export function queuePick(el) {
+  const row = el.closest?.(".ps-queue .ps-item[data-qi]");
+  if (!row) return null;
+  const qi = Number(row.dataset.qi);
+  return (range) => {
+    qs.picked ||= new Set();
+    const list = waiting(), from = list.indexOf(qs.last), to = list.indexOf(qi);
+    if (range && from >= 0 && to >= 0) for (const x of list.slice(Math.min(from, to), Math.max(from, to) + 1)) qs.picked.add(x);
+    else if (qs.picked.has(qi)) qs.picked.delete(qi); else qs.picked.add(qi);
+    qs.last = qi;
+    if (!qs.picked.size) qs.picked = null;
+    renderPlayerSheet();
+  };
+}
+
+/** What decides the queue right now: how your songs play, and how Autoplay goes on after them (unless its songs
+ *  are in the list already, under a heading that says the same). */
+function modeLine(autoBelow = false) {
   const smart = player.shuffle && player.smart;
   const part = (ico, ...text) => h("span", { class: "ps-mode" }, icon(ico), h("span", {}, ...text));
   return h("div", { class: "ps-modes" },
     part(smart ? "spark" : player.shuffle ? "shuffle" : "queue", h("span", {}, smart ? "Smart shuffle" : player.shuffle ? "Shuffle" : "Normal")),
-    player.autoplay ? part("autoplay", h("span", {}, "Autoplay"), ": ", h("span", {}, AUTOPLAY_MODES[autoplayMode()])) : part("autoplay", h("span", {}, "Autoplay off")));
+    autoBelow ? null : player.autoplay ? part("autoplay", h("span", {}, "Autoplay"), ": ", h("span", {}, AUTOPLAY_MODES[autoplayMode()])) : part("autoplay", h("span", {}, "Autoplay off")));
 }
 
 /** The line above the list: Select, or (while selecting) how many are chosen and what to do with them. */
-function queueHead(upcoming) {
+function queueHead(upcoming, inPanel, autoBelow) {
   if (!qs.picked) {
-    return h("div", { class: "ps-qhead" }, h("div", { class: "ps-qname" }, h("span", { class: "ps-qtitle" }, "Up next"), modeLine()),
+    return h("div", { class: "ps-qhead" }, h("div", { class: "ps-qname" }, h("span", { class: "ps-qtitle" }, "Up next"), modeLine(autoBelow)),
       h("button", { class: "ps-qbtn", type: "button", onclick: () => queueSelect(true) }, "Select"));
   }
   const n = qs.picked.size, all = n === upcoming.length;
@@ -1596,7 +1630,7 @@ function queueHead(upcoming) {
     h("span", { class: "ps-qtitle", "aria-live": "polite" }, `${n} selected`),
     h("button", { class: "ps-qbtn", type: "button", onclick: () => { qs.picked = new Set(all ? [] : upcoming); renderPlayerSheet(); } }, all ? "Select none" : "Select all"),
     h("button", { class: "ps-qbtn strong", type: "button", onclick: () => queueSelect(false) }, "Done"),
-    h("div", { class: "ps-qacts" },
+    inPanel ? null : h("div", { class: "ps-qacts" },
       act("Play next", "next", () => { queueToNext(chosen()); queueSelect(false); }),
       act("Add to…", "plus", (ev) => openAddTo(ev.currentTarget, waiting().filter((qi) => qs.picked.has(qi)).map((qi) => player.queue[qi].path))),
       act("Remove", "close", () => { queueDrop(chosen()); queueSelect(false); })));
@@ -1611,7 +1645,9 @@ function drawQueue(e) {
     for (const qi of [...qs.picked]) if (!upcoming.includes(qi)) qs.picked.delete(qi);
     if (!upcoming.length) qs.picked = null;
   }
+  const inPanel = !!ps.host && !$("#player-dialog")?.open; // beside the page: the pill has the buttons (js/multiselect.js)
   const firstAuto = upcoming.findIndex((qi) => player.queue[qi].auto);
+  showPill("queue", inPanel && qs.picked?.size ? queuePill() : null);
   const picked = player.picked || "mix";
   const autoHead = () => h("li", { class: "ps-auto-head" },
     h("span", { class: "ps-auto-title" }, icon("autoplay"), "Autoplay"),
@@ -1653,7 +1689,7 @@ function drawQueue(e) {
       grip);
   };
   setKids(e.queue, upcoming.length
-    ? [queueHead(upcoming), h("ol", { class: "ps-list" }, upcoming.flatMap((qi, k) => (k === firstAuto ? [autoHead(), row(qi, k)] : [row(qi, k)])))]
+    ? [queueHead(upcoming, inPanel, firstAuto >= 0), h("ol", { class: "ps-list" }, upcoming.flatMap((qi, k) => (k === firstAuto ? [autoHead(), row(qi, k)] : [row(qi, k)])))]
     : [h("div", { class: "ps-qhead" }, h("div", { class: "ps-qname" }, h("span", { class: "ps-qtitle" }, "Up next"), modeLine())), h("p", { class: "ps-empty" }, empty)]);
 }
 

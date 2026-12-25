@@ -24,6 +24,7 @@ import { activityKey } from "./activitypage.js";
 import { openSettings } from "./settings.js";
 import { setPeriod } from "./stats.js";
 import { t as tr } from "./i18n.js";
+import { showPill } from "./multiselect.js";
 
 const SORT_KEY = "codetta-side-sort";
 const QUICK_KEY = "codetta-quick-actions"; // "0": right-clicking a place gives the browser's own menu
@@ -93,6 +94,7 @@ function feed(y) {
   side.tree = sorted(y);
   side.rows = side.tree.flatMap((r) => r.rows || [r]);
   if (side.picked) side.picked = new Set(side.rows.map((r) => r.key).filter((k) => side.picked.has(k)));
+  if (side.picked || side.told) { side.told = !!side.picked; queueMicrotask(tellPill); }
 }
 
 /** The heading and the rows, for desk.js. ``again`` draws the sidebar again. */
@@ -104,7 +106,7 @@ export function sideLists(y, again) {
   if (old) side.scroll = old.scrollTop;
   const box = h("div", { class: `side-lists${side.picked ? " picking" : ""}`, "data-lists": "side", onscroll: () => { side.scroll = box.scrollTop; } }, withTrays(side.tree, "side", rowOf));
   requestAnimationFrame(() => { box.scrollTop = side.scroll; });
-  return [side.picked ? h("div", { class: "side-head-row picking" }, pickedTools()) : listHead(), box];
+  return [listHead(), box];
 }
 
 /** Home's playlists: covers or a list, in the same order as the sidebar's. */
@@ -113,8 +115,7 @@ export function homePlaylists(y) {
   const rows = side.tree.filter((r) => r.list || r.folder), by = SORTS.find(([id]) => id === sortNow());
   const grid = yoursView("playlists") === "grid";
   return h("section", { class: `yours-pls${side.picked ? " picking" : ""}` },
-    side.picked ? h("div", { class: "yours-pl-picked" }, pickedTools())
-      : h("div", { class: "yours-pl-head" }, h("h2", {}, "Playlists"),
+    h("div", { class: "yours-pl-head" }, h("h2", {}, "Playlists"),
         rows.length > 1 ? h("button", { class: "sort-chip", type: "button", "aria-haspopup": "menu", "aria-label": tr("Sorted by: {order}", { order: tr(by[1]) }),
           onclick: (e) => openToolsMenu(e.currentTarget, headItems()) }, h("span", {}, by[1]), icon("chevron")) : null,
         rows.length ? viewToggle("playlists") : null,
@@ -277,6 +278,7 @@ function listLink(r, cls, inside, attrs = {}) {
       e.preventDefault(); e.stopPropagation();
       const where = row.parentElement.dataset.lists;
       if (on) side.picked.delete(r.key); else side.picked.add(r.key);
+      if (!side.picked.size) side.picked = null; // the last one let go: back to opening them
       redraw();
       focusRow(where, r.key);
     },
@@ -443,13 +445,33 @@ function pick(key) { side.picked = new Set(key ? [key] : []); redraw(); }
 function unpick() { side.picked = null; redraw(); }
 const pickedRows = () => side.rows.filter((r) => side.picked?.has(r.key));
 
-/** What stands in for the heading while selecting: how many, and what to do with them. */
-function pickedTools() {
-  const n = side.picked.size;
-  const tool = (ico, label, onclick, disabled = !n) => h("button", { class: "side-tool", type: "button", "aria-label": label, title: label, disabled, onclick }, icon(ico));
-  return [h("span", { class: "side-picked", role: "status" }, tr("{n} selected", { n })),
-    tool("play", "Play now", () => playLists(pickedRows())), tool("shuffle", "Play shuffled", () => playLists(pickedRows(), true)),
-    tool("more", "More", (e) => openToolsMenu(e.currentTarget, pickedItems().slice(3))), tool("close", "Done", unpick, false)];
+/** What's chosen, on the pill at the bottom (js/multiselect.js). */
+function tellPill() {
+  const n = side.picked?.size;
+  showPill("side", n ? { count: n, clear: unpick, more: () => pickedItems().slice(6),
+    actions: [["play", "Play", () => playLists(pickedRows()), { main: true }], ["shuffle", "Shuffle", () => playLists(pickedRows(), true), { wide: true }],
+      ["next", "Play next", () => queueLists(pickedRows(), true), { wide: true }], ["queue", "Add to queue", () => queueLists(pickedRows())],
+      ["folder", "Put in a folder", (at) => openToolsMenu(at, folderItem(pickedRows().map((r) => r.key), unpick).items || [folderItem(pickedRows().map((r) => r.key), unpick)])]] } : null);
+}
+
+/** Ctrl-click (or Select) on a list: a function that chooses it, or null. A folder stands for the lists in it. */
+export function sidePick(el) {
+  const row = el.closest?.("[data-lists] [data-list]"), r = row && rowFor(row.dataset.list);
+  if (!r) return null;
+  return (range) => {
+    side.picked ||= new Set();
+    const where = row.closest("[data-lists]").dataset.lists, keys = r.folder ? r.rows.map((x) => x.key) : [r.key];
+    const order = side.rows.map((x) => x.key), from = order.indexOf(side.lastPick), to = order.indexOf(r.key);
+    if (range && from >= 0 && to >= 0) for (const k of order.slice(Math.min(from, to), Math.max(from, to) + 1)) side.picked.add(k);
+    else {
+      const all = keys.every((k) => side.picked.has(k));
+      for (const k of keys) if (all) side.picked.delete(k); else side.picked.add(k);
+    }
+    side.lastPick = r.key;
+    if (r.folder && keys.length) setOpen(r.key, true);
+    redraw();
+    focusRow(where, r.key);
+  };
 }
 
 function pickedItems() {
@@ -480,7 +502,7 @@ async function deleteLists(lists) {
   for (const r of lists) {
     try { last = await api("DELETE", `/api/playlists/${r.list.id}`); gone += 1; } catch (err) { toast(err.message, "error"); }
   }
-  side.picked = null;
+  unpick();
   if (open) await navigate(YOURS);
   favouritesChanged(last);
   if (gone) toast(gone === 1 ? "Deleted 1 playlist" : tr("Deleted {n} playlists", { n: gone }), "success");
@@ -525,9 +547,6 @@ export function setupSideLists() {
     const [, key] = String(e.detail || "").slice(YOURS.length).match(/^(?:playlist|mix):(.+)$/) || [];
     if (key && key !== playing) counted(key);
     playing = key || null;
-  });
-  document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape" && side.picked && !e.defaultPrevented && !document.querySelector("dialog[open], .tools-menu")) unpick();
   });
 }
 

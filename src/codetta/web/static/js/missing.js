@@ -4,9 +4,9 @@
 
 import { $, h, icon, setKids } from "./dom.js";
 import { api } from "./api.js";
-import { els, plural, state, toast } from "./state.js";
+import { plural, state, toast } from "./state.js";
 import { popMenu } from "./tools.js";
-import { setBang } from "./search.js";
+import { findOnSlskd } from "./search.js";
 import { skReady } from "./inbox.js";
 
 const SHOW_KEY = "codetta-missing-show";
@@ -103,12 +103,7 @@ function menu(anchor, folder, a, artist) {
   popMenu(anchor, m);
 }
 
-function findIt(query) {
-  els.filter.value = query;
-  setBang(true, "");
-  els.filter.focus();
-  els.filter.select();
-}
+const findIt = (query) => findOnSlskd(query);
 
 /** Which of the artist's albums it is: the release is tied to that folder and never offered again. */
 function pickFolder(anchor, folder, a) {

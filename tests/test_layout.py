@@ -2021,7 +2021,7 @@ def test_the_sidebars_menus_order_and_selection(page, server):
         menu.get_by_role("menuitem", name="Select", exact=True).click()
         row(1).click()
         assert page.locator(".side-list.picked").count() == 2 and page.evaluate("location.hash") == at
-        assert page.locator(".side-picked").inner_text() == "2 selected"
+        assert page.locator("#pick-bar .pick-count").inner_text() == "2 selected"
         page.keyboard.press("Escape")
         assert page.locator(".side-list.picked, .side-tick").count() == 0
         # Drag the last of them to the top: held at the edge, the list scrolls to it
@@ -2169,6 +2169,117 @@ def test_what_the_play_modes_are_is_always_said(page):
     assert ("Autoplay off" in line.inner_text()) != was
     page.wait_for_timeout(3200)
     assert pill.count() == 0
+
+
+def test_up_next_names_autoplay_once(page):
+    """With only Autoplay's songs waiting, their heading says so; the line under Up next doesn't say it again."""
+    if page.layout != "desktop":
+        pytest.skip("the same list everywhere")
+    songs = page.evaluate("(p) => fetch('/api/browse?path=' + encodeURIComponent(p)).then((r) => r.json()).then((d) => d.tracks.slice(3, 8))", ALBUM)
+    page.route("**/api/autoplay/next", lambda r: r.fulfill(json={"tracks": songs, "because": "Northern Lights", "source_name": "your library", "mode": "mix"}))
+    page.locator(".track-row:not(.head)").first.click(button="right")
+    page.locator(".ctx-menu").get_by_role("menuitem", name="Play now", exact=True).click()
+    page.locator("#rpanel-queue .ps-auto-head").wait_for()
+    assert page.locator("#rpanel-queue .ps-modes").inner_text().strip() == "Normal"
+    assert page.locator("#rpanel-queue").inner_text().count("Codetta Mix") == 1
+
+
+def test_every_window_blurs_the_page_the_same(page):
+    """One light blur behind all of them, notifications and the account panel too, made by blurring the page:
+    a blurred backdrop is worked out again for every frame that scrolls over it (#15)."""
+    blur = "() => getComputedStyle(document.querySelector('.app')).filter"
+    page.add_style_tag(content=".app { transition: none !important; }")
+    assert page.evaluate(blur) == "none"
+    page.evaluate("""async () => { const at = document.querySelector('script[type=module]').src;
+      (await import(new URL('js/coverview.js', at).href)).openCoverView('/api/art?path=x', { title: 'x' }); }""")
+    page.evaluate("() => document.querySelectorAll('dialog[open]').forEach((d) => d.close())")
+    seen = page.evaluate("""() => [...document.querySelectorAll('dialog')].map((d) => { d.showModal();
+      const got = [d.id || d.className, getComputedStyle(document.querySelector('.app')).filter, getComputedStyle(d, '::backdrop').backdropFilter || 'none'];
+      d.close(); return got; })""")
+    assert len(seen) > 20
+    for name, behind, backdrop in seen:
+        assert (behind, backdrop) == ("none" if name == "player-dialog" else "blur(3px)", "none"), name
+    page.evaluate("document.querySelector('#notif-btn').click()")
+    page.locator("#notif-panel").wait_for()
+    assert page.evaluate(blur) == "blur(3px)"
+    page.keyboard.press("Escape")
+    page.wait_for_function("() => getComputedStyle(document.querySelector('.app')).filter === 'none'")
+    # A question over a window: the window goes back a step too, and comes forward again after.
+    page.evaluate("""async () => { const at = document.querySelector('script[type=module]').src, dom = await import(new URL('js/dom.js', at).href);
+      dom.openDialog(document.querySelector('#settings-dialog')); dom.openDialog(document.querySelector('#confirm-dialog')); }""")
+    window = "() => getComputedStyle(document.querySelector('#settings-dialog')).filter"
+    assert page.evaluate(window) == "blur(3px)"
+    page.evaluate("document.querySelector('#confirm-dialog').close()")
+    page.wait_for_function("() => getComputedStyle(document.querySelector('#settings-dialog')).filter === 'none'")
+
+
+def test_find_in_slskd_waits_for_you(page):
+    """The words go in the search box, to change them first: nothing is sent before Enter."""
+    if page.layout not in {"phone", "desktop"}:
+        pytest.skip("the same everywhere")
+    asked = []
+    page.on("request", lambda r: asked.append(r.url) if "/api/slskd/search" in r.url else None)
+    page.evaluate("""async () => { (await import(new URL('js/search.js', document.querySelector('script[type=module]').src).href)).findOnSlskd(' Infinity Song ', 'A/B'); }""")
+    page.wait_for_timeout(400)
+    assert page.locator("#filter").input_value() == "Infinity Song" and page.locator("#bang-chip").is_visible() and not asked
+
+
+def test_ctrl_click_chooses_several_and_a_pill_says_what_to_do(page):
+    """Ctrl-click on covers, songs, lists and Up next: one pill at a time, with everything in reach."""
+    small = page.viewport_size["width"] <= 760
+    pill = page.locator("#pick-bar")
+    count = pill.locator(".pick-count")
+    page.evaluate("() => { location.hash = '#yours/albums'; }")
+    cards = page.locator(".folders a.yours-card")
+    cards.nth(1).wait_for()
+    page.wait_for_timeout(400)
+    at = page.evaluate("location.hash")
+    if small:  # no Ctrl there: Select, in the menu
+        cards.nth(0).click(button="right")
+        page.locator(".ctx-menu").get_by_role("menuitem", name="Select", exact=True).click()
+    else:
+        cards.nth(0).click(modifiers=["ControlOrMeta"])
+    cards.nth(1).click()  # a plain click adds the next, and opens nothing
+    assert count.inner_text() == "2 selected" and page.locator(".is-picked").count() == 2 and page.evaluate("location.hash") == at
+    page.wait_for_timeout(500)
+    bar, view = rect(pill), page.viewport_size
+    assert bar["left"] >= 0 and bar["right"] <= view["width"] and not overlap(bar, rect(player(page)))
+    for b in pill.locator("button:visible").all():
+        assert covered(b) == "", b.get_attribute("aria-label")
+    shot(page, "pick-albums")
+    pill.get_by_role("button", name="Add to queue").click()
+    page.locator(".toast", has_text="to the queue").first.wait_for()
+    cards.nth(1).click()
+    assert count.inner_text() == "1 selected"
+    page.keyboard.press("Escape")
+    assert pill.count() == 0 and page.locator(".is-picked").count() == 0
+    # Songs in a table have their own boxes; Shift takes what's in between, and the pill of the covers goes
+    cards.nth(0).click(button="right")
+    page.locator(".ctx-menu").get_by_role("menuitem", name="Select", exact=True).click()
+    page.evaluate("() => { location.hash = '#yours/songs'; }")
+    rows = page.locator(".track-row:not(.head)")
+    rows.nth(4).wait_for()
+    page.wait_for_function("() => !document.querySelector('#pick-bar')")
+    page.wait_for_timeout(300)
+    if not small:
+        rows.nth(0).locator(".col-title").click(modifiers=["ControlOrMeta"])
+        rows.nth(3).locator(".col-title").click(modifiers=["Shift"])
+        assert page.locator("#selection-count").inner_text() == "4 selected"
+        page.wait_for_timeout(500)
+        tools = page.locator("#selection-bar button:visible")
+        assert rect(page.locator("#selection-bar"))["right"] <= view["width"] and "Play" in tools.all_inner_texts()
+        shot(page, "pick-songs")
+        page.keyboard.press("Escape")
+        assert page.locator(".track-row.selected").count() == 0
+    waiting = page.locator(".rpanel .ps-item[data-qi]")
+    if page.layout == "desktop" and waiting.count() > 9:  # Up next, beside the page (further down: the test's songs last a second)
+        waiting.nth(7).locator(".ps-item-main").click(modifiers=["ControlOrMeta"])
+        waiting.nth(8).locator(".ps-item-main").click()
+        assert count.inner_text() == "2 selected" and page.locator(".rpanel .ps-qacts").count() == 0
+        gone = page.locator(".rpanel .ps-item.picked").evaluate_all("(all) => all.map((x) => x.dataset.qi)")
+        shot(page, "pick-queue")
+        pill.get_by_role("button", name="Remove from the queue").click()
+        assert pill.count() == 0 and not any(page.locator(f'.rpanel .ps-item[data-qi="{qi}"]').count() for qi in gone)
 
 
 def test_a_genres_description_links_to_other_genres(page):

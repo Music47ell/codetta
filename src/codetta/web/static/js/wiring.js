@@ -4,7 +4,7 @@
 import { setupConsole } from "./console.js";
 import { $, ask, closeDialog, h } from "./dom.js";
 import { browserLanguage, chosenLanguage, currentLanguage, LANGUAGES, setLanguage, t as tr } from "./i18n.js";
-import { els, plural, state, toast } from "./state.js";
+import { els, isListener, plural, state, toast } from "./state.js";
 import { getTheme, setTheme, THEME_LABEL, THEMES } from "./theme.js";
 import {
   addTagFilter, folderLinkPath, hashFor, isSearch, loadFolder, navigate, onHistoryChange, openTagFilter,
@@ -12,9 +12,7 @@ import {
 } from "./browse.js";
 import { bang, BANGS, iconButton, renderBangSuggestions, setBang, syncRoll, takeBang } from "./search.js";
 import { cancelLiveSuggestions, hideSuggestPanel, moveSuggestion, pickSuggestion, rememberSearch } from "./suggest.js";
-import {
-  downloadSelection, openActions, openReplace, openToolsMenu, refreshLibrary, renderFolders, renderTracks,
-} from "./tools.js";
+import { downloadSelection, isPhone, openActions, openReplace, openToolsMenu, refreshLibrary, renderFolders, renderTracks } from "./tools.js";
 import {
   closeEditor, confirmDiscard, fieldLabel, isDirty, loadClipboard, openEditor, pollLog, renderToolbar, saveEditor,
   saveToFolder, setAdvanced, stopLogPolling, syncLogTile,
@@ -36,6 +34,8 @@ import { setupBarTitle } from "./bartitle.js";
 import { setupPress } from "./press.js";
 import { setupRowSwipes } from "./swiperows.js";
 import { activityKey } from "./activitypage.js";
+import { setupMultiSelect } from "./multiselect.js";
+import { playAll, queueTracks } from "./player.js";
 
 // ---- Wiring -------------------------------------------------------------------------------------------------------
 
@@ -167,6 +167,12 @@ export function bindEvents() {
   setupSettings();
   syncLogTile();
   $("#sel-clear").addEventListener("click", () => { state.selected.clear(); updateRowStates(); renderSelectionBar(); });
+  // In the order they're listed, not the order they were ticked.
+  const chosen = () => (state.folder?.tracks || []).filter((t) => state.selected.has(t.path) && !t.error);
+  $("#sel-play").addEventListener("click", () => playAll(chosen()));
+  $("#sel-next").addEventListener("click", () => queueTracks(chosen(), true));
+  $("#sel-queue").addEventListener("click", () => queueTracks(chosen()));
+  setupMultiSelect();
   $("#sel-edit").addEventListener("click", () => openEditor([...state.selected]));
   $("#sel-preset").addEventListener("click", () => openApply("selection"));
   $("#sel-actions").addEventListener("click", () => openActions({ paths: [...state.selected] }, `${plural(state.selected.size, "selected song")}`));
@@ -176,7 +182,12 @@ export function bindEvents() {
   setupSelectionTools();
   setupYours();
   const selMore = iconButton("more", "More", () => openToolsMenu(selMore, [
-    { icon: "heart", label: "Add to…", run: () => openAddTo(selMore) },
+    ...isPhone() ? [
+      { icon: "play", label: "Play", run: () => $("#sel-play").click() },
+      { icon: "next", label: "Play next", run: () => $("#sel-next").click() },
+      { icon: "queue", label: "Add to queue", run: () => $("#sel-queue").click() },
+      { icon: "heart", label: "Add to…", run: () => openAddTo(selMore) }] : [],
+    ...isListener() ? [] : [
     { icon: "copy", label: "Copy tags", run: copySelected },
     state.clipboard ? { icon: "paste", label: `Paste ${plural(Object.keys(state.clipboard.tags).length, "tag")}`, run: pasteSelected } : null,
     { icon: "disc", label: "Match album tags", run: matchSelected },
@@ -188,8 +199,8 @@ export function bindEvents() {
     { icon: "tag", label: "Fill a tag", run: () => openFillTag({ paths: [...state.selected] }, plural(state.selected.size, "selected song")) },
     { icon: "code", label: "Run tagger scripts", run: () => runTaggerScripts({ paths: [...state.selected] }, plural(state.selected.size, "selected song")) },
     { icon: "paste", label: "Paste a tracklist", run: () => openTracklist({ paths: [...state.selected] }, plural(state.selected.size, "selected song")) },
-    { icon: "download", label: state.selected.size > 1 ? `Download ${state.selected.size} as .zip` : "Download", run: () => $("#sel-download").click() },
-  ].filter(Boolean)), { cls: "sel-more phone-only" });
+    { icon: "download", label: state.selected.size > 1 ? `Download ${state.selected.size} as .zip` : "Download", run: () => $("#sel-download").click() }],
+  ].filter(Boolean)), { cls: "sel-more" });
   selMore.id = "sel-more";
   $("#sel-edit").before(selMore);
   // Presets have one door: Use preset, with Manage presets inside it (and Settings → Tag presets).
@@ -269,16 +280,19 @@ export function bindEvents() {
  *  anywhere (the player's clock, a row lighting up): on a phone that was most of each tap's work. */
 function watchLayoutState() {
   const root = document.documentElement;
-  const fixed = { "st-editor": $("#editor"), "st-selection": $("#selection-bar"), "st-player": $("#now-playing") };
+  const fixed = { "st-editor": $("#editor"), "st-player": $("#now-playing") };
   let az = null;
   const sync = () => {
     for (const [cls, el] of Object.entries(fixed)) root.classList.toggle(cls, !!el && !el.hidden);
+    root.classList.toggle("st-selection", !$("#selection-bar").hidden || !!$("#pick-bar")); // or the pill for covers and lists (js/multiselect.js)
     const found = document.querySelector(".az-scrubber");
     if (found && found !== az) { az = found; watch.observe(az, { attributes: true, attributeFilter: ["hidden", "class"] }); }
     root.classList.toggle("st-scrubber", !!az && az.isConnected && !az.hidden && !az.classList.contains("az-off") && !az.classList.contains("az-auto") && !az.classList.contains("az-beside"));
   };
   const watch = new MutationObserver(sync); // runs before the next paint: the room is made in the same frame
   for (const el of Object.values(fixed)) if (el) watch.observe(el, { attributes: true, attributeFilter: ["hidden"] });
+  watch.observe($("#selection-bar"), { attributes: true, attributeFilter: ["hidden"] });
+  watch.observe($("#selection-bar").parentElement, { childList: true });
   watch.observe(document.body, { childList: true }); // the A–Z letters are added later
   sync();
 }

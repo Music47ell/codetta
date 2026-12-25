@@ -69,7 +69,8 @@
   --shadow: 0 1px 2px rgba(27, 30, 36, 0.05), 0 10px 28px rgba(27, 30, 36, 0.07);
   --shadow-lg: 0 24px 64px rgba(27, 30, 36, 0.18);
   --backdrop: rgba(18, 20, 24, 0.3);
-  --backdrop-window: rgba(18, 20, 24, 0.46); /* behind a window: no blur there, so a deeper dim */
+  --backdrop-window: rgba(18, 20, 24, 0.32);
+  --page-blur: blur(3px); /* behind every window and panel: the same light blur (see "The page behind a window") */
   --side-bg: #eff1f1; /* the desktop's sidebar and panel: a step back from the page */
   --glass: rgba(247, 248, 248, 0.85);
 }
@@ -100,7 +101,7 @@
     --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 10px 28px rgba(0, 0, 0, 0.35);
     --shadow-lg: 0 24px 64px rgba(0, 0, 0, 0.6);
     --backdrop: rgba(0, 0, 0, 0.55);
-    --backdrop-window: rgba(0, 0, 0, 0.68);
+    --backdrop-window: rgba(0, 0, 0, 0.55);
     --side-bg: #0e0f12;
     --glass: rgba(19, 20, 24, 0.82);
   }
@@ -131,7 +132,7 @@
   --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 10px 28px rgba(0, 0, 0, 0.35);
   --shadow-lg: 0 24px 64px rgba(0, 0, 0, 0.6);
   --backdrop: rgba(0, 0, 0, 0.55);
-  --backdrop-window: rgba(0, 0, 0, 0.68);
+  --backdrop-window: rgba(0, 0, 0, 0.55);
   --side-bg: #0e0f12;
   --glass: rgba(19, 20, 24, 0.82);
 }
@@ -1149,6 +1150,13 @@ dialog.sheet {
 }
 dialog.sheet[open] { display: flex; flex-direction: column; }
 dialog::backdrop { background: var(--backdrop); }
+/* The page behind a window, notifications or the account panel: one light blur everywhere. It's the page itself
+   that's blurred, not the backdrop: a backdrop's blur is worked out again for every frame something moves on top
+   of it (scrolling the Inbox: 6 frames a second instead of 60 without a graphics card, and see issue #15).
+   The full-screen player isn't a window. ``under``: a window with another one open over it (dom.js). */
+html:has(dialog[open]:not(.closing, .player-sheet), #notif-backdrop:not([hidden])) :is(.app, #now-playing, #resume-pill),
+dialog.under { filter: var(--page-blur); }
+.app { transition: filter var(--dur) ease; }
 dialog.sheet::backdrop, dialog.confirm::backdrop { background: var(--backdrop-window); }
 
 .sheet-head {
@@ -2515,7 +2523,7 @@ dialog.cc {
   width: var(--cc-width, 420px); max-width: none; max-height: calc(100dvh - var(--cc-top, 64px) - 12px);
   padding: 0; border: 0; background: transparent; overflow: visible; color: var(--text);
 }
-dialog.cc::backdrop { background: rgba(0, 0, 0, 0.16); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); }
+dialog.cc::backdrop { background: rgba(0, 0, 0, 0.16); }
 dialog.cc[open]::backdrop { animation: cc-fade 300ms ease both; }
 dialog.cc.closing::backdrop { animation: cc-fade 200ms ease reverse both; }
 @keyframes cc-fade { from { opacity: 0; } }
@@ -2637,7 +2645,7 @@ dialog.cc.closing .cc-panel { animation: cc-out 240ms cubic-bezier(0.4, 0, 1, 1)
     border-color: var(--glass-line);
     box-shadow: var(--shadow-lg), var(--glass-edge);
   }
-  /* Windows are not glass, and the page behind them is dimmed, not blurred (issue #15). A blur has to be
+  /* Windows are not glass (issue #15). A blur of what's behind has to be
      worked out again for every frame that anything on top of it moves, so scrolling a long list in a
      window (the Inbox, Library health) kept the GPU flat out, most of all in Firefox. Small things that
      float and don't scroll (the player bar, menus, toasts) keep their glass. */
@@ -2647,6 +2655,7 @@ dialog.cc.closing .cc-panel { animation: cc-out 240ms cubic-bezier(0.4, 0, 1, 1)
   .sheet-body .inbox-list, .sheet-body .mb-cands, .health-settings { background: transparent; }
 }
 @media (prefers-reduced-transparency: reduce) {
+  :root { --page-blur: none; }
   dialog.sheet, .notif-panel, .notif-pop, .toast, .suggest, .bang-suggest, .selection-bar, .now-playing, .changes-pop, .cc-panel {
     background: var(--surface-raised); -webkit-backdrop-filter: none; backdrop-filter: none;
   }
@@ -3045,7 +3054,9 @@ html.desk .rpanel .ps-qname .ps-qtitle { display: none; }
   .play-btn { height: 44px; min-width: 44px; border-radius: 22px; }
   .btn { min-height: 44px; }
   /* The selection bar: count, Clear, "…" (Preset, Replace, Actions) and Edit fit on one row. */
-  #sel-preset, #sel-replace, #sel-actions, #sel-download, #sel-copy, #sel-paste, #sel-add, #sel-match, #sel-compare { display: none; }
+  #sel-preset, #sel-replace, #sel-actions, #sel-download, #sel-copy, #sel-paste, #sel-add, #sel-match, #sel-compare, #sel-play, #sel-next, #sel-queue { display: none; }
+  .in-home #sel-play { display: inline-flex; }
+  .in-home #sel-edit { display: none; }
   .selection-bar { gap: 10px; padding-left: 14px; }
   #selection-count { white-space: nowrap; }
 }
@@ -3742,13 +3753,48 @@ dialog.confirm.wipe-final-step .sheet-head h2 { width: 100%; }
 .selection-actions .btn > svg { width: 15px; height: 15px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 .selection-actions .btn[hidden] { display: none; }
 #selection-count { white-space: nowrap; }
+/* Songs chosen in Home: what a player does with them; the tag tools are in "…". In the Library, the tools and three small play buttons. */
+.selection-bar.in-home :is(#sel-copy, #sel-paste, #sel-match, #sel-compare, #sel-preset, #sel-replace, #sel-actions) { display: none; }
+.selection-bar:not(.in-home) :is(#sel-play, #sel-next, #sel-queue) .lbl { display: none; }
+@media (min-width: 761px) { .selection-bar:not(.in-home) #sel-more { display: none; } }
+/* The pill for covers, lists and Up next (js/multiselect.js), and the ring around what's chosen. */
+.pick-bar { border-radius: 999px; padding: 7px 7px 7px 20px; gap: 14px; }
+/* Songs ticked in Home get the same pill: Play, then pictures (their names are in the tooltips), and letting go last. */
+.selection-bar.in-home { border-radius: 999px; padding: 7px 7px 7px 20px; gap: 14px; }
+.in-home .selection-actions .btn { min-height: 40px; order: 1; }
+.in-home .selection-actions .btn:not(#sel-play) { width: 40px; padding: 0; justify-content: center; }
+.in-home .selection-actions .btn:not(#sel-play) .lbl { display: none; }
+.in-home #sel-play { order: 0; }
+.in-home #sel-more { order: 2; }
+.in-home #sel-clear { order: 3; }
+@media (max-width: 760px) { .selection-bar.in-home { padding-left: 16px; } .in-home .selection-actions .btn { min-height: 44px; } .in-home .selection-actions .btn:not(#sel-play) { width: 44px; } }
+.pick-count { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.pick-bar .btn:not(.primary) { width: 40px; padding: 0; justify-content: center; }
+.pick-bar .btn { min-height: 40px; }
+.is-picked { position: relative; }
+.is-picked.yours-card .folder-cover, .folders.grid .is-picked .folder-cover { outline: 3px solid var(--spot); outline-offset: 2px; }
+.is-picked:is(.yours-row, .folder:not(.yours-card)) { background: var(--accent-soft); }
+.is-picked::after { content: ""; position: absolute; z-index: 2; top: 8px; right: 8px; width: 24px; height: 24px; border-radius: 50%; pointer-events: none;
+  background: var(--spot); box-shadow: 0 0 0 2px var(--bg); }
+.is-picked::before { content: ""; position: absolute; z-index: 3; top: 14px; right: 13px; width: 13px; height: 7px; pointer-events: none;
+  border: solid var(--on-color); border-width: 0 0 2.5px 2.5px; transform: rotate(-45deg); }
+.is-picked.yours-row::after { top: 50%; margin-top: -12px; }
+.is-picked.yours-row::before { top: 50%; margin-top: -6px; }
+.picking-cards :is(.yours-card, .yours-row, a.folder) { cursor: pointer; user-select: none; -webkit-user-select: none; }
+@media (max-width: 760px) {
+  .pick-bar { padding-left: 16px; }
+  .pick-bar .btn { min-height: 44px; }
+  .pick-bar .btn:not(.primary) { width: 44px; }
+  .pick-bar .wide-only { display: none; }
+}
+@media (max-width: 400px) { .pick-bar .primary { width: 44px; padding: 0; justify-content: center; } .pick-bar .primary .lbl { display: none; } .pick-bar .selection-actions { gap: 4px; } }
 /* Not much room: the quieter tools show only their picture (the name is in the tooltip). */
 @media (min-width: 761px) and (max-width: 1360px) {
   #sel-preset .lbl, #sel-replace .lbl, #sel-actions .lbl, #sel-download .lbl, #sel-compare .lbl { display: none; }
 }
 /* Tablets: every tool but Clear and Edit is its picture, or Edit ends up off the screen. */
 @media (min-width: 761px) and (max-width: 1099px) {
-  .selection-actions .btn:not(#sel-edit):not(#sel-clear) .lbl { display: none; }
+  .selection-actions .btn:not(#sel-edit):not(#sel-clear):not(#sel-play) .lbl { display: none; }
   .selection-bar { gap: 10px; }
   .selection-actions { gap: 4px; }
 }
@@ -4730,7 +4776,7 @@ html.app-mode .search-wrap.active { animation: search-out 180ms var(--ease-out);
 .empty .empty-back { margin-top: 12px; color: var(--text); text-decoration: none; display: inline-flex; }
 /* The editor open beside the list: the selection bar has half the room, so its tools show only their picture. */
 @media (min-width: 761px) {
-  html.st-editor .selection-actions .btn:not(#sel-edit):not(#sel-clear) .lbl { display: none; }
+  html.st-editor .selection-actions .btn:not(#sel-edit):not(#sel-clear):not(#sel-play) .lbl { display: none; }
   html.st-editor .selection-bar { gap: 10px; }
   html.st-editor .selection-actions { gap: 4px; }
 }
@@ -4787,7 +4833,7 @@ html.app-mode .search-wrap.active { animation: search-out 180ms var(--ease-out);
 /* ---- Album art, full size (js/coverview.js) ---- */
 dialog.cover-view { width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0;
   background: transparent; color: #fff; overflow: hidden; }
-dialog.cover-view::backdrop { background: rgba(0, 0, 0, 0.86); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+dialog.cover-view::backdrop { background: rgba(0, 0, 0, 0.74);
   animation: fade-in 200ms ease both; }
 dialog.cover-view[open] { animation: glass-pop 260ms var(--spring) both; }
 dialog.cover-view.closing { animation: fade-out 160ms ease forwards; }
@@ -5524,7 +5570,7 @@ dialog.settings, .cc-panel { box-shadow: inset 0 1px 0 var(--edge-hi), 0 30px 80
 
 /* The account panel dimmed and softened the page behind it; notifications didn't. Both do now,
    the same amount. */
-.notif-backdrop { position: fixed; inset: 0; z-index: 119; background: rgba(0, 0, 0, 0.16); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); }
+.notif-backdrop { position: fixed; inset: 0; z-index: 119; background: rgba(0, 0, 0, 0.16); }
 .notif-panel { border-radius: 22px; padding: 8px; background: color-mix(in oklab, var(--surface-raised) 86%, transparent);
   -webkit-backdrop-filter: saturate(180%) blur(30px); backdrop-filter: saturate(180%) blur(30px);
   border-color: color-mix(in oklab, var(--border-strong) 60%, transparent); }
@@ -6484,7 +6530,7 @@ button.pl-cover { cursor: pointer; }
   --shadow: none;
   --shadow-lg: 0 0 0 1px rgba(255, 255, 255, 0.12);
   --backdrop: rgba(0, 0, 0, 0.7);
-  --backdrop-window: rgba(0, 0, 0, 0.78);
+  --backdrop-window: rgba(0, 0, 0, 0.62);
   --edge-hi: transparent;
   --edge-lo: transparent;
   --raise-top: #141416;
@@ -6515,7 +6561,7 @@ button.pl-cover { cursor: pointer; }
     --shadow: none;
     --shadow-lg: 0 0 0 1px rgba(255, 255, 255, 0.12);
     --backdrop: rgba(0, 0, 0, 0.7);
-    --backdrop-window: rgba(0, 0, 0, 0.78);
+    --backdrop-window: rgba(0, 0, 0, 0.62);
     --edge-hi: transparent;
     --edge-lo: transparent;
     --raise-top: #141416;
@@ -6540,18 +6586,12 @@ button.pl-cover { cursor: pointer; }
 .side-tool.on { color: var(--spot); }
 .side-tool:disabled { opacity: 0.4; cursor: default; }
 .side-tool svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-.side-picked { flex: 1; margin-left: 10px; font-size: 13px; font-weight: 650; color: var(--spot); white-space: nowrap; }
 .side-tick { flex: none; display: grid; place-items: center; width: 20px; height: 20px; margin-left: auto; border-radius: 50%; border: 1.5px solid var(--border-strong); }
 .side-tick svg { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
 .picked .side-tick { background: var(--spot); border-color: var(--spot); color: var(--on-color); }
 [data-list], [data-place] { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; -webkit-user-drag: none; }
 .yours-pls .sort-chip { margin-left: auto; }
 .yours-pls .sort-chip svg { width: 12px; height: 12px; transform: rotate(90deg); fill: none; stroke: currentColor; stroke-width: 2; opacity: 0.6; }
-.yours-pl-picked { position: sticky; top: 0; z-index: 6; display: flex; align-items: center; gap: 4px; min-height: 44px; margin-bottom: 12px; padding: 2px 6px; border: 1px solid var(--border);
-  border-radius: 12px; background: var(--surface-raised); }
-.yours-pl-picked .side-picked { font-size: 15px; }
-.yours-pl-picked .side-tool { width: 40px; height: 40px; color: var(--text); }
-.yours-pl-picked .side-tool svg { width: 18px; height: 18px; }
 .yours-pl .folder-cover { position: relative; }
 .yours-pl .side-tick { position: absolute; top: 8px; right: 8px; width: 26px; height: 26px; margin: 0; border-color: #fff; background: rgba(0, 0, 0, 0.35); }
 .yours-pl.picked .side-tick { background: var(--spot); }
@@ -6561,7 +6601,7 @@ button.pl-cover { cursor: pointer; }
 [data-lists="home"].drag-active > .dragging { transition: none; position: relative; z-index: 7; filter: drop-shadow(0 10px 18px rgba(0, 0, 0, 0.3)); }
 [data-lists="home"].drag-active > .yours-pl-row.dragging { background: var(--surface-raised); border-radius: 10px; }
 @media (prefers-reduced-motion: reduce) { [data-lists="home"].drag-active > * { transition: none; } }
-@media (pointer: coarse) { .side-tool, .yours-pl-picked .side-tool { width: 44px; height: 44px; } }
+@media (pointer: coarse) { .side-tool { width: 44px; height: 44px; } }
 @media (max-width: 760px) { .yours-pl-head .yours-pl-actions { flex-basis: 100%; } .yours-pl-head .yours-pl-actions .btn { flex: 1; justify-content: center; } }
 
 /* ---- Searching Settings (js/settings.js) ----------------------------------------------------------------- */

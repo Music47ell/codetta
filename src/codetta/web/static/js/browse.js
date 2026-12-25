@@ -17,6 +17,7 @@ import { syncSelectionTools } from "./selection.js";
 import { fetchYours, syncTabbar } from "./yours.js";
 import { renderGenreTree } from "./genrepage.js";
 import { renderAlbumsLike } from "./similar.js";
+import { tableChosen } from "./multiselect.js";
 
 // ---- Routing ------------------------------------------------------------------------------------
 
@@ -736,6 +737,11 @@ export function updateRowStates() {
 
 export function renderSelectionBar() {
   const n = state.selected.size;
+  if (n) tableChosen(); // covers or lists chosen before are let go
+  const home = state.path.startsWith(YOURS);
+  $("#sel-play")?.classList.toggle("primary", home);
+  $("#sel-edit")?.classList.toggle("primary", !home);
+  els.selBar.classList.toggle("in-home", home); // a player's buttons first there, the tag tools in …
   if (n === 0 && !els.selBar.hidden) {
     if (!els.selBar.classList.contains("leaving")) {
       playOut(els.selBar, "leaving", () => { if (state.selected.size === 0) els.selBar.hidden = true; });

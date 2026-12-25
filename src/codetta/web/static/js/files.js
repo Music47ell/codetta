@@ -7,7 +7,7 @@ import { api } from "./api.js";
 import { t as tr } from "./i18n.js";
 import { els, first, fmtBytes, fmtDuration, isListener, isSpecialPath, plural, state, toast } from "./state.js";
 import { YOURS, folderCache, isSearch, loadFolder, navigate, renderSelectionBar, toggleSelect, trackByPath } from "./browse.js";
-import { setBang } from "./search.js";
+import { findOnSlskd, setBang } from "./search.js";
 import { downloadFile, downloadSelection, downloadZip, fillMenu, folderCovers, isLibraryRoot, isPhone, makeFolder, openActions, setSelectMode } from "./tools.js";
 import { closeEditor, confirmDiscard } from "./editor.js";
 import { refreshActivity } from "./activity.js";
@@ -29,6 +29,7 @@ import { replaceFile } from "./replacefile.js";
 import { openQuality } from "./quality.js";
 import { visitArtist } from "./artists.js";
 import { sideTarget } from "./sidemenu.js";
+import { withSelect } from "./multiselect.js";
 
 // ---- Context menu: right-click on a computer, a long press on a phone ---------------------------------
 //
@@ -386,12 +387,7 @@ async function goToTrack(path) {
   }
 }
 
-function slskdFor(query) {
-  els.filter.value = query;
-  setBang(true, "");
-  els.filter.focus();
-  els.filter.select();
-}
+const slskdFor = (query) => findOnSlskd(query);
 
 async function renameEntry(path, isFolder) {
   if (!(await confirmDiscard())) return;
@@ -537,13 +533,19 @@ function contextTarget(el) {
   return null;
 }
 
+/** Whether the click now arriving is only the finger lifting after a long press. */
+export const longPressed = () => ctx.suppressClick;
+
+/** Move or delete several folders at once (js/multiselect.js). */
+export const moveOrDelete = (what, paths, label) => (what === "move" ? moveEntries : deleteEntries)(paths, label);
+
 export function setupContextMenu() {
   // A new press (not Firefox's echo of the long one): the long press's lift, if it sent a click at all,
   // has come and gone, so nothing is left to swallow, wherever the menu went meanwhile.
   document.addEventListener("pointerdown", (e) => { if (ctx.suppressClick && !echo(e)) ctx.suppressClick = false; }, true);
   // The page's songs and folders, and (anywhere: the player is a window of its own) the songs in Up next.
-  const pageTarget = (el) => (state.folder?.mb ? null : contextTarget(el));
-  const floating = (el) => queueTarget(el) || suggestTarget(el) || sideTarget(el); // Up next in the player; the matches under the search box; the sidebar
+  const pageTarget = (el) => (state.folder?.mb ? null : withSelect(contextTarget(el), el));
+  const floating = (el) => withSelect(queueTarget(el), el) || suggestTarget(el) || sideTarget(el); // Up next in the player; the matches under the search box; the sidebar
   for (const [host, find] of [[els.tracks, pageTarget], [els.folders, pageTarget], [document.body, floating]]) {
     host.addEventListener("contextmenu", (e) => {
       if (e.shiftKey) return; // Shift: the browser's own menu, always

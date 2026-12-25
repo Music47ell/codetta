@@ -3,12 +3,12 @@
 
 import { $, ask, h, icon, setKids } from "./dom.js";
 import { api } from "./api.js";
-import { els, plural, toast } from "./state.js";
+import { plural, toast } from "./state.js";
 import { t as tr } from "./i18n.js";
 import { openToolsMenu } from "./tools.js";
 import { copyText } from "./account.js";
 import { skReady } from "./inbox.js";
-import { setBang } from "./search.js";
+import { findOnSlskd } from "./search.js";
 import { addSmartFiles, openSmartEditor } from "./smartlists.js";
 
 // ---- Settings → Listening: save playlists as .m3u8 files ------------------------------------------
@@ -225,7 +225,7 @@ async function importSpotify(done) {
         icon("copy"), "Copy the list"),
       h("ul", {}, p.missing.slice(0, 200).map((m) => h("li", { dir: "auto" }, `${m.artist} – ${m.title}`,
         skReady() ? h("button", { class: "link-btn", type: "button",
-          onclick: () => { $("#confirm-cancel").click(); els.filter.value = `${m.artist} ${m.title}`; setBang(true); els.filter.focus(); } },
+          onclick: () => { $("#confirm-cancel").click(); findOnSlskd(`${m.artist} ${m.title}`); } },
         "Find in slskd") : null)),
       p.missing.length > 200 ? h("li", {}, `and ${p.missing.length - 200} more (in the copied list)`) : null)) : null;
     return h("div", { class: "pl-import-row" },

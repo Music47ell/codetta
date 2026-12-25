@@ -105,6 +105,7 @@ Everything Codetta does. First the whole list, a line each; tap one to read more
 - [Home](#home-favourites-plays-genres-and-playlists): favourites, most played, recently played and recently added
 - [Sort albums and songs](#sort-your-albums-and-songs) by artist, title, date added, release date or plays
 - [Genres as families](#home-favourites-plays-genres-and-playlists): Trap and Drill under Hip-Hop
+- [Several at once, anywhere](#home-favourites-plays-genres-and-playlists): Ctrl-click albums, songs, artists, genres, playlists or Up next, and a pill plays, queues, favourites or files them
 - [Genre descriptions that link to each other](#home-favourites-plays-genres-and-playlists), from Wikipedia or in your own words with `[[Plugg]]` and a little Markdown
 - [Playlists](#home-favourites-plays-genres-and-playlists), reordered by hand
 - [Folders for playlists and mixes](#home-favourites-plays-genres-and-playlists), made by dropping one on another, and exported as a list, a spreadsheet or playlist files

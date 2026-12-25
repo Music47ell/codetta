@@ -3,7 +3,7 @@
 // button in the app does, through the same API.
 // Part of Codetta's page; app.js is the entry point (see the note at its top).
 
-import { $, closeDialog, h, icon, setKids } from "./dom.js";
+import { $, closeDialog, h, icon, setKids, stackWindow } from "./dom.js";
 import { api, requests } from "./api.js";
 import { baseName, fmtDuration, isPerson, plural, state } from "./state.js";
 import { copyText } from "./account.js";
@@ -264,6 +264,7 @@ export function openConsole() {
   con.box.style.removeProperty("--con-top");
   con.box.dataset.look = consoleLook();
   con.box.showModal();
+  stackWindow(con.box, true);
   drawScope();
   suggest();
   if (!con.greeted) {

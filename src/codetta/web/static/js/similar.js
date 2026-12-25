@@ -6,9 +6,9 @@
 
 import { $, fitCover, h, icon, setKids } from "./dom.js";
 import { api } from "./api.js";
-import { TILE, els, state } from "./state.js";
+import { TILE, state } from "./state.js";
 import { hashFor, isSearchKey } from "./browse.js";
-import { setBang } from "./search.js";
+import { findOnSlskd } from "./search.js";
 import { skReady } from "./inbox.js";
 import { openSettings } from "./settings.js";
 
@@ -50,10 +50,7 @@ function libraryCard(a) {
 }
 
 function findIn(a) {
-  els.filter.value = [a.artist, a.title].filter(Boolean).join(" ");
-  setBang("slskd");
-  els.filter.focus();
-  els.filter.select();
+  findOnSlskd([a.artist, a.title].filter(Boolean).join(" "));
 }
 
 function elsewhereCard(a) {
