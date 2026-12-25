@@ -227,9 +227,11 @@ export function withSelect(target, el) {
   return { ...target, items: (at) => {
     const items = target.items(at).filter(Boolean);
     if (items.some((x) => x.label === "Select" || x.items?.some((y) => y?.label === "Select"))) return items;
+    const select = { icon: "select", label: "Select", run: () => { if (isPhone() && el.closest(".track-row")) setSelectMode(true); pick(false); } };
+    if (items.at(-1)?.label === "More" && items.at(-1).items) return [...items.slice(0, -1), { ...items.at(-1), items: [select, ...items.at(-1).items] }];
     let end = items.lastIndexOf("-");
     if (end < 0) end = items.length;
-    return [...items.slice(0, end), { icon: "select", label: "Select", run: () => { if (isPhone() && el.closest(".track-row")) setSelectMode(true); pick(false); } }, ...items.slice(end)];
+    return [...items.slice(0, end), select, ...items.slice(end)];
   } };
 }
 

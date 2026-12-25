@@ -3,7 +3,7 @@
 
 import { $, closeDialog, h, icon, onSwipe, ownShape, openDialog, playOut, reducedMotion, replay, setKids } from "./dom.js";
 import { api } from "./api.js";
-import { THUMB, els, first, fmtDuration, state, toast, modeToast, isListener } from "./state.js";
+import { THUMB, els, first, fmtDuration, plural, state, toast, modeToast, isListener } from "./state.js";
 import { discInfo, navigate, visibleTracks } from "./browse.js";
 import { artUrlFor, openEditor } from "./editor.js";
 import { aimAtArtist, artistButton, artistName } from "./artists.js";
@@ -17,7 +17,10 @@ import { coverPalette, luminanceOf, onPlayerBgChange, playerBgChoice } from "./a
 const PS_MAX_L = 0.1, PS_MIN_L = 0.03;
 import { openCoverView } from "./coverview.js";
 import { animate } from "./motion.js";
-import { favouritesChanged, openAddTo } from "./yours.js";
+import { favouritesChanged, newPlaylist, openAddTo } from "./yours.js";
+import { openPlayingMenu } from "./files.js";
+import { setupHoldDrag } from "./holddrag.js";
+import { setupQueueSwipes } from "./swiperows.js";
 import { openToolsMenu } from "./tools.js";
 import { glide, setupSongCards, showSongCards } from "./songcards.js";
 import { t as tr } from "./i18n.js";
@@ -255,6 +258,7 @@ const waiting = () => player.order.slice(player.pos + 1);
 const queueChanged = () => { renderPlayerSheet(); npRender(!!(player.audio && !player.audio.paused)); saveQueue(); };
 
 export const queueSong = (qi) => (waiting().includes(qi) ? player.queue[qi] : null);
+export const playingSong = () => player.track;
 export const queueSelecting = () => !!qs.picked;
 
 /** Skip ahead to a waiting song. */
@@ -273,10 +277,32 @@ export function queueToNext(qis) {
   queueChanged();
 }
 
-/** Take waiting songs out of the queue. */
+const dropped = { queue: null, batches: [], toast: null }; // what left Up next while its Undo still shows
+
+/** Take waiting songs out of the queue, with an Undo. Several in a row share one. */
 export function queueDrop(qis) {
-  const gone = new Set(qis);
-  player.order = player.order.filter((qi, k) => k <= player.pos || !gone.has(qi));
+  const gone = new Set(qis), { order } = player;
+  const batch = order.flatMap((qi, k) => (k > player.pos && gone.has(qi) ? [{ qi, after: order[k - 1] }] : []));
+  if (!batch.length) return;
+  if (dropped.queue !== player.queue || !dropped.toast?.isConnected) dropped.batches = [];
+  dropped.queue = player.queue;
+  dropped.batches.push(batch);
+  player.order = order.filter((qi, k) => k <= player.pos || !gone.has(qi));
+  queueChanged();
+  dropped.toast?.remove();
+  const seek = ps.els?.seek.parentElement.getBoundingClientRect(); // the message sits just above it on a phone
+  if (seek?.height) $("#player-dialog").style.setProperty("--above-seek", `${Math.round(window.innerHeight - seek.top + 4)}px`);
+  const n = dropped.batches.flat().length, one = player.queue[batch[0].qi];
+  dropped.toast = toast(n === 1 ? tr("Took “{name}” out", { name: first(one, "title") || one.name }) : `Took ${plural(n, "song")} out`, "success", { label: "Undo", run: queueUndrop });
+}
+
+/** Back where they were: each after the song it came after, or straight after the one playing if that has gone. */
+function queueUndrop() {
+  if (dropped.queue !== player.queue) return; // something else is playing since
+  for (const batch of dropped.batches.reverse()) {
+    for (const { qi, after } of batch) if (!waiting().includes(qi)) player.order.splice(Math.max(player.pos, player.order.indexOf(after)) + 1, 0, qi);
+  }
+  dropped.batches = [];
   queueChanged();
 }
 
@@ -680,8 +706,7 @@ export function queueTracks(list, next = false) {
     player.queue.push({ ...x, auto: false });
     player.order.splice(at++, 0, player.queue.length - 1);
   }
-  renderPlayerSheet();
-  npRender(!!(player.audio && !player.audio.paused));
+  queueChanged();
   toast(next ? (fresh.length === 1 ? "Playing next" : `${fresh.length} songs play next`) : (fresh.length === 1 ? "Added to the queue" : `Added ${fresh.length} songs to the queue`), "success");
 }
 
@@ -1039,6 +1064,7 @@ function psSwipes(d) {
   const rest = () => { d.style.removeProperty("translate"); d.style.removeProperty("transition"); };
   onSwipe(d, {
     take: (s) => {
+      if (d.querySelector(".ctx-menu, .drag-active")) return false; // held: a song is being moved, not the player
       if (s.axis === "x") return ps.tab === "now" && !s.target.closest?.(".ps-cards"); // the shelf of songs scrolls sideways itself
       if ($("#player-body").scrollTop > 0) return false; // down among the cards: that's scrolling
       const list = s.target.closest?.(".ps-panel");
@@ -1418,11 +1444,15 @@ function psBuild() {
   e.lyricsBtn = h("button", { class: "ps-btn ps-tabbtn", type: "button", "aria-label": "Lyrics", onclick: () => psTab(ps.tab === "lyrics" ? rest : "lyrics") }, icon("lyrics"));
   e.queueBtn = h("button", { class: "ps-btn ps-tabbtn", type: "button", "aria-label": "Up next", onclick: () => psTab(ps.tab === "queue" ? rest : "queue") }, icon("queue"));
   e.sleep = sleepButton("ps-btn ps-tabbtn ps-sleep");
+  e.more = h("button", { class: "ps-btn ps-tabbtn ps-more", type: "button", "aria-label": "More for this song", title: "More for this song", "aria-haspopup": "menu",
+    onclick: () => player.track && openPlayingMenu(e.more) }, icon("more"));
   // The line being sung, under the title: tap it for the full lyrics.
   e.lyricLine = h("button", { class: "ps-lyricline", type: "button", hidden: true, "aria-label": "Open the lyrics", onclick: () => psTab("lyrics") },
     h("b", { "aria-hidden": "true" }, "\u266a"), h("span", { dir: "auto" }));
   e.fmt = h("span", { class: "ps-fmt" });
   e.queue = h("div", { class: "ps-panel ps-queue" });
+  setupQueueSwipes(e.queue);
+  setupHoldDrag(e.queue, { rows: ".ps-item[data-qi]", can: () => !qs.picked && waiting().length > 1, skip: ".ps-grip, .ps-remove", begin: (start, row, over) => queueDrag(start, row, row, over) });
   e.lyrics = h("div", { class: "ps-panel ps-lyrics" });
   for (const ev of ["wheel", "touchmove"]) e.lyrics.addEventListener(ev, () => { lyr.userScroll = Date.now(); }, { passive: true });
   // The cover's own box takes the height the rest leaves (see app.css), so the spare room goes to the cover.
@@ -1434,7 +1464,7 @@ function psBuild() {
     h("div", { class: "ps-seekrow" }, e.now, e.seek, e.left, e.fmt),
     // Everything about what plays next on one row; the two panels below.
     h("div", { class: "ps-controls" }, e.shuffle, e.prev, e.play, e.next, e.autoplay),
-    h("div", { class: "ps-foot" }, e.lyricsBtn, e.queueBtn, e.sleep)), e.cards);
+    h("div", { class: "ps-foot" }, e.lyricsBtn, e.queueBtn, e.sleep, e.more)), e.cards);
   // Scrolled down to the cards: the song and Play, in the bar at the top.
   e.miniArt = h("span", { class: "ps-mini-art" });
   e.miniTitle = h("b", { dir: "auto", translate: "no" });
@@ -1621,7 +1651,7 @@ function modeLine(autoBelow = false) {
 function queueHead(upcoming, inPanel, autoBelow) {
   if (!qs.picked) {
     return h("div", { class: "ps-qhead" }, h("div", { class: "ps-qname" }, h("span", { class: "ps-qtitle" }, "Up next"), modeLine(autoBelow)),
-      h("button", { class: "ps-qbtn", type: "button", onclick: () => queueSelect(true) }, "Select"));
+      h("button", { class: "ps-qbtn", type: "button", onclick: () => queueSelect(true) }, "Select"), queueMore());
   }
   const n = qs.picked.size, all = n === upcoming.length;
   const chosen = () => [...qs.picked];
@@ -1636,10 +1666,20 @@ function queueHead(upcoming, inPanel, autoBelow) {
       act("Remove", "close", () => { queueDrop(chosen()); queueSelect(false); })));
 }
 
+/** Up next's ⋯: the whole list at once. */
+function queueMore() {
+  const btn = h("button", { class: "icon-btn ps-qmore", type: "button", "aria-label": "More for Up next", title: "More for Up next", "aria-haspopup": "menu" }, icon("more"));
+  btn.addEventListener("click", () => openToolsMenu(btn, [
+    { icon: "plus", label: "Save as a playlist…", title: "The song playing and everything after it", run: () => newPlaylist([player.track.path, ...waiting().map((qi) => player.queue[qi].path)]) },
+    { icon: "takeout", label: "Clear Up next", run: () => queueDrop(waiting()) }]));
+  return btn;
+}
+
 /** Up next: what plays after this song. Tap one to jump there, drag it by its grip to move it, × to
- *  take it out; a long press (or right-click) has the rest, and Select works on several at once.
+ *  take it out; a long press (or right-click) has the rest, or moves it if you keep holding, and Select works on several at once.
  *  Autoplay's songs are marked. */
 function drawQueue(e) {
+  if (e.queue.querySelector(".drag-active")) return; // a song is being moved: drawn again when it's let go
   const upcoming = waiting();
   if (qs.picked) { // songs that have played or gone since are no longer chosen
     for (const qi of [...qs.picked]) if (!upcoming.includes(qi)) qs.picked.delete(qi);
@@ -1675,7 +1715,7 @@ function drawQueue(e) {
           h("span", { class: "ps-tick", "aria-hidden": "true" }, on ? icon("check") : null), h("span", { class: "ps-item-text" }, text)));
     }
     const grip = h("button", { class: "ps-grip", type: "button", "aria-label": `Move ${name}`, title: "Drag to move it (or use the arrow keys)" }, icon("grip"));
-    grip.addEventListener("pointerdown", (ev) => queueDrag(ev, grip));
+    grip.addEventListener("pointerdown", (ev) => { if (ev.button === 0) { ev.preventDefault(); queueDrag(ev, grip.closest(".ps-item"), grip); } });
     grip.addEventListener("keydown", (ev) => {
       if (ev.key !== "ArrowUp" && ev.key !== "ArrowDown") return;
       ev.preventDefault();
@@ -1712,14 +1752,12 @@ function modeButton() {
   return btn;
 }
 
-/** Drag a waiting song by its grip (mouse or finger): it follows the pointer, the others make room,
+/** Drag a waiting song (mouse or finger; ``held``, its grip or the row itself, gets the pointer): it follows the pointer, the others make room,
  *  and the list scrolls when the pointer nears its top or bottom. */
-function queueDrag(ev, grip) {
-  if (ev.button !== 0) return;
-  ev.preventDefault();
-  const row = grip.closest(".ps-item"), list = grip.closest(".ps-list");
+function queueDrag(ev, row, held, over = null) {
+  const list = row.closest(".ps-list"), was = waiting().join();
   // Whichever box around the list is the one that scrolls (the player's panel, or the desktop's).
-  const boxes = [grip.closest(".ps-panel"), grip.closest(".rpanel-queue")].filter(Boolean);
+  const boxes = [row.closest(".ps-panel"), row.closest(".rpanel-queue")].filter(Boolean);
   const scroller = boxes.find((b) => b.scrollHeight > b.clientHeight + 1) || boxes[0] || list;
   const rows = [...list.querySelectorAll(".ps-item")];
   const from = rows.indexOf(row);
@@ -1731,7 +1769,7 @@ function queueDrag(ev, grip) {
   let y = y0, to = from, frame = 0;
   row.classList.add("dragging");
   list.classList.add("drag-active");
-  try { grip.setPointerCapture(ev.pointerId); } catch { /* the pointer has gone already */ }
+  try { held.setPointerCapture(ev.pointerId); } catch { /* the pointer has gone already */ }
   const update = () => {
     const dy = y - y0 + (scroller.scrollTop - scroll0);
     row.style.transform = `translateY(${dy}px)`;
@@ -1755,17 +1793,23 @@ function queueDrag(ev, grip) {
     frame = requestAnimationFrame(edge);
   };
   frame = requestAnimationFrame(edge);
-  const move = (e2) => { y = e2.clientY; update(); };
+  const move = (e2) => { if (e2.pointerId === ev.pointerId) { y = e2.clientY; update(); } };
+  const esc = (e2) => { if (e2.key === "Escape") { e2.preventDefault(); e2.stopPropagation(); end(null); } };
   const end = (e2) => {
+    if (e2 && e2.pointerId !== ev.pointerId) return;
     cancelAnimationFrame(frame);
-    for (const [type, fn] of [["pointermove", move], ["pointerup", end], ["pointercancel", end]]) grip.removeEventListener(type, fn);
+    for (const [type, fn] of [["pointermove", move], ["pointerup", end], ["pointercancel", end]]) document.removeEventListener(type, fn);
+    document.removeEventListener("keydown", esc, true);
     list.classList.remove("drag-active");
     for (const r of rows) { r.style.transform = ""; r.classList.remove("dragging"); }
-    if (e2.type === "pointerup" && to !== from) queueMove(from, to);
+    over?.();
+    // Unless another song started meanwhile: the list isn't the one it was picked up from.
+    if (e2?.type === "pointerup" && to !== from && waiting().join() === was) queueMove(from, to); else renderPlayerSheet();
   };
-  grip.addEventListener("pointermove", move);
-  grip.addEventListener("pointerup", end);
-  grip.addEventListener("pointercancel", end);
+  document.addEventListener("pointermove", move);
+  document.addEventListener("pointerup", end);
+  document.addEventListener("pointercancel", end);
+  document.addEventListener("keydown", esc, true);
 }
 
 function psProgress() {

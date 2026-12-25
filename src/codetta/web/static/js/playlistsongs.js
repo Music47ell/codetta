@@ -4,7 +4,7 @@
 // Part of Codetta's page; app.js is the entry point (see the note at its top).
 
 import { api } from "./api.js";
-import { closeContextMenu } from "./files.js";
+import { setupHoldDrag } from "./holddrag.js";
 import { t as tr } from "./i18n.js";
 import { renderSelectionBar, updateRowStates } from "./browse.js";
 import { els, first, plural, state, toast } from "./state.js";
@@ -49,38 +49,6 @@ export const takeOutSelected = () => takeOut(state.folder.tracks.map((t, i) => (
 export const selectedSongItems = () => (inPlaylist() ? [{ icon: "takeout", label: "Remove from this playlist", run: takeOutSelected }] : []);
 
 export function setupPlaylistSongs() {
-  let armed = null, dropped = 0;
-  const off = () => {
-    armed = null;
-    document.removeEventListener("pointermove", move);
-    document.removeEventListener("pointerup", off);
-    document.removeEventListener("pointercancel", off);
-  };
-  const move = (e) => {
-    if (!armed || e.pointerId !== armed.e.pointerId) return;
-    const { row, touch } = armed, start = armed.e;
-    if (Math.hypot(e.clientX - start.clientX, e.clientY - start.clientY) < (touch ? 10 : 6)) return;
-    off();
-    if (touch && !document.querySelector(".ctx-menu")) return; // not held: the finger is scrolling, or swiping
-    if (!row.isConnected || !canMove()) return;
-    closeContextMenu(); // held, and now it moves: like an app on a phone's Home Screen
-    getSelection()?.removeAllRanges();
-    startDrag(start, row, row, () => { dropped = Date.now(); });
-  };
-  els.tracks.addEventListener("pointerdown", (e) => {
-    const row = e.target.closest(".track-row[data-path]"), touch = e.pointerType !== "mouse";
-    if (armed) off();
-    if (e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || !row || !canMove() || reordering()) return;
-    if (!touch && e.target.closest("button, a, input, label")) return;
-    armed = { e, row, touch };
-    document.addEventListener("pointermove", move);
-    document.addEventListener("pointerup", off);
-    document.addEventListener("pointercancel", off);
-  });
-  // Once a song is held, the finger moves it instead of the page.
-  els.tracks.addEventListener("touchmove", (e) => {
-    if (e.cancelable && (els.tracks.classList.contains("drag-active") || (armed && document.querySelector(".ctx-menu")))) e.preventDefault();
-  }, { passive: false });
-  els.tracks.addEventListener("dragstart", (e) => { if (canMove()) e.preventDefault(); }); // the row moves, not a copy of its cover
-  els.tracks.addEventListener("click", (e) => { if (Date.now() - dropped < 300) { e.preventDefault(); e.stopPropagation(); } }, true); // the end of a drag isn't a click
+  setupHoldDrag(els.tracks, { rows: ".track-row[data-path]", can: () => canMove() && !reordering(), skipMouse: "button, a, input, label",
+    begin: (start, row, over) => startDrag(start, row, row, over) });
 }

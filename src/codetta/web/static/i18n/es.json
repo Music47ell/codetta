@@ -4672,6 +4672,11 @@
   "Took “{name}” out": "Se quitó “{name}”",
   "The live log, and commands. Or pull down with two fingers.": "El registro en directo y comandos. O desliza hacia abajo con dos dedos.",
   "Refreshed to the newest version": "Actualizado a la versión más reciente",
-  "Refreshed. The page hadn't changed.": "Actualizado. La página no había cambiado."
+  "Refreshed. The page hadn't changed.": "Actualizado. La página no había cambiado.",
+  "More for this song": "Más para esta canción",
+  "More for Up next": "Más para A continuación",
+  "Save as a playlist…": "Guardar como lista…",
+  "The song playing and everything after it": "La canción que suena y todo lo que viene después",
+  "Clear Up next": "Vaciar A continuación"
  }
 }

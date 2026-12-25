@@ -99,22 +99,32 @@ export const isPerson = () => isListener() || isManager();
 /** ``action``: a button in it, { label, run } (Undo), and then it stays a little longer. */
 export function toast(message, kind = "", action = null) {
   // While the sign-in screen is up it already explains what's wrong.
-  if (kind === "error" && !$("#auth").hidden) return;
+  if (kind === "error" && !$("#auth").hidden) return null;
   const el = h("div", { class: `toast ${kind}`, role: kind === "error" ? "alert" : "status" },
     kind === "success" ? h("span", { class: "toast-icon", "aria-hidden": "true" }, icon("check")) : null, message,
     action ? h("button", { class: "toast-act", type: "button", onclick: () => { el.remove(); action.run(); } }, action.label) : null);
   showToast(el, kind === "error" || action ? 7000 : 3500);
+  return el;
 }
 
-function showToast(el, ms) {
+/** Where the toasts go: over whatever is on top right now. */
+function placeToasts() {
   // A window (the full player, a sheet) sits in the browser's top layer and would cover it: go up there too, last.
+  // And into the window itself, since nothing outside it can be tapped while it's open (Undo).
   const box = els.toasts;
+  const home = [...document.querySelectorAll("dialog:modal:not(.closing)")].sort((a, b) => a.classList.contains("under") - b.classList.contains("under"))[0] || document.body;
+  if (box.parentElement !== home) home.append(box);
   if (box.showPopover) {
     if (box.matches(":popover-open")) box.hidePopover();
     box.toggleAttribute("popover", false);
     if (document.querySelector("dialog:modal")) { box.setAttribute("popover", "manual"); box.showPopover(); }
   }
-  box.append(el);
+}
+document.addEventListener("close", (e) => { if (e.target.contains?.(els.toasts)) placeToasts(); }, true); // their window closed: they stay
+
+function showToast(el, ms) {
+  placeToasts();
+  els.toasts.append(el);
   setTimeout(() => playOut(el, "leaving", () => el.remove()), ms);
 }
 

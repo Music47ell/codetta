@@ -2317,6 +2317,131 @@ def test_up_next_names_autoplay_once(page):
     assert page.locator("#rpanel-queue").inner_text().count("Codetta Mix") == 1
 
 
+@pytest.mark.parametrize("page", ["phone-app", "desktop"], indirect=True)
+def test_up_next_is_held_swiped_cleared_and_undone(page):
+    """A song in Up next goes with the finger that holds it; swiped left it's out, right it plays next; whatever leaves
+    can come back with one Undo; and the whole list can be kept as a playlist or cleared."""
+    touch = page.layout != "desktop"
+    page.evaluate("() => document.querySelector('.now-playing .np-play').click()")  # paused: the songs are a second long
+    page.wait_for_timeout(400)
+    if touch:
+        page.locator(".np-info").click()
+        page.locator(".ps-tabbtn[aria-label='Up next']").click()
+    rows = page.locator(".ps-queue .ps-item")
+    rows.nth(5).wait_for()
+    page.wait_for_timeout(700)
+    names = lambda: rows.locator(".ps-item-title").all_text_contents()  # noqa: E731
+    toast = page.locator(".toast", has=page.locator(".toast-act"))
+    fire = """([nth, x, y, type, touch]) => document.querySelectorAll('.ps-queue .ps-item')[nth].querySelector('.ps-item-main').dispatchEvent(new PointerEvent(type,
+      { bubbles: true, cancelable: true, pointerId: 7, pointerType: touch ? 'touch' : 'mouse', isPrimary: true, button: type === 'pointermove' ? -1 : 0, clientX: x, clientY: y }))"""
+    was = names()
+    r = rect(rows.nth(0))
+    x, y, step = r["left"] + 60, r["top"] + 20, r["bottom"] - r["top"]
+    page.evaluate(fire, [0, x, y, "pointerdown", touch])
+    if touch:
+        page.locator(".ctx-menu").wait_for()
+        shot(page, "q-held")
+    page.evaluate(fire, [0, x, y + step, "pointermove", touch])
+    page.evaluate(fire, [0, x, y + step * 2.1, "pointermove", touch])
+    page.wait_for_timeout(250)
+    assert page.locator(".ctx-menu").count() == 0 and page.locator(".ps-item.dragging").count() == 1
+    shot(page, "q-drag")
+    page.evaluate(fire, [0, x, y + step * 2.1, "pointerup", touch])
+    page.wait_for_timeout(300)
+    assert names() == [was[1], was[2], was[0], *was[3:]]
+    was = names()
+    if touch:
+        swipe = """([nth, dx]) => { const el = document.querySelectorAll('.ps-queue .ps-item')[nth].querySelector('.ps-item-main'), b = el.getBoundingClientRect();
+          const go = (type, x) => { const e = new Event(type, { bubbles: true, cancelable: true });
+            Object.defineProperty(e, 'touches', { value: type === 'touchend' ? [] : [{ clientX: x, clientY: b.top + 20 }] });
+            Object.defineProperty(e, 'changedTouches', { value: [{ clientX: x, clientY: b.top + 20 }] }); el.dispatchEvent(e); };
+          go('touchstart', 180); go('touchmove', 180 + dx / 2); go('touchmove', 180 + dx); window.lift = () => go('touchend', 180 + dx); }"""
+        page.evaluate(swipe, [1, -120])
+        page.wait_for_timeout(200)
+        shot(page, "q-swipe")
+        page.evaluate("window.lift()")
+        page.wait_for_timeout(400)
+        assert names() == [was[0], *was[2:]]
+        page.evaluate(swipe, [3, 120])
+        page.evaluate("window.lift()")
+        page.wait_for_timeout(400)
+        assert names() == [was[4], was[0], was[2], was[3], *was[5:]]
+        toast.locator(".toast-act").click()
+        page.wait_for_timeout(300)
+        assert names() == [was[4], was[0], was[1], was[2], was[3], *was[5:]]
+        was = names()
+    # × twice in a row: one Undo brings back both, where they were.
+    for _ in range(2):
+        rows.nth(1).locator(".ps-remove").click()
+        page.wait_for_timeout(200)
+    assert names() == [was[0], *was[3:]] and toast.count() == 1 and "2 songs" in toast.inner_text()
+    page.wait_for_timeout(300)
+    shot(page, "q-undo")
+    if touch:  # over the end of the list, not over the buttons
+        assert rect(toast)["bottom"] <= rect(page.locator(".ps-seekrow"))["top"] + 1
+    assert covered(toast.locator(".toast-act")) == ""
+    toast.locator(".toast-act").click()
+    page.wait_for_timeout(300)
+    assert names() == was
+    more = page.locator(".ps-qmore")
+    assert covered(more) == ""
+    more.click()
+    page.wait_for_timeout(300)
+    shot(page, "q-more")
+    page.get_by_role("menuitem", name="Clear Up next").click()
+    page.wait_for_timeout(300)
+    assert rows.count() == 0
+    if touch:  # the player closed: the message, and its Undo, are still there
+        page.evaluate("document.querySelector('#player-dialog').close()")
+        page.wait_for_timeout(200)
+        assert covered(toast.locator(".toast-act")) == ""
+    toast.locator(".toast-act").click()
+    page.wait_for_timeout(300)
+    if touch:
+        page.locator(".np-info").click()
+        page.wait_for_timeout(700)
+        if page.locator(".ps-tabbtn[aria-label='Up next']:not(.on)").count():
+            page.locator(".ps-tabbtn[aria-label='Up next']").click()
+        page.wait_for_timeout(400)
+    assert names() == was
+    more.click()
+    page.get_by_role("menuitem", name="Save as a playlist…").click()
+    page.locator("dialog[open] input[type=text]").last.fill("From the queue")
+    page.locator("#confirm-ok").click()
+    page.locator(".toast", has_text="From the queue").wait_for()
+    pl = page.evaluate("fetch('/api/yours').then((r) => r.json()).then((d) => d.playlists.find((p) => p.name === 'From the queue'))")
+    page.evaluate("(id) => fetch(`/api/playlists/${id}`, { method: 'DELETE' })", pl["id"])
+    assert pl["tracks"] == len(was) + 1
+
+
+@pytest.mark.parametrize("page", ["phone", "phone-app", "desktop"], indirect=True)
+def test_the_song_playing_has_a_menu(page):
+    """The player's ⋯, or a hold on its cover or on the bar: playlists, album, artist, tags, stars and credits."""
+    page.evaluate("() => document.querySelector('.now-playing .np-play').click()")
+    page.wait_for_timeout(400)
+    items = lambda: page.locator(".ctx-menu [role=menuitem]").evaluate_all("(els) => els.map((e) => e.dataset.item)")  # noqa: E731
+    want = ["Add to…", "Go to album", "Go to artist", "Edit tags", "More"]
+    menu = _menu(page, ".np-info")
+    assert items() == want
+    _on_screen(page, menu)
+    page.keyboard.press("Escape")
+    page.locator(".np-info").click()
+    page.locator(".ps-more").wait_for()
+    page.wait_for_timeout(700)
+    foot = [rect(b) for b in page.locator(".ps-foot .ps-btn").all()]
+    assert len(foot) == 4 and len({round(b["top"]) for b in foot}) == 1 and all(a["right"] < b["left"] for a, b in zip(foot, foot[1:], strict=False))
+    assert covered(page.locator(".ps-more")) == ""
+    page.locator(".ps-more").click()
+    menu = page.locator(".ctx-menu")
+    menu.wait_for()
+    page.wait_for_timeout(500)
+    assert items() == want
+    _on_screen(page, menu)
+    shot(page, "now-menu")
+    menu.get_by_role("menuitem", name="Go to album").click()
+    page.wait_for_function("() => location.hash.startsWith('#yours/album/') && !document.querySelector('#player-dialog').open")
+
+
 def test_every_window_blurs_the_page_the_same(page):
     """One light blur behind all of them, notifications and the account panel too, made by blurring the page:
     a blurred backdrop is worked out again for every frame that scrolls over it (#15)."""

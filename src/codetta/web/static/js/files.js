@@ -20,7 +20,7 @@ import { loadInbox, skReady } from "./inbox.js";
 import { appStarted, copyText, showAuth } from "./account.js";
 import { copySelected, pasteSelected } from "./selection.js";
 import { openEditor } from "./editor.js";
-import { playAll, playNow, queueDrop, queueJump, queueSelecting, queueSong, queueToNext, queueTracks } from "./player.js";
+import { playAll, playNow, playingSong, queueDrop, queueJump, queueSelecting, queueSong, queueToNext, queueTracks } from "./player.js";
 import { loadQuiet, openAddTo, openCredits, scrobbleItem } from "./yours.js";
 import { leaveSearchBox, suggestCell } from "./suggest.js";
 import { songStars } from "./ratings.js";
@@ -293,6 +293,31 @@ function queueSongMenu(t, qi, panel, at) {
     artistItem(t, at),
     ...restOfSong(t, null, away),
   ];
+}
+
+/** The song that's playing: what the player itself has no button for. */
+function playingMenu(t, at, from) {
+  const here = { getBoundingClientRect: () => new DOMRect(at.x, at.y, 0, 0), closest: (s) => from.closest(s) };
+  const away = (fn) => () => { const d = $("#player-dialog"); if (d?.open) closeDialog(d); fn(); };
+  return [
+    { icon: "plus", label: "Add to…", run: () => openAddTo(here, [t.path]) },
+    albumItem(t, away),
+    artistItem(t, at),
+    ...restOfSong(t, null, away),
+  ];
+}
+
+/** The player's ⋯. */
+export function openPlayingMenu(btn) {
+  const r = btn.getBoundingClientRect(), at = { x: r.left, y: r.top };
+  openContextMenu(at.x, at.y, playingMenu(playingSong(), at, btn), btn, btn);
+}
+
+/** Held (or right-clicked): the cover and title in the player, or in the bar at the bottom. */
+function playingTarget(el) {
+  const box = el.closest?.(".ps-top, .ps-mini-main, #now-playing .np-left"), t = box && playingSong();
+  if (!t || el.closest(".heart-btn, .np-expand")) return null;
+  return { player: true, from: box, items: (at) => playingMenu(t, at, box) };
 }
 
 function queueTarget(el) {
@@ -577,7 +602,7 @@ export function setupContextMenu() {
   document.addEventListener("pointerdown", (e) => { if (ctx.suppressClick && !echo(e)) ctx.suppressClick = false; }, true);
   // The page's songs and folders, and (anywhere: the player is a window of its own) the songs in Up next.
   const pageTarget = (el) => (state.folder?.mb ? null : withSelect(contextTarget(el), el));
-  const floating = (el) => withSelect(queueTarget(el), el) || suggestTarget(el) || sideTarget(el); // Up next in the player; the matches under the search box; the sidebar
+  const floating = (el) => withSelect(queueTarget(el), el) || suggestTarget(el) || sideTarget(el) || playingTarget(el); // Up next in the player; the matches under the search box; the sidebar
   const heldAt = (el) => el.closest(".track-row, .yours-song, .folder, [data-list], .ps-item");
   for (const [host, find] of [[els.tracks, pageTarget], [els.folders, pageTarget], [document.body, floating]]) {
     host.addEventListener("contextmenu", (e) => {

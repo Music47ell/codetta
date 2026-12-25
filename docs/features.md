@@ -91,7 +91,7 @@ Everything Codetta does. First the whole list, a line each; tap one to read more
 **Listen**
 
 - [A player of its own](#listen), without gaps on a computer
-- [Up next](#listen): see it, reorder it, add to it
+- [Up next](#listen): see it, reorder it, swipe songs out (with Undo), save it as a playlist
 - [Shuffle, and smart shuffle](autoplay.md), which weaves in songs that fit
 - [Autoplay](autoplay.md): similar songs when your queue ends
 - [Pick up where you left off](#listen) on another device
@@ -1572,13 +1572,18 @@ Tap the pill for the full player: a big cover (at its own shape; tap it to see
 it full size), previous, play, next and
 **shuffle**, then two tabs. On a touch screen you can swipe instead: up on the
 pill opens the player, pulling the player down closes it, and left or right (on
-the pill or the big cover) goes to the next or previous song.
+the pill or the big cover) goes to the next or previous song. **⋯** has the menu
+of the song that's playing (Add to…, its album and artist, your stars, Edit tags,
+credits, Download); so does holding or right-clicking the cover or the pill.
 
-- **Up next:** what plays after this track. Tap one to jump to it, drag it by
-  its grip to move it, or take it out with ×. A long press (or right-click)
+- **Up next:** what plays after this track. Tap one to jump to it, hold it and
+  drag it to move it (or use its grip), or take it out with ×. On a phone you
+  can also swipe it: left takes it out, right plays it next. **Undo** brings back
+  what you took out, where it was. A long press (or right-click)
   opens the song's menu: Play now, Play next, Remove from the queue, Add to…,
-  Go to album, Song credits, Download, Edit tags. **Select** picks several at
-  once, to play next, add to a playlist or Favourites, or remove.
+  Go to album, Edit tags, your stars, and more. **Select** picks several at
+  once, to play next, add to a playlist or Favourites, or remove, and **⋯** saves
+  the whole list as a playlist or clears it.
 - **Lyrics:** synced lyrics (LRC) follow the song line by line, with the line
   being sung in the middle, and word by word within it, karaoke style: each
   word fills as it's sung. Lyrics that time every word themselves (enhanced

@@ -2855,7 +2855,12 @@ dialog.player-sheet { width: min(480px, calc(100vw - 32px)); }
 .ps-list.drag-active, .ps-list.drag-active * { cursor: grabbing; user-select: none; -webkit-user-select: none; }
 .ps-list.drag-active .ps-item:not(.dragging) { transition: transform 180ms var(--ease-out); }
 .ps-item.dragging { position: relative; z-index: 2; background: var(--ps-2, var(--surface-raised)); border-radius: 10px; box-shadow: 0 10px 24px -12px rgba(0, 0, 0, 0.6); }
-.ps-item { -webkit-touch-callout: none; }
+.ps-app .ps-item.dragging { background: #2f3036; box-shadow: 0 12px 28px -8px rgba(0, 0, 0, 0.8), 0 0 0 1px rgba(255, 255, 255, 0.14); }
+@media (max-width: 760px) and (min-height: 521px) { html.st-player .ps-app.queue-mode .toasts[popover] { bottom: var(--above-seek, 224px); } } /* over the end of the list, not the buttons */
+.ps-item, .ps-top, .np-left, .ps-mini-main { -webkit-touch-callout: none; }
+@media (hover: none) { .ps-item, .ps-top, .np-left, .ps-mini-main { -webkit-user-select: none; user-select: none; } } /* held for a menu, not to pick its words */
+.ps-item.menu-open { background: var(--hover); border-radius: 10px; }
+.ps-qmore { width: 36px; height: 36px; margin-inline-start: -6px; }
 .ps-qhead { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; padding: 2px 0 6px; border-bottom: 1px solid var(--rule); }
 /* While selecting, the count and what to do with them stay in view as the list scrolls: a solid bar. */
 .ps-qhead.selecting { position: sticky; top: 0; z-index: 3; margin-bottom: 4px; padding: 6px 8px 8px 12px; border: 1px solid var(--border); border-radius: 14px;
@@ -2877,7 +2882,7 @@ html.desk .rpanel .ps-qact { font-size: 13px; gap: 4px; }
 .ps-item.picked .ps-tick { background: var(--text); box-shadow: none; color: var(--ps-2, var(--bg)); }
 .ps-tick svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
 html.desk .rpanel .ps-qhead:not(.selecting) .ps-qtitle { visibility: hidden; } /* the panel has its own "Up next" above */
-@media (max-width: 760px) { .ps-grip, .ps-qbtn { min-height: 44px; } .ps-grip { width: 44px; } }
+@media (max-width: 760px) { .ps-grip, .ps-qbtn { min-height: 44px; } .ps-qmore { width: 44px; height: 44px; } .ps-grip { width: 44px; } }
 /* A menu opened from inside a window sits in the browser's top layer with it. */
 .tools-menu[popover] { inset: auto; margin: 0; color: var(--text); }
 .ps-app .tools-menu { background: #2a2b30; border-color: rgba(255, 255, 255, 0.14); -webkit-backdrop-filter: none; backdrop-filter: none; } /* solid on the player's colours */
@@ -6307,6 +6312,8 @@ html.desk.side-art-open .heard-side { display: none; }
 .swipe-act.to-queue svg:first-of-type, .swipe-act:not(.to-queue) svg:last-of-type { display: none; }
 .swipe-act.armed { background: var(--accent); color: var(--on-accent); }
 .swipe-act.armed svg { scale: 1.15; }
+.swipe-act.in-queue { color: inherit; }
+.swipe-act.in-queue.to-queue.armed { background: #c4291c; color: #fff; }
 .swipe-settling > :not(.swipe-act) { transition: translate 220ms cubic-bezier(0.2, 0.8, 0.2, 1); }
 .swipe-settling > .swipe-act { transition: width 220ms cubic-bezier(0.2, 0.8, 0.2, 1); }
 @media (prefers-reduced-motion: reduce) { .swipe-settling > *, .swipe-act svg { transition: none !important; } }
