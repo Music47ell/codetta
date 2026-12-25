@@ -52,7 +52,8 @@ def test_streaks_and_the_busiest_day_on_your_own_clock():
     assert m["n"] == 7 and m["at"] == NOW - DAY
     old = [("a/1.flac", NOW - n * DAY, "") for n in (*range(9), *range(100, 131))]
     assert [m["n"] for m in of("streak", old, "all")] == [30]  # the long one, not the latest
-    assert [m["n"] for m in of("streak", old)] == [7]
+    recent = [("a/1.flac", NOW - n * DAY, "") for n in (*range(8), *range(9, 24))]
+    assert [m["n"] for m in of("streak", recent)] == [7] and [m["n"] for m in of("streak", recent, "year")] == [14]
     (m,) = of("busiest", [OLD, *(("gone.flac", NOW - 3 * DAY + i, "") for i in range(30)), *(("gone.flac", NOW - DAY + i, "") for i in range(22))])
     assert m["n"] == 30
 

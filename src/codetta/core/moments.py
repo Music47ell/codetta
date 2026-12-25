@@ -37,12 +37,14 @@ def moments(history: list[tuple[str, float, str]], songs: dict[str, SongInfo], n
     folders = folders or {}
     days = PERIODS.get(period, 30)
     since = day_start(local(now, tz).date() - timedelta(days=days - 1), tz) if days else 0.0
+    short = bool(days) and days <= 31
     found: dict[tuple[str, str], dict] = {}
 
     def add(kind: str, key: str, at: float, weight: int, **what) -> None:
         before = found.get((kind, key))
-        # A later one of the same (25 plays, then 50) takes its place, unless it's smaller (a new, shorter streak).
-        if at >= since and not (before and what.get("n", 0) < before.get("n", 0)):
+        # A later one of the same (25 plays, then 50) takes its place, unless it's
+        # smaller and this is a long view (a new, shorter streak against the year's longest).
+        if at >= since and (short or not before or what.get("n", 0) >= before.get("n", 0)):
             found[(kind, key)] = {"kind": kind, "at": at, "weight": weight, **what}
 
     def song_out(path: str, info: SongInfo) -> dict:
@@ -109,7 +111,7 @@ def moments(history: list[tuple[str, float, str]], songs: dict[str, SongInfo], n
             artist_last[k] = at
     day_done(last_at)
 
-    if days and days <= 31:
+    if short:
         order = sorted(found.values(), key=lambda m: (m["weight"] == 0, -m["at"]))
     else:
         order = sorted(found.values(), key=lambda m: (-m["weight"], -m["at"]))
