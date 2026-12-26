@@ -18,6 +18,7 @@ import { exportItem, folderItem, homePlaylists, listKnown } from "./sidemenu.js"
 import { addToPlaylist } from "./addsongs.js";
 import { playAll, queueTracks, togglePlay } from "./player.js";
 import { currentLanguage, t as tr } from "./i18n.js";
+import { shows } from "./shown.js";
 import { heartButton, markSongs, seedSongs } from "./hearts.js";
 import { albumBio, albumCredits, artistAvatar, artistButton, artistName, bioTop } from "./artists.js";
 import { selectedSongItems, setupPlaylistSongs } from "./playlistsongs.js";
@@ -140,49 +141,21 @@ export function changed(d, { reload = true } = {}) {
 
 // ---- The head and the overview ---------------------------------------------------------------------
 
-// ---- Audio quality badges (Settings → Listening; this browser remembers) ------------------------------
-
-const BADGES_KEY = "codetta-quality-badges";
-let cachedBadges = null;
-window.addEventListener("storage", (e) => { if (e.key === BADGES_KEY || e.key === null) cachedBadges = null; });
-export function badgesOn() {
-  if (cachedBadges === null) {
-    try { cachedBadges = localStorage.getItem(BADGES_KEY) !== "off"; } catch { cachedBadges = true; }
-  }
-  return cachedBadges;
-}
-export function setBadgesOn(on) {
-  cachedBadges = !!on;
-  try { localStorage.setItem(BADGES_KEY, on ? "on" : "off"); } catch { /* private mode */ }
-  if (state.folder?.yours?.view === "album") { renderFolderHead(); renderTracks(); }
-}
-
-// ---- Where a song's heart, popular star and quality badge sit in Home (Settings → Listening) ----------
-// Beside the title (as Apple Music does: they read as part of the song's name), or on the right, lined up
-// down the list beside the time. Each on its own, so they can be mixed. (The column: jpjpjunior's idea, #41.)
-
-export const MARK_PLACES = [["title", "Beside the title"], ["right", "On the right"]];
-const MARK_KEYS = { heart: "codetta-mark-heart", star: "codetta-mark-star", badge: "codetta-mark-badge" };
-export function markPlace(kind) {
-  try { return localStorage.getItem(MARK_KEYS[kind]) === "right" ? "right" : "title"; } catch { return "title"; }
-}
-export function setMarkPlace(kind, place) {
-  try { place === "right" ? localStorage.setItem(MARK_KEYS[kind], "right") : localStorage.removeItem(MARK_KEYS[kind]); } catch { /* private mode */ }
-  if (state.folder?.yours) renderTracks();
-}
+// ---- Audio quality badges (which are shown, and where: js/shown.js) ----------------------------------
 
 /** "Hi-Res", "Lossless" or "MP3 320"; tapping it says exactly what the file is. Surround sound has a badge of its
  *  own: Dolby Atmos instead of the first, 5.1 beside it on an album, and only 5.1 on a song's row. */
 export function qualityBadge(q, { album = false } = {}) {
-  if (!q || !badgesOn()) return null;
+  const sound = q && shows("surround") ? q.sound : "", tier = q && shows("quality") ? q.tier : "";
+  if (!sound && !tier) return null;
   const label = q.tier === "lossy" ? q.label : tr(q.label);
   const detail = album && q.mixed ? `${q.detail} · ${tr("Lowest in this album; songs differ")}` : q.detail;
-  const badge = (text, sound) => h("button", { class: `q-badge${album ? " q-album" : ""}${sound ? " q-sound" : ""}`, type: "button",
-    dataset: { tier: q.tier, sound: q.sound || "" }, translate: "no", title: detail, "aria-label": `${sound ? q.sound : text}: ${detail}`,
-    onclick: (e) => { e.stopPropagation(); toast(detail); } }, sound ? icon("surround") : null, text);
-  if (!q.sound) return badge(label);
-  if (q.sound === "Dolby Atmos") return badge(album ? q.sound : "Atmos", true);
-  return album ? [badge(label), badge(q.sound, true)] : badge(q.sound, true);
+  const badge = (text, around) => h("button", { class: `q-badge${album ? " q-album" : ""}${around ? " q-sound" : ""}`, type: "button",
+    dataset: { tier, sound }, translate: "no", title: detail, "aria-label": `${around ? sound : text}: ${detail}`,
+    onclick: (e) => { e.stopPropagation(); toast(detail); } }, around ? icon("surround") : null, text);
+  if (!sound) return badge(label);
+  if (sound === "Dolby Atmos") return badge(album ? sound : "Atmos", true);
+  return album && tier ? [badge(label), badge(sound, true)] : badge(sound, true);
 }
 
 // What kind of release an album is, as MusicBrainz names them in the "releasetype" tag.
@@ -199,6 +172,7 @@ function longDate(iso) {
 /** An album's tags as a row of chips that scrolls sideways: its genres (each opens the genre), what
  *  kind of release it is, the edition, explicit or clean, how many discs, what it came on. */
 function albumTags(a) {
+  if (!shows("tags")) return null;
   const f = a.facts || {};
   const chip = (ico, label, extra = {}) => h(extra.href ? "a" : "span", { class: "album-tag", ...extra }, ico ? icon(ico) : null, h("span", {}, label));
   const chips = [
@@ -251,6 +225,7 @@ function albumHead(f) {
   const labels = (facts.labels || []).filter((name) => !/^\[.*\]$/.test(name.trim())); // "[no label]" is MusicBrainz saying there's none
   const from = labels.length ? h(phone ? "p" : "span", { class: "yours-album-label" }, labels.map((name, i) => [i ? ", " : "", h("a", { href: hashFor(SEARCH + `label:"${name}"`),
     translate: "no", dir: "auto", title: tr("Everything in your library from this label") }, name)])) : null;
+  const rating = shows("ratings") ? albumStars(a, f.yours.rating, f.yours.household) : null;
   return h("div", { class: "yours-album-head" },
     albumPageCover(a),
     h("div", { class: "yours-album-text" },
@@ -261,12 +236,12 @@ function albumHead(f) {
       h("p", { class: "yours-album-meta" }, [(facts.date && longDate(facts.date)) || a.year, plural(a.songs, "song"), mins ? fmtMinutes(mins) : ""].filter(Boolean).join("\u00a0· "),
         phone ? null : from, qualityBadge(a.quality, { album: true })),
       phone ? from : null,
-      phone ? albumTags(a) : h("div", { class: "yours-album-facts" }, albumTags(a), albumStars(a, f.yours.rating, f.yours.household)),
+      phone ? albumTags(a) : rating || shows("tags") ? h("div", { class: "yours-album-facts" }, albumTags(a), rating) : null,
       h("div", { class: "yours-album-actions" },
         h("button", { class: "btn primary", type: "button", disabled: !f.tracks.length, onclick: () => playAll(f.tracks) }, icon("play"), "Play"),
         h("button", { class: "btn", type: "button", disabled: f.tracks.length < 2, onclick: () => playAll(f.tracks, true) }, icon("shuffle"), "Shuffle"),
         a.folder != null ? h("a", { class: "btn show-in-lib", href: hashFor(a.folder), title: "Open the album's folder, to edit its tags" }, icon("folder"), "Show in Library") : null),
-      phone ? albumStars(a, f.yours.rating, f.yours.household) : null), // under Play there: above it, they'd push Play behind the player
+      phone ? rating : null), // under Play there: above it, they'd push Play behind the player
     a.folder != null ? albumBio(a.folder) : null);
 }
 

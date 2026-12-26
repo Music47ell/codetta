@@ -723,6 +723,6 @@ const PLACE_ITEMS = {
   inbox: () => [{ icon: "check", label: "File what's ready", run: fileReady }, { icon: "upload", label: "Import music…", run: () => pickImport() }, section("inbox", "gear", "Inbox settings")],
   activity: () => [{ icon: "undo", label: "Undo the last change", run: undoLast }, { icon: "trash", label: "Recently deleted", run: openTrash },
     { icon: "history", label: "See everything", run: () => navigate(activityKey()) }],
-  settings: () => [section("general", "gear", "General"), section("listening", "autoplay", "Listening"),
+  settings: () => [section("general", "gear", "General"), section("shown", "eye", "What you see"), section("listening", "autoplay", "Listening"),
     isListener() ? null : section("library", "folder", "Library"), isListener() ? null : section("connections", "spark", "Connections"), section("about", "info", "About")],
 };

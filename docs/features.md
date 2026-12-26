@@ -99,6 +99,7 @@ Everything Codetta does. First the whole list, a line each; tap one to read more
 - [A lost connection doesn't stop the music](#listen)
 - [Album pages and the player in the cover's colours](#album-pages-and-audio-quality-badges)
 - [Audio quality badges](#album-pages-and-audio-quality-badges): Hi-Res, Lossless or the bitrate
+- [Show or hide](#album-pages-and-audio-quality-badges) badges, hearts, stars, ratings, file names and formats
 
 **Your music**
 
@@ -718,7 +719,7 @@ The cover keeps its own shape (a long sleeve stays long), and a tap shows it ful
 Each song and the album get a badge for their audio quality: **Hi-Res** (lossless above CD quality:
 24-bit, or over 48 kHz), **Lossless**, or the format and bitrate (like **MP3 320**). An album shows
 its lowest song, so a Hi-Res badge means every song is. Tap a badge for the exact details (FLAC ·
-24-bit · 96 kHz). Badges can be switched off in Settings → Listening.
+24-bit · 96 kHz).
 
 Music in surround says so too: **Dolby Atmos**, or **5.1**, **7.1** and so on. An album has the badge when all
 its songs do; otherwise it's on the songs that are. It comes from the file itself, never from its name.
@@ -735,6 +736,12 @@ edition named at the end of its title ("Deluxe edition"), **Explicit** or **Clea
 discs, what it came on (CD, Vinyl, Digital Media), and the year it was first released when your copy
 is a later edition. It all comes from the tags in your files, so an album matched on MusicBrainz
 shows the most.
+
+**What you see.** Settings → **What you see** hides what you don't want to look at, with a sample song that
+shows each choice: quality badges, Dolby Atmos and surround badges, hearts, popular stars, your own star
+ratings, the row of genres and details, file names and the format column. In song lists the badges, hearts and
+stars can also move from beside the title to the right, lined up by the time. Hiding only hides: your ratings
+and favourites are kept, and nothing in your files changes. It's yours alone, and the same on all your devices.
 
 **In the cover's colours.** Settings → General → **Album colours** gives album pages the colours of
 their cover: **Solid** (one colour), **Gradient** (a few, blended), **Fluid** (the same, moving slowly)
@@ -881,7 +888,7 @@ added, or only a group you choose). People in an admin group become library mana
   they play to their own ListenBrainz and Last.fm. Music apps can save songs for offline listening.
 - **What's theirs:** favourites, play counts, playlists, the play queue, bookmarks, ListenBrainz and
   Last.fm are kept separately for each person. You never see what they play, and they never see yours.
-  Ratings are private too. Anyone can turn on **Share your album ratings** (Settings → Listening), and
+  Ratings are private too. Anyone can turn on **Share your album ratings** (Settings → What you see), and
   albums then show an average once enough people have rated them, never who gave what.
 - **What they can't do:** change tags, covers or files, move, rename or delete anything, see the
   Inbox, Recently deleted, Activity or Library health, or change any setting but their own. Codetta

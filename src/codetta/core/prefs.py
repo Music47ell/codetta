@@ -20,7 +20,7 @@ from codetta.core.atomicwrite import atomic_write
 SYNCED = frozenset({
     "codetta-theme", "codetta-black", "codetta-lang", "codetta-folder-view", "codetta-layout", "codetta-yours-menu", "codetta-az",
     "codetta-advanced", "codetta-console-look", "codetta-album-bg", "codetta-player-bg", "codetta-mark-heart", "codetta-mark-star", "codetta-mark-badge", "codetta-lyrics-found", "codetta-lyrics-save", "codetta-motion", "codetta-autoplay", "codetta-autoplay-mode",
-    "codetta-smart-shuffle", "codetta-quality-badges", "codetta-festive", "codetta-festive-snow", "codetta-festive-bank",
+    "codetta-smart-shuffle", "codetta-quality-badges", "codetta-show-surround", "codetta-show-ratings", "codetta-show-tags", "codetta-show-filenames", "codetta-show-formats", "codetta-festive", "codetta-festive-snow", "codetta-festive-bank",
     "codetta-stats-period", "codetta-yours-played",
     "codetta-missing-off", "codetta-missing-show", "codetta-acoustid-notice", "codetta-heard-card", "codetta-side-sort", "codetta-quick-actions", "codetta-sort-albums", "codetta-sort-songs", "codetta-sort-genrealbums",
     "codetta-links", "codetta-link-musicbrainz", "codetta-link-listenbrainz", "codetta-link-rym", "codetta-link-aoty", "codetta-link-discogs",

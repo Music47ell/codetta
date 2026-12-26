@@ -24,6 +24,7 @@ import { playAll, playNow, playingSong, queueDrop, queueJump, queueSelecting, qu
 import { loadQuiet, openAddTo, openCredits, scrobbleItem } from "./yours.js";
 import { leaveSearchBox, suggestCell } from "./suggest.js";
 import { songStars } from "./ratings.js";
+import { shows } from "./shown.js";
 import { heartSong, songHearted } from "./hearts.js";
 import { replaceFile } from "./replacefile.js";
 import { openQuality } from "./quality.js";
@@ -241,8 +242,7 @@ function restOfSong(t, row = null, away = (fn) => fn) {
   return [
     edit,
     "-",
-    { node: songStars(t.path) },
-    "-",
+    ...(shows("ratings") ? [{ node: songStars(t.path) }, "-"] : []),
     { icon: "more", label: "More", items: [
       row ? { icon: "select", label: "Select", run: () => { if (isPhone()) setSelectMode(true); toggleSelect(t.path, true, false); } } : null,
       { icon: "credits", label: "Song credits", run: () => openCredits(t) },

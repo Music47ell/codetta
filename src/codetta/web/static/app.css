@@ -3644,6 +3644,7 @@ dialog.settings::backdrop { background: var(--bg); }
 .set-card:empty { display: none; }
 .set-card > .cc-row, .set-card > .set-row, .set-card > .conn-row { padding: 12px 0; }
 .set-card > * + * { border-top: 1px solid var(--border); }
+.set-card > [hidden]:first-child + * { border-top: 0; }
 .set-card > [hidden], .set-card > :empty:not(input, hr) { display: none; }
 /* A group of rows inside a card (Mixes): the same padding and lines as the card's own rows. */
 .set-rows > .set-row { padding: 12px 0; }
@@ -4232,7 +4233,7 @@ button.yours-card { font: inherit; color: inherit; text-align: start; cursor: po
 .heart-btn.in-row svg { width: 14px; height: 14px; }
 /* A popular star's place, drawn before the star is known: beside the title it takes no room. */
 .pop-slot { display: contents; }
-/* Marks set to sit on the right (Settings → Listening): fixed-width slots before the time, so a heart, star
+/* Marks set to sit on the right (Settings → What you see): fixed-width slots before the time, so a heart, star
    or badge is in the same place on every row, whichever songs have one. */
 .track-row .col-dur.has-marks { display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
 .row-marks { display: inline-flex; align-items: center; gap: 8px; flex: none; }
@@ -5090,7 +5091,7 @@ a.album-tag:focus-visible { outline: 2px solid var(--accent); outline-offset: 2p
 .q-badge.q-sound svg { width: 13px; height: 13px; }
 .track-row .main .q-badge { margin-left: 8px; }
 .track-row .main .q-badge.q-same { display: none; } /* it only repeats the album's own, at the top */
-.tracks.album-page .fname { display: none; }
+.tracks.album-page .fname, .tracks.no-fnames .fname { display: none; }
 @media (max-width: 760px) {
   /* Song rows on a phone: the title comes first. It may run to two lines instead of being cut to a few
      letters, and the time and play button take less. */
@@ -6944,3 +6945,12 @@ button.ibx-open { cursor: pointer; }
 .credits-fill progress { display: block; width: 100%; height: 4px; margin-top: 8px; }
 .credits-fill .btn { flex: none; border: 0; box-shadow: none; background: var(--hover); font-weight: 600; }
 @media (max-width: 760px) { .credits-fill .btn { min-height: 44px; } }
+
+/* Settings → What you see: two made-up songs, wearing the marks as you've set them. */
+.sample-songs { user-select: none; -webkit-user-select: none; }
+.sample-row { display: flex; align-items: center; gap: 10px; min-height: 48px; }
+.sample-title { display: flex; align-items: center; gap: 2px; flex: 1; min-width: 0; }
+.sample-name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sample-title > .q-badge { margin-left: 8px; }
+.sample-row .heart-btn[aria-pressed="false"] { opacity: 0.55; }
+.sample-time { flex: none; min-width: 34px; text-align: end; color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }

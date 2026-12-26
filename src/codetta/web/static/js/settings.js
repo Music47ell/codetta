@@ -15,7 +15,8 @@ import { azBar, setAzBar } from "./scrubber.js";
 import { isPhone, folderView, setFolderView } from "./tools.js";
 import { setAdvanced, stopLogPolling } from "./editor.js";
 import { consoleLook, openConsole, setConsoleLook } from "./console.js";
-import { MARK_PLACES, badgesOn, markPlace, setBadgesOn, setMarkPlace } from "./yours.js";
+import { MARK_PLACES, markPlace, setMarkPlace, setShows, shows } from "./shown.js";
+import { qualityBadge } from "./yours.js";
 import { folderCache } from "./browse.js";
 import { AUTOPLAY_MODES, autoplayMode, autoplayModes, autoplayOn, setAutoplay, setAutoplayMode } from "./player.js";
 import { MOTION_MODES, motionMode, motionModes, setMotionMode } from "./motion.js";
@@ -41,6 +42,7 @@ import { quickActions, setQuickActions } from "./sidemenu.js";
 // is short enough for a phone: it says what's in there, whole.
 const ALL_SECTIONS = [
   { id: "general", group: "You", title: "General", icon: "gear", sub: "Theme, language, layout, account" },
+  { id: "shown", group: "You", title: "What you see", icon: "eye", sub: "Badges, stars, hearts, file names" },
   { id: "listening", group: "You", title: "Listening", icon: "autoplay", sub: "Autoplay, lyrics, mixes, scrobbling" },
   { id: "notifications", group: "You", title: "Notifications", icon: "bell", sub: "What Codetta tells you about" },
   { id: "library", group: "Your music", title: "Library", icon: "folder", sub: "File names, matching, health" },
@@ -52,7 +54,7 @@ const ALL_SECTIONS = [
   { id: "about", group: "Codetta", title: "About", icon: "info", sub: "Version, updates, help" },
 ];
 // A listener has their own account, listening and music-app sign-in; the rest is the owner's.
-const LISTENER_SECTIONS = new Set(["general", "listening", "apps", "about"]);
+const LISTENER_SECTIONS = new Set(["general", "shown", "listening", "apps", "about"]);
 let SECTIONS = ALL_SECTIONS;
 const sectionOf = (id) => ALL_SECTIONS.find((s) => s.id === id);
 
@@ -219,27 +221,58 @@ function drawListening() {
       row("Save lyrics", "Inside the song, or as a file beside it, which Navidrome and most players read.",
         pickOne("Save lyrics", LYRICS_SAVE, lyricsSave(), setLyricsSave),
         { keys: "lyrics lrc txt elrc enhanced sidecar file embed tag save" })),
-    // Each mark on its own: beside the title (Apple Music's way) or lined up on the right by the time.
-    group("Song lists",
-      row("Audio quality badges", "Hi-Res, Lossless or the bitrate, on album pages.",
-        toggle(badgesOn(), setBadgesOn), { keys: "audio quality badges hi-res hires lossless bitrate flac mp3 format" }),
-      row("Quality badges in song lists", "",
-        pickOne("Quality badges in song lists", MARK_PLACES, markPlace("badge"), (v) => setMarkPlace("badge", v)),
-        { keys: "quality badge lossless hi-res song row position right column title align" }),
-      row("Hearts in song lists", "",
-        pickOne("Hearts in song lists", MARK_PLACES, markPlace("heart"), (v) => setMarkPlace("heart", v)),
-        { keys: "heart favourite song row position right column title align" }),
-      row("Popular stars", "",
-        pickOne("Popular stars", MARK_PLACES, markPlace("star"), (v) => setMarkPlace("star", v)),
-        { keys: "popular star song row position right column title align" }),
-      h("div", { id: "set-share-ratings", "data-keys": "share album ratings stars household family people average" })),
     h("h3", { class: "set-group" }, "Mixes"),
     h("div", { class: "set-card", id: "set-mixes", "data-keys": "mixes mix playlists automatic morning afternoon evening night rediscover on repeat essentials new gems genre artist covers discovery daily weekly monthly yearly make a mix custom own length songs hours" }));
-  return Promise.all([fill("#set-mixes", mixSettings), fill("#set-share-ratings", shareRatings),
+  return Promise.all([fill("#set-mixes", mixSettings),
     isPerson() ? null : fill("#set-playlist-files", playlistFileSettings), // the owner's playlists, as files
     fill("#set-smart", smartSettings), // everyone's own, and the library's .nsp files
     fill("#set-favsync", favsyncSettings), // everyone's own account there
     fill("#set-navidrome", navidromeSettings)]); // everyone's own, from Navidrome
+}
+
+/** Two made-up songs wearing their marks as you've set them: what a choice does, seen where you make it. */
+function sampleSongs() {
+  const song = (title, time, quality, { popular = false, hearted = false } = {}) => {
+    const marks = [["badge", qualityBadge(quality)],
+      ["heart", h("span", { class: "heart-btn in-row", "aria-pressed": String(hearted) }, icon("heart"))],
+      ["star", popular ? h("span", { class: "pop-star" }, icon("star")) : h("span", {})]];
+    const at = (place) => marks.filter(([kind]) => markPlace(kind) === place);
+    const right = at("right").filter(([kind]) => kind !== "badge" || shows("quality") || shows("surround"));
+    return h("div", { class: "sample-row" },
+      h("span", { class: "sample-title" }, h("span", { class: "sample-name" }, title), at("title").map(([, el]) => el)),
+      h("span", { class: "row-marks" }, right.map(([kind, el]) => h("span", { class: `mark-slot mark-${kind}` }, el))),
+      h("span", { class: "sample-time" }, time));
+  };
+  return [song("First song", "3:42", { tier: "hires", label: "Hi-Res", detail: "" }, { popular: true, hearted: true }),
+    song("Second song", "4:05", { tier: "lossless", label: "Lossless", detail: "", sound: "Dolby Atmos" })];
+}
+
+/** Settings → What you see: every badge, star and name that can be hidden, and where a song's marks sit. */
+function drawShown() {
+  const sample = h("div", { class: "set-card sample-songs", inert: true, "aria-hidden": "true" });
+  const again = () => { setKids(sample, sampleSongs()); where.hidden = !shows("quality") && !shows("surround"); };
+  const sw = (what, title, sub, keys) => row(title, sub, toggle(shows(what), (on) => { setShows(what, on); again(); }), { keys: `show hide ${keys}` });
+  const place = (kind, title, sub, keys) => row(title, sub,
+    pickOne(title, MARK_PLACES, markPlace(kind), (v) => { setMarkPlace(kind, v); again(); }), { keys: `show hide off song row position right column title align ${keys}` });
+  const where = place("badge", "Badges", "In an album's song list.", "quality badge lossless hi-res atmos"); // no badges at all: nowhere to put them
+  again();
+  setKids($("#set-shown"),
+    sample,
+    group("Badges",
+      sw("quality", "Audio quality badges", "Hi-Res, Lossless or the bitrate, on album pages.", "audio quality hi-res hires lossless bitrate flac mp3 format"),
+      sw("surround", "Dolby Atmos and surround", "On music that has it: Atmos, 5.1 or 7.1.", "dolby atmos spatial audio surround 5.1 7.1 badge")),
+    group("Songs in Home",
+      where,
+      place("heart", "Hearts", "When off, you can still favourite from a song's menu.", "heart favourite"),
+      place("star", "Popular stars", "On an album's most played songs.", "popular star")),
+    group("Album pages in Home",
+      sw("ratings", "Your star ratings", "In song menus too. Hidden, they're still kept.", "rate rating stars five"),
+      sw("tags", "Genres and details", "The row with the genres, edition and discs.", "tags chips genre release type edition explicit discs media"),
+      h("div", { id: "set-share-ratings", "data-keys": "share album ratings stars household family people average" })),
+    group("Song lists",
+      sw("filenames", "File names", "Under each song's title.", "file name path"),
+      sw("formats", "Formats", isPhone() ? "The FLAC or MP3 column, on wider screens." : "The FLAC or MP3 column, when a list has both.", "format flac mp3 column")));
+  return fill("#set-share-ratings", shareRatings);
 }
 
 /** Sharing album ratings with the people here: only offered when there's someone to share with. */
@@ -361,6 +394,7 @@ const DRAW = {
   notifications: () => Promise.all([fill("#set-notifications", notificationSettings), fill("#set-push", pushSettings)]),
   library: drawLibrary,
   inbox: () => fill("#set-inbox", inboxSettings),
+  shown: drawShown,
   listening: drawListening,
   people: () => fill("#set-people", peopleSettings),
   apps: () => (isPerson() ? myMusicApps() : null),

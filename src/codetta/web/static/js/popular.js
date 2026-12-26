@@ -6,6 +6,7 @@
 import { h, icon } from "./dom.js";
 import { api } from "./api.js";
 import { els, state } from "./state.js";
+import { markPlace } from "./shown.js";
 
 const known = new Map(); // album ID -> Set of popular paths
 const asking = new Map(); // album ID -> its request, while it's out
@@ -24,7 +25,7 @@ const star = () => h("span", { class: "pop-star", role: "img", "aria-label": "Po
 /** Look up the album's popular songs (once per album) and star their rows. */
 export function loadPopular() {
   const id = albumNow();
-  if (!id || Date.now() < offUntil || known.has(id) || asking.has(id)) return;
+  if (!id || markPlace("star") === "off" || Date.now() < offUntil || known.has(id) || asking.has(id)) return;
   asking.set(id, api("GET", `/api/popular?album=${encodeURIComponent(id)}`)
     .then((d) => {
       if (!d.on) { offUntil = Date.now() + 60000; return; }

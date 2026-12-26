@@ -1121,7 +1121,7 @@ def test_the_households_average_and_the_choice_to_share(page):
     assert rect(line)["top"] >= stars["bottom"] - 1
     others = {"yes": False}
     page.route("**/api/yours/rating/sharing", lambda r: r.fulfill(json={"on": False, "others": others["yes"]}))
-    settings = """async () => { const src = document.querySelector('script[type=module]').src.replace(/app\\.js.*/, 'js/settings.js'); (await import(src)).openSettings('listening'); }"""
+    settings = """async () => { const src = document.querySelector('script[type=module]').src.replace(/app\\.js.*/, 'js/settings.js'); (await import(src)).openSettings('shown'); }"""
     page.evaluate(settings)
     page.wait_for_timeout(1200)
     row = page.locator("#set-share-ratings")
@@ -1340,6 +1340,68 @@ def test_surround_music_says_so_on_its_album_page(page, sound):
     top.first.click()
     page.locator(".toast", has_text="The details" if sound != "some" else "FLAC").wait_for()
     page.unroute("**/api/yours?*view=album&*")
+
+
+def test_what_you_see_is_yours_to_choose(page):
+    """Settings, What you see: each badge, star, heart and name goes (and moves) at once on the album behind it,
+    the sample song shows it, and everything comes back."""
+    aid = page.evaluate("async () => (await (await fetch('/api/yours?view=albums')).json()).albums.find((a) => a.name === 'Quiet Harbour').id")
+    page.route("**/api/popular?*", lambda r: r.fulfill(json={"on": True, "paths": page.evaluate("[...document.querySelectorAll('.track-row[data-path]')].slice(0, 2).map((x) => x.dataset.path)")}))
+    page.evaluate("(id) => { location.hash = `#yours/album/${id}`; }", aid)
+    page.locator(".tracks .pop-star").first.wait_for()
+    assert page.locator(".yours-album-text .rate").count() == 1 and page.locator(".album-tags").count() == 1
+    page.evaluate("() => import(new URL('js/settings.js', document.querySelector('script[type=module]').src).href).then((m) => m.openSettings('shown'))")
+    box = page.locator("#set-shown")
+    sample = box.locator(".sample-songs")
+    sample.wait_for()
+    page.wait_for_timeout(500)
+    shot(page, "shown-before")
+    assert sample.locator(".q-badge").all_text_contents() == ["Hi-Res", "Atmos"]
+    for seg in box.locator(".segmented").all():  # three choices, on one line, nothing cut
+        assert len({round(b.bounding_box()["y"]) for b in seg.locator("button").all()}) == 1
+        assert seg.evaluate("(s) => s.scrollWidth <= s.clientWidth + 1 && [...s.children].every((b) => b.scrollWidth <= b.clientWidth + 1)")
+    behind = {"Audio quality badges": ".yours-album-meta .q-badge", "Your star ratings": ".yours-album-text .rate", "Genres and details": ".album-tags"}
+    for name, what in behind.items():
+        assert page.locator(what).count() == 1
+        box.locator("label.set-row", has_text=name).click()
+        assert page.locator(what).count() == 0
+    assert sample.locator(".q-badge").all_text_contents() == ["Atmos"]
+    box.locator("label.set-row", has_text="Dolby Atmos and surround").click()
+    assert sample.locator(".q-badge").count() == 0
+    assert not box.locator("[role=radiogroup][aria-label='Badges']").is_visible()  # no badges: nowhere to put them
+    for name, what in {"Hearts": ".heart-btn", "Popular stars": ".pop-star"}.items():
+        choice = box.locator(f"[role=radiogroup][aria-label='{name}']")
+        choice.get_by_text("On the right", exact=True).click()
+        assert sample.locator(f".row-marks {what}").count() >= 1 and page.locator(f".track-row .row-marks {what}").count() >= 2
+        choice.get_by_text("Off", exact=True).click()
+        assert sample.locator(what).count() == 0 and page.locator(f".track-row {what}").count() == 0
+    box.locator("label.set-row", has_text="File names").evaluate("(e) => e.scrollIntoView({ block: 'end' })")
+    page.wait_for_timeout(300)
+    shot(page, "shown-off")
+    page.evaluate("() => history.go(-2)") if page.layout.startswith("phone") else page.locator("#settings-dialog [data-close]:visible").first.click()
+    page.wait_for_function("() => !document.querySelector('dialog[open]')")
+    page.wait_for_timeout(900)
+    shot(page, "shown-album-bare")
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    row = page.locator(".track-row[data-path]").first
+    row.evaluate("(r) => { const b = r.getBoundingClientRect(); r.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: b.left + 90, clientY: b.top + 20 })); }")
+    menu = page.locator(".ctx-menu")
+    menu.wait_for()
+    assert menu.locator(".rate").count() == 0 and "Favourite" in menu.inner_text()
+    page.keyboard.press("Escape")
+    # And back: nothing was lost.
+    page.evaluate("""async () => { const m = await import(new URL('js/shown.js', document.querySelector('script[type=module]').src).href);
+      for (const x of ['quality', 'surround', 'ratings', 'tags']) m.setShows(x, true);
+      for (const x of ['heart', 'star']) m.setMarkPlace(x, 'title'); }""")
+    page.locator(".tracks .pop-star").first.wait_for()
+    assert all(page.locator(x).count() == 1 for x in behind.values()) and page.locator(".track-row .heart-btn").count() >= 2
+    # The Library's file names and formats.
+    page.evaluate("async () => { const s = new URL('js/shown.js', document.querySelector('script[type=module]').src).href; (await import(s)).setShows('filenames', false); location.hash = '#yours/songs'; }")
+    page.locator(".track-row[data-path]").first.wait_for()
+    assert page.locator(".track-row .fname:visible").count() == 0
+    page.evaluate("async () => { const s = new URL('js/shown.js', document.querySelector('script[type=module]').src).href; (await import(s)).setShows('filenames', true); }")
+    page.locator(".track-row .fname:visible").first.wait_for()
+    page.unroute("**/api/popular?*")
 
 
 def test_a_browser_that_cant_play_dolby_says_so(page):

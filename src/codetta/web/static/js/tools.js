@@ -32,7 +32,8 @@ import { albumBackdrop } from "./albumbg.js";
 import { pickImport, quickImportFolder } from "./files.js";
 import { scrubber } from "./scrubber.js";
 import { loadPopular, popularStar } from "./popular.js";
-import { badgesOn, markPlace, openRecreateMenu, qualityBadge, scrobbleItem, yoursLink, renderYoursBody, renderYoursFavourites, renderYoursLibrary, reorderGrip, yoursHead, yoursView, playlistTools, reordering, setReorder } from "./yours.js";
+import { markPlace, shows } from "./shown.js";
+import { openRecreateMenu, qualityBadge, scrobbleItem, yoursLink, renderYoursBody, renderYoursFavourites, renderYoursLibrary, reorderGrip, yoursHead, yoursView, playlistTools, reordering, setReorder } from "./yours.js";
 import { moreSongs, renderYoursGenre, songsShown } from "./genrepage.js";
 import { playlistCoverUrl } from "./playlistpage.js";
 import { openAddSongs } from "./addsongs.js";
@@ -862,12 +863,13 @@ export function renderTracks() {
   const albumArtist = albumView ? (f.yours.album?.artist || "")
     : oneAlbum ? agreed((t) => first(t, "albumartist")) || agreed(artistOf) : "";
   const sameArtist = oneAlbum && albumArtist !== "" && readable.every((t) => [albumArtist, ""].includes(artistOf(t)));
-  const oneFormat = !f.search && sameAll((t) => t.format || "");
+  const oneFormat = !shows("formats") || (!f.search && sameAll((t) => t.format || "")); // nothing to tell apart, or not wanted
   els.tracks.classList.toggle("one-album", oneAlbum);
   els.tracks.classList.toggle("one-cover", oneCover);
   els.tracks.classList.toggle("same-artist", sameArtist);
   els.tracks.classList.toggle("one-format", oneFormat);
   els.tracks.classList.toggle("album-page", ["album", "mix", "playlist", "shared"].includes(f.yours?.view)); // the pages of albums and lists: no file names
+  els.tracks.classList.toggle("no-fnames", !shows("filenames"));
   els.tracks.classList.toggle("album-view", albumView); // on a phone: number, title and time, and a tap plays
   els.tracks.classList.toggle("in-home", !!f.yours); // every song's heart shows beside its title
   const col = (show, width) => (show ? [width] : []);
@@ -928,34 +930,42 @@ function yoursPosition(t) {
 function rowBadge(t) {
   const badge = qualityBadge(t.quality);
   const all = state.folder?.yours?.album?.quality;
-  if (badge && all && badge.dataset.tier === all.tier && badge.dataset.sound === (all.sound || "")) badge.classList.add("q-same");
+  const same = (what, key) => !shows(what) || (t.quality[key] || "") === (all[key] || "");
+  if (badge && all && same("quality", "tier") && same("surround", "sound")) badge.classList.add("q-same");
   return badge;
 }
+
+const badgesShown = () => shows("quality") || shows("surround");
+document.addEventListener("codetta:shown-changed", () => {
+  if (!state.folder) return;
+  if (state.folder.yours?.view === "album") renderFolderHead();
+  if (state.folder.tracks?.length) renderTracks();
+});
 
 /** How much wider the time column is for the marks set to sit on the right (their slots and the gaps). */
 function marksWidth() {
   const y = state.folder?.yours;
   if (!y) return 0;
   const album = y.view === "album";
-  const slots = [album && badgesOn() && markPlace("badge") === "right" ? 76 : 0, markPlace("heart") === "right" ? 30 : 0,
+  const slots = [album && badgesShown() && markPlace("badge") === "right" ? 76 : 0, markPlace("heart") === "right" ? 30 : 0,
     album && markPlace("star") === "right" ? 18 : 0].filter(Boolean);
   return slots.reduce((a, b) => a + b, 0) + slots.length * 8;
 }
 
-/** A song's heart, popular star and quality badge (Home only), each where Settings → Listening puts it:
- *  beside the title, or on the right by the time, in a slot of its own width so they line up down the list.
+/** A song's heart, popular star and quality badge (Home only), each where Settings → What you see puts it:
+ *  beside the title, not at all, or on the right by the time, in a slot of its own width so they line up down the list.
  *  The star's slot is drawn empty and filled when the album's popular songs are known. */
 function rowMarks(t, title) {
   const out = { title: [], right: [] };
   if (t.error || !state.folder?.yours) return out; // the Library's rows are for the files
   const albumView = state.folder.yours.view === "album";
   const parts = [
-    ["badge", albumView ? rowBadge(t) : null, albumView && badgesOn()],
+    ["badge", albumView ? rowBadge(t) : null, albumView && badgesShown()],
     ["heart", heartButton("song", t.path, title || t.name, { cls: "in-row" }), true],
     ["star", h("span", { class: "pop-slot" }, popularStar(t.path)), albumView], // right of the heart: one of the album's most played
   ];
   for (const [kind, el, shown] of parts) {
-    if (!shown) continue;
+    if (!shown || markPlace(kind) === "off") continue;
     if (markPlace(kind) === "right") out.right.push(h("span", { class: `mark-slot mark-${kind}` }, el));
     else if (el) out.title.push(el);
   }
