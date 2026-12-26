@@ -3504,6 +3504,7 @@ dialog:focus { outline: none; }
 /* Desktop app, after Quit Codetta in a browser tab */
 .quit-note { max-width: 420px; margin: 18vh auto 0; padding: 0 16px; text-align: center; }
 .quit-note p { color: var(--muted); }
+.quit-note .btn { min-height: 44px; margin-top: 20px; }
 
 /* ReplayGain */
 .rg-mode { margin: 4px 0 2px; }

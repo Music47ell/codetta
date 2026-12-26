@@ -119,6 +119,8 @@ All notable changes to Codetta. Versions follow [Semantic Versioning](https://se
 
 ### Faster and sharper
 
+- **No more blank page.** If the first answer from your server gets lost, on a shaky connection or while it restarts, Codetta asks again. If it still can't be reached, it says so, with a **Try again** button.
+
 - **Sharper pictures.** Artist pictures are four times as large (a small one was stretched to fit), and covers match a phone's sharp screen. Pictures saved before are replaced the next time they're shown.
 
 - **Quicker everywhere, above all on a phone.** In a library of 5,000 songs, the Songs page draws ten times faster, and tapping a song there answers in a fifth of a second instead of one and a half. Home downloads less, and mix covers are ready before you open it.

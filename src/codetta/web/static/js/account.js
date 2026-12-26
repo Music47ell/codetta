@@ -345,12 +345,7 @@ export async function boot() {
   });
   accountDialog.addEventListener("cancel", (e) => { e.preventDefault(); closeDialog(accountDialog); });
 
-  try {
-    state.auth = await api("GET", "/api/auth/status");
-  } catch (err) {
-    toast(`Can't reach the Codetta server: ${err.message}`, "error");
-    return;
-  }
+  try { state.auth = await firstAnswer("/api/auth/status"); } catch (err) { showNoServer(err); return; }
   showVersion(state.auth.version);
   if (state.auth.auth_enabled && !state.auth.signed_in) {
     showAuth(state.auth.setup_required ? "setup" : "login");
@@ -455,6 +450,24 @@ export async function copyText(text) {
   }
 }
 
+/** What the page can't open without. One lost answer (a phone changing networks, the server restarting) isn't the
+ *  end of it: ask a few times more. */
+async function firstAnswer(url) {
+  for (const wait of [400, 1200, 3000]) {
+    try { return await api("GET", url); } catch (err) {
+      if (err.status && err.status < 500) throw err;
+      await new Promise((go) => setTimeout(go, wait));
+    }
+  }
+  return api("GET", url);
+}
+
+/** Still nothing: say so and stay there, never a blank page. */
+function showNoServer(err) {
+  document.body.append(h("div", { class: "quit-note", role: "alert" }, h("h1", {}, "Codetta isn't answering"), h("p", {}, err.message),
+    h("button", { class: "btn primary", type: "button", onclick: () => location.reload() }, "Try again")));
+}
+
 async function startApp() {
   appStarted = true;
   document.documentElement.dataset.role = isListener() ? "listener" : isManager() ? "manager" : "owner";
@@ -470,7 +483,7 @@ async function startApp() {
   // there's something on screen (it matters most on a phone's connection).
   prefetchFolder(pathFromHash());
   try {
-    const [status, fields] = await Promise.all([api("GET", "/api/status"), api("GET", "/api/fields")]);
+    const [status, fields] = await Promise.all([firstAnswer("/api/status"), firstAnswer("/api/fields")]);
     state.fields = fields.fields;
     state.fieldMap = new Map(fields.fields.map((f) => [f.key, f]));
     state.placeholders = fields.placeholders;

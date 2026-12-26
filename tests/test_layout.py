@@ -153,11 +153,15 @@ def page(request, browser, server):
     pg.on("request", lambda r: waiting.setdefault(r, r.url))
     pg.on("requestfinished", lambda r: waiting.pop(r, None))
     pg.on("requestfailed", lambda r: waiting.pop(r, None))
+    trouble = []  # requests that failed, and what the browser itself complained of
+    pg.on("requestfailed", lambda r: trouble.append(f"{r.url}: {r.failure}"))
+    pg.on("response", lambda r: trouble.append(f"{r.url}: {r.status}") if r.status >= 400 else None)
+    pg.on("console", lambda m: trouble.append(m.text) if m.type == "error" else None)
     pg.goto(f"{server}/#/{ALBUM.replace(' ', '%20')}")
     try:
         pg.locator(".track-row:not(.head)").first.wait_for()
     except sync_api.Error as exc:  # say what it was doing, not only that it didn't
-        raise AssertionError(f"The album never showed. Unanswered: {list(waiting.values())}. Page errors: {errors}. On screen: {pg.locator('body').inner_text()[:600]!r}") from exc
+        raise AssertionError(f"The album never showed. Unanswered: {list(waiting.values())}. Page errors: {errors}. Trouble: {trouble}. On screen: {pg.locator('body').inner_text()[:600]!r}") from exc
     # First-run screens (welcome, what's new) aren't what this is about.
     pg.evaluate("document.querySelectorAll('dialog[open]').forEach((d) => d.close()); const w = document.getElementById('welcome'); if (w) w.hidden = true")
     # Play the first song, and let the bar finish arriving. The page settles first (its covers and
@@ -3567,6 +3571,27 @@ def test_filling_in_credits_from_library_health(page):
 def js(page, code, arg=None):
     """Run ``code`` with ``mod(name)``: one of the page's own modules."""
     return page.evaluate("async (arg) => { const mod = (n) => import(new URL(`js/${n}.js`, document.querySelector('script[type=module][src]').src).href); " + code + " }", arg)
+
+
+@pytest.mark.parametrize("page", ["phone"], indirect=True)
+def test_a_lost_first_answer_never_leaves_a_blank_page(page):
+    lost = [2]
+
+    def drop(route):
+        lost[0] -= 1
+        return route.abort() if lost[0] >= 0 else route.continue_()
+    page.route("**/api/auth/status", drop)
+    page.reload()
+    page.locator(".track-row:not(.head)").first.wait_for()  # asked again, and nobody noticed
+    lost[0] = 10_000
+    page.reload()
+    again = page.get_by_role("button", name="Try again")
+    again.wait_for()
+    shot(page, "no-server")
+    assert "isn't answering" in page.locator(".quit-note").inner_text()
+    lost[0] = 0
+    again.click()
+    page.locator(".track-row:not(.head)").first.wait_for()
 
 
 @pytest.mark.parametrize("page", ["phone", "desktop"], indirect=True)
