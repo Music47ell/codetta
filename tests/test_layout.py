@@ -136,6 +136,10 @@ def page(request, browser, server):
     pg = ctx.new_page()
     errors = []
     pg.on("pageerror", lambda e: errors.append(str(e)))
+    waiting = {}  # requests with no answer yet: named if the page never settles
+    pg.on("request", lambda r: waiting.setdefault(r, r.url))
+    pg.on("requestfinished", lambda r: waiting.pop(r, None))
+    pg.on("requestfailed", lambda r: waiting.pop(r, None))
     pg.goto(f"{server}/#/{ALBUM.replace(' ', '%20')}")
     pg.locator(".track-row:not(.head)").first.wait_for()
     # First-run screens (welcome, what's new) aren't what this is about.
@@ -143,7 +147,10 @@ def page(request, browser, server):
     # Play the first song, and let the bar finish arriving. The page settles first (its covers and
     # lookups loaded): the first page of a browser just started on a slow CI machine (WebKit, mostly)
     # can still be laying out the album when the click comes, and a click waits for a still button.
-    pg.wait_for_load_state("networkidle")
+    try:
+        pg.wait_for_load_state("networkidle", timeout=20000)
+    except sync_api.TimeoutError:
+        pytest.fail(f"the page never settled; still waiting for {list(waiting.values()) or 'nothing'}")
     pg.locator(".track-row:not(.head) .play-btn").first.click(timeout=20000)
     pg.locator(".now-playing:not([hidden])").wait_for()
     pg.wait_for_timeout(900)
