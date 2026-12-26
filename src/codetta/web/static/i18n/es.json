@@ -4025,6 +4025,7 @@
   "Snow on the player": "Nieve en el reproductor",
   "{n} min": "{n} min",
   "{h} hr": "{h} h",
-  "{h} hr {m} min": "{h} h {m} min"
+  "{h} hr {m} min": "{h} h {m} min",
+  "Couldn't refresh this page, so it's shown as it was. Check your connection.": "No se pudo actualizar esta página, así que se muestra como estaba. Revisa tu conexión."
  }
 }

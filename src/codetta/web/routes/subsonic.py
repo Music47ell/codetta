@@ -104,7 +104,9 @@ def register(app, shared) -> None:
         on_build=relink,
         added=shared.added_dates.all,
         scanning=lambda: lib_index._scanning,
+        whole=lambda: lib_index._ready,
     )
+    app.state.music_catalog = cache  # tests wait for it
     shared.share(music_catalog=cache)  # Your music's Albums and Songs come from it too
 
     people = shared.people
@@ -340,7 +342,7 @@ def register(app, shared) -> None:
 
     def genres(cat) -> list:
         """One genre however its songs spell it ("Hip-Hop", "Hip Hop"), named the way most of them do."""
-        if genres_cache["cat"] is cat:
+        if genres_cache["cat"] is cat.key:
             return genres_cache["out"]
         counts: dict[str, list] = {}
         for s in cat.songs.values():
@@ -353,7 +355,7 @@ def register(app, shared) -> None:
                 c[2].add(s.album_id)
         named = [(c[0].most_common(1)[0][0], c) for c in counts.values()]
         out = [{"value": name, "songCount": len(c[1]), "albumCount": len(c[2])} for name, c in sorted(named, key=lambda x: sfold(x[0]))]
-        genres_cache["cat"], genres_cache["out"] = cat, out
+        genres_cache["cat"], genres_cache["out"] = cat.key, out
         return out
 
     def lyrics_of(path: str) -> str:
