@@ -63,6 +63,20 @@ def test_time_of_day_mixes_use_the_hour_in_your_timezone():
     assert mixes["night"].paths[0] == night_song
 
 
+def test_every_mix_is_as_long_as_settings_says():
+    """The time-of-day mixes and Forgotten Gems were a fifth shorter: 40 songs with 50 in Settings."""
+    songs = library(100)
+    known, old = songs[:480], songs[480:]
+    marks = {s.path: Mark(plays=5, last_played=NOW - DAY) for s in known} | {s.path: Mark(plays=1, last_played=NOW - 90 * DAY) for s in old}
+    timed = {"morning", "afternoon", "evening", "night"}
+    history = [(s.path, NOW - i * 3600) for i, s in enumerate(known)]  # round the clock
+    few = [(s.path, (NOW // DAY - 1 - i // 30) * DAY + 8 * 3600) for i, s in enumerate(known[::16] * 6)]  # 30 songs, in the morning only
+    for plays in (sorted(history, key=lambda x: x[1]), sorted(few, key=lambda x: x[1]), []):  # a full history, few songs, still learning
+        for n in (25, 50):
+            got = {m.id: len(m.paths) for m in build(songs, marks, plays, NOW, length=Length(n)) if m.id in timed | {"gems"}}
+            assert got == dict.fromkeys(timed | {"gems"}, n), (len(plays), n)
+
+
 def test_time_of_day_mixes_follow_what_you_play_lately():
     """A long history (say, one brought in from ListenBrainz) mustn't drown out the last few weeks."""
     songs, marks = library(30), {}
