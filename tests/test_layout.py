@@ -17,6 +17,7 @@ from __future__ import annotations
 import base64
 import json
 import os
+import re
 import shutil
 import socket
 import threading
@@ -3589,6 +3590,36 @@ def test_a_lost_first_answer_never_leaves_a_blank_page(page):
     again.wait_for()
     shot(page, "no-server")
     assert "isn't answering" in page.locator(".quit-note").inner_text()
+    lost[0] = 0
+    again.click()
+    page.locator(".track-row:not(.head)").first.wait_for()
+
+
+@pytest.mark.parametrize("page", ["phone", "desktop"], indirect=True)
+def test_a_lost_script_opens_the_page_again(page):
+    """What Chrome does when the network changes while a page opens: it drops what it was fetching."""
+    lost = [2]
+
+    def drop(route):
+        lost[0] -= 1
+        return route.abort() if lost[0] >= 0 else route.continue_()
+
+    def fresh(route):  # under another address, or WebKit takes the scripts from its cache
+        if route.request.resource_type != "document":
+            return route.fallback()
+        asked[0] += 1
+        res = route.fetch()
+        return route.fulfill(response=res, body=re.sub(r"/static/v-[0-9a-f]+/", f"/static/v-{asked[0]:016x}/", res.text()))
+    asked = [0]
+    page.route("**/*", fresh)
+    page.route("**/js/taptime.js*", drop)
+    page.reload()
+    page.locator(".track-row:not(.head)").first.wait_for()
+    assert lost[0] < 0 and page.evaluate("sessionStorage.getItem('codetta-reopened')") is None
+    lost[0] = 10_000
+    page.reload()
+    again = page.get_by_role("button", name="Try again")
+    again.wait_for(timeout=20000)
     lost[0] = 0
     again.click()
     page.locator(".track-row:not(.head)").first.wait_for()

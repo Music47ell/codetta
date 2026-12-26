@@ -119,7 +119,7 @@ All notable changes to Codetta. Versions follow [Semantic Versioning](https://se
 
 ### Faster and sharper
 
-- **No more blank page.** If the first answer from your server gets lost, on a shaky connection or while it restarts, Codetta asks again. If it still can't be reached, it says so, with a **Try again** button.
+- **No more blank page.** If part of the page gets lost while it opens, on a shaky connection or while your server restarts, Codetta tries again by itself. If it still can't be reached, it says so, with a **Try again** button.
 
 - **Sharper pictures.** Artist pictures are four times as large (a small one was stretched to fit), and covers match a phone's sharp screen. Pictures saved before are replaced the next time they're shown.
 

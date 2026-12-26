@@ -345,6 +345,7 @@ export async function boot() {
   });
   accountDialog.addEventListener("cancel", (e) => { e.preventDefault(); closeDialog(accountDialog); });
 
+  try { sessionStorage.removeItem("codetta-reopened"); } catch { /* theme.js counts there */ }
   try { state.auth = await firstAnswer("/api/auth/status"); } catch (err) { showNoServer(err); return; }
   showVersion(state.auth.version);
   if (state.auth.auth_enabled && !state.auth.signed_in) {
