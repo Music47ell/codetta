@@ -171,14 +171,18 @@ export function setMarkPlace(kind, place) {
   if (state.folder?.yours) renderTracks();
 }
 
-/** "Hi-Res", "Lossless" or "MP3 320"; tapping it says exactly what the file is. */
+/** "Hi-Res", "Lossless" or "MP3 320"; tapping it says exactly what the file is. Surround sound has a badge of its
+ *  own: Dolby Atmos instead of the first, 5.1 beside it on an album, and only 5.1 on a song's row. */
 export function qualityBadge(q, { album = false } = {}) {
   if (!q || !badgesOn()) return null;
   const label = q.tier === "lossy" ? q.label : tr(q.label);
   const detail = album && q.mixed ? `${q.detail} · ${tr("Lowest in this album; songs differ")}` : q.detail;
-  return h("button", { class: `q-badge${album ? " q-album" : ""}`, type: "button", dataset: { tier: q.tier }, translate: "no",
-    title: detail, "aria-label": `${label}: ${detail}`,
-    onclick: (e) => { e.stopPropagation(); toast(detail); } }, label);
+  const badge = (text, sound) => h("button", { class: `q-badge${album ? " q-album" : ""}${sound ? " q-sound" : ""}`, type: "button",
+    dataset: { tier: q.tier, sound: q.sound || "" }, translate: "no", title: detail, "aria-label": `${sound ? q.sound : text}: ${detail}`,
+    onclick: (e) => { e.stopPropagation(); toast(detail); } }, sound ? icon("surround") : null, text);
+  if (!q.sound) return badge(label);
+  if (q.sound === "Dolby Atmos") return badge(album ? q.sound : "Atmos", true);
+  return album ? [badge(label), badge(q.sound, true)] : badge(q.sound, true);
 }
 
 // What kind of release an album is, as MusicBrainz names them in the "releasetype" tag.

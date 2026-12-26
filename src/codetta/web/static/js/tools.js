@@ -927,7 +927,8 @@ function yoursPosition(t) {
  *  (a phone leaves those out, so the title has the room). */
 function rowBadge(t) {
   const badge = qualityBadge(t.quality);
-  if (badge && badge.dataset.tier === state.folder?.yours?.album?.quality?.tier) badge.classList.add("q-same");
+  const all = state.folder?.yours?.album?.quality;
+  if (badge && all && badge.dataset.tier === all.tier && badge.dataset.sound === (all.sound || "")) badge.classList.add("q-same");
   return badge;
 }
 
@@ -1007,7 +1008,7 @@ function trackRow(t, { oneAlbum, albumArtist, disc, editing }) {
     h("div", { class: "col-fmt" }, t.format ? h("span", { class: "badge" }, fmtLabel(t.format)) : ""),
     h("div", { class: `col-dur${marks.right.length ? " has-marks" : ""}` }, marks.right.length ? h("span", { class: "row-marks" }, marks.right) : null,
       h("span", { class: "dur-text" }, fmtDuration(t.duration))),
-    h("div", { class: "col-play" }, reorderGrip(t) || (!t.error && canPlay(t.format) ? h("button", {
+    h("div", { class: "col-play" }, reorderGrip(t) || (!t.error && canPlay(t) ? h("button", {
       class: "play-btn", type: "button", "aria-label": `Play ${title || t.name}`,
       onclick: (e) => { e.stopPropagation(); togglePlay(t); },
     }, icon("play"), h("span", { class: "play-label" }, "Play")) : null)),

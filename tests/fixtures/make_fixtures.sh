@@ -36,3 +36,6 @@ ls -la sample.* untagged.flac
 
 # WAV, AIFF, DSF, TrueAudio, MP2, WavPack, WMA, M4B, Ogg FLAC and Speex:
 # .venv/bin/python tests/fixtures/make_more_fixtures.py
+
+# Dolby Digital Plus 5.1 (tests/test_surround.py turns a copy into Atmos by setting the header's flag).
+"${FF[@]}" -f lavfi -i "anullsrc=r=48000:cl=5.1" -t 1 "${TAGS[@]}" -c:a eac3 -b:a 192k -f mp4 surround.m4a

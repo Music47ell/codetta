@@ -51,7 +51,7 @@ NUMBERS = {"tracknumber", "discnumber", "year", "originalyear", "releaseyear", "
 DATES = {"date", "originaldate", "releasedate", "dateadded", "datemodified", "dateloved", "lastplayed", "daterated",
          "albumlastplayed", "albumdateloved", "albumdaterated", "albumdateadded", "albumdatemodified",
          "artistlastplayed", "artistdateloved", "artistdaterated"}
-BOOLS = {"hascoverart", "compilation", "missing", "loved", "albumloved", "artistloved"}
+BOOLS = {"atmos", "hascoverart", "compilation", "missing", "loved", "albumloved", "artistloved"}
 TEXT = {"artist", "albumartist", "filepath", "filetype", "codec", *TAGS}
 FIELDS = TEXT | NUMBERS | DATES | BOOLS
 
@@ -298,6 +298,8 @@ def value(song, f: str, lib: Library):  # noqa: C901, PLR0911, PLR0912 - one pla
         return float(track["bits"]) if track.get("bits") else None
     if f == "samplerate":
         return float(track["sample_rate"]) if track.get("sample_rate") else None
+    if f == "atmos":
+        return bool(track.get("atmos"))
     if f == "channels":
         return float(track["channels"]) if track.get("channels") else None
     if f == "bpm":

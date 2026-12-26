@@ -315,6 +315,7 @@ export function openDialog(dialog) {
 }
 
 const ICONS = {
+  surround: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="2.6" fill="currentColor" stroke="none"/><path d="M7.6 7.6a6.2 6.2 0 0 0 0 8.8M16.4 7.6a6.2 6.2 0 0 1 0 8.8M4.4 4.4a10.7 10.7 0 0 0 0 15.2M19.6 4.4a10.7 10.7 0 0 1 0 15.2"/></svg>', // our own sign for surround sound: not Dolby's
   takeout: '<svg viewBox="0 0 20 20"><path d="M3.5 5.5h13M3.5 10h13M3.5 14.5h6M12.5 14.5h4.5"/></svg>', // a list, and a minus: out of it
   credits: '<svg viewBox="0 0 20 20"><rect x="4" y="3" width="12" height="14" rx="2"/><path d="M7 7h6M7 10h6M7 13h3.5"/></svg>',
   // Profiles on other sites (js/profilelinks.js): their own marks; Rate Your Music's is a one-colour tracing of its record and waves.

@@ -21,6 +21,7 @@ from pathlib import Path
 from codetta.core.engine import MetadataEngine, MetadataError
 from codetta.core.library import DELETED
 from codetta.core.quality import RANK, quality
+from codetta.core.surround import ATMOS
 
 KEEP_STAGED = 2 * 3600  # seconds an upload nobody confirmed is kept
 # Measured from the sound itself, or about how the file was made: another file's would be wrong on this one.
@@ -37,7 +38,8 @@ class Staged:
 
 
 def _track(meta) -> dict:
-    return {"format": meta.format, "codec": meta.codec, "bits": meta.bits_per_sample, "sample_rate": meta.sample_rate, "bitrate": meta.bitrate}
+    return {"format": meta.format, "codec": meta.codec, "bits": meta.bits_per_sample, "sample_rate": meta.sample_rate, "bitrate": meta.bitrate,
+            "channels": meta.channels, "atmos": meta.atmos}
 
 
 def describe(engine: MetadataEngine, file: Path) -> dict:
@@ -45,7 +47,7 @@ def describe(engine: MetadataEngine, file: Path) -> dict:
     meta = engine.load_metadata(file)
     first = lambda k: (meta.tags.get(k) or [""])[0]  # noqa: E731
     q = quality(_track(meta)) or {}
-    return {"quality": q.get("label", ""), "detail": q.get("detail", ""), "tier": q.get("tier", ""), "kbps": q.get("kbps", 0),
+    return {"quality": ATMOS if q.get("sound") == ATMOS else " · ".join(x for x in (q.get("label", ""), q.get("sound", "")) if x), "detail": q.get("detail", ""), "tier": q.get("tier", ""), "kbps": q.get("kbps", 0),
             "duration": meta.duration or 0, "size": file.stat().st_size, "title": first("title"), "artist": first("artist"),
             "track": _track(meta), "md5": meta.audio_md5, "cover": engine.read_artwork(file) is not None}
 

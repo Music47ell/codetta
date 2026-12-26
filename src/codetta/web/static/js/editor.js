@@ -6,7 +6,7 @@ import { $, ask, coverRatio, h, icon, playOut, setKids } from "./dom.js";
 import { openCoverView } from "./coverview.js";
 import { api } from "./api.js";
 import {
-  baseName, els, first, fmtDuration, fmtLabel, plural, relativeToFolder, state, toast,
+  baseName, channelsLabel, els, first, fmtDuration, fmtLabel, plural, relativeToFolder, state, toast,
 } from "./state.js";
 import {
   folderCache, index, isSearch, replaceTrack, searchQuery, trackByPath, updateRowStates,
@@ -144,7 +144,7 @@ export function renderEditor() {
       t.duration != null && h("span", { class: "num" }, fmtDuration(t.duration)),
       t.bitrate && h("span", { class: "num" }, `${Math.round(t.bitrate / 1000)} kbps`),
       t.sample_rate && h("span", { class: "num" }, `${(t.sample_rate / 1000).toFixed(1).replace(/\.0$/, "")} kHz`),
-      t.channels && h("span", {}, t.channels === 1 ? "Mono" : t.channels === 2 ? "Stereo" : `${t.channels} ch`),
+      t.channels && h("span", {}, channelsLabel(t)),
       h("span", { class: "path" }, t.path)));
   } else {
     const formats = [...new Set(tracks.map((t) => fmtLabel(t.format)))].join(", ");

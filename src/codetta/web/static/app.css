@@ -5086,6 +5086,8 @@ a.album-tag:focus-visible { outline: 2px solid var(--accent); outline-offset: 2p
   letter-spacing: 0.02em; line-height: 1; cursor: pointer; white-space: nowrap; vertical-align: middle; }
 .q-badge[data-tier="hires"] { color: var(--spot); border-color: color-mix(in oklab, var(--spot) 45%, transparent); background: var(--accent-soft); }
 .q-badge[data-tier="lossless"] { color: var(--text); }
+.q-badge.q-sound { gap: 4px; color: var(--text); }
+.q-badge.q-sound svg { width: 13px; height: 13px; }
 .track-row .main .q-badge { margin-left: 8px; }
 .track-row .main .q-badge.q-same { display: none; } /* it only repeats the album's own, at the top */
 .tracks.album-page .fname { display: none; }

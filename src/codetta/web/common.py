@@ -276,6 +276,7 @@ class TrackOut(BaseModel):
     channels: int | None = None
     bits: int | None = None  # bit depth
     codec: str | None = None  # inside an .m4a or .wma (ALAC/AAC, WMA Lossless)
+    atmos: bool | None = None  # Dolby Atmos
     mtime: int | None = None  # changes whenever the file does (used to refresh cover art)
     art: ArtInfo | None = None  # embedded cover, if any
     error: str | None = None  # set if the file couldn't be read
@@ -1033,6 +1034,9 @@ def _to_track_out(rel: str, meta: TrackMetadata, mtime: int | None = None) -> Tr
         bitrate=meta.bitrate,
         sample_rate=meta.sample_rate,
         channels=meta.channels,
+        bits=meta.bits_per_sample,
+        codec=meta.codec,
+        atmos=meta.atmos or None,
         mtime=mtime,
     )
 

@@ -5,9 +5,13 @@
 - **Lossy:** the format and its bitrate, like "MP3 320" or "AAC 256".
 
 An album shows its lowest tier: an album with one MP3 in it isn't Lossless.
+
+Beside that, ``sound``: "Dolby Atmos", "5.1"… (core/surround.py), on an album only when every song has it.
 """
 
 from __future__ import annotations
+
+from codetta.core.surround import dolby, layout
 
 LOSSLESS = {"flac", "oggflac", "wav", "aiff", "tta", "wavpack", "ape"}
 DSD = {"dsf", "dff"}
@@ -22,7 +26,16 @@ def _khz(rate: int | None) -> str:
 
 
 def quality(track: dict) -> dict | None:
-    """A song's badge: {"tier": "hires"|"lossless"|"lossy", "label", "detail", "kbps"}; None if unknown."""
+    """A song's badge: {"tier": "hires"|"lossless"|"lossy", "label", "detail", "kbps", "sound"}; None if unknown."""
+    q = _quality(track)
+    if q:
+        q["sound"] = layout(track)
+        if q["sound"]:
+            q["detail"] = f"{q['detail']} · {q['sound']}"
+    return q
+
+
+def _quality(track: dict) -> dict | None:
     if not track or track.get("error"):
         return None
     fmt = (track.get("format") or "").lower()
@@ -32,7 +45,7 @@ def quality(track: dict) -> dict | None:
     bits, rate, bitrate = track.get("bits"), track.get("sample_rate"), track.get("bitrate")
     kbps = round(bitrate / 1000) if bitrate else 0
     if fmt == "m4a":
-        name = "ALAC" if codec.startswith("alac") else "AAC"
+        name = "ALAC" if codec.startswith("alac") else dolby(codec) or "AAC"
     elif fmt == "wma" and "lossless" in codec:
         name = "WMA Lossless"
     else:
@@ -56,5 +69,7 @@ def album_quality(badges: list[dict | None]) -> dict | None:
     if not known:
         return None
     low = min(known, key=lambda b: (RANK[b["tier"]], b["kbps"]))
-    mixed = len({b["label"] for b in known}) > 1
-    return {**low, "mixed": mixed}
+    mixed = len({(b["label"], b["sound"]) for b in known}) > 1
+    shared = low["sound"] if len({b["sound"] for b in known}) == 1 else ""
+    detail = low["detail"] if shared == low["sound"] else low["detail"].removesuffix(f" · {low['sound']}")
+    return {**low, "detail": detail, "sound": shared, "mixed": mixed}

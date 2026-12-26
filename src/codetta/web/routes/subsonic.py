@@ -51,6 +51,7 @@ from codetta.core.subsonic import (
     to_json,
     to_xml,
 )
+from codetta.core import surround
 from codetta.core.transcode import Transcoder
 from codetta.web.common import VERSION, SubsonicSettingsIn
 
@@ -779,7 +780,8 @@ def register(app, shared) -> None:
             if not target.is_file():
                 raise SubsonicError(NOT_FOUND, "Song not found")
             suffix = target.suffix.lower().lstrip(".")
-            if m == "stream" and store.settings.transcode:
+            # Dolby files go out as they are: the bundled ffmpeg doesn't read them, and there'd be no Atmos left.
+            if m == "stream" and store.settings.transcode and not surround.dolby(song.track.get("codec")):
                 plan = transcoder.plan(params.get("format"), number(params, "maxBitRate", 0, 10_000), suffix,
                                        int((song.track.get("bitrate") or 0) / 1000), store.settings.format)
                 if plan is not None:

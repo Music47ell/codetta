@@ -31,6 +31,7 @@ from codetta.core import quality as audio_quality
 from codetta.core.atomicwrite import atomic_write
 from codetta.core.library import is_special
 from codetta.core.inbox import DISC_FOLDER
+from codetta.core.surround import layout
 
 CATEGORIES = {
     "splits": "Shows up split in your player",
@@ -533,6 +534,8 @@ def _same_song_twice(album: "Album", tracks: list[tuple[str, dict]]) -> tuple[li
             return False
         if a.get("audio_md5") and b.get("audio_md5"):
             return False  # both checksummed and different (equal ones are copies above)
+        if layout(a) != layout(b):
+            return False  # stereo next to Atmos or 5.1: another mix
         if (a.get("format") or "").lower() != (b.get("format") or "").lower():
             return True  # the same song in another format: the case this check is for
         artist = lambda t: fold(_first(t.get("tags") or {}, "artist"))
@@ -547,12 +550,13 @@ def _same_song_twice(album: "Album", tracks: list[tuple[str, dict]]) -> tuple[li
 
 
 def duplicate_albums(albums: dict[str, Album]) -> list[dict]:
-    keyed: dict[tuple[str, str], list[Album]] = {}
+    keyed: dict[tuple[str, str, str], list[Album]] = {}
     for a in albums.values():
         if a.is_album:
             key = _album_key(a)
-            if key:
-                keyed.setdefault(key, []).append(a)
+            if key:  # an Atmos or 5.1 edition next to the stereo one is another mix, not a copy
+                sound = (_summary(a)["q"] or {}).get("sound", "")
+                keyed.setdefault((*key, sound), []).append(a)
     return [_duplicate_issue(group) for group in keyed.values() if len(group) > 1]
 
 
@@ -580,8 +584,12 @@ def album_summary(album: Album) -> dict:
             "ntags": max((t.get("ntags") or 0 for t in tracks), default=0)}
 
 
+def _summary(album: Album) -> dict:
+    return album.__dict__.get("summary") or album_summary(album)
+
+
 def _album_choice(album: Album) -> dict:
-    s = album.__dict__.get("summary") or album_summary(album)
+    s = _summary(album)
     q = s["q"]
     return {"path": album.folder, "name": album.folder.rsplit("/", 1)[-1],
             "quality": (q or {}).get("detail") or (q or {}).get("label") or "",
@@ -604,7 +612,7 @@ def _slim(track: dict) -> dict:
     return {"tags": kept, "art": track.get("art"), "error": track.get("error"),
             "format": track.get("format"), "bitrate": track.get("bitrate"), "duration": track.get("duration"),
             "audio_md5": track.get("audio_md5"), "codec": track.get("codec"), "bits": track.get("bits"),
-            "sample_rate": track.get("sample_rate"), "ntags": sum(1 for v in tags.values() if v)}
+            "sample_rate": track.get("sample_rate"), "channels": track.get("channels"), "atmos": track.get("atmos"), "ntags": sum(1 for v in tags.values() if v)}
 
 
 def _album_folder(path: str) -> str:

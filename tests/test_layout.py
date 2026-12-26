@@ -1307,7 +1307,54 @@ def test_a_playlists_page_is_laid_out_like_an_albums(page):
         page.evaluate("(id) => fetch(`/api/playlists/${id}`, { method: 'DELETE' })", pid)
 
 
-@pytest.mark.parametrize("page", ["phone-app", "phone", "desktop"], indirect=True)
+@pytest.mark.parametrize("sound", ["Dolby Atmos", "5.1", "some"])
+def test_surround_music_says_so_on_its_album_page(page, sound):
+    """An Atmos album has one badge, a 5.1 one has two, and in a mixed album the songs that are have it. All fit."""
+    def told(route):
+        res = route.fetch()
+        d = res.json()
+        if d.get("album"):
+            q = {"tier": "lossy" if sound != "5.1" else "hires", "label": "Dolby Digital Plus 768" if sound != "5.1" else "Hi-Res", "detail": "The details", "kbps": 768}
+            for i, x in enumerate(d["tracks"]):
+                if sound != "some" or i % 2 == 0:
+                    x["quality"] = {**q, "sound": "5.1" if sound == "5.1" else "Dolby Atmos"}
+            d["album"]["quality"] = d["tracks"][1]["quality"] | {"mixed": sound == "some"}
+        route.fulfill(response=res, json=d)
+    page.route("**/api/yours?*view=album&*", told)
+    aid = page.evaluate("async () => (await (await fetch('/api/yours?view=albums')).json()).albums.find((a) => a.name === 'Quiet Harbour').id")
+    page.evaluate("(id) => { location.hash = `#yours/album/${id}`; }", aid)
+    top = page.locator(".yours-album-meta .q-badge")
+    top.first.wait_for()
+    page.wait_for_timeout(400)
+    assert top.all_text_contents() == {"Dolby Atmos": ["Dolby Atmos"], "5.1": ["Hi-Res", "5.1"], "some": ["Lossless"]}[sound]
+    for b in top.all():
+        box = b.bounding_box()
+        assert box["x"] >= 0 and box["x"] + box["width"] <= page.viewport_size["width"] and box["height"] <= 24
+    rows = page.locator(".tracks .track-row:not(.head) .q-sound")
+    if sound == "some":
+        assert set(rows.all_text_contents()) == {"Atmos"}
+        row = rows.first.locator("xpath=ancestor::div[contains(@class,'track-row')]")
+        assert rows.first.is_visible() and row.evaluate("(r) => r.scrollWidth <= r.clientWidth + 1")
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    shot(page, f"surround-{sound.replace(' ', '-')}")
+    top.first.click()
+    page.locator(".toast", has_text="The details" if sound != "some" else "FLAC").wait_for()
+    page.unroute("**/api/yours?*view=album&*")
+
+
+def test_a_browser_that_cant_play_dolby_says_so(page):
+    said = page.evaluate("""async () => {
+      const app = document.querySelector('script[type=module]');
+      const { canPlay, playAll } = await import(new URL('js/player.js', app.src));
+      const song = { path: 'x.m4a', name: 'x.m4a', format: 'm4a', codec: 'ec-3', tags: {} };
+      const can = document.createElement('audio').canPlayType('audio/mp4; codecs="ec-3"') !== '';
+      const same = canPlay(song) === can;
+      if (!can) await playAll([song]);
+      return { same, can, text: [...document.querySelectorAll('.toast')].map((t) => t.textContent).join(' ') };
+    }""")
+    assert said["same"] and (said["can"] or "can't play Dolby files" in said["text"])
+
+
 def test_recreate_says_how_long_settings_makes_a_mix(page):
     """"As in Settings" names the length it stands for, and picking another one remakes the mix with it."""
     page.evaluate("location.hash = '#yours/mix/new'")
@@ -1330,6 +1377,7 @@ def test_recreate_says_how_long_settings_makes_a_mix(page):
         page.evaluate("fetch('/api/mixes/new/recreate', { method: 'DELETE' })")
 
 
+@pytest.mark.parametrize("page", ["phone-app", "phone", "desktop"], indirect=True)
 def test_a_playlist_is_filled_sorted_and_copied_from_its_own_page(page):
     """An empty playlist starts with Add songs: tap to add, tap again to take it back. Its menu is about the playlist
     (the tag tools are a page further in), opens where there's room, and closes with Escape or when you move on."""

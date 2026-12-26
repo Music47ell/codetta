@@ -9,6 +9,7 @@ from __future__ import annotations
 from codetta.core import quality as audio_quality
 from codetta.core.index import sfold
 from codetta.core.musicbrainz import number
+from codetta.core.surround import ATMOS
 
 CLOSE = 30  # seconds: the same title further apart than this is another version (live, extended)
 KBPS = 32  # a smaller difference than this isn't worth mentioning
@@ -17,7 +18,7 @@ KBPS = 32  # a smaller difference than this isn't worth mentioning
 def as_track(meta) -> dict:
     """A file's TrackMetadata the way the index keeps it."""
     return {"format": meta.format, "codec": meta.codec, "bits": meta.bits_per_sample, "sample_rate": meta.sample_rate,
-            "bitrate": meta.bitrate, "duration": meta.duration, "tags": meta.tags}
+            "bitrate": meta.bitrate, "channels": meta.channels, "atmos": meta.atmos, "duration": meta.duration, "tags": meta.tags}
 
 
 def _one(track: dict, key: str) -> str:
@@ -73,7 +74,13 @@ def sounds_like(track: dict) -> str:
 
 
 def _label(q: dict) -> str:
-    """"MP3 320", "FLAC", "Hi-Res FLAC"."""
+    """"MP3 320", "FLAC", "Hi-Res FLAC", "Dolby Atmos", "FLAC 5.1"."""
+    if q["sound"] == ATMOS:
+        return ATMOS
+    return f"{_plain(q)} {q['sound']}".rstrip()
+
+
+def _plain(q: dict) -> str:
     if q["tier"] == "lossy":
         return q["label"]
     name = q["detail"].split(" · ")[0]
@@ -82,11 +89,14 @@ def _label(q: dict) -> str:
 
 def compare(old: list[dict], new: list[dict]) -> dict | None:
     """How the new copy sounds next to the old: {"old": "MP3 192", "new": "FLAC", "verdict": "better"}.
-    Verdicts: better, worse, same, or "other" (two lossy formats, which bitrates can't compare)."""
+    Verdicts: better, worse, same, or "other" (two lossy formats, which bitrates can't compare, or
+    stereo next to surround: another mix, not a better or worse copy)."""
     a = audio_quality.album_quality([audio_quality.quality(t) for t in old])
     b = audio_quality.album_quality([audio_quality.quality(t) for t in new])
     if not a or not b:
         return None
+    if a["sound"] != b["sound"]:
+        return {"old": _label(a), "new": _label(b), "verdict": "other"}
     by = audio_quality.RANK[b["tier"]] - audio_quality.RANK[a["tier"]]
     if not by and a["tier"] == "lossy":
         if a["label"].split(" ")[0] != b["label"].split(" ")[0]:

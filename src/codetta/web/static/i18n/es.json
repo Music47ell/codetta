@@ -2579,7 +2579,6 @@
   "Also spelled {names} in some files. They're shown together here, and Rename can write one spelling to all of them.": "También aparece como {names} en algunos archivos. Aquí se muestran juntos, y Renombrar puede escribir una sola forma en todos.",
   "{n} spelled another way → “{x}”": "{n} con otra escritura → “{x}”",
   "Can't reach your Codetta server. Press play to try again.": "No se puede conectar con tu servidor de Codetta. Pulsa reproducir para intentarlo de nuevo.",
-  "This browser can't play that.": "Este navegador no puede reproducir eso.",
   "This change can't be undone": "Este cambio no se puede deshacer",
   "This change can't be undone any more: {exc}": "Este cambio ya no se puede deshacer: {exc}",
   "This change has already been undone": "Este cambio ya se deshizo",
@@ -4694,6 +4693,8 @@
   "Tags of these songs": "Etiquetas de estas canciones",
   "More for this playlist": "Más para esta lista",
   "{h} hr": "{h} h",
-  "As in Settings ({x})": "Como en Ajustes ({x})"
+  "As in Settings ({x})": "Como en Ajustes ({x})",
+  "This browser can't play Dolby files. Safari and iPhones can.": "Este navegador no puede reproducir archivos Dolby. Safari y los iPhone sí.",
+  "{x} channels": "{x} canales"
  }
 }

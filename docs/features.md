@@ -720,6 +720,14 @@ Each song and the album get a badge for their audio quality: **Hi-Res** (lossles
 its lowest song, so a Hi-Res badge means every song is. Tap a badge for the exact details (FLAC ·
 24-bit · 96 kHz). Badges can be switched off in Settings → Listening.
 
+Music in surround says so too: **Dolby Atmos**, or **5.1**, **7.1** and so on. An album has the badge when all
+its songs do; otherwise it's on the songs that are. It comes from the file itself, never from its name.
+Search finds them with `sound: atmos`, `sound: 5.1` or `sound: surround`, and smart playlists have
+`{"is": {"atmos": true}}` and `{"gt": {"channels": 2}}`. The badge is about the file: whether you *hear* Atmos
+depends on what you play it on. Atmos music files are Dolby Digital Plus, which Safari and iPhones can play and
+many other browsers can't. Music apps get the file as it is, never converted. (Dolby Atmos is a trademark of
+Dolby Laboratories. Codetta isn't connected with Dolby.)
+
 Under the title an album's page also shows its **record label** (tap it to see everything in your
 library from that label) and a row of tags that scrolls sideways: the album's genres (tap one to
 open the genre), the kind of release (Single, EP, Soundtrack, Compilation, Live and so on), the

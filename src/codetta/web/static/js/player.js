@@ -39,12 +39,17 @@ const STREAM_TYPES = {
   ogg: 'audio/ogg; codecs="vorbis"', opus: 'audio/ogg; codecs="opus"', oggflac: 'audio/ogg; codecs="flac"',
 };
 const playable = new Map();
-export function canPlay(format) {
-  if (!playable.has(format)) {
-    const type = STREAM_TYPES[format];
-    playable.set(format, !!type && document.createElement("audio").canPlayType(type) !== "");
+const isDolby = (codec) => /^(ec-3|ac-3|ac-4)$/.test(codec || "");
+/** Why a song won't play here, said once. */
+const cantPlay = (t) => toast(isDolby(t.codec) ? "This browser can't play Dolby files. Safari and iPhones can." : "This browser can't play that file.");
+/** Can this browser play the song? Dolby files (Atmos among them) are .m4a too, but few browsers read them. */
+export function canPlay({ format, codec }) {
+  const key = isDolby(codec) ? codec : format;
+  if (!playable.has(key)) {
+    const type = key === format ? STREAM_TYPES[format] : `audio/mp4; codecs="${codec}"`;
+    playable.set(key, !!type && document.createElement("audio").canPlayType(type) !== "");
   }
-  return playable.get(format);
+  return playable.get(key);
 }
 
 export const player = {
@@ -71,7 +76,7 @@ const trackFolder = (t) => (t?.path ? t.path.split("/").slice(0, -1).join("/") :
 
 /** Play ``t`` with the rest of what's on screen queued after it (shuffled, if shuffle is on). */
 function buildQueue(t, from = null, page = null) {
-  const list = (from || visibleTracks()).filter((x) => !x.error && canPlay(x.format));
+  const list = (from || visibleTracks()).filter((x) => !x.error && canPlay(x));
   // By where the file is, not by being the very same object: a page redrawn since holds fresh copies
   // of its songs, and the one tapped must still find its place among them (or it would play alone).
   const at = list.findIndex((x) => x === t || x.path === t.path);
@@ -107,7 +112,7 @@ function extendQueue() {
   const gen = player.autoplayGen;
   player.extending = api("POST", "/api/autoplay/next", body).then((d) => {
     if (gen !== player.autoplayGen || !player.autoplay) return false; // switched off while it was on its way
-    const fresh = (d.tracks || []).filter((x) => !x.error && canPlay(x.format) && !queued.has(x.path));
+    const fresh = (d.tracks || []).filter((x) => !x.error && canPlay(x) && !queued.has(x.path));
     for (const x of fresh) {
       x.auto = true;
       player.queue.push(x);
@@ -169,7 +174,7 @@ async function weaveIn() {
       d = await api("POST", "/api/autoplay/next", { seeds, n: Math.min(10, want - got.length), mode: autoplayMode(),
         avoid: [...new Set([...player.played, ...queued, ...got.map((x) => x.path)])].slice(-2000) });
     } catch { break; } // no answer: plain shuffle it is
-    const fresh = (d.tracks || []).filter((x) => !x.error && canPlay(x.format) && !queued.has(x.path) && !got.some((y) => y.path === x.path));
+    const fresh = (d.tracks || []).filter((x) => !x.error && canPlay(x) && !queued.has(x.path) && !got.some((y) => y.path === x.path));
     if (!fresh.length) break;
     got.push(...fresh);
   }
@@ -670,8 +675,8 @@ export function pausePlayback() {
  * (Play turns shuffle off, Shuffle turns it on, like a music app). ``page`` ({path, name}): where the
  * songs are from, when that isn't the page open. */
 export async function playAll(list, shuffle = false, page = null) {
-  const playable = list.filter((x) => !x.error && canPlay(x.format));
-  if (!playable.length) return;
+  const playable = list.filter((x) => !x.error && canPlay(x));
+  if (!playable.length) { const t = list.find((x) => !x.error); if (t) cantPlay(t); return; }
   player.shuffle = shuffle;
   try { localStorage.setItem("codetta-shuffle", shuffle ? "1" : "0"); } catch { /* private mode */ }
   const t = shuffle ? playable[Math.floor(Math.random() * playable.length)] : playable[0];
@@ -684,7 +689,7 @@ export async function playAll(list, shuffle = false, page = null) {
 /** Play this song now and let Autoplay build what follows from it (a "radio" from one song):
  *  the queue is just the song, Autoplay is switched on, and the songs like it arrive before it ends. */
 export async function playNow(t) {
-  if (t.error || !canPlay(t.format)) { toast("This browser can't play that file."); return; }
+  if (t.error || !canPlay(t)) { cantPlay(t); return; }
   if (!player.autoplay) setAutoplay(true);
   player.played = []; // what follows is like this song, not like what was playing before
   buildQueue(t, [t]);
@@ -694,8 +699,8 @@ export async function playNow(t) {
 /** Add songs to the queue: straight after the one playing (``next``), or after everything you queued
  *  yourself (and before the songs Autoplay added). With nothing playing, they just start. */
 export function queueTracks(list, next = false) {
-  const fresh = list.filter((x) => !x.error && canPlay(x.format));
-  if (!fresh.length) { toast("This browser can't play that."); return; }
+  const fresh = list.filter((x) => !x.error && canPlay(x));
+  if (!fresh.length) { const t = list.find((x) => !x.error); if (t) cantPlay(t); return; }
   if (!player.track) { playAll(fresh); return; }
   let at = player.pos + 1;
   if (!next) {
@@ -712,7 +717,7 @@ export function queueTracks(list, next = false) {
 
 /** Play ``t`` right now, in the middle of the queue: what was waiting comes after it. */
 export function playHere(t) {
-  if (t.error || !canPlay(t.format)) { toast("This browser can't play that file."); return; }
+  if (t.error || !canPlay(t)) { cantPlay(t); return; }
   if (!player.track) { playNow(t); return; }
   player.queue.push({ ...t, auto: false });
   player.order.splice(player.pos + 1, 0, player.queue.length - 1);
@@ -936,7 +941,7 @@ export async function resumeQueue() {
   } catch { /* private mode */ }
   if (player.track && !player.restored && mine) return; // paused here, and nothing has played elsewhere since
   if (Date.now() / 1000 - d.changed > 14 * 86400) return; // a fortnight old: not "where you left off" any more
-  const tracks = d.tracks.filter((x) => canPlay(x.format));
+  const tracks = d.tracks.filter((x) => canPlay(x));
   const wanted = d.tracks[d.current];
   const at = Math.max(0, tracks.indexOf(wanted));
   const t = tracks[at];
@@ -1827,12 +1832,12 @@ function psProgress() {
 
 export function openTrack(track) {
   if (track.error) { toast(`Can't read this file: ${track.error}`, "error"); return; }
-  if (isListener()) { if (canPlay(track.format)) togglePlay(track); return; } // nothing to edit: play it
+  if (isListener()) { togglePlay(track); return; } // nothing to edit: play it
   // On a phone, Your music is for listening: a tap on a song plays it (Edit tags is in its long-press menu).
   // With "Menus in Your music" set to the full ones, a tap opens the editor as it does in the Library.
   let listening = true;
   try { listening = localStorage.getItem("codetta-yours-menu") !== "full"; } catch { /* private mode */ }
-  if (listening && state.folder?.yours && window.matchMedia("(max-width: 760px)").matches && canPlay(track.format)) { togglePlay(track); return; }
+  if (listening && state.folder?.yours && window.matchMedia("(max-width: 760px)").matches && canPlay(track)) { togglePlay(track); return; }
   openEditor([track.path]);
 }
 

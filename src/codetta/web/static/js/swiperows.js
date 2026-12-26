@@ -42,7 +42,7 @@ function take(s, host) {
   if (document.querySelector("dialog[open]")) return false;
   const row = s.target.closest?.(".track-row[data-path], .yours-row.yours-song[data-path]");
   const track = row && yoursTrack(row.dataset.path);
-  if (!track || track.error || !canPlay(track.format) || scrollsSideways(row, host)) return false;
+  if (!track || track.error || !canPlay(track) || scrollsSideways(row, host)) return false;
   return begin(row, ["next", "queue"], (right) => queueTracks([track], right));
 }
 

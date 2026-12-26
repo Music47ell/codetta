@@ -47,6 +47,7 @@ from codetta.core.artwork import (
     read_picture,
     write_picture,
 )
+from codetta.core import surround
 from codetta.core.atomicwrite import fsync_dir
 from codetta.core.tagmap import HIDDEN_ALIASES, ID3_FORMATS, is_tag_supported, tag_view, tidy_values
 
@@ -156,6 +157,7 @@ class TrackMetadata:
     channels: int | None = None
     bits_per_sample: int | None = None  # bit depth (lossless formats; None for MP3, AAC, Opus…)
     codec: str | None = None  # what's inside an .m4a ("alac" or "mp4a.40.2", AAC) or a .wma ("Windows Media Audio 9 Lossless")
+    atmos: bool = False  # Dolby Atmos, as the file itself says (core/surround.py)
     # FLAC stores a checksum of the decoded audio: two files with the same one hold the same
     # recording, whatever their tags say (Library health uses it). None for other formats.
     audio_md5: str | None = None
@@ -212,16 +214,21 @@ class MetadataEngine:
         if format_name == "opus":
             # Opus always decodes at 48 kHz; mutagen doesn't expose a rate for it.
             sample_rate = 48000
+        bitrate, atmos = getattr(info, "bitrate", None), False
+        if format_name == "m4a" and getattr(info, "codec", None) == "ec-3":  # mutagen only knows its name
+            sound = surround.look(path)
+            channels, bitrate, atmos = sound.channels or channels, bitrate or sound.kbps * 1000, sound.atmos
         return TrackMetadata(
             path=path,
             format=format_name,
             tags=dict(sorted(tags.items())),
             duration=getattr(info, "length", None) or None,
-            bitrate=getattr(info, "bitrate", None) or None,
+            bitrate=bitrate or None,
             sample_rate=sample_rate or None,
             channels=channels or None,
             bits_per_sample=getattr(info, "bits_per_sample", None) or None,
             codec=str(getattr(info, "codec", None) or getattr(info, "codec_name", None) or "") or None,
+            atmos=atmos,
             audio_md5=f"{info.md5_signature:032x}" if getattr(info, "md5_signature", 0) else None,
         )
 

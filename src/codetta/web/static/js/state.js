@@ -63,6 +63,9 @@ export const first = (track, key) => (track.tags[key] || [])[0] || "";
 const FORMAT_LABELS = { wavpack: "WV", oggflac: "Ogg FLAC", speex: "SPX", wma: "WMA", ape: "APE", mpc: "MPC", dff: "DFF" };
 export const fmtBytes = (n) => (n >= 1e9 ? `${(n / 1e9).toFixed(2)} GB` : n >= 1e6 ? `${(n / 1e6).toFixed(1)} MB` : n >= 1e3 ? `${Math.round(n / 1e3)} KB` : `${n} bytes`);
 export const fmtLabel = (format) => FORMAT_LABELS[format] || (format || "").toUpperCase();
+/** "Stereo", "5.1", "Dolby Atmos": how a file's channels are laid out. */
+export const channelsLabel = ({ channels, atmos }) => (atmos ? "Dolby Atmos" : !channels ? ""
+  : { 1: "Mono", 2: "Stereo", 3: "3.0", 4: "4.0", 5: "5.0", 6: "5.1", 7: "6.1", 8: "7.1" }[channels] || `${channels} channels`);
 /** How long music runs, from minutes: "45 min", "1 hr 39 min", "2 hr". */
 export const fmtMinutes = (minutes) => {
   const all = Math.round(minutes), hr = Math.floor(all / 60), m = all % 60; // round first: never "1 hr 60 min"

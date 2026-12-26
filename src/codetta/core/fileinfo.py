@@ -7,6 +7,7 @@ from pathlib import Path
 
 from codetta.core.engine import SUPPORTED_EXTENSIONS, MetadataEngine, _open_raw
 from codetta.core.artwork import read_picture
+from codetta.core.surround import dolby
 from codetta.core.tagmap import FIELDS, is_tag_supported
 
 MAX_FOLDER_FILES = 20_000  # counting stops here, so a huge folder answers quickly
@@ -55,12 +56,13 @@ def file_info(engine: MetadataEngine, path: Path) -> dict:
         "kind": "file",
         "name": path.name,
         "format": meta.format,
-        "codec": str(codec) if codec else None,
+        "codec": dolby(meta.codec) or (str(codec) if codec else None),
         "duration": meta.duration,
         "bitrate": meta.bitrate,
         "sample_rate": meta.sample_rate,
         "bits_per_sample": getattr(info, "bits_per_sample", None) or None,
         "channels": meta.channels,
+        "atmos": meta.atmos,
         "size": st.st_size,
         "modified": int(st.st_mtime),
         "tag_kind": _tag_kind(audio),

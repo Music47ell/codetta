@@ -29,6 +29,8 @@ All notable changes to Codetta. Versions follow [Semantic Versioning](https://se
 
 ### Listening
 
+- **Dolby Atmos and surround badges.** Songs and albums in Dolby Atmos say so, and 5.1 or 7.1 music says that, beside Hi-Res and Lossless. Find them with `sound: atmos` or `sound: 5.1` in Search, and in smart playlists. An Atmos album next to your stereo one isn't called a duplicate, and where a browser can't play Dolby files, Codetta tells you.
+
 - **Playlists with a page of their own.** Like an album's: a cover (a mosaic, a photo of yours, or a song's cover), a description, Play and Shuffle. The cover shows in your music apps too.
 
 - **Share playlists with the people on your Codetta.** Playlists stay private until you share them. Then everyone here can play one or save a copy, in Codetta and in their music apps, and only you can change it. The same button can keep a list or a mix out of music apps.

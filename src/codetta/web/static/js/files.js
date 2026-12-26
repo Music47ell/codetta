@@ -5,7 +5,7 @@ import { fact, flatRow } from "./flatrow.js";
 import { $, ask, closeDialog, floatMenu, h, icon, replay, setKids } from "./dom.js";
 import { api } from "./api.js";
 import { t as tr } from "./i18n.js";
-import { els, first, fmtBytes, fmtDuration, isListener, isSpecialPath, plural, state, toast } from "./state.js";
+import { channelsLabel, els, first, fmtBytes, fmtDuration, isListener, isSpecialPath, plural, state, toast } from "./state.js";
 import { YOURS, folderCache, isSearch, loadFolder, navigate, renderSelectionBar, toggleSelect, trackByPath } from "./browse.js";
 import { findOnSlskd, setBang } from "./search.js";
 import { downloadFile, downloadSelection, downloadZip, fillMenu, folderCovers, isLibraryRoot, isPhone, makeFolder, openActions, setSelectMode } from "./tools.js";
@@ -538,7 +538,7 @@ async function showInfo(path) {
     ["Format", [d.format?.toUpperCase(), d.codec && d.codec.toLowerCase() !== d.format ? d.codec : null].filter(Boolean).join("\u00a0· ")],
     ["Length", d.duration ? fmtDuration(d.duration) : "Unknown"],
     ["Quality", [d.bits_per_sample ? `${d.bits_per_sample}-bit` : null, d.sample_rate ? `${(d.sample_rate / 1000).toFixed(1).replace(/\.0$/, "")} kHz` : null,
-      d.bitrate ? `${Math.round(d.bitrate / 1000)} kbps` : null, d.channels === 2 ? "Stereo" : d.channels === 1 ? "Mono" : d.channels ? `${d.channels} channels` : null].filter(Boolean).join("\u00a0· ")],
+      d.bitrate ? `${Math.round(d.bitrate / 1000)} kbps` : null, channelsLabel(d)].filter(Boolean).join("\u00a0· ")],
     ["Size", fmtBytes(d.size)],
     ["Tags", d.tag_kind ? `${d.tag_kind}, ${plural(d.tag_count, "value")}` : "None"],
     ["Cover", d.art ? `${d.art.width && d.art.height ? `${d.art.width} × ${d.art.height}, ` : ""}${d.art.mime.replace("image/", "").toUpperCase()}, ${fmtBytes(d.art.size)}` : "None"],

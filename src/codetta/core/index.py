@@ -43,6 +43,7 @@ from functools import lru_cache
 from dataclasses import dataclass, field
 from pathlib import Path, PurePosixPath
 
+from codetta.core import surround
 from codetta.core.added import AddedDates
 from codetta.core.library import is_skipped, read_lrc
 from codetta.core.engine import SUPPORTED_EXTENSIONS
@@ -470,8 +471,9 @@ class LibraryIndex:
         prepared = []
         for rel, mtime, size, track in rows:
             tags = track.get("tags") or {}
+            sound = surround.search_words(track)
             text = "\x1f".join(
-                [sfold(v) for k in FREE_TEXT_KEYS for v in tags.get(k, [])] + [sfold(Path(rel).stem)]
+                [sfold(v) for k in FREE_TEXT_KEYS for v in tags.get(k, [])] + [sfold(Path(rel).stem)] + [sfold(v) for v in sound if v == surround.ATMOS]
             )
             merged: dict[str, list[str]] = {}  # "Genre" and "genre" are the same tag
             for k, vals in tags.items():
@@ -479,6 +481,8 @@ class LibraryIndex:
                 kept = [sfold(v) for v in vals if _searchable(kl, v)]
                 if kept:
                     merged.setdefault(kl, []).extend(kept)
+            if sound:  # "sound: atmos", "sound: 5.1", "sound: surround"
+                merged.setdefault("sound", []).extend(sfold(v) for v in sound)
             art = track.get("art") or {}
             art_hash = art.get("hash") if not art.get("file") else None
             words = lyric_lines(self._lyrics_of(rel, tags, check_disk))

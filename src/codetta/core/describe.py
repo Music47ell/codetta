@@ -29,7 +29,8 @@ def describe_file(path: Path, rel: str) -> dict:
     art = {"hash": hashlib.sha256(a.data).hexdigest()[:16], "width": a.width, "height": a.height} if a is not None else None
     return {"path": rel, "name": rel.rsplit("/", 1)[-1], "format": meta.format, "tags": meta.tags,
             "duration": meta.duration, "bitrate": meta.bitrate, "sample_rate": meta.sample_rate,
-            "channels": meta.channels, "bits": meta.bits_per_sample, "codec": meta.codec, "audio_md5": meta.audio_md5, "mtime": mtime, "art": art, "error": None, "partial": False}
+            "channels": meta.channels, "bits": meta.bits_per_sample, "codec": meta.codec, "audio_md5": meta.audio_md5, "mtime": mtime, "art": art, "error": None, "partial": False,
+            **({"atmos": True} if meta.atmos else {})}
 
 
 def describe_many(root: str, items: list[tuple[str, int, int]]) -> list[tuple[str, int, int, dict]]:
