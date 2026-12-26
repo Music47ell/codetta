@@ -154,7 +154,10 @@ def page(request, browser, server):
     pg.on("requestfinished", lambda r: waiting.pop(r, None))
     pg.on("requestfailed", lambda r: waiting.pop(r, None))
     pg.goto(f"{server}/#/{ALBUM.replace(' ', '%20')}")
-    pg.locator(".track-row:not(.head)").first.wait_for()
+    try:
+        pg.locator(".track-row:not(.head)").first.wait_for()
+    except sync_api.Error as exc:  # say what it was doing, not only that it didn't
+        raise AssertionError(f"The album never showed. Unanswered: {list(waiting.values())}. Page errors: {errors}. On screen: {pg.locator('body').inner_text()[:600]!r}") from exc
     # First-run screens (welcome, what's new) aren't what this is about.
     pg.evaluate("document.querySelectorAll('dialog[open]').forEach((d) => d.close()); const w = document.getElementById('welcome'); if (w) w.hidden = true")
     # Play the first song, and let the bar finish arriving. The page settles first (its covers and
