@@ -8,7 +8,9 @@
 export const SYNCED = new Set([
   "codetta-theme", "codetta-black", "codetta-lang", "codetta-folder-view", "codetta-layout", "codetta-yours-menu", "codetta-az",
   "codetta-advanced", "codetta-console-look", "codetta-album-bg", "codetta-player-bg", "codetta-mark-heart", "codetta-mark-star", "codetta-mark-badge", "codetta-lyrics-found", "codetta-lyrics-save", "codetta-motion", "codetta-autoplay", "codetta-autoplay-mode",
-  "codetta-smart-shuffle", "codetta-quality-badges", "codetta-show-surround", "codetta-show-ratings", "codetta-show-tags", "codetta-show-filenames", "codetta-show-formats", "codetta-festive", "codetta-festive-snow", "codetta-festive-bank",
+  "codetta-smart-shuffle", "codetta-quality-badges", "codetta-show-surround", "codetta-show-ratings", "codetta-show-tags", "codetta-show-filenames", "codetta-show-formats",
+  "codetta-home-off", "codetta-home-order", "codetta-side-off", "codetta-player-off", "codetta-library-off", "codetta-columns",
+  "codetta-festive", "codetta-festive-snow", "codetta-festive-bank",
   "codetta-stats-period", "codetta-yours-played",
   "codetta-missing-off", "codetta-missing-show", "codetta-acoustid-notice", "codetta-heard-card", "codetta-side-sort", "codetta-quick-actions", "codetta-sort-albums", "codetta-sort-songs", "codetta-sort-genrealbums",
   "codetta-links", "codetta-link-musicbrainz", "codetta-link-listenbrainz", "codetta-link-rym", "codetta-link-aoty", "codetta-link-discogs",
@@ -94,6 +96,7 @@ function applyEarly(changed) {
 /** Just signed in (the page didn't reload): this account's preferences, before the app is drawn. */
 export async function prefsAfterSignIn() {
   applyEarly(await pull());
+  document.dispatchEvent(new CustomEvent("codetta:shown-changed"));
 }
 
 /** Before the page starts: the account's preferences, so the first thing drawn already follows them. */
@@ -108,6 +111,7 @@ export async function startPrefs() {
     if (document.hidden) { away = Date.now(); if (pending.size) send(); return; }
     if (Date.now() - away < 20_000) return;
     const now = await pull();
+    if (now.some((k) => /^codetta-(show|mark|home|side|player|library|columns|quality)/.test(k) && k !== "codetta-side-sort" && k !== "codetta-player-bg")) document.dispatchEvent(new CustomEvent("codetta:shown-changed"));
     if (now.includes("codetta-theme") || now.includes("codetta-black")) {
       const { applyTheme, getTheme } = await import("./theme.js");
       applyTheme(getTheme());

@@ -6,7 +6,7 @@ import { renderYoursArtist } from "./artistpage.js";
 import { $, ask, closeDialog, coverRatio, drawInBatches, fitCover, floatMenu, h, icon, openDialog, replay, setKids } from "./dom.js";
 import { api } from "./api.js";
 import { connectionOn } from "./setup.js";
-import { t as tr } from "./i18n.js";
+import { currentLanguage, t as tr } from "./i18n.js";
 import { THUMB, TILE, changeLine, els, first, fmtDuration, fmtLabel, isListener, isSpecialPath, plural, runtime, state, toast, trackNo } from "./state.js";
 import {
   discInfo, fold, folderCache, hashFor, loadFolder, mbFindButton, navigate, renderSearchHead,
@@ -828,6 +828,9 @@ export function renderTracks() {
     return;
   }
 
+  // The extra columns you switched on, except one that says the same on every row of an album.
+  const good = f.tracks.filter((t) => !t.error), alb = f.yours?.view === "album" || (!f.search && new Set(good.map((t) => first(t, "album"))).size === 1);
+  extraCols = EXTRA_COLS.filter(([id, , , text]) => shows(`column:${id}`) && !(alb && good.every((t) => text(t) === text(good[0]))));
   const allSelected = tracks.every((t) => state.selected.has(t.path));
   const someSelected = tracks.some((t) => state.selected.has(t.path));
   const head = h("div", { class: "track-row head", role: "row" },
@@ -842,6 +845,7 @@ export function renderTracks() {
     h("div", {}, "Title"),
     h("div", { class: "col-artist" }, "Artist"),
     h("div", { class: "col-album" }, "Album"),
+    extraCols.map(([id, name]) => h("div", { class: `col-extra col-${id}` }, name)),
     h("div", { class: "col-fmt" }, "Format"),
     h("div", { class: "col-dur" }, "Time"),
     h("div", { class: "col-play" }),
@@ -874,7 +878,7 @@ export function renderTracks() {
   els.tracks.classList.toggle("in-home", !!f.yours); // every song's heart shows beside its title
   const col = (show, width) => (show ? [width] : []);
   const cols = (withAlbum) => ["44px", "40px", ...col(!oneCover, "48px"), "minmax(0, 2.2fr)", ...col(!sameArtist, "minmax(0, 1.4fr)"),
-    ...col(!oneAlbum && withAlbum, "minmax(0, 1.4fr)"), ...col(!oneFormat, "76px"), `${60 + marksWidth()}px`, "56px"].join(" ");
+    ...col(!oneAlbum && withAlbum, "minmax(0, 1.4fr)"), ...(withAlbum ? extraCols.map(([, , width]) => width) : []), ...col(!oneFormat, "76px"), `${60 + marksWidth()}px`, "56px"].join(" ");
   els.tracks.style.setProperty("--cols", cols(true));
   els.tracks.style.setProperty("--cols-mid", cols(false));
 
@@ -934,6 +938,17 @@ function rowBadge(t) {
   if (badge && all && same("quality", "tier") && same("surround", "sound")) badge.classList.add("q-same");
   return badge;
 }
+
+const dayText = { format: (ms) => (dayText.made ||= new Intl.DateTimeFormat(currentLanguage(), { year: "numeric", month: "short", day: "numeric" })).format(ms) }; // made once: a list can have thousands
+
+/** The columns you can add to song lists on a computer: id, name, width, what a song says in it. */
+export const EXTRA_COLS = [
+  ["year", "Year", "60px", (t) => (first(t, "date") || first(t, "originaldate") || "").slice(0, 4)],
+  ["genre", "Genre", "minmax(0, 1fr)", (t) => (t.tags.genre || []).join(", ")],
+  ["bitrate", "Bitrate", "84px", (t) => (t.bitrate ? `${Math.round(t.bitrate / 1000)} kbps` : "")],
+  ["changed", "Changed", "118px", (t) => (t.mtime ? dayText.format(t.mtime / 1e6) : "")],
+];
+let extraCols = [];
 
 const badgesShown = () => shows("quality") || shows("surround");
 document.addEventListener("codetta:shown-changed", () => {
@@ -1015,6 +1030,7 @@ function trackRow(t, { oneAlbum, albumArtist, disc, editing }) {
       title ? h("span", { class: "fname", translate: "no", dir: "auto" }, t.name) : null), // the file itself, at a glance
     h("div", { class: "col-artist", translate: t.error ? null : "no" }, t.error ? t.error : artist ? artistButton(artist, t.tags.artist || []) : ""),
     h("div", { class: "col-album", translate: "no" }, album),
+    extraCols.map(([id, , , text]) => h("div", { class: `col-extra col-${id}`, translate: "no", title: id === "genre" ? text(t) : null }, text(t))),
     h("div", { class: "col-fmt" }, t.format ? h("span", { class: "badge" }, fmtLabel(t.format)) : ""),
     h("div", { class: `col-dur${marks.right.length ? " has-marks" : ""}` }, marks.right.length ? h("span", { class: "row-marks" }, marks.right) : null,
       h("span", { class: "dur-text" }, fmtDuration(t.duration))),

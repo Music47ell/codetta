@@ -315,6 +315,9 @@ export function openDialog(dialog) {
 }
 
 const ICONS = {
+  eyeoff: '<svg viewBox="0 0 20 20"><path d="M8 5.1a7.6 7.6 0 0 1 2-.3c4.8 0 7.5 5.2 7.5 5.2a13 13 0 0 1-2 2.6M5.3 6.3A12.5 12.5 0 0 0 2.5 10s2.7 5.2 7.5 5.2a7.4 7.4 0 0 0 3.6-.9M3.5 3.5l13 13"/></svg>',
+  up: '<svg viewBox="0 0 20 20"><path d="M10 16V4.5M5.5 9 10 4.5 14.5 9"/></svg>',
+  down: '<svg viewBox="0 0 20 20"><path d="M10 4v11.5M5.5 11l4.5 4.5 4.5-4.5"/></svg>',
   eye: '<svg viewBox="0 0 20 20"><path d="M2.5 10S5.2 4.8 10 4.8 17.5 10 17.5 10 14.8 15.2 10 15.2 2.5 10 2.5 10z"/><circle cx="10" cy="10" r="2.4"/></svg>',
   surround: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="2.6" fill="currentColor" stroke="none"/><path d="M7.6 7.6a6.2 6.2 0 0 0 0 8.8M16.4 7.6a6.2 6.2 0 0 1 0 8.8M4.4 4.4a10.7 10.7 0 0 0 0 15.2M19.6 4.4a10.7 10.7 0 0 1 0 15.2"/></svg>', // our own sign for surround sound: not Dolby's
   takeout: '<svg viewBox="0 0 20 20"><path d="M3.5 5.5h13M3.5 10h13M3.5 14.5h6M12.5 14.5h4.5"/></svg>', // a list, and a minus: out of it

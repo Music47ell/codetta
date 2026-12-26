@@ -521,6 +521,9 @@ dialog.sheet.small { width: min(420px, calc(100vw - 32px)); }
 .track-row .col-num, .track-row .col-dur { color: var(--muted); text-align: right; }
 .track-row .col-num { font-variant-numeric: tabular-nums; font-weight: 600; } /* digits only: tabular keeps 01-99 aligned */
 /* One album: columns that would repeat the same value on every row are dropped. */
+.col-extra { color: var(--muted); font-size: 13px; }
+.track-row.head .col-extra { font-size: inherit; }
+.col-bitrate, .col-changed, .col-year { font-variant-numeric: tabular-nums; }
 .tracks.one-cover .col-art, .tracks.one-album .col-album, .tracks.one-format .col-fmt, .tracks.same-artist .col-artist { display: none; }
 .track-row .col-title { font-weight: 600; }
 .track-row .col-title .untitled { color: var(--muted); font-weight: 400; font-style: italic; }
@@ -1510,7 +1513,7 @@ dialog.sheet.closing::backdrop { animation: fade-out 150ms ease forwards; }
 
 @media (max-width: 1180px) {
   .track-row { grid-template-columns: var(--cols-mid, 44px 40px 48px minmax(0, 2fr) minmax(0, 1.4fr) 76px 60px 56px); }
-  .track-row .col-album { display: none; }
+  .track-row .col-album, .track-row .col-extra { display: none; }
 }
 
 /* ---- Phones & small tablets ------------------------------------------------------------------------ */
@@ -3561,7 +3564,7 @@ dialog:focus { outline: none; }
 .artist-stack { display: inline-flex; align-self: center; }
 .artist-stack .artist-av + .artist-av { margin-left: -8px; }
 .artist-stack .artist-av { box-shadow: 0 0 0 2px var(--bg); }
-.col-artist .artist-link { display: inline; }
+.col-artist .artist-link { display: inline-block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: bottom; }
 /* The artist menu: a proper list with pictures. */
 .artist-menu { min-width: 240px; max-width: min(340px, calc(100vw - 24px)); padding: 6px; }
 .artist-menu-head { margin: 2px 10px 4px; font-size: 12px; font-weight: 600; color: var(--muted); }
@@ -6954,3 +6957,57 @@ button.ibx-open { cursor: pointer; }
 .sample-title > .q-badge { margin-left: 8px; }
 .sample-row .heart-btn[aria-pressed="false"] { opacity: 0.55; }
 .sample-time { flex: none; min-width: 34px; text-align: end; color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
+
+/* Settings → What you see: whole parts of the page, switched off (js/shown.js writes them on the root). */
+html[data-off~="side:albums"] .side-nav [data-place="albums"] { display: none !important; }
+html[data-off~="side:artists"] .side-nav [data-place="artists"] { display: none !important; }
+html[data-off~="side:songs"] .side-nav [data-place="songs"] { display: none !important; }
+html[data-off~="side:genres"] .side-nav [data-place="genres"] { display: none !important; }
+html[data-off~="side:starred"] .side-nav [data-place="starred"] { display: none !important; }
+html[data-off~="side:stats"] .side-nav [data-place="stats"] { display: none !important; }
+html[data-off~="side:activity"] .side-nav [data-place="activity"] { display: none !important; }
+html[data-off~="side:inbox"] :is(.side-nav [data-place="inbox"], #tab-inbox, #inbox-btn) { display: none !important; }
+html[data-off~="player:format"] .np-fmt { display: none !important; }
+html[data-off~="player:format"] .ps-fmt { visibility: hidden; } /* its room stays: the times are on either side */
+html[data-off~="player:lyrics"] .ps-lyricline { display: none !important; }
+html[data-off~="player:learn"] :is(.ps-learn, .ps-cards) { display: none !important; }
+html[data-off~="player:heart"] :is(.ps-heart, .np-heart) { display: none !important; }
+html[data-off~="player:autoplay"] .np-auto { display: none !important; }
+html[data-off~="player:autoplay"] .ps-autoplay { visibility: hidden; } /* its room stays: Play is in the middle */
+html[data-off~="player:sleep"] :is(.ps-sleep, .np-sleep):not(:has(.sleep-left:not([hidden]))) { display: none !important; }
+html[data-off~="library:health"] #health-slot { display: none !important; }
+html[data-off~="library:match"] #care-slot { display: none !important; }
+
+.home-arrange { display: grid; justify-items: center; gap: 4px; margin: 28px 0 8px; }
+.home-arrange .link-btn { min-height: 44px; padding: 0 14px; color: var(--muted); }
+.look-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.look-card { position: relative; display: flex; flex-direction: column; gap: 10px; padding: 14px; border: 1px solid var(--border); border-radius: 16px; background: var(--surface);
+  color: var(--text); font: inherit; text-align: start; cursor: pointer; transition: border-color var(--dur-fast) ease, background-color var(--dur-fast) ease; }
+.look-card svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.look-ico { color: var(--spot); line-height: 0; }
+.look-text { display: grid; gap: 3px; }
+.look-text b { font-weight: 650; }
+.look-text span { color: var(--muted); font-size: 12.5px; line-height: 1.35; }
+.look-card > svg { position: absolute; top: 14px; right: 14px; color: var(--spot); }
+.look-card[aria-pressed="true"] { border-color: var(--spot); background: var(--accent-soft); }
+@media (max-width: 760px) {
+  .look-cards { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .look-card { flex-direction: row; align-items: center; gap: 14px; padding: 12px 44px 12px 14px; min-height: 60px; }
+  .look-card > svg { top: 50%; margin-top: -10px; }
+}
+#set-shown > .set-lead { margin: 2px 2px 6px; }
+.see-fold > summary { display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 8px 0; cursor: pointer; list-style: none; }
+.see-fold > summary::-webkit-details-marker { display: none; }
+.see-fold > summary .switch-text { flex: 1; }
+.see-fold > summary svg { flex: none; width: 16px; height: 16px; fill: none; stroke: var(--faint); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; transform: rotate(90deg); transition: transform var(--dur) var(--ease-out); }
+.see-fold[open] > summary svg { transform: rotate(-90deg); }
+.see-fold > .hint { padding: 10px 0 12px; margin: 0; }
+.sample-songs { padding: 4px 0; }
+.sample-row + .sample-row { border-top: 1px solid var(--rule); }
+.part-row { display: flex; align-items: center; gap: 6px; background: var(--surface); }
+.part-row + .part-row { border-top: 1px solid var(--border); }
+.part-row > .set-row { flex: 1; min-height: 52px; padding: 4px 0; }
+.part-row.dragging { position: relative; z-index: 2; border-radius: 10px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.18); }
+.part-grip { flex: none; display: grid; place-items: center; width: 44px; height: 44px; margin-inline-start: -12px; padding: 0; border: 0; background: none; color: var(--faint); cursor: grab; touch-action: none; }
+.part-grip svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
+.part-row.dragging .part-grip { cursor: grabbing; }

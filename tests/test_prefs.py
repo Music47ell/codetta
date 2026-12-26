@@ -18,7 +18,7 @@ def test_store_keeps_known_choices_per_person_and_resets(tmp_path):
     again = PrefStore(f)
     assert again.get("ann") == {"codetta-album-bg": "solid", "codetta-theme": None}
     assert again.get("bob") == {"codetta-theme": "light"}
-    for bad in ({"codetta-volume": "0.5"}, {"codetta-theme": "x" * 65}, {"codetta-theme": "<script>"}, {"anything": "1"}):
+    for bad in ({"codetta-volume": "0.5"}, {"codetta-theme": "x" * 65}, {"codetta-home-off": "x" * 201}, {"codetta-theme": "<script>"}, {"anything": "1"}):
         with pytest.raises(ValueError):
             s.set("ann", bad)
     s.forget("bob")

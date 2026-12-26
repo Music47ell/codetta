@@ -18,7 +18,7 @@ import { exportItem, folderItem, homePlaylists, listKnown } from "./sidemenu.js"
 import { addToPlaylist } from "./addsongs.js";
 import { playAll, queueTracks, togglePlay } from "./player.js";
 import { currentLanguage, t as tr } from "./i18n.js";
-import { shows } from "./shown.js";
+import { homeOrder, shows } from "./shown.js";
 import { heartButton, markSongs, seedSongs } from "./hearts.js";
 import { albumBio, albumCredits, artistAvatar, artistButton, artistName, bioTop } from "./artists.js";
 import { selectedSongItems, setupPlaylistSongs } from "./playlistsongs.js";
@@ -1201,6 +1201,8 @@ export function renderYoursLibrary(f) {
   drawInBatches(els.folders, songs, (t) => songCard(t, songs));
 }
 
+document.addEventListener("codetta:shown-changed", () => { if (state.path === YOURS && state.folder?.yours) renderFolders(); });
+
 /** The overview: three lists, your albums and songs, then every playlist with the cover of its first song. */
 export function renderYoursBody(f) {
   const y = f.yours;
@@ -1217,9 +1219,8 @@ export function renderYoursBody(f) {
       h("span", { class: "yours-quick-text" }, h("span", { class: "yours-quick-name" }, label), h("span", { class: "yours-quick-sub" }, sub)));
   };
   const many = (n) => (n ? n.toLocaleString() : "Nothing yet");
-  setKids(els.folders,
-    deskMode() ? null : heardCard("home"), // right under the greeting, until it's closed (a desktop has it in the sidebar)
-    appMode() ? h("div", { class: "yours-quick" },
+  const parts = {
+    quick: () => (appMode() ? h("div", { class: "yours-quick" },
       quick("albums", "Albums", "disc", many(y.albums)), quick("songs", "Songs", "note", many(y.songs)),
       quick("starred", "Favourites", "heart", many((y.starred || 0) + (y.starred_albums || 0) + (y.starred_artists || 0))),
       quick("most", "Most played", "pulse", y.played ? "Your top 100" : "Nothing yet"))
@@ -1227,22 +1228,35 @@ export function renderYoursBody(f) {
       tile("starred", "Favourites", "heart", [[y.starred_artists, "artist"], [y.starred_albums, "album"], [y.starred, "song"]]
         .filter(([n]) => n).map(([n, w]) => plural(n, w)).join("\u00a0· ") || "Nothing yet"),
       tile("most", "Most played", "pulse", y.played ? "Your top 100" : "Nothing yet"),
-      // Recently played has its own shelf below once there's something in it; until then, its tile.
-      (y.played_albums || []).length || (y.played_songs || []).length ? null
-        : tile("recent", "Recently played", "undo", "Nothing yet"),
-      tile("stats", "Stats", "chart", "Your listening in numbers")),
-    playedSection(y),
-    mixShelf((y.mixes || []).filter((m) => m.family !== "smart"), y.make_mix),
-    smartShelf((y.mixes || []).filter((m) => m.family === "smart")),
-    section("albums", "Albums", y.albums || 0, y.recent_albums || [], y.updated_albums || y.recent_albums || [], NO_ALBUMS),
-    section("songs", "Songs", y.songs || 0, y.recent_songs || [], y.updated_songs || y.recent_songs || [], NO_SONGS),
-    y.top_artists?.length ? h("section", { class: "yours-sec" },
+      // Recently played has its own shelf once there's something in it; until then, its tile.
+      ((y.played_albums || []).length || (y.played_songs || []).length) && shows("home:played") ? null
+        : tile("recent", "Recently played", "undo", y.played ? "What you heard last" : "Nothing yet"),
+      tile("stats", "Stats", "chart", "Your listening in numbers"))),
+    played: () => playedSection(y),
+    mixes: () => mixShelf((y.mixes || []).filter((m) => m.family !== "smart"), y.make_mix),
+    smart: () => smartShelf((y.mixes || []).filter((m) => m.family === "smart")),
+    albums: () => section("albums", "Albums", y.albums || 0, y.recent_albums || [], y.updated_albums || y.recent_albums || [], NO_ALBUMS),
+    songs: () => section("songs", "Songs", y.songs || 0, y.recent_songs || [], y.updated_songs || y.recent_songs || [], NO_SONGS),
+    artists: () => (y.top_artists?.length ? h("section", { class: "yours-sec" },
       h("div", { class: "yours-sec-head" }, h("h2", { "data-place": "artists" }, "Artists"), h("span", { class: "yours-sec-count" }, plural(y.artists, "artist")),
         h("span", { class: "spacer" }), viewToggle("artists"), h("a", { class: "yours-all", href: hashFor(yoursKey("artists")) }, "See all")),
-      shelfOf("artists", y.top_artists, artistCard, artistRow, { rows: 6, cls: "yours-fav-artists" })) : null,
-    genreSection(y.genres || 0, y.top_genres || [], y.top_families || []),
-    homePlaylists(y),
-    sharedShelf(y.shared));
+      shelfOf("artists", y.top_artists, artistCard, artistRow, { rows: 6, cls: "yours-fav-artists" })) : null),
+    genres: () => genreSection(y.genres || 0, y.top_genres || [], y.top_families || []),
+    playlists: () => homePlaylists(y),
+    shared: () => sharedShelf(y.shared),
+  };
+  const arrange = () => import("./settings.js").then((m) => m.openSettings("shown", "set-shown-home"));
+  // Your parts, in your order (Settings → What you see, or a right-click or hold on a part's title).
+  const drawn = homeOrder().filter((id) => shows(`home:${id}`)).map((id) => {
+    const el = parts[id]();
+    if (el) el.dataset.part = id;
+    return el;
+  });
+  setKids(els.folders,
+    deskMode() ? null : heardCard("home"), // right under the greeting, until it's closed (a desktop has it in the sidebar)
+    drawn,
+    h("div", { class: "home-arrange" }, drawn.some(Boolean) ? null : h("p", { class: "hint" }, "Every part of Home is hidden."),
+      h("button", { class: "link-btn", type: "button", onclick: arrange }, "Arrange Home")));
 }
 
 // ---- Adding to favourites and playlists ------------------------------------------------------------

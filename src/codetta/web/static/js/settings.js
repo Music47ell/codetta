@@ -12,10 +12,10 @@ import { ALBUM_BG, PLAYER_BG, albumBgChoice, playerBgChoice, setAlbumBg, setPlay
 import { layoutChoice, setLayout } from "./appmode.js";
 import { setYoursMenu, yoursMenu } from "./files.js";
 import { azBar, setAzBar } from "./scrubber.js";
-import { isPhone, folderView, setFolderView } from "./tools.js";
+import { EXTRA_COLS, isPhone, folderView, setFolderView } from "./tools.js";
 import { setAdvanced, stopLogPolling } from "./editor.js";
 import { consoleLook, openConsole, setConsoleLook } from "./console.js";
-import { MARK_PLACES, markPlace, setMarkPlace, setShows, shows } from "./shown.js";
+import { HOME_PARTS, MARK_PLACES, homeOrder, lookNow, markPlace, setHomeOrder, setLook, setMarkPlace, setShows, shows } from "./shown.js";
 import { qualityBadge } from "./yours.js";
 import { folderCache } from "./browse.js";
 import { AUTOPLAY_MODES, autoplayMode, autoplayModes, autoplayOn, setAutoplay, setAutoplayMode } from "./player.js";
@@ -36,13 +36,13 @@ import { myMusicApps, peopleSettings } from "./people.js";
 import { bellChanged, pushSettings } from "./push.js";
 import { bankOn, festiveOn, setBank, setFestive, setSnow, snowOn } from "./festive.js";
 import { openMixMaker } from "./mixmaker.js";
-import { quickActions, setQuickActions } from "./sidemenu.js";
+import { SIDE_PLACES, quickActions, setQuickActions } from "./sidemenu.js";
 
 // In groups: yours, the music's, what Codetta works with, and Codetta itself. The line under each name
 // is short enough for a phone: it says what's in there, whole.
 const ALL_SECTIONS = [
   { id: "general", group: "You", title: "General", icon: "gear", sub: "Theme, language, layout, account" },
-  { id: "shown", group: "You", title: "What you see", icon: "eye", sub: "Badges, stars, hearts, file names" },
+  { id: "shown", group: "You", title: "What you see", icon: "eye", sub: "Home, sidebar, player, badges" },
   { id: "listening", group: "You", title: "Listening", icon: "autoplay", sub: "Autoplay, lyrics, mixes, scrobbling" },
   { id: "notifications", group: "You", title: "Notifications", icon: "bell", sub: "What Codetta tells you about" },
   { id: "library", group: "Your music", title: "Library", icon: "folder", sub: "File names, matching, health" },
@@ -247,31 +247,128 @@ function sampleSongs() {
     song("Second song", "4:05", { tier: "lossless", label: "Lossless", detail: "", sound: "Dolby Atmos" })];
 }
 
-/** Settings → What you see: every badge, star and name that can be hidden, and where a song's marks sit. */
+const LOOK_CARDS = [["player", "Player", "play", "Just the music, no file details."],
+  ["manager", "Library manager", "folder", "Files first, with more columns."],
+  ["everything", "Everything", "eye", "How Codetta comes, with all of it showing."]];
+
+/** The three looks. One tap sets every switch below; what you had is an Undo away. */
+function lookCards(redraw) {
+  const now = lookNow();
+  return h("div", { class: "look-cards", role: "group", "aria-label": "Looks", "data-keys": "look preset player library manager everything simple reset default customise customize" },
+    LOOK_CARDS.map(([id, name, ico, sub]) => h("button", { class: "look-card", type: "button", "aria-pressed": String(now === id), onclick: () => {
+      if (lookNow() === id) return;
+      const back = setLook(id);
+      redraw();
+      toast(tr("Now showing: {look}", { look: tr(name) }), "success", { label: "Undo", run: () => { back(); redraw(); } });
+    } }, h("span", { class: "look-ico" }, icon(ico)), h("span", { class: "look-text" }, h("b", {}, name), h("span", {}, sub)),
+    now === id ? icon("check") : null)));
+}
+
+/** Home's parts: each with its switch, and a grip to move it (drag, or the arrow keys). */
+function homeParts(after) {
+  const box = h("div", { class: "part-rows" });
+  const order = () => [...box.children].map((r) => r.dataset.id);
+  const keep = () => { setHomeOrder(order()); after(); };
+  for (const id of homeOrder()) {
+    const name = HOME_PARTS.find(([x]) => x === id)[1];
+    const grip = h("button", { class: "part-grip", type: "button", "aria-label": tr("Move {name}", { name: tr(name) }), title: "Drag to move it (or use the arrow keys)" }, icon("grip"));
+    const line = h("div", { class: "part-row", dataset: { id } }, grip,
+      row(name, "", toggle(shows(`home:${id}`), (on) => { setShows(`home:${id}`, on); after(); }), { keys: "home section part shelf show hide order arrange move" }));
+    grip.addEventListener("click", (e) => e.preventDefault());
+    grip.addEventListener("keydown", (e) => {
+      const to = e.key === "ArrowUp" ? line.previousElementSibling : e.key === "ArrowDown" ? line.nextElementSibling : null;
+      if (!to) return;
+      e.preventDefault();
+      if (e.key === "ArrowUp") to.before(line); else to.after(line);
+      grip.focus();
+      keep();
+    });
+    grip.addEventListener("pointerdown", (e) => {
+      if (e.button !== 0) return;
+      e.preventDefault();
+      grip.setPointerCapture(e.pointerId);
+      const was = order().join();
+      let from = e.clientY;
+      line.classList.add("dragging");
+      const move = (ev) => {
+        const next = line.nextElementSibling, prev = line.previousElementSibling, high = line.offsetHeight;
+        let by = ev.clientY - from;
+        // Past half of a neighbour: they change places, and the row stays under the finger.
+        if (by > high / 2 && next) { next.after(line); from += next.offsetHeight; by = ev.clientY - from; }
+        else if (by < -high / 2 && prev) { prev.before(line); from -= prev.offsetHeight; by = ev.clientY - from; }
+        line.style.transform = `translateY(${by}px)`;
+      };
+      const drop = () => {
+        for (const [ev, fn] of [["pointermove", move], ["pointerup", drop], ["pointercancel", drop]]) document.removeEventListener(ev, fn);
+        line.classList.remove("dragging");
+        line.style.transform = "";
+        if (order().join() !== was) keep();
+      };
+      for (const [ev, fn] of [["pointermove", move], ["pointerup", drop], ["pointercancel", drop]]) document.addEventListener(ev, fn);
+    });
+    box.append(line);
+  }
+  return box;
+}
+
+let foldsOpen = new Set(); // which parts of What you see are unfolded, while Settings is open
+
+/** Settings → What you see: three looks to start from, then every part, badge, star and name with its own switch. */
 function drawShown() {
-  const sample = h("div", { class: "set-card sample-songs", inert: true, "aria-hidden": "true" });
-  const again = () => { setKids(sample, sampleSongs()); where.hidden = !shows("quality") && !shows("surround"); };
-  const sw = (what, title, sub, keys) => row(title, sub, toggle(shows(what), (on) => { setShows(what, on); again(); }), { keys: `show hide ${keys}` });
+  const owner = !isPerson();
+  const sample = h("div", { class: "sample-songs", inert: true, "aria-hidden": "true" });
+  const looks = h("div", {});
+  const counts = [];
+  const again = () => {
+    setKids(sample, sampleSongs());
+    where.hidden = !shows("quality") && !shows("surround");
+    setKids(looks, lookCards(drawShown));
+    for (const tell of counts) tell();
+  };
+  const sw = (what, title, sub, keys = "") => row(title, sub, toggle(shows(what), (on) => { setShows(what, on); again(); }), { keys: `show hide ${keys}` });
   const place = (kind, title, sub, keys) => row(title, sub,
     pickOne(title, MARK_PLACES, markPlace(kind), (v) => { setMarkPlace(kind, v); again(); }), { keys: `show hide off song row position right column title align ${keys}` });
+  /** A part of the page, folded: its name, and how many things in it are hidden. ``off()`` counts them. */
+  const fold = (id, title, off, ...rows) => {
+    const says = h("span", { class: "switch-sub" });
+    counts.push(() => { const n = off(); says.textContent = n ? tr("{n} hidden", { n }) : tr("All showing"); });
+    return h("details", { class: "set-card see-fold", id: `set-shown-${id}`, open: foldsOpen.has(id),
+      ontoggle: (e) => { if (e.currentTarget.open) foldsOpen.add(id); else foldsOpen.delete(id); } },
+    h("summary", {}, h("span", { class: "switch-text" }, h("span", { class: "switch-title" }, title), says), icon("chevron")), rows);
+  };
+  const hidden = (...what) => () => what.filter((w) => !shows(w)).length;
+  const marksOff = () => ["badge", "heart", "star"].filter((k) => markPlace(k) === "off").length;
   const where = place("badge", "Badges", "In an album's song list.", "quality badge lossless hi-res atmos"); // no badges at all: nowhere to put them
-  again();
+  const sides = SIDE_PLACES.filter(([id]) => owner || !["inbox", "activity"].includes(id));
+  const players = [["format", "Format and bitrate", "The line under the song's progress.", "flac kbps wifi"], ["lyrics", "Lyrics under the title", "The line being sung. The Lyrics button stays.", "lyric line"],
+    ["learn", "Learn more", "Who made the song, below the player.", "credits story arrow"], ["heart", "Heart", "", "favourite"],
+    ["autoplay", "Autoplay button", "Autoplay itself keeps its setting in Listening.", "infinity"], ["sleep", "Sleep timer", "While one is running, it stays in sight.", "moon"]];
   setKids($("#set-shown"),
-    sample,
-    group("Badges",
+    looks,
+    h("p", { class: "hint set-lead" }, "Start from a look, then change anything below. It's the same on all your devices."),
+    fold("home", "Home", hidden(...HOME_PARTS.map(([id]) => `home:${id}`)), homeParts(again)),
+    fold("side", "Sidebar", hidden(...sides.map(([id]) => `side:${id}`)),
+      sides.map(([id, name]) => sw(`side:${id}`, name, id === "inbox" ? "On a phone, from the bar at the bottom too." : "", "sidebar place menu navigation"))),
+    fold("player", "Player", hidden(...players.map(([id]) => `player:${id}`)), players.map(([id, name, sub, keys]) => sw(`player:${id}`, name, sub, `player button ${keys}`))),
+    fold("songs", "Songs in Home", () => hidden("quality", "surround")() + marksOff(),
+      sample,
       sw("quality", "Audio quality badges", "Hi-Res, Lossless or the bitrate, on album pages.", "audio quality hi-res hires lossless bitrate flac mp3 format"),
-      sw("surround", "Dolby Atmos and surround", "On music that has it: Atmos, 5.1 or 7.1.", "dolby atmos spatial audio surround 5.1 7.1 badge")),
-    group("Songs in Home",
+      sw("surround", "Dolby Atmos and surround", "On music that has it: Atmos, 5.1 or 7.1.", "dolby atmos spatial audio surround 5.1 7.1 badge"),
       where,
       place("heart", "Hearts", "When off, you can still favourite from a song's menu.", "heart favourite"),
       place("star", "Popular stars", "On an album's most played songs.", "popular star")),
-    group("Album pages in Home",
+    fold("albums", "Album pages in Home", hidden("ratings", "tags"),
       sw("ratings", "Your star ratings", "In song menus too. Hidden, they're still kept.", "rate rating stars five"),
       sw("tags", "Genres and details", "The row with the genres, edition and discs.", "tags chips genre release type edition explicit discs media"),
       h("div", { id: "set-share-ratings", "data-keys": "share album ratings stars household family people average" })),
-    group("Song lists",
+    fold("library", "Library and song lists", hidden("filenames", "formats", ...owner ? ["library:health", "library:match"] : []),
+      owner ? sw("library:health", "Library health", "The card at the top of the Library.", "health check card") : null,
+      owner ? sw("library:match", "Auto-match", "Its card, while it's on. It goes on working.", "care card") : null,
       sw("filenames", "File names", "Under each song's title.", "file name path"),
-      sw("formats", "Formats", isPhone() ? "The FLAC or MP3 column, on wider screens." : "The FLAC or MP3 column, when a list has both.", "format flac mp3 column")));
+      sw("formats", "Format column", "On a computer, when a list has both FLAC and MP3.", "formats flac mp3 column"),
+      EXTRA_COLS.map(([id, name]) => sw(`column:${id}`, tr("{name} column", { name: tr(name) }), id === "changed" ? "When the file last changed." : "", "columns extra computer list")),
+      h("p", { class: "hint" }, "Columns need the room of a computer's screen.")));
+  again();
   return fill("#set-share-ratings", shareRatings);
 }
 
@@ -474,6 +571,7 @@ export async function openSettings(section = null, target = null) {
       ? { ...s, title: "Music apps", sub: "Listen in Subsonic apps like Symfonium" }
       : s.id === "listening" ? { ...s, sub: "Autoplay, mixes, scrobbling" } : s)) : ALL_SECTIONS;
     set.drawn.clear();
+    foldsOpen = new Set();
     set.current = null;
     set.depth = 0;
     $("#set-search").value = "";

@@ -99,7 +99,7 @@ Everything Codetta does. First the whole list, a line each; tap one to read more
 - [A lost connection doesn't stop the music](#listen)
 - [Album pages and the player in the cover's colours](#album-pages-and-audio-quality-badges)
 - [Audio quality badges](#album-pages-and-audio-quality-badges): Hi-Res, Lossless or the bitrate
-- [Show or hide](#album-pages-and-audio-quality-badges) badges, hearts, stars, ratings, file names and formats
+- [Choose what you see](#album-pages-and-audio-quality-badges): three looks, Home's order, the sidebar, the player, columns
 
 **Your music**
 
@@ -737,11 +737,21 @@ discs, what it came on (CD, Vinyl, Digital Media), and the year it was first rel
 is a later edition. It all comes from the tags in your files, so an album matched on MusicBrainz
 shows the most.
 
-**What you see.** Settings → **What you see** hides what you don't want to look at, with a sample song that
-shows each choice: quality badges, Dolby Atmos and surround badges, hearts, popular stars, your own star
-ratings, the row of genres and details, file names and the format column. In song lists the badges, hearts and
-stars can also move from beside the title to the right, lined up by the time. Hiding only hides: your ratings
-and favourites are kept, and nothing in your files changes. It's yours alone, and the same on all your devices.
+**What you see.** Settings → **What you see** decides what Codetta shows you. Start from a look, **Player**,
+**Library manager** or **Everything**, then change anything below it:
+
+- **Home:** switch its parts on or off, and drag them into your own order. On Home itself, right-click a
+  part's title (or press and hold it) to move or hide it.
+- **Sidebar:** hide the places you don't use. Home, Library and Settings always stay.
+- **Player:** the format and bitrate, the line of lyrics under the title, Learn more, the heart, and the
+  Autoplay and sleep timer buttons.
+- **Songs and album pages:** quality badges, Dolby Atmos and surround badges, hearts and popular stars (beside
+  the title, lined up on the right, or off), your star ratings, and the row of genres and details.
+- **Library and song lists:** the Library health and Auto-match cards, file names, and on a computer the
+  columns: format, year, genre, bitrate and when the file last changed.
+
+Hiding only hides: ratings and favourites are kept, Auto-match goes on working, and nothing in your files
+changes. It's yours alone, and the same on all your devices.
 
 **In the cover's colours.** Settings → General → **Album colours** gives album pages the colours of
 their cover: **Solid** (one colour), **Gradient** (a few, blended), **Fluid** (the same, moving slowly)

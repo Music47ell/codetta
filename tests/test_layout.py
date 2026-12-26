@@ -1353,6 +1353,8 @@ def test_what_you_see_is_yours_to_choose(page):
     page.evaluate("() => import(new URL('js/settings.js', document.querySelector('script[type=module]').src).href).then((m) => m.openSettings('shown'))")
     box = page.locator("#set-shown")
     sample = box.locator(".sample-songs")
+    for part in ("songs", "albums"):
+        box.locator(f"#set-shown-{part} > summary").click()
     sample.wait_for()
     page.wait_for_timeout(500)
     shot(page, "shown-before")
@@ -1375,7 +1377,6 @@ def test_what_you_see_is_yours_to_choose(page):
         assert sample.locator(f".row-marks {what}").count() >= 1 and page.locator(f".track-row .row-marks {what}").count() >= 2
         choice.get_by_text("Off", exact=True).click()
         assert sample.locator(what).count() == 0 and page.locator(f".track-row {what}").count() == 0
-    box.locator("label.set-row", has_text="File names").evaluate("(e) => e.scrollIntoView({ block: 'end' })")
     page.wait_for_timeout(300)
     shot(page, "shown-off")
     page.evaluate("() => history.go(-2)") if page.layout.startswith("phone") else page.locator("#settings-dialog [data-close]:visible").first.click()
@@ -1402,6 +1403,130 @@ def test_what_you_see_is_yours_to_choose(page):
     page.evaluate("async () => { const s = new URL('js/shown.js', document.querySelector('script[type=module]').src).href; (await import(s)).setShows('filenames', true); }")
     page.locator(".track-row .fname:visible").first.wait_for()
     page.unroute("**/api/popular?*")
+
+
+SHOWN_PAGE = "() => import(new URL('js/settings.js', document.querySelector('script[type=module]').src).href).then((m) => m.openSettings('shown'))"
+SHOWN_RESET = """async () => { const m = await import(new URL('js/shown.js', document.querySelector('script[type=module]').src).href);
+  m.setLook('everything'); m.setHomeOrder(m.HOME_PARTS.map(([id]) => id)); }"""
+
+
+def close_settings(page):
+    page.evaluate("() => history.go(-2)") if page.layout.startswith("phone") else page.locator("#settings-dialog [data-close]:visible").first.click()
+    page.wait_for_function("() => !document.querySelector('dialog[open]')")
+
+
+def test_a_look_sets_everything_and_undo_puts_it_back(page):
+    """What you see: a look is one tap, says it's on until something is changed by hand, and Undo gives back what was there."""
+    page.evaluate(SHOWN_PAGE)
+    box = page.locator("#set-shown")
+    look = lambda name: box.locator(".look-card", has=page.get_by_text(name, exact=True))
+    look("Everything").wait_for()
+    page.wait_for_timeout(400)
+    shot(page, "looks")
+    assert look("Everything").get_attribute("aria-pressed") == "true"
+    cards = [c.bounding_box() for c in box.locator(".look-card").all()]
+    assert all(c["height"] >= 44 and c["x"] + c["width"] <= page.viewport_size["width"] for c in cards)
+    look("Library manager").click()
+    assert look("Library manager").get_attribute("aria-pressed") == "true"
+    assert "hidden" in box.locator("#set-shown-home summary").inner_text() and "All showing" in box.locator("#set-shown-library summary").inner_text()
+    assert page.evaluate("localStorage.getItem('codetta-columns')") == "year,genre,bitrate"
+    page.locator(".toast-act", has_text="Undo").click()
+    assert look("Everything").get_attribute("aria-pressed") == "true" and page.evaluate("localStorage.getItem('codetta-columns')") is None
+    look("Player").click()
+    lib = box.locator("#set-shown-library")
+    lib.locator("summary").click()
+    page.wait_for_timeout(300)
+    shot(page, "looks-library")
+    lib.locator("label.set-row", has_text="File names").click()  # by hand now: no look is on
+    assert box.locator(".look-card[aria-pressed=true]").count() == 0
+    assert box.evaluate("(b) => b.scrollWidth <= b.clientWidth + 1")
+    page.evaluate(SHOWN_RESET)
+
+
+def test_home_in_your_own_order(page):
+    """Home's parts: switched off, moved with the grip (dragged, or the arrow keys) in Settings, or from the menu of a part's title."""
+    page.evaluate(SHOWN_RESET)
+    page.evaluate("location.hash = '#yours'")
+    parts = lambda: page.evaluate("[...document.querySelectorAll('#folders > [data-part]')].map((x) => x.dataset.part)")
+    page.locator("#folders [data-part=songs]").wait_for()
+    usual = parts()
+    assert usual[0] == "quick" and usual.index("albums") < usual.index("songs")
+    page.evaluate(SHOWN_PAGE)
+    home = page.locator("#set-shown-home")
+    home.locator("summary").click()
+    page.wait_for_timeout(400)
+    shot(page, "home-parts")
+    home.locator("label.set-row", has=page.get_by_text("Genres", exact=True)).click()
+    assert "genres" not in parts() and "1 hidden" in home.locator("summary").inner_text()
+    grip = home.locator(".part-row[data-id=songs] .part-grip")
+    grip.focus()
+    page.keyboard.press("ArrowUp")
+    assert parts().index("songs") < parts().index("albums")
+    box = grip.bounding_box()
+    assert box["width"] >= 44 and box["height"] >= 44
+    rows = lambda: page.evaluate("[...document.querySelectorAll('.part-row')].map((x) => x.dataset.id)")
+    grip.scroll_into_view_if_needed()
+    box, high = grip.bounding_box(), home.locator(".part-row").first.bounding_box()["height"]
+    x, y = box["x"] + 22, box["y"] + 22
+    before = rows()
+    page.mouse.move(x, y)
+    page.mouse.down()
+    for i in range(1, 9):
+        page.mouse.move(x, y + high * i / 4)
+    page.mouse.up()
+    assert rows().index("songs") == before.index("songs") + 2 and rows() != before
+    assert parts().index("songs") > parts().index("albums") and page.locator(".part-row.dragging").count() == 0
+    close_settings(page)
+    page.wait_for_timeout(700)
+    # From Home itself: a title's own menu.
+    title = page.locator("#folders [data-part=albums] h2")
+    title.evaluate("(r) => { r.scrollIntoView({ block: 'center' }); const b = r.getBoundingClientRect(); r.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: b.left + 10, clientY: b.top + 10 })); }")
+    menu = page.locator(".ctx-menu")
+    menu.get_by_text("Hide from Home").wait_for()
+    page.wait_for_timeout(900)
+    shot(page, "home-title-menu")
+    menu.get_by_text("Hide from Home").click()
+    page.locator(".toast-act", has_text="Undo").wait_for()
+    assert "albums" not in parts()
+    page.locator(".toast-act", has_text="Undo").click()
+    assert "albums" in parts()
+    page.evaluate("async () => { const m = await import(new URL('js/shown.js', document.querySelector('script[type=module]').src).href); for (const [id] of m.HOME_PARTS) m.setShows(`home:${id}`, false); }")
+    page.locator(".home-arrange .hint").wait_for()  # nothing left: it says so, with the way back
+    page.locator(".home-arrange button").click()
+    page.locator("#set-shown-home[open]").wait_for()
+    page.evaluate(SHOWN_RESET)
+    assert parts() == usual
+
+
+def test_the_sidebar_and_the_player_with_less_in_them(page):
+    """Places and buttons switched off are gone, the ones you need stay, and columns come where there's room."""
+    page.evaluate(SHOWN_RESET)
+    put = "async ([what, on]) => { const m = await import(new URL('js/shown.js', document.querySelector('script[type=module]').src).href); for (const x of what) m.setShows(x, on); }"
+    page.evaluate("location.hash = '#yours/songs'")
+    page.locator(".track-row[data-path]").first.wait_for()
+    page.evaluate(put, [["side:genres", "side:inbox", "player:format", "player:sleep", "player:autoplay", "player:heart", "player:lyrics", "player:learn", "library:health"], False])
+    assert page.locator("[data-place=genres]:visible, [data-place=inbox]:visible").count() == 0
+    assert page.locator(".np-fmt:visible, .np-sleep:visible, .np-auto:visible, .np-heart:visible").count() == 0
+    if page.layout.startswith("desktop"):
+        assert all(page.locator(f".side-nav [data-place={x}]").is_visible() for x in ("home", "library", "albums")) and page.locator("[data-place=settings]").is_visible()
+    page.locator(".np-info").click()
+    page.locator("#player-dialog[open] .ps-play").wait_for()
+    page.wait_for_timeout(900)
+    shot(page, "player-less")
+    assert page.locator(".ps-fmt:visible, .ps-sleep:visible, .ps-heart:visible, .ps-learn:visible, .ps-lyricline:visible").count() == 0
+    play, seek = page.locator(".ps-play").bounding_box(), page.locator(".ps-controls").bounding_box()
+    assert abs(play["x"] + play["width"] / 2 - seek["x"] - seek["width"] / 2) <= 2  # Play is still in the middle
+    page.evaluate("() => { const d = document.querySelector('#player-dialog'); d.dispatchEvent(new Event('cancel')); d.close(); }")
+    page.evaluate(put, [["column:year", "column:genre", "column:bitrate", "column:changed"], True])
+    page.wait_for_timeout(300)
+    wide = page.evaluate("innerWidth > 1180")
+    assert (page.locator(".track-row.head .col-extra:visible").count() == 4) == wide
+    if wide:
+        head, row = (page.locator(f".track-row{x} .col-bitrate").first.bounding_box() for x in (".head", "[data-path]"))
+        assert abs(head["x"] - row["x"]) < 1 and "kbps" in page.locator(".track-row[data-path] .col-bitrate").first.inner_text()
+        shot(page, "columns")
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    page.evaluate(SHOWN_RESET)
 
 
 def test_a_browser_that_cant_play_dolby_says_so(page):

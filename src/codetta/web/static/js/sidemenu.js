@@ -3,6 +3,7 @@
 // or a long press on a phone. The sidebar itself is drawn by desk.js, Home by yours.js.
 // Part of Codetta's page; app.js is the entry point (see the note at its top).
 
+import { HOME_PARTS, homeOrder, setHomeOrder, setShows } from "./shown.js";
 import { $, ask, h, icon, reducedMotion, replay } from "./dom.js";
 import { api } from "./api.js";
 import { TILE, els, isListener, plural, state, toast } from "./state.js";
@@ -563,11 +564,43 @@ export function sideTarget(el) {
     if (side.picked?.has(r.key)) return { player: true, items: pickedItems };
     return { player: true, items: () => listItems(r, at) };
   }
-  if (el.closest(".side-head-row, .yours-pl-head h2")) return side.picked ? null : { player: true, items: headItems };
+  const part = el.closest("[data-part] :is(.yours-sec-head, .yours-pl-head) h2")?.closest("[data-part]").dataset.part;
+  if (el.closest(".side-head-row, .yours-pl-head h2")) return side.picked ? null : { player: true, items: () => [...headItems(), ...part ? ["-", ...partItems(part)] : []] };
   const place = quickActions() ? el.closest("[data-place]")?.dataset.place : null;
   const items = place && PLACE_ITEMS[place]?.().filter(Boolean);
-  return items?.length ? { player: true, items: () => items } : null;
+  const arrange = part ? partItems(part) : items && el.closest(".side-nav") && SIDE_PLACES.some(([id]) => id === place) ? placeItems(place) : [];
+  const all = items?.length && arrange.length ? [...items, "-", ...arrange] : items?.length ? items : arrange;
+  return all.length ? { player: true, items: () => all } : null;
 }
+
+// ---- Arranging Home and the sidebar from where you see them (all of it is in Settings → What you see too) ----
+
+/** Hide a part or a place, and say how to get it back. */
+function hide(what, name) {
+  setShows(what, false);
+  toast(tr("{name} is hidden. Settings → What you see brings it back.", { name: tr(name) }), "success", { label: "Undo", run: () => setShows(what, true) });
+}
+
+function partItems(id) {
+  const shown = [...document.querySelectorAll("#folders > [data-part]")].map((x) => x.dataset.part), at = shown.indexOf(id);
+  const beside = (other, after) => {
+    const order = homeOrder().filter((x) => x !== id);
+    order.splice(order.indexOf(other) + (after ? 1 : 0), 0, id);
+    setHomeOrder(order);
+  };
+  return [
+    at > 0 ? { icon: "up", label: "Move up", run: () => beside(shown[at - 1], false) } : null,
+    at >= 0 && at < shown.length - 1 ? { icon: "down", label: "Move down", run: () => beside(shown[at + 1], true) } : null,
+    { icon: "eyeoff", label: "Hide from Home", run: () => hide(`home:${id}`, HOME_PARTS.find(([x]) => x === id)[1]) },
+    { icon: "eye", label: "Arrange Home…", run: () => openSettings("shown", "set-shown-home") },
+  ].filter(Boolean);
+}
+const placeItems = (id) => [{ icon: "eyeoff", label: "Hide from the sidebar", run: () => hide(`side:${id}`, SIDE_PLACES.find(([x]) => x === id)[1]) },
+  { icon: "eye", label: "Choose places…", run: () => openSettings("shown", "set-shown-side") }];
+
+/** The places that can go. Home, Library and Settings always stay. */
+export const SIDE_PLACES = [["albums", "Albums"], ["artists", "Artists"], ["songs", "Songs"], ["genres", "Genres"], ["starred", "Favourites"], ["stats", "Stats"],
+  ["inbox", "Inbox"], ["activity", "Activity"]];
 
 /** Make sure the list ``key`` is known here, for its menu on its own page (on a phone nothing may have drawn the lists yet). */
 export async function readyLists(key) {

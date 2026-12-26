@@ -20,12 +20,16 @@ from codetta.core.atomicwrite import atomic_write
 SYNCED = frozenset({
     "codetta-theme", "codetta-black", "codetta-lang", "codetta-folder-view", "codetta-layout", "codetta-yours-menu", "codetta-az",
     "codetta-advanced", "codetta-console-look", "codetta-album-bg", "codetta-player-bg", "codetta-mark-heart", "codetta-mark-star", "codetta-mark-badge", "codetta-lyrics-found", "codetta-lyrics-save", "codetta-motion", "codetta-autoplay", "codetta-autoplay-mode",
-    "codetta-smart-shuffle", "codetta-quality-badges", "codetta-show-surround", "codetta-show-ratings", "codetta-show-tags", "codetta-show-filenames", "codetta-show-formats", "codetta-festive", "codetta-festive-snow", "codetta-festive-bank",
+    "codetta-smart-shuffle", "codetta-quality-badges", "codetta-show-surround", "codetta-show-ratings", "codetta-show-tags", "codetta-show-filenames", "codetta-show-formats",
+    "codetta-home-off", "codetta-home-order", "codetta-side-off", "codetta-player-off", "codetta-library-off", "codetta-columns",
+    "codetta-festive", "codetta-festive-snow", "codetta-festive-bank",
     "codetta-stats-period", "codetta-yours-played",
     "codetta-missing-off", "codetta-missing-show", "codetta-acoustid-notice", "codetta-heard-card", "codetta-side-sort", "codetta-quick-actions", "codetta-sort-albums", "codetta-sort-songs", "codetta-sort-genrealbums",
     "codetta-links", "codetta-link-musicbrainz", "codetta-link-listenbrainz", "codetta-link-rym", "codetta-link-aoty", "codetta-link-discogs",
 })
 MAX_VALUE = 64
+LISTS = {"codetta-home-off", "codetta-home-order", "codetta-side-off", "codetta-player-off", "codetta-library-off", "codetta-columns"}
+MAX_LIST = 200  # several short words with commas between: which parts of the page are off, and Home's order
 _VALUE = re.compile(r"^[\w .:,+-]*$")  # short words and numbers: these are choices, never text
 # Your profiles on other sites (js/profilelinks.js): an https address on that site, or "" for none.
 LINK_HOSTS = {"codetta-link-musicbrainz": "musicbrainz.org", "codetta-link-listenbrainz": "listenbrainz.org",
@@ -36,7 +40,7 @@ MAX_LINK = 300
 def _fits(name: str, value: str) -> bool:
     host = LINK_HOSTS.get(name)
     if host is None:
-        return len(value) <= MAX_VALUE and bool(_VALUE.match(value))
+        return len(value) <= (MAX_LIST if name in LISTS else MAX_VALUE) and bool(_VALUE.match(value))
     return value == "" or (len(value) <= MAX_LINK and re.fullmatch(
         rf"https://(?:[a-z0-9-]+\.)*{re.escape(host)}(?:[/?#][!-~]*)?", value) is not None)
 

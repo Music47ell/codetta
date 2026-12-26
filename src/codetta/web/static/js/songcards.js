@@ -14,6 +14,7 @@ import { artUrlFor } from "./editor.js";
 import { artistAvatar } from "./artists.js";
 import { aboutOf } from "./artistpage.js";
 import { playHere } from "./player.js";
+import { shows } from "./shown.js";
 
 const ROLE = { artist: "Artist", composer: "Composer", writer: "Writer", lyricist: "Lyricist", producer: "Producer", arranger: "Arranger", conductor: "Conductor",
   remixer: "Remixer", mixer: "Mixer", djmixer: "DJ mixer", engineer: "Engineer" };
@@ -201,6 +202,11 @@ export function setupSongCards(host, body) {
 /** Learn more for the song that's playing. The last song's stay until this one's are here, so nothing jumps. */
 export async function showSongCards(t) {
   scrolled();
+  if (!shows("player:learn")) { // switched off (Settings → What you see): nothing asked for either
+    if (sc.path) { sc.path = null; sc.later = []; setKids(sc.host, null); }
+    $("#player-dialog").classList.remove("has-cards");
+    return;
+  }
   if (sc.path === t.path) return;
   sc.path = t.path;
   const d = await creditsOf(t.path);
