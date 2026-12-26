@@ -6,9 +6,9 @@ same play history as the rest of Stats (core/stats.py), so nothing extra is kept
 from __future__ import annotations
 
 from collections import Counter
-from datetime import date, timedelta
+from datetime import timedelta
 
-from codetta.core.stats import DAY, PERIODS, SongInfo, day_start, local
+from codetta.core.stats import DAY, PERIODS, SongInfo, _day, day_start, local
 
 SHOWN = 6
 SONG_STEPS = {10: 0, 25: 1, 50: 3, 100: 4}  # plays -> how much it says (then every hundred)
@@ -24,8 +24,10 @@ FULL_ALBUM = 4  # songs, for hearing all of it to be something
 
 def _step(n: int, steps: dict[int, int]) -> int | None:
     """How much reaching ``n`` says, or None when it's no milestone."""
-    top = max(steps)
-    return steps.get(n) if n <= top else (steps[top] if n % top == 0 else None)
+    if (found := steps.get(n)) is not None:
+        return found
+    top = next(reversed(steps))  # the last is the biggest
+    return steps[top] if n > top and n % top == 0 else None
 
 
 def moments(history: list[tuple[str, float, str]], songs: dict[str, SongInfo], now: float, period: str = "month",
@@ -59,7 +61,8 @@ def moments(history: list[tuple[str, float, str]], songs: dict[str, SongInfo], n
     artist_last: dict[str, float] = {}
     album_heard: Counter = Counter()
     total = run = busiest = today_plays = 0
-    today: date | None = None
+    today: int | None = None  # days since 1970: years of plays go by much faster than with a date for each
+    names: dict[str, list[tuple[str, str]]] = {}  # a song's artists and their search forms, worked out once
     start = history[0][1] if history else 0.0
 
     def day_done(at: float) -> None:
@@ -73,10 +76,10 @@ def moments(history: list[tuple[str, float, str]], songs: dict[str, SongInfo], n
     for path, at, _ in history:
         if at > now:
             break
-        d = local(at, tz).date()
+        d = _day(at, tz)
         if d != today:
             day_done(last_at)
-            run = run + 1 if today and d - today == timedelta(days=1) else 1
+            run = run + 1 if today is not None and d - today == 1 else 1
             today, today_plays = d, 0
             if (w := STREAK_STEPS.get(run)) is not None:
                 add("streak", "", at, w, n=run)
@@ -95,19 +98,17 @@ def moments(history: list[tuple[str, float, str]], songs: dict[str, SongInfo], n
             album_heard[info.album_id] += 1
             if album_heard[info.album_id] == album_songs[info.album_id] >= FULL_ALBUM:
                 add("album", info.album_id, at, 2, id=info.album_id, name=info.album, artist=info.album_artist, cover=cover(info, path))
-        for name in info.artists:
-            if name == "Unknown artist":
-                continue
-            k = sfold(name)
-            who = {"name": name, "folder": folders.get(k)}
-            artist_plays[k] += 1
-            if artist_plays[k] == 1:
+        if path not in names:
+            names[path] = [(name, sfold(name)) for name in info.artists if name != "Unknown artist"]
+        for name, k in names[path]:
+            n = artist_plays[k] = artist_plays[k] + 1
+            if n == 1:
                 if at - start >= SETTLED:
-                    add("first", k, at, 1, **who)
-            elif artist_plays[k] > KNOWN and at - artist_last[k] >= AWAY:
-                add("back", k, at, 3, days=int((at - artist_last[k]) // DAY), **who)
-            if (w := _step(artist_plays[k], ARTIST_STEPS)) is not None:
-                add("artist", k, at, w, n=artist_plays[k], **who)
+                    add("first", k, at, 1, name=name, folder=folders.get(k))
+            elif n > KNOWN and at - artist_last[k] >= AWAY:
+                add("back", k, at, 3, days=int((at - artist_last[k]) // DAY), name=name, folder=folders.get(k))
+            if (w := _step(n, ARTIST_STEPS)) is not None:
+                add("artist", k, at, w, n=n, name=name, folder=folders.get(k))
             artist_last[k] = at
     day_done(last_at)
 
