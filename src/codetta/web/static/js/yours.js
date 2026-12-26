@@ -7,7 +7,7 @@ import { $, ask, dragScroll, drawInBatches, fitCover, h, icon, lookingFor, ownSh
 import { openCoverView } from "./coverview.js";
 import { animate, animateLater } from "./motion.js";
 import { api } from "./api.js";
-import { TILE, els, first, fmtDuration, plural, state, toast } from "./state.js";
+import { TILE, els, first, fmtDuration, fmtMinutes, plural, state, toast } from "./state.js";
 import { albumStars } from "./ratings.js";
 import { SEARCH, YOURS, fold, folderCache, hashFor, loadFolder, navigate, visibleTracks } from "./browse.js";
 import { isPhone, openToolsMenu, popMenu, renderFolderHead, renderFolders, renderTracks } from "./tools.js";
@@ -254,7 +254,7 @@ function albumHead(f) {
         a.folder != null ? heartButton("album", a.folder, a.name, { cls: "in-title" }) : null), // the same favourite as on its Library page
       h("p", { class: "yours-album-artist", dir: "auto", translate: "no" },
         a.artist ? artistButton(a.artist, albumCredits(a.artist, f.tracks), { pictures: true, faces: albumCredits(a.artist, f.tracks).slice(1), plain: true }) : ""),
-      h("p", { class: "yours-album-meta" }, [(facts.date && longDate(facts.date)) || a.year, plural(a.songs, "song"), mins ? `${mins} min` : ""].filter(Boolean).join("\u00a0· "),
+      h("p", { class: "yours-album-meta" }, [(facts.date && longDate(facts.date)) || a.year, plural(a.songs, "song"), mins ? fmtMinutes(mins) : ""].filter(Boolean).join("\u00a0· "),
         phone ? null : from, qualityBadge(a.quality, { album: true })),
       phone ? from : null,
       phone ? albumTags(a) : h("div", { class: "yours-album-facts" }, albumTags(a), albumStars(a, f.yours.rating, f.yours.household)),
@@ -479,7 +479,7 @@ function mixHead(f) {
       h("p", { class: "yours-mix-note" }, mixNote(m)),
       h("p", { class: "yours-album-meta" }, f.yours.total > f.tracks.length // a smart playlist of tens of thousands: the page has the first part
         ? tr("The first {shown} of {songs}", { shown: f.tracks.length.toLocaleString(), songs: plural(f.yours.total, "song") })
-        : [plural(f.tracks.length, "song"), mins ? `${mins} min` : ""].filter(Boolean).join("\u00a0· ")),
+        : [plural(f.tracks.length, "song"), mins ? fmtMinutes(mins) : ""].filter(Boolean).join("\u00a0· ")),
       h("div", { class: "yours-album-actions" },
         h("button", { class: "btn primary", type: "button", disabled: !f.tracks.length, onclick: () => playAll(f.tracks) }, icon("play"), "Play"),
         h("button", { class: "btn", type: "button", disabled: f.tracks.length < 2, onclick: () => playAll(f.tracks, true) }, icon("shuffle"), "Shuffle"),

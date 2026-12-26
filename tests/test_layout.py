@@ -426,6 +426,16 @@ def test_wrapped_fills_the_screen_and_every_card_keeps_its_buttons_in_reach(page
     assert not page.locator("#wrapped-dialog").evaluate("(d) => d.open")
 
 
+def test_long_music_is_told_in_hours_and_minutes(page):
+    """99 minutes is "1 hr 39 min", and a whole hour has no "0 min" after it."""
+    said = page.evaluate("""async () => {
+      const app = document.querySelector('script[type=module]');
+      const { fmtMinutes, runtime } = await import(new URL('js/state.js', app.src));
+      return [...[0, 45, 59.4, 59.6, 60, 99, 120, 754].map(fmtMinutes), runtime([{ duration: 3000 }, { duration: 2940 }])];
+    }""")
+    assert said == ["0 min", "45 min", "59 min", "1 hr", "1 hr", "1 hr 39 min", "2 hr", "12 hr 34 min", ", 1 hr 39 min"]
+
+
 def test_the_sleep_timer_opens_in_reach_and_shows_the_time_left(page):
     """The moon button (the desktop bar, or the big player on a touch screen) opens its menu clear of
     everything, and once set it shows the time left without pushing the player's controls out of reach."""

@@ -5,7 +5,7 @@
 
 import { ask, h, icon, setKids } from "./dom.js";
 import { api } from "./api.js";
-import { TILE, plural, state, toast } from "./state.js";
+import { TILE, fmtMinutes, plural, state, toast } from "./state.js";
 import { canvasToBlob, decodeImage } from "./account.js";
 import { playAll } from "./player.js";
 import { popMenu } from "./tools.js";
@@ -35,8 +35,7 @@ export function updated(at) {
 
 export function lengthOf(tracks) {
   const mins = Math.round(tracks.reduce((n, t) => n + (t.duration || 0), 0) / 60);
-  if (!mins) return "";
-  return mins < 60 ? tr("{n} min", { n: mins }) : tr("{h} hr {m} min", { h: Math.floor(mins / 60), m: mins % 60 });
+  return mins ? fmtMinutes(mins) : "";
 }
 
 /** The top of the page. */

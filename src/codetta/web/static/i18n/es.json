@@ -408,7 +408,6 @@
   ", first released {first}": ", publicado por primera vez en {first}",
   ", then restart Codetta.": " y reinicia Codetta.",
   ", {organized} placed with your folder pattern": ", {organized} colocados con tu patrón de carpetas",
-  ", {x} min": ", {x} min",
   "1 album isn't matched on MusicBrainz yet (Find in MusicBrainz on an album does it).": "1 álbum aún no tiene coincidencia en MusicBrainz (Buscar en MusicBrainz en un álbum lo hace).",
   "1 album of {albums} would get a cover file": "1 álbum de {albums} recibiría un archivo de portada",
   "1 album tag differs:": "1 etiqueta de álbum es distinta:",
@@ -3058,10 +3057,8 @@
   "{found} of {x} found": "{found} de {x} encontradas",
   "{heard} of your {x} are on it": "{heard} de tus {x} están en él",
   "{held} tags you changed since are kept as they are.": "Se mantienen {held} etiquetas que cambiaste desde entonces.",
-  "{hrs} h {x} min": "{hrs} h {x} min",
   "{huge} files are over 2 GB, the most one file can be, so they were skipped.": "{huge} archivos superan los 2 GB, el máximo para un archivo, así que se omitieron.",
   "{left}px {top}px": "{left}px {top}px",
-  "{mins} min": "{mins} min",
   "{minutes} min": "{minutes} min",
   "{missing} songs aren't in your library": "{missing} canciones no están en tu biblioteca",
   "{name} connected": "{name} conectado",
@@ -3414,8 +3411,6 @@
   "Custom Mix {n}": "Mezcla personal {n}",
   "Edit “{x}”": "Editar «{x}»",
   "You have three mixes of your own already. Edit or delete one to make another.": "Ya tienes tres mezclas propias. Edita o borra una para crear otra.",
-  "{h} h {m} min": "{h} h {m} min",
-  "{m} min": "{m} min",
   "Standard": "Normal",
   "Mostly what you love and play most, with songs you haven't played mixed in.": "Sobre todo lo que te gusta y más escuchas, con canciones que no has escuchado entre medias.",
   "Just the songs you've hearted. Easy to start with.": "Solo las canciones que has marcado con un corazón. Fácil para empezar.",
@@ -4697,6 +4692,7 @@
   "Make a copy": "Hacer una copia",
   "Made a copy. This is it.": "Copia hecha. Es esta.",
   "Tags of these songs": "Etiquetas de estas canciones",
-  "More for this playlist": "Más para esta lista"
+  "More for this playlist": "Más para esta lista",
+  "{h} hr": "{h} h"
  }
 }
