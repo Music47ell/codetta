@@ -358,6 +358,58 @@ def test_mixes_in_your_music_and_their_settings(client):  # noqa: F811
     assert client.get("/api/yours").json()["mixes"] == []
 
 
+def settle(client, count):  # noqa: F811
+    """Wait until the catalogue (looked at every few seconds) has followed the index."""
+    import time
+    cache = client.app.state.music_catalog
+    cache.every = 0
+    end = time.time() + 10
+    while len(cache.get().songs) != count or cache._building:
+        assert time.time() < end, "the catalogue never followed"
+        time.sleep(0.02)
+
+
+def mix_paths(client, mix):  # noqa: F811
+    r = client.get("/api/yours", params={"view": "mix", "album": mix})
+    return [t["path"] for t in r.json()["tracks"]] if r.status_code == 200 else []
+
+
+def test_mixes_made_while_the_library_was_still_being_read_are_made_again(client):  # noqa: F811
+    """After an update that reads the library again, Home opened too soon kept the short mixes all day."""
+    index = client.app.state.index
+    client.put("/api/mixes/custom/1", json={})
+    rows = {p: v for p, v in index.stored([p for p, _ in index.all_tracks()]).items()}
+    late = sorted(rows)[1:]
+    index._ready = False
+    index._remove(late)
+    settle(client, 1)
+    assert len(mix_paths(client, "custom-1")) == 1
+    index._store([(p, m, s, t) for p, (m, s, t) in rows.items() if p in late])
+    index._ready = True
+    settle(client, 3)
+    assert len(mix_paths(client, "custom-1")) == 3
+
+
+def test_a_song_that_moves_stays_in_todays_mixes(client, tmp_path):  # noqa: F811
+    client.put("/api/mixes/custom/1", json={})
+    before = mix_paths(client, "custom-1")
+    folder = before[0].rsplit("/", 1)[0]
+    (tmp_path / "music" / "Elsewhere").mkdir()
+    moved = client.post("/api/files/move", json={"paths": [before[0]], "to": "Elsewhere"})
+    assert moved.status_code == 200 and moved.json()["moved"] == 1, moved.text
+    client.get("/api/search", params={"q": "x"})
+    settle(client, 3)
+    now = f"Elsewhere{before[0][len(folder):]}"
+    import time
+    end = time.time() + 10
+    while now not in client.app.state.index.stored([now]) and time.time() < end:
+        time.sleep(0.02)
+    time.sleep(0.2)
+    client.app.state.music_catalog.get()
+    time.sleep(0.3)
+    assert sorted(mix_paths(client, "custom-1")) == sorted([now, *before[1:]])
+
+
 def test_mixes_are_read_only_playlists_in_music_apps(client):  # noqa: F811
     pw = turn_on(client)
     lists = j(client, "getPlaylists", pw)["playlists"]["playlist"]

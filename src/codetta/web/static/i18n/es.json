@@ -4819,6 +4819,8 @@
   "From Genius, copy the words and paste them above.": "En Genius, copia la letra y pégala arriba.",
   "Look on LRCLIB for the songs here that have no lyrics, or none in time with the music": "Busca en LRCLIB las canciones de aquí sin letra, o sin letra sincronizada",
   "The track's artist, title, album and length, when you press Find lyrics (for one song, an album or the whole library), or open the lyrics of a playing song that has none in its file.": "El artista, el título, el álbum y la duración de la pista, cuando pulsas Buscar letra (para una canción, un álbum o toda la biblioteca) o abres la letra de una canción que no la tiene en su archivo.",
-  "Codetta isn't answering": "Codetta no responde"
+  "Codetta isn't answering": "Codetta no responde",
+  "{h} hr {m} min": "{h} h {m} min",
+  "Couldn't refresh this page, so it's shown as it was. Check your connection.": "No se pudo actualizar esta página, así que se muestra como estaba. Revisa tu conexión."
  }
 }

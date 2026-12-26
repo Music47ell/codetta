@@ -105,14 +105,14 @@ def register(app, shared) -> None:
             cat = shared.music_catalog.get()
         except Exception:  # noqa: BLE001 - no catalogue yet
             return {"genres": []}
-        if genre_cache["cat"] is not cat:
+        if genre_cache["cat"] is not cat.key:
             spellings: dict[str, Counter] = {}
             for a in cat.albums.values():
                 for g in a.genres:
                     if g.strip():
                         spellings.setdefault(genre_key(g), Counter())[g.strip()] += 1
             ranked = sorted(spellings.values(), key=lambda c: -sum(c.values()))
-            genre_cache.update(cat=cat, names=[c.most_common(1)[0][0] for c in ranked])
+            genre_cache.update(cat=cat.key, names=[c.most_common(1)[0][0] for c in ranked])
         return {"genres": genre_cache["names"]}
 
     @app.get("/api/search/lyrics")

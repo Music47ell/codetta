@@ -4108,6 +4108,59 @@ def test_the_library_album_page_keeps_its_tools_in_one_row(page):
     item.click()
     page.get_by_text("These songs are one album already").wait_for()
     shot(page, "keep-as-one")
+
+
+def test_a_page_stays_when_only_its_refresh_fails(page):
+    """Opening a page you've been to shows it straight away and asks for it again. When that went wrong (a
+    phone between two networks, a server restarting) the good page was wiped for an error."""
+    rows = page.locator(".track-row:not(.head)")
+    count, album = rows.count(), page.evaluate("location.hash")
+    page.evaluate("location.hash = '#/'")
+    page.wait_for_function("(n) => document.querySelectorAll('.track-row:not(.head)').length !== n", arg=count)
+    asked, this = [], "**/api/browse?path=Northern*"  # (the page looks ahead at other folders by itself)
+
+    def broken(route):
+        asked.append(route.request.url)
+        route.abort() if len(asked) == 1 else route.fulfill(status=503, body="")
+    page.route(this, broken)
+    for turn in (1, 2):  # no answer at all, then a server that isn't ready
+        page.evaluate("(to) => { location.hash = to; }", album)
+        page.wait_for_function("(n) => document.querySelectorAll('.toast.error').length >= n", arg=turn)
+        assert len(asked) == turn and rows.count() == count and page.locator(".empty-back").count() == 0
+        if turn == 1:
+            page.unroute(this)
+            page.evaluate("location.hash = '#/'")
+            page.wait_for_function("(n) => document.querySelectorAll('.track-row:not(.head)').length !== n", arg=count)
+            page.wait_for_timeout(1700)  # (an answer is shared for a moment by whoever asks next)
+            page.route(this, broken)
+    # A folder that's really gone still says so.
+    page.unroute(this)
+    page.evaluate("location.hash = '#/'")
+    page.wait_for_function("(n) => document.querySelectorAll('.track-row:not(.head)').length !== n", arg=count)
+    page.wait_for_timeout(1700)
+    page.route(this, lambda route: route.fulfill(status=404, json={"detail": "No such folder"}))
+    page.evaluate("(to) => { location.hash = to; }", album)
+    page.locator(".empty-back").wait_for()
+
+
+def test_every_window_blurs_the_page_the_same(page):
+    """One light blur behind all of them, notifications and the account panel too, made by blurring the page:
+    a blurred backdrop is worked out again for every frame that scrolls over it (#15)."""
+    blur = "() => getComputedStyle(document.querySelector('.app')).filter"
+    page.add_style_tag(content=".app { transition: none !important; }")
+    assert page.evaluate(blur) == "none"
+    page.evaluate("""async () => { const at = document.querySelector('script[type=module]').src;
+      (await import(new URL('js/coverview.js', at).href)).openCoverView('/api/art?path=x', { title: 'x' }); }""")
+    page.evaluate("() => document.querySelectorAll('dialog[open]').forEach((d) => d.close())")
+    seen = page.evaluate("""() => [...document.querySelectorAll('dialog')].map((d) => { d.showModal();
+      const got = [d.id || d.className, getComputedStyle(document.querySelector('.app')).filter, getComputedStyle(d, '::backdrop').backdropFilter || 'none'];
+      d.close(); return got; })""")
+    assert len(seen) > 20
+    for name, behind, backdrop in seen:
+        assert (behind, backdrop) == ("none" if name == "player-dialog" else "blur(3px)", "none"), name
+    page.evaluate("document.querySelector('#notif-btn').click()")
+    page.locator("#notif-panel").wait_for()
+    assert page.evaluate(blur) == "blur(3px)"
     page.keyboard.press("Escape")
 
 

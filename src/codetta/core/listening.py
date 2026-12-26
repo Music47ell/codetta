@@ -218,6 +218,11 @@ class Listening:
         with self._lock:
             return {p: (n, last) for p, n, last in self.db.execute("SELECT path, COUNT(*), MAX(at) FROM plays GROUP BY path")}
 
+    def count_history(self, since: float, until: float) -> int:
+        """How many plays there are from ``since`` up to ``until``, without reading them."""
+        with self._lock:
+            return self.db.execute("SELECT COUNT(*) FROM plays WHERE at >= ? AND at <= ?", (since, until)).fetchone()[0]
+
     def add_history(self, plays: Iterable[tuple[str, float]], client: str, same: float = 900) -> int:
         """Past plays from elsewhere (an import), into the history only: the all-time counts stay as
         they are. A play within ``same`` seconds of one already there for that song is that play, and
