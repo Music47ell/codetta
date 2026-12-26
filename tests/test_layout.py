@@ -147,10 +147,15 @@ def page(request, browser, server):
     # Play the first song, and let the bar finish arriving. The page settles first (its covers and
     # lookups loaded): the first page of a browser just started on a slow CI machine (WebKit, mostly)
     # can still be laying out the album when the click comes, and a click waits for a still button.
-    try:
-        pg.wait_for_load_state("networkidle", timeout=20000)
-    except sync_api.TimeoutError:
-        pytest.fail(f"the page never settled; still waiting for {list(waiting.values()) or 'nothing'}")
+    # Counted here, not with "networkidle": WebKit now and then never reports the page itself as finished,
+    # though it is (its scripts, which wait for all of it, have drawn the songs).
+    quiet, end = 0, time.time() + 20
+    while quiet < 5:
+        left = [url for r, url in waiting.items() if not r.is_navigation_request()]
+        quiet = 0 if left else quiet + 1
+        if time.time() > end:
+            pytest.fail(f"the page never settled; still waiting for {left}")
+        pg.wait_for_timeout(100)
     pg.locator(".track-row:not(.head) .play-btn").first.click(timeout=20000)
     pg.locator(".now-playing:not([hidden])").wait_for()
     pg.wait_for_timeout(900)
