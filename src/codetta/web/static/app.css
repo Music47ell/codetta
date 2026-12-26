@@ -6995,7 +6995,6 @@ html[data-off~="library:match"] #care-slot { display: none !important; }
   .look-card { flex-direction: row; align-items: center; gap: 14px; padding: 12px 44px 12px 14px; min-height: 60px; }
   .look-card > svg { top: 50%; margin-top: -10px; }
 }
-#set-shown > .set-lead { margin: 2px 2px 6px; }
 .see-fold > summary { display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 8px 0; cursor: pointer; list-style: none; }
 .see-fold > summary::-webkit-details-marker { display: none; }
 .see-fold > summary .switch-text { flex: 1; }

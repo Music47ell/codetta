@@ -1137,6 +1137,7 @@ def test_the_households_average_and_the_choice_to_share(page):
     others["yes"] = True
     page.wait_for_timeout(400)
     page.evaluate(settings)
+    page.locator("#set-shown-albums > summary").click()
     row.locator(".set-row").wait_for()
     assert not row.locator("input[role=switch]").is_checked()
     row.evaluate("(e) => e.scrollIntoView({ block: 'center' })")
@@ -2548,7 +2549,7 @@ def test_the_sidebars_menus_order_and_selection(page, server):
         assert names() == ["Alpha", "Bravo", "Charlie"]
         # A place's quick actions, until they're switched off
         page.locator('[data-place="songs"]').click(button="right")
-        assert page.locator(".ctx-menu").get_by_role("menuitem").all_inner_texts() == ["Play all", "Play all shuffled"]
+        assert page.locator(".ctx-menu").get_by_role("menuitem").all_inner_texts() == ["Play all", "Play all shuffled", "Hide from the sidebar", "Choose places…"]
         page.wait_for_timeout(100)  # the menu starts listening for keys a moment after it opens
         page.keyboard.press("Escape")
         assert page.locator(".ctx-menu").count() == 0
