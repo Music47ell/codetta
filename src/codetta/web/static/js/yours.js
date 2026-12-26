@@ -491,7 +491,7 @@ function mixHead(f) {
 // ---- Recreate a mix (its page's ⟳): fresh picks now, or its own length and leanings ---------------------
 
 const LENGTHS = [["", "As in Settings"], ["s25", "25 songs"], ["s50", "50 songs"], ["s100", "100 songs"], ["s200", "200 songs"],
-  ["m60", "About 1 hour"], ["m120", "About 2 hours"]];
+  ["m60", "About 1 hour"], ["m120", "About 2 hours"], ["m180", "About 3 hours"]];
 const lengthKey = (l) => (!l ? "" : l.minutes ? `m${l.minutes}` : `s${l.songs}`);
 const lengthOf = (k) => (!k ? null : k[0] === "m" ? { minutes: +k.slice(1) } : { songs: +k.slice(1) });
 
@@ -526,7 +526,9 @@ export function recreateItems(m) {
 
 async function openRecreate(m) {
   const r = m.recreate || {};
-  const len = h("select", { "aria-label": "Length" }, LENGTHS.map(([v, label]) => h("option", { value: v, selected: v === lengthKey(r.length) }, label)));
+  const inSettings = r.settings_length && (LENGTHS.find(([v]) => v === lengthKey(r.settings_length))?.[1] || plural(r.settings_length.songs, "song"));
+  const len = h("select", { "aria-label": "Length" }, LENGTHS.map(([v, label]) => h("option", { value: v, selected: v === lengthKey(r.length) },
+    v || !inSettings ? label : tr("As in Settings ({x})", { x: tr(inSettings) }))));
   const favour = r.favour ? choice("recreate-favour", [["standard", "Standard"], ["more", "More"], ["fewer", "Fewer"]], r.chosen_favour || "standard") : null;
   const lean = r.lean ? choice("recreate-lean", [["week", "This week"], ["recent", "Recent weeks"], ["all", "All time"]], r.chosen_lean || "recent") : null;
   const keep = choice("recreate-keep", [["always", "From now on"], ["today", "Just today"]], r.keep || "always");

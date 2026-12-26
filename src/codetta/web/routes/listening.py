@@ -1287,6 +1287,7 @@ def register(app, shared) -> None:
             saved = (listening.pref("mix_tweaks", {}) or {}).get(m.id) or {}
             out["recreate"] = {"fresh": m.family in mixes_mod.CAN_FRESH, "favour": m.family in mixes_mod.CAN_FAVOUR,
                                "lean": m.family in mixes_mod.CAN_LEAN, "length": saved.get("length"),
+                               "settings_length": mix_settings()["length"],  # what "As in Settings" means now
                                "chosen_favour": saved.get("favour", "standard"), "chosen_lean": saved.get("lean", "recent"),
                                "keep": saved.get("keep", "always"), "changed": bool(saved)}
         return out

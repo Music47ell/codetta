@@ -1308,6 +1308,28 @@ def test_a_playlists_page_is_laid_out_like_an_albums(page):
 
 
 @pytest.mark.parametrize("page", ["phone-app", "phone", "desktop"], indirect=True)
+def test_recreate_says_how_long_settings_makes_a_mix(page):
+    """"As in Settings" names the length it stands for, and picking another one remakes the mix with it."""
+    page.evaluate("location.hash = '#yours/mix/new'")
+    rows = page.locator(".tracks .track-row:not(.head)")
+    rows.first.wait_for()
+    try:
+        page.locator("[aria-label='Recreate']:visible").first.click()
+        page.locator(".tools-menu [role=menuitem]", has_text="Recreate…").click()
+        length = page.locator("dialog[open] .recreate-form select")
+        length.wait_for()
+        assert length.locator("option:checked").text_content() == "As in Settings (50 songs)"
+        page.wait_for_timeout(500)
+        assert covered(length) == "" and covered(page.locator("#confirm-ok")) == ""
+        shot(page, "recreate")
+        length.select_option("m60")
+        with page.expect_response(lambda r: r.url.endswith("/api/mixes/new/recreate")) as got:
+            page.locator("#confirm-ok").click()
+        assert got.value.json()["recreate"]["length"] == {"minutes": 60}
+    finally:
+        page.evaluate("fetch('/api/mixes/new/recreate', { method: 'DELETE' })")
+
+
 def test_a_playlist_is_filled_sorted_and_copied_from_its_own_page(page):
     """An empty playlist starts with Add songs: tap to add, tap again to take it back. Its menu is about the playlist
     (the tag tools are a page further in), opens where there's room, and closes with Escape or when you move on."""

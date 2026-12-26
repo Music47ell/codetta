@@ -150,10 +150,6 @@ class Length:
         songs = d.get("songs")
         return cls(MAX_SONGS if songs == "all" else max(5, min(int(songs or SIZE), MAX_SONGS)))
 
-    def scaled(self, base: int) -> int:
-        """A mix that's usually ``base`` songs long out of ``SIZE``: the same share of this length."""
-        return self.songs if self.minutes else max(5, round(self.songs * base / SIZE))
-
 
 # Recreate a mix (its page's ⟳): per mix, for one person. Fresh picks draw again today; the rest are
 # choices kept from now on or just for today. Each mix uses the ones that mean something for it.
@@ -336,19 +332,16 @@ def build(songs: list[SongInfo], marks: dict[str, Mark], history: list[tuple[str
     rng = lambda key: random.Random(f"{key}:{day}{spun(key)}")  # noqa: E731
     weekly = lambda key: random.Random(f"{key}:{week}{spun(key)}")  # noqa: E731
 
-    def size_of(mid: str, base: int | None = None) -> int:
-        """How many songs mix ``mid`` takes: its own length from Recreate, or Settings' (``base`` of 50)."""
-        own = tw(mid).length
-        if own is not None:
-            return own.songs
-        return length.scaled(base) if base else length.songs
+    def size_of(mid: str) -> int:
+        """How many songs mix ``mid`` takes: its own length from Recreate, or the one in Settings."""
+        return (tw(mid).length or length).songs
     most_played = sorted((p for p, m in marks.items() if m.plays > 0), key=lambda p: (-marks[p].plays, p))
     size = length.songs
     out: list[Mix] = []
 
     if not off.issuperset(TIME_KEYS):
         out += [m for m in _time_of_day(history, most_played, album_of, by_path, tz, rng, now,
-                                        lambda k: size_of(k, 40), lambda k: LEANS.get(tw(k).lean, HALF_LIFE),
+                                        size_of, lambda k: LEANS.get(tw(k).lean, HALF_LIFE),
                                         lambda k: tw(k).spin > 0) if m.id not in off]
 
     if "onrepeat" not in off:
@@ -378,7 +371,7 @@ def build(songs: list[SongInfo], marks: dict[str, Mark], history: list[tuple[str
         if gems:
             gems.sort()
             weekly("gems").shuffle(gems)
-            out.append(_mix("gems", "gems", "Forgotten Gems", NOTES["gems"], "weekly", _spread(gems, album_of, size_of("gems", 40))))
+            out.append(_mix("gems", "gems", "Forgotten Gems", NOTES["gems"], "weekly", _spread(gems, album_of, size_of("gems"))))
 
     plays_of = {p: m.plays for p, m in marks.items()}
     starred = liked(marks)
@@ -569,6 +562,7 @@ def _time_of_day(history, most_played, album_of, by_path, tz, rng, now, size_of,
             plays[b] += 1
     pool = list(most_played[:200])
     rng("time").shuffle(pool)  # each part of the day takes its own slice of your most played (while learning)
+    pool += most_played[200:]  # a long mix goes on down the list
     for i, (key, name, _start_h, _end_h) in enumerate(TIMES):
         size = size_of(key)
         if learning or plays[key] < QUIET_PLAYS:
@@ -583,11 +577,13 @@ def _time_of_day(history, most_played, album_of, by_path, tz, rng, now, size_of,
                 ranked = head + ranked[len(head):]
             paths = _spread(ranked, album_of, size)
             desc = KNOWN[key]
-            if len(paths) < min(20, size):  # a quiet part of the day: more by the artists you play then
+            if len(paths) < size:  # fewer songs than the mix is long: more by the artists you play then
+                few = len(paths) < min(20, size)
                 artists = {by_path[p].artist_key for p in paths}
                 more = [p for p in most_played if p not in paths and by_path[p].artist_key in artists]
-                paths = _spread(paths + more, album_of, max(size * 3 // 4, len(paths)))
-                desc = f"{KNOWN[key]} {FEW}"
+                paths = _spread(paths + more, album_of, size)
+                if few:  # a quiet part of the day: the page says so
+                    desc = f"{KNOWN[key]} {FEW}"
         if paths:
             out.append(Mix(key, "time", name, _describe(desc, "daily"), paths, note=desc, updated="daily"))
     return out
