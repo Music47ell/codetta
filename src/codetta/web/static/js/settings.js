@@ -461,6 +461,12 @@ async function notificationSettings() {
       pick("inbox"), { keys: "notifications inbox albums ready review alert" }),
     connectionOn("slskd") ? row("Soulseek downloads", "When a download is ready to check, needs you to pick a source, or didn't work.",
       pick("soulseek"), { keys: "notifications soulseek slskd downloads alert" }) : null,
+    row("Library health", "When it finds something new worth fixing.",
+      pick("health"), { keys: "notifications library health issues fix covers duplicates damaged alert" }),
+    row("Auto-match", "When a run is done, and which albums need you.",
+      pick("tidy"), { keys: "notifications auto-match tidy up albums review alert" }),
+    row("Finished jobs", "Lyrics, credits and history imports: what came of them.",
+      pick("done"), { keys: "notifications finished done jobs lyrics credits import alert" }),
     row("When something stops working", "Your music server, Lidarr or ListenBrainz can't be reached. Once, until it works again.",
       pick("problem"), { keys: "notifications problems errors broken connection music server lidarr listenbrainz alert" }),
   ];

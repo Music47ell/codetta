@@ -49,6 +49,9 @@ export async function findLyricsFor(target) {
   if (await run("POST", "", { ...target, where: lyricsSave() })) { if (find.state.running) toast("Looking for lyrics…"); else { find.told = true; tell(find.state); } } else find.told = true;
 }
 
+/** Go on with the whole library's search (from its notification). */
+export const findAllLyrics = () => run("POST", "", { where: lyricsSave() });
+
 // ---- Library health's row --------------------------------------------------------------------------------
 
 export const loadLyricsRow = () => run();

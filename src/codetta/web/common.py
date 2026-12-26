@@ -458,8 +458,16 @@ class NotificationsReadIn(BaseModel):
     ids: list[int] | None = Field(default=None, max_length=500)  # None: all
 
 
+class LiveJobIn(BaseModel):
+    do: Literal["stop", "pause", "resume"]
+
+
+class HealthFixAllIn(BaseModel):
+    ids: list[Annotated[str, Field(max_length=200)]] = Field(min_length=1, max_length=500)
+
+
 class NotificationChoicesIn(BaseModel):
-    on: dict[Literal["inbox", "soulseek", "problem"], bool] = Field(default={}, max_length=10)
+    on: dict[Literal["inbox", "soulseek", "health", "tidy", "done", "problem"], bool] = Field(default={}, max_length=10)
 
 
 class InboxActionIn(BaseModel):

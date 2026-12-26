@@ -23,7 +23,7 @@ def register(app, shared) -> None:
     asked = creditfill.Asked(shared.settings.config_dir / "credit-fill.json")
     stop = threading.Event()
     lock = threading.Lock()
-    job: dict = {"thread": None, "albums": 0, "done": 0, "songs": 0, "failed": 0, "album": "", "error": None, "finished": False}
+    job: dict = {"thread": None, "albums": 0, "done": 0, "songs": 0, "failed": 0, "album": "", "error": None, "finished": False, "made": []}
     memo: dict = {"version": None, "found": {}}
 
     def running() -> bool:
@@ -58,7 +58,7 @@ def register(app, shared) -> None:
                 found = fetch(release)
                 changes = creditfill.credits_for(name_artists(found, editions.prefs.artist_names, editions.prefs.artist_language), songs) if found else {}
                 if changes and not stop.is_set():
-                    done, failed = apply_per_file(changes, f"Filled in credits: “{job['album']}”", source="musicbrainz")
+                    done, failed = apply_per_file(changes, f"Filled in credits: “{job['album']}”", source="musicbrainz", made=job["made"])
                     job["songs"] += len(done)
                     job["failed"] += len(failed)
                 asked.add(release)
@@ -75,6 +75,17 @@ def register(app, shared) -> None:
                 job["failed"] += len(songs)
             job["done"] += 1
         job.update(album="", finished=True)
+        if stop.is_set():
+            return  # you stopped it: you know
+        n = job["songs"]
+        said = f"{n} song{'s' if n != 1 else ''}"
+        again = [{"label": "Carry on", "do": "credits"}] if job["error"] else []
+        if job["error"]:
+            shared.notices.put("done", "done:credits", "Filling in credits stopped early", job["error"], {"open": "health"}, buttons=again, undo=list(job["made"]))
+        elif n:
+            shared.notices.put("done", "done:credits", f"Credits filled in for {said}", "From MusicBrainz, written into your files.", {"open": "health"}, undo=list(job["made"]))
+        else:
+            shared.notices.put("done", "done:credits", "No credits to fill in", "MusicBrainz has none for these songs yet.", {"open": "health"})
 
     def state() -> dict:
         busy = running()
@@ -101,7 +112,7 @@ def register(app, shared) -> None:
             if not running():
                 todo = [(r, s) for r, s in missing().items() if not asked.lately(r)]
                 stop.clear()
-                job.update(albums=len(todo), done=0, songs=0, failed=0, album="", error=None, finished=False)
+                job.update(albums=len(todo), done=0, songs=0, failed=0, album="", error=None, finished=False, made=[])
                 job["thread"] = threading.Thread(target=run, args=(todo,), name="codetta-credits", daemon=True)
                 job["thread"].start()
         return state()
@@ -116,3 +127,5 @@ def register(app, shared) -> None:
         return state()
 
     app.state.creditfill_stop = stop.set
+    shared.live_jobs.add("credits", "Filling in credits", lambda: {"done": job["done"], "total": job["albums"], "unit": "album", "now": job["album"]} if running() else None,
+                         stop=stop.set, open={"open": "health"})

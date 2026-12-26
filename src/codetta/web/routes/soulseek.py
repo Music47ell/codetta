@@ -13,7 +13,7 @@ from codetta.core import replacing
 from codetta.core.addresses import address_problem
 from codetta.core.engine import SUPPORTED_EXTENSIONS
 from codetta.core.library import is_special
-from codetta.core.inbox import FILED, MATCHING, WAITING
+from codetta.core.inbox import FILED, MATCHING, READY, WAITING
 from codetta.core.inbox import signature as inbox_signature
 from codetta.core.library import DELETED, LibraryPathError
 from codetta.core.catalogs import release_id_from
@@ -139,7 +139,22 @@ def register(app, shared) -> None:
                 else f"Downloaded from {username}. Check it, then import it or try another source." if username
                 else "Check it, then import it or try another source.")
         notices.add("soulseek", f"“{name}” has downloaded", body,
-                    {"open": "soulseek", "job": job.id}, key=f"sk-review:{job.id}:{job.pick}")
+                    {"open": "soulseek", "job": job.id}, key=f"sk-review:{job.id}:{job.pick}", about=[job.id],
+                    buttons=([{"label": "Import", "do": "soulseek-import", "job": job.id}] if g.status == READY else [])
+                    + [{"label": "Have a look", "do": "soulseek", "job": job.id}])
+
+    def sk_live() -> list[dict]:
+        """Each album or song on its way, with how much of it is in."""
+        out = []
+        with soulseek_store.lock:
+            for j in sorted(soulseek_store.active(), key=lambda j: j.created):
+                if j.status == SK_DOWNLOADING:
+                    out.append({"share": j.progress, "eta": j.eta, "now": j.query, "open": {"open": "soulseek", "job": j.id}})
+        more = len(out) - 5
+        return out if more <= 0 else out[:5] + [{"done": None, "total": more, "unit": "download", "open": {"open": "soulseek"}}]
+
+    shared.live_jobs.add("soulseek", "Downloading", sk_live, open={"open": "soulseek"})
+    notices.settled["soulseek"] = lambda ids: [i for i in ids if (j := soulseek_store.jobs.get(i)) is None or j.status != SK_ARRIVED]
 
     def sk_run() -> None:
         while soulseek_store.active():

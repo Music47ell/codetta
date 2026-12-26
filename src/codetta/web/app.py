@@ -94,6 +94,7 @@ from codetta.core.engine import MetadataEngine, MetadataError, TrackMetadata
 from codetta.core.index import LibraryIndex
 from codetta.core.library import Library, LibraryPathError, count_contents, is_special, music_only
 from codetta.core.musicbrainz import MAX_MB_BYTES, MB_BASE, MB_TIMEOUT, MusicBrainz
+from codetta.core.livejobs import LiveJobs
 from codetta.core.notifications import Notifications
 from codetta.core.organize import prune_replaced
 from codetta.core.presets import (
@@ -249,6 +250,7 @@ def create_app(settings: Settings | None = None, fetch_release: Fetcher = fetch_
                     settings.oidc.issuer)
     user_agent = f"Codetta/{VERSION} (https://github.com/gavndev/codetta)"
     notices = Notifications(settings.config_dir / "notifications.json")
+    live_jobs = LiveJobs(settings.config_dir / "paused-jobs.json")
     if config_state.status == "newer":
         notices.add("warning", "Settings from a newer Codetta",
                     "These settings were saved by a newer version of Codetta. They're used as they are, "
@@ -371,6 +373,7 @@ def create_app(settings: Settings | None = None, fetch_release: Fetcher = fetch_
         app.state.mbrefresh_start()
         app.state.source_start()  # lossless songs looked at for a lossy past, if that's switched on
         app.state.damage_start()  # songs played through once, gently, for damaged audio (Library health)
+        app.state.health_watch_start()  # tells you (once) what Library health finds
         app.state.motion_finder_start()  # Apple's animated covers for the whole library (with the connection on)
         app.state.playlist_files_start()  # playlists saved as .m3u8 files (if that's switched on)  # matched albums checked for updates on MusicBrainz, slowly
         if lidarr.active:  # what Lidarr is set up like (folders, renaming, tag writing)
@@ -383,6 +386,7 @@ def create_app(settings: Settings | None = None, fetch_release: Fetcher = fetch_
         lidarr.stop()
         media_server.stop()
         app.state.care_stop()
+        app.state.health_watch_stop()
         app.state.creditfill_stop()
         app.state.lyricsfill_stop()
         app.state.mbrefresh_stop()
@@ -423,6 +427,7 @@ def create_app(settings: Settings | None = None, fetch_release: Fetcher = fetch_
         dependencies=[Depends(role_guard)],
     )
     app.state.index = lib_index
+    app.state.live_jobs = live_jobs
     app.state.notices = notices  # tests add notifications directly
     app.state.people = people  # tests read a listener's app password directly
     app.state.oidc = oidc  # tests answer for the sign-in provider
@@ -978,7 +983,7 @@ def create_app(settings: Settings | None = None, fetch_release: Fetcher = fetch_
         catalog_fetch=catalog_fetch, connections=connections, discogs_fetch=fetch_discogs or discogs_fetch,
         discogs_token=discogs_token, download_art=download_art, editions=editions,
         engine=engine, fetch_catalog=fetch_catalog, fingerprinter=fingerprinter, folder_out=folder_out, meter=meter,
-        added_dates=added_dates, lib_index=lib_index, library=library, lidarr=lidarr, lrclib=lrclib, media_server=media_server, push=push, mb=mb, mb_mirror=mb_mirror, notices=notices,
+        added_dates=added_dates, lib_index=lib_index, library=library, lidarr=lidarr, lrclib=lrclib, media_server=media_server, push=push, mb=mb, mb_mirror=mb_mirror, notices=notices, live_jobs=live_jobs,
         require_library=require_library, result_out=result_out, settings=settings, soulseek=soulseek,
         soulseek_store=soulseek_store, store=store, to_out=to_out, tracks_out=tracks_out, updates=updates,
         wiki_fetch=fetch_wiki or (lambda url: http_get_json(url, user_agent, max_bytes=MAX_MB_BYTES, service="Wikipedia")),

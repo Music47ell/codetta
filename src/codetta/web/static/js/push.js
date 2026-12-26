@@ -11,6 +11,9 @@ const SERVICES = [["ntfy", "ntfy"], ["gotify", "Gotify"], ["webhook", "Webhook"]
 const KIND_LABELS = {
   inbox: "Inbox albums waiting for you",
   soulseek: "Soulseek downloads",
+  health: "What Library health finds",
+  tidy: "Auto-match results",
+  done: "Finished jobs",
   problem: "When something stops working",
   update: "New versions of Codetta",
 };

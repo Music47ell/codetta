@@ -207,6 +207,25 @@ def register(app, shared) -> None:
         shared.listening.set_pref("wrapped_hidden", year if hidden else None)
         return {"year": year, "hidden": hidden}
 
+    def bring_in(run, source: str, person, job, *args) -> None:
+        """An import to its end, then what came of it for the bell (which is the owner's)."""
+        run(job, *args)
+        if person is not None or job.stop.is_set():
+            return
+        name = "Last.fm" if source == "lastfm" else "ListenBrainz"
+        if job.state == "failed":
+            shared.notices.put("done", f"done:{source}", f"Your {name} history couldn't be brought in", job.error, {"open": "settings", "section": "listening"})
+        elif job.state == "done":
+            shared.notices.put("done", f"done:{source}", f"Your {name} history is in", f"{job.added:,} plays added.", {"open": "stats"})
+
+    def importing(source: str) -> dict | None:
+        job = jobs.get(f"|{source}")  # the owner's
+        return {"done": job.read, "unit": "play"} if job and job.state == "running" else None
+
+    for src, title in (("listenbrainz", "Bringing in your ListenBrainz history"), ("lastfm", "Bringing in your Last.fm history")):
+        shared.live_jobs.add(f"import-{src}", title, lambda src=src: importing(src), open={"open": "settings", "section": "listening"},
+                             stop=lambda src=src: [j.stop.set() for k, j in jobs.items() if k == f"|{src}"])
+
     def job_key(source: str) -> str:
         return f"{who()}|{source}"
 
@@ -243,8 +262,8 @@ def register(app, shared) -> None:
         cat = shared.music_catalog.get()
         matcher = lbimport.Matcher([(s.path, s.track) for s in cat.songs.values()])
         user, token = lb.user_name, lb.token
-        threading.Thread(target=lbimport.run, name="listenbrainz-import", daemon=True,
-                         args=(job, user, token, get, matcher, store)).start()
+        threading.Thread(target=bring_in, name="listenbrainz-import", daemon=True,
+                         args=(lbimport.run, source, current_person.get(), job, user, token, get, matcher, store)).start()
         return import_out()
 
     def start_lastfm_import() -> dict:
@@ -263,7 +282,7 @@ def register(app, shared) -> None:
         store = shared.listening_hub.get(person)
         cat = shared.music_catalog.get()
         matcher = lbimport.Matcher([(s.path, s.track) for s in cat.songs.values()])
-        threading.Thread(target=lfimport.run, name="lastfm-import", daemon=True, args=(job, lfm, matcher, store)).start()
+        threading.Thread(target=bring_in, name="lastfm-import", daemon=True, args=(lfimport.run, "lastfm", person, job, lfm, matcher, store)).start()
         return import_out()
 
     @app.get("/api/stats/import")

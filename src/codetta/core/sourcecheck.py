@@ -194,7 +194,7 @@ class SourceChecker(DamageChecker):
         if not self.binary or not self.enabled():
             return None
         due = self.due()
-        self.left = len(due)
+        self.left, self.total = len(due), len(self.songs())
         if not due:
             return None
         path, who, rate = due[0]

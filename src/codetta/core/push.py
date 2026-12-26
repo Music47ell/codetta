@@ -29,7 +29,7 @@ from codetta.core.atomicwrite import atomic_write
 from codetta.core.mediaserver import Request, ServerError, http_request
 
 SERVICES = ("ntfy", "gotify", "webhook")
-KINDS = ("inbox", "soulseek", "problem", "update")  # what can go to the phone; "warning" always does
+KINDS = ("inbox", "soulseek", "health", "tidy", "done", "problem", "update")  # what can go to the phone; "warning" always does
 NTFY = "https://ntfy.sh"
 TOPIC = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
 

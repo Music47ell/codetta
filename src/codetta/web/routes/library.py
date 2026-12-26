@@ -58,6 +58,10 @@ def register(app, shared) -> None:
     to_out = shared.to_out
     tracks_out = shared.tracks_out
 
+    # Only the first read of a library: the quick looks for changes after that are over in moments.
+    shared.live_jobs.add("scan", "Reading your library",
+                         lambda: {"done": st.seen} if (st := lib_index.status()).scanning and not st.ready else None)
+
     @app.get("/api/browse", response_model=BrowseOut)
     def browse(path: str = Query("", max_length=MAX_PATH_CHARS, description="Folder, relative to the music folder")):
         """One folder: its subfolders and the tags of its audio files."""

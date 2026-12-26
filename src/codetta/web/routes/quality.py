@@ -38,10 +38,11 @@ def register(app, shared) -> None:
             listed["version"] = v
         return listed["songs"]
 
-    checker = SourceChecker(
-        store, lossless_songs, library.resolve,
-        lambda: shared.health_store.enabled and "lossy_source" not in shared.health_store.disabled and lib_index.status().ready,
-        helper)
+    def wanted() -> bool:
+        return shared.health_store.enabled and "lossy_source" not in shared.health_store.disabled and lib_index.status().ready
+
+    checker = SourceChecker(store, lossless_songs, library.resolve, lambda: wanted() and not shared.live_jobs.paused("lossless"), helper)
+    shared.live_jobs.add_check("lossless", "Checking what's really lossless", lambda: checker.live() if wanted() else None, checker.nudge, open={"open": "health"})
     app.state.source_start, app.state.source_stop = checker.start, checker.stop  # with the app (web/app.py)
     app.state.source_checker = checker  # tests check a song directly
     shared.share(source_store=store, source_checker=checker)

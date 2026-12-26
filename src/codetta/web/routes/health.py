@@ -1,6 +1,7 @@
 """Library health: what's worth fixing across the library."""
 from __future__ import annotations
 
+import json
 import os
 import threading
 import time
@@ -10,6 +11,7 @@ from fastapi import HTTPException, Query
 
 from codetta.core.engine import SUPPORTED_EXTENSIONS as AUDIO_EXTENSIONS
 from codetta.core.library import is_special
+from codetta.core.atomicwrite import atomic_write
 from codetta.core.damage import DamageChecker, DamageStore
 from codetta.core.health import (
     CATEGORIES as HEALTH_CATEGORIES,
@@ -34,7 +36,12 @@ from codetta.core.health import (
 )
 from codetta.core.health import BY_ID as HEALTH_BY_ID
 from codetta.core.health import _album_folder
-from codetta.web.common import HealthFixIn, HealthIgnoreAllIn, HealthIssueIn, HealthSettingsIn
+from codetta.web.common import HealthFixAllIn, HealthFixIn, HealthIgnoreAllIn, HealthIssueIn, HealthSettingsIn, log
+
+
+WATCH_EVERY = 120  # s between looks at whether there's something new to tell
+TELL_AGAIN = 6 * 3600  # s at least between two notifications (an unread one is brought up to date instead)
+NEWS = "health:found"
 
 
 def register(app, shared) -> None:
@@ -70,9 +77,13 @@ def register(app, shared) -> None:
             damage_songs["version"] = v
         return damage_songs["songs"]
 
+    def damage_wanted() -> bool:
+        return health_store.enabled and "damaged_audio" not in health_store.disabled and lib_index.status().ready
+
     damage_checker = DamageChecker(
-        damage_store, songs_for_damage, library.resolve,
-        lambda: health_store.enabled and "damaged_audio" not in health_store.disabled and lib_index.status().ready)
+        damage_store, songs_for_damage, library.resolve, lambda: damage_wanted() and not shared.live_jobs.paused("damage"))
+    shared.live_jobs.add_check("damage", "Listening for damaged audio", lambda: damage_checker.live() if damage_wanted() else None,
+                               damage_checker.nudge, open={"open": "health"})
     app.state.damage_start, app.state.damage_stop = damage_checker.start, damage_checker.stop  # with the app (web/app.py)
     shared.share(damage_checker=damage_checker)
     app.state.damage_checker = damage_checker  # tests check a song directly
@@ -225,6 +236,166 @@ def register(app, shared) -> None:
             (ignored if issue["id"] in health_store.ignored else shown).append(issue)
         return data, shown, ignored
 
+    # ---- Telling you what it finds (the bell) --------------------------------------------------------
+    #
+    # Everything found the first time is one notification; after that, only what's new. While it's
+    # unread it's brought up to date where it is; once you've read or closed it, those are told.
+    told_file = settings.config_dir / "health-told.json"
+    try:
+        told = json.loads(told_file.read_text("utf-8"))
+        told = {"told": [str(x) for x in told["told"]], "open": [str(x) for x in told["open"]], "at": float(told["at"])}
+    except (OSError, ValueError, KeyError, TypeError):
+        told = {"told": [], "open": [], "at": 0.0}
+    told_lock = threading.Lock()
+    watch: dict = {"stop": threading.Event(), "thread": None, "seen": None, "told": None}
+
+    def one_tap(issue: dict) -> bool:
+        """Can it be fixed without choosing anything? (Which copy to keep is yours to pick.)"""
+        return bool(issue.get("fix")) and issue["fix"].get("kind") != "keep"
+
+    def health_tell() -> None:
+        """Bring the bell's notification in line with what Library health lists now."""
+        if not health_store.enabled or not library.exists() or not lib_index.status().ready:
+            return
+        _, shown, _ = health_visible()
+        # By check and folder: an issue's own ID changes as more songs of the album turn up.
+        now = {f"{i['check']}|{i['folder']}": i for i in shown}
+        with told_lock:
+            last = shared.notices.find(NEWS)
+            unread = bool(last and not last["read"])
+            before = json.dumps(told)
+            if not unread:
+                told["told"], told["open"] = list(dict.fromkeys(told["told"] + told["open"])), []
+            told["told"] = [k for k in told["told"] if k in now]  # gone from the list: news if it ever comes back
+            new = [k for k in now if k not in told["told"]]
+            if unread or (new and time.time() - told["at"] >= TELL_AGAIN):
+                if new:
+                    told["open"] = new
+                    say([now[k] for k in new], silent=unread)
+                    if not unread:
+                        told["at"] = time.time()
+                else:  # fixed or gone meanwhile
+                    told["open"] = []
+                    shared.notices.remove(last["id"])
+            if json.dumps(told) != before:
+                try:
+                    atomic_write(told_file, json.dumps(told))
+                except OSError:
+                    pass  # a read-only config folder: it's told again after a restart
+
+    def say(issues: list[dict], silent: bool) -> None:
+        n, fixable = len(issues), [i for i in issues if one_tap(i)]
+        kinds: dict[str, int] = {}
+        for i in issues:
+            kinds[i["check"]] = kinds.get(i["check"], 0) + 1
+        counts = [{"label": HEALTH_BY_ID[c].label, "n": k} for c, k in sorted(kinds.items(), key=lambda x: -x[1])]
+        items = [{"id": i["id"], "title": i["album"] or i["folder"].rsplit("/", 1)[-1], "folder": i["folder"], "note": i["fix"]["summary"] if one_tap(i) else i["message"],
+                  "buttons": ([{"label": "Fix", "do": "health-fix", "issue": i["id"]}] if one_tap(i) else [{"label": "Open", "do": "folder", "path": i["folder"]}])
+                  + [{"label": "Ignore", "do": "health-ignore", "issue": i["id"]}]
+                  + ([{"label": "Open the album", "do": "folder", "path": i["folder"]}] if one_tap(i) else [])} for i in (fixable + [i for i in issues if not one_tap(i)])[:3]]
+        buttons = [{"label": f"Fix {min(len(fixable), 500)}", "do": "health-fix-all"}] if len(fixable) > 1 else []
+        if n > 1:
+            buttons.append({"label": "See all", "do": "health"})
+        shared.notices.put("health", NEWS, f"Library health found {n} thing{'s' if n != 1 else ''}",
+                           ", ".join(f"{c['label']} ({c['n']})" for c in counts[:3]) + (f" and {len(counts) - 3} more" if len(counts) > 3 else ""),
+                           {"open": "health"}, silent=silent, counts=counts, items=items, buttons=buttons,
+                           about=[i["id"] for i in issues], of={i["id"]: HEALTH_BY_ID[i["check"]].label for i in issues}, fixable=[i["id"] for i in fixable][:500])
+
+    def health_watch() -> None:
+        while not watch["stop"].wait(WATCH_EVERY):
+            try:
+                if "health" in shared.notices.off or lib_index.status().scanning:
+                    continue
+                # Only once the library has kept still for a round (not in the middle of your edits).
+                sig = (lib_index.version, refresh_store.version, len(damage_store.damaged()), tuple(sorted(health_store.disabled)), len(health_store.ignored))
+                if sig == watch["seen"] and sig != watch["told"]:
+                    health_tell()
+                    watch["told"] = sig
+                watch["seen"] = sig
+            except Exception as exc:  # noqa: BLE001 - tried again next round
+                log.warning("Couldn't tell what Library health found: %s", exc)
+
+    def health_watch_start() -> None:
+        if not (watch["thread"] and watch["thread"].is_alive()):
+            watch["stop"].clear()
+            watch["thread"] = threading.Thread(target=health_watch, name="codetta-health-watch", daemon=True)
+            watch["thread"].start()
+
+    def health_watch_stop() -> None:
+        watch["stop"].set()
+        fixer["stop"].set()
+
+    app.state.health_watch_start, app.state.health_watch_stop = health_watch_start, health_watch_stop
+    app.state.health_tell = health_tell  # tests don't wait for the round
+
+    # ---- Fixing several at once, from that notification --------------------------------------------------
+    fixer: dict = {"thread": None, "stop": threading.Event(), "done": 0, "total": 0, "album": ""}
+    fixer_lock = threading.Lock()
+
+    def fixing() -> bool:
+        return bool(fixer["thread"] and fixer["thread"].is_alive())
+
+    shared.live_jobs.add("health-fix", "Fixing what Library health found",
+                         lambda: {"done": fixer["done"], "total": fixer["total"], "unit": "fix", "now": fixer["album"]} if fixing() else None,
+                         stop=fixer["stop"].set, open={"open": "health"})
+
+    def fix_run(issues: list[dict]) -> None:
+        made: list[int] = []
+        written: dict[tuple[str, str], object] = {}
+        fixed = left = 0
+        for issue in issues:
+            if fixer["stop"].is_set():
+                break
+            fixer["album"] = issue["album"]
+            per_file = issue["fix"]["per_file"]
+            # Two fixes that disagree about the same tag: the first stands, the other waits for a look.
+            if any(written.get((p, k), v) != v for p, tags in per_file.items() for k, v in tags.items()):
+                left += 1
+            else:
+                try:
+                    version = lib_index.version
+                    _, failed = apply_per_file(per_file, f"Library health: {issue['fix']['summary']}", made=made)
+                    written.update({(p, k): v for p, tags in per_file.items() for k, v in tags.items()})
+                    if failed:
+                        left += 1
+                    else:
+                        fixed += 1
+                        health_cache["fixed"][issue["id"]] = version
+                        shared.notices.item_done(NEWS, issue["id"])
+                except Exception as exc:  # noqa: BLE001 - one album never stops the rest
+                    log.warning("Library health, fixing %s: %s", issue["folder"], exc)
+                    left += 1
+            fixer["done"] += 1
+        fixer["album"] = ""
+        if fixed or left:
+            shared.notices.put("done", "done:health-fix", f"Library health fixed {fixed} thing{'s' if fixed != 1 else ''}",
+                               f"{left} couldn't be fixed and {'is' if left == 1 else 'are'} still on the list." if left else "Everything you asked for is done.",
+                               {"open": "health"}, undo=made)
+
+    @app.post("/api/library-health/fix-all")
+    def health_fix_all(body: HealthFixAllIn) -> dict:
+        """Apply several one-tap fixes in the background, each an undoable Activity entry; the bell shows how
+        far it is, and one Undo there takes them all back. Never one that needs a choice (which copy to keep)."""
+        require_library()
+        if not health_store.enabled:
+            raise HTTPException(409, "Library health is switched off.")
+        with fixer_lock:
+            if fixing():
+                raise HTTPException(409, "Codetta is already fixing things. Try again when it's done.")
+            with health_lock:
+                stale = health_cache["key"] != lib_index.version
+            if stale:
+                health_compute()
+            wanted = set(body.ids)
+            issues = [i for i in health_visible()[1] if i["id"] in wanted and one_tap(i)]
+            if not issues:
+                raise HTTPException(409, "There's nothing left to fix there.")
+            fixer["stop"].clear()
+            fixer.update(done=0, total=len(issues), album="")
+            fixer["thread"] = threading.Thread(target=fix_run, args=(issues,), name="codetta-health-fix", daemon=True)
+            fixer["thread"].start()
+        return {"fixing": len(issues)}
+
     HEALTH_PAGE = 200  # issues per answer; "Show more" asks for the next ones
 
     @app.get("/api/library-health")
@@ -291,6 +462,8 @@ def register(app, shared) -> None:
     def health_ignore(body: HealthIssueIn) -> dict:
         with health_store.lock:
             (health_store.ignored.add if body.ignore else health_store.ignored.discard)(body.id)
+        if body.ignore:
+            shared.notices.item_done(NEWS, body.id)
         try:
             health_store.save()
         except OSError as exc:
@@ -305,6 +478,7 @@ def register(app, shared) -> None:
         ids = [i["id"] for i in shown if body.category == "all" or i["category"] == body.category]
         with health_store.lock:
             health_store.ignored.update(ids)
+        shared.notices.item_done(NEWS, *ids)
         try:
             health_store.save()
         except OSError as exc:
@@ -336,6 +510,7 @@ def register(app, shared) -> None:
         done, failed = apply_per_file(fix["per_file"], f"Library health: {fix['summary']}")
         if not failed:
             health_cache["fixed"][issue["id"]] = version  # hidden until the index has the new tags
+            shared.notices.item_done(NEWS, issue["id"])
         return {"fixed": len(done), "failed": len(failed), "errors": failed[:20], "health": get_health()}
 
     def keep_copies(issue: dict, fix: dict, chosen: list[str] | None, version: int) -> dict:
@@ -367,4 +542,5 @@ def register(app, shared) -> None:
         out = delete_paths(remove, f"Library health: {fix['summary']} (“{issue['album']}”)", keep=kept_paths)
         if not out["failed"]:
             health_cache["fixed"][issue["id"]] = version
+            shared.notices.item_done(NEWS, issue["id"])
         return {"fixed": out["moved"], "failed": out["failed"], "errors": out["errors"], "health": get_health()}

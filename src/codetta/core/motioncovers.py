@@ -168,6 +168,7 @@ class MotionCovers:
         self._locks: dict[str, threading.Lock] = {}
         self._guard = threading.Lock()
         self._one_at_a_time = threading.Semaphore(1)  # a grid of new albums asks Apple one by one
+        self.looking: tuple[int, int] | None = None  # (albums looked at, of how many) while it goes through the library
 
     # --- Your own --------------------------------------------------------------------------------
 
@@ -315,9 +316,18 @@ class MotionCovers:
         seconds, so a grid shows them without each album being opened first. Stops when ``stop`` is set,
         the connection goes off, or the kept videos near their cap (then the ones you play keep their room).
         Returns how many were found."""
+        albums = list(albums)
+        self.looking = (0, len(albums))
+        try:
+            return self._look_through(albums, stop, pause)
+        finally:
+            self.looking = None
+
+    def _look_through(self, albums: list[tuple[str, str]], stop: threading.Event, pause: float) -> int:
         found = 0
         room = FIND_FILL * MAX_CACHE_BYTES - self.kept_bytes()
-        for artist, album in albums:
+        for n, (artist, album) in enumerate(albums):
+            self.looking = (n, len(albums))
             if stop.is_set() or not self.apple_on() or room <= 0:
                 break
             if not self.unknown(artist, album):

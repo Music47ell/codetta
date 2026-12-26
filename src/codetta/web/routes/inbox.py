@@ -417,15 +417,43 @@ def register(app, shared) -> None:
                     if g is not None and g.status == MATCHING:  # not if it was taken over meanwhile
                         inbox.update(nxt, status=INBOX_ERROR, note="Something went wrong looking this up")
 
+    def inbox_live() -> dict | None:
+        if not (inbox_worker["thread"] and inbox_worker["thread"].is_alive()):
+            return None
+        with inbox.lock:
+            left = [g for g in inbox.groups.values() if g.status in (WAITING, MATCHING)]
+        if not left:
+            inbox_worker["most"] = 0
+            return None
+        most = inbox_worker["most"] = max(inbox_worker.get("most", 0), len(left))
+        now = next((g for g in left if g.status == MATCHING), left[0])
+        return {"done": most - len(left), "total": most, "unit": "album", "now": now.key.rsplit("/", 1)[-1]}
+
+    def arrivals_live() -> dict | None:
+        coming = [a for a in arriving.albums().values() if not a["complete"]]
+        if not coming:
+            return None
+        done, total = sum(a["finished"] for a in coming), sum(a["files"] for a in coming)
+        return {"done": done, "total": total, "share": sum(a["progress"] * a["files"] for a in coming) / max(1, total),
+                "eta": max((a["eta"] or 0 for a in coming), default=0) or None}
+
+    shared.live_jobs.add("import", "Adding music to your Inbox", arrivals_live, open={"open": "inbox"})
+    shared.live_jobs.add("inbox", "Looking up new albums", inbox_live, open={"open": "inbox"})
+    notices.settled["inbox"] = lambda keys: [k for k in keys if (g := inbox.groups.get(k)) is None or g.status in (FILED, WAITING, MATCHING)]
+
     def inbox_summary(keys: list[str]) -> None:
         """One notification when a round of lookups ends, only if albums are waiting for you. Albums
         that filed themselves don't count, nor Soulseek downloads (those have their own)."""
+        last = notices.find("inbox:waiting")
+        if last and not last["read"]:  # still waiting from the round before: one notification for all of them
+            keys = list(dict.fromkeys([*last.get("about", ()), *keys]))
         groups = [g for k in keys if (g := inbox.groups.get(k)) and not g.source]
         ready = [g for g in groups if g.status in (READY, LOCAL)]
         look = [g for g in groups if g.status in (REVIEW, NO_MATCH, INBOX_ERROR)]
         waiting = ready + look
         if not waiting:
             return
+        n_waiting = len(waiting)
         names = [g.title or g.key.rsplit("/", 1)[-1] for g in waiting]
         if len(waiting) == 1:
             g, name = waiting[0], names[0]
@@ -442,7 +470,11 @@ def register(app, shared) -> None:
                 title = f"Your inbox has {len(look)} albums that need a look"
             else:
                 title = f"Your inbox has {len(waiting)} albums waiting for you"
-        notices.add("inbox", title, body, {"open": "inbox"})
+        one = waiting[0] if n_waiting == 1 else None
+        sure = [g for g in inbox.groups.values() if g.status == READY and not g.held]  # what "File" files
+        buttons = ([{"label": "File it", "do": "inbox-file", "key": one.key}] if one and one.status == READY and not one.held else
+                   [{"label": f"File {len(sure)}", "do": "inbox-file-ready"}] if sure and not one else []) + [{"label": "Open the Inbox", "do": "inbox"}]
+        notices.put("inbox", "inbox:waiting", title, body, {"open": "inbox"}, buttons=buttons, about=[g.key for g in waiting])
 
     def inbox_start() -> None:
         t = inbox_worker["thread"]

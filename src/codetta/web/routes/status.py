@@ -4,12 +4,13 @@ from __future__ import annotations
 import os
 
 from fastapi import HTTPException, Query
+from fastapi import Path as PathParam
 
 from codetta.core.matchtags import TRACK_KEYS
 from codetta.core.connections import BY_ID as CONNECTION_BY_ID
 from codetta.core.presets import PLACEHOLDERS
 from codetta.core.tagmap import FIELDS
-from codetta.web.common import VERSION, ConnectionsIn, NotificationChoicesIn, NotificationsReadIn, log
+from codetta.web.common import VERSION, ConnectionsIn, LiveJobIn, NotificationChoicesIn, NotificationsReadIn, log
 
 
 def register(app, shared) -> None:
@@ -18,6 +19,8 @@ def register(app, shared) -> None:
     library = shared.library
     mb_mirror = shared.mb_mirror
     notices = shared.notices
+    live_jobs = shared.live_jobs
+    undo = shared.later("undo")  # routes/activity.py
     settings = shared.settings
     updates = shared.updates
 
@@ -35,8 +38,48 @@ def register(app, shared) -> None:
 
     @app.get("/api/notifications")
     def get_notifications(after_id: int = Query(0, ge=0)) -> dict:
-        """Newest first. ``after_id`` returns only newer ones (for the bell's pop-ups)."""
-        return notices.recent(after_id)
+        """Newest first. ``after_id`` returns only newer ones (for the bell's pop-ups). ``live``: what
+        Codetta is working on right now, with how far it is."""
+        notices.settle()
+        return notices.recent(after_id) | {"live": live_jobs.live()}
+
+    @app.get("/api/notifications/live")
+    def get_live_jobs() -> dict:
+        """Only what's under way (the open panel follows along with this)."""
+        return {"live": live_jobs.live(), "last_id": notices.last_id}
+
+    @app.post("/api/notifications/live/{job}")
+    def steer_live_job(body: LiveJobIn, job: str = PathParam(max_length=60)) -> dict:
+        """Stop a job (starting it again carries on where it was), or pause and resume one."""
+        try:
+            if not live_jobs.do(job, body.do):
+                raise HTTPException(404, "That one can't be stopped here.")
+        except OSError as exc:
+            raise HTTPException(500, f"Could not save to the config folder: {exc}") from exc
+        return {"live": live_jobs.live()}
+
+    @app.post("/api/notifications/{id}/undo")
+    def undo_notification(id: int) -> dict:
+        """Take back everything the run it's about did: files changed since are left alone."""
+        n = notices.get(id)
+        entries = [e for e in (n or {}).get("undo") or () if (a := shared.activity.get(e)) and a.get("undo") and not shared.activity.is_undone(e)]
+        if not entries:
+            raise HTTPException(409, "There's nothing to undo.")
+        undone = skipped = 0
+        for e in reversed(entries):
+            try:
+                res = undo(e)
+                undone, skipped = undone + res["undone"], skipped + res["skipped"] + res["failed"]
+            except HTTPException:
+                continue  # undone from Activity meanwhile
+        notices.remove(id)
+        return {"undone": undone, "skipped": skipped}
+
+    @app.delete("/api/notifications/{id}")
+    def dismiss_notification(id: int) -> dict:
+        """Close one."""
+        notices.remove(id)
+        return notices.recent()
 
     @app.post("/api/notifications/read")
     def read_notifications(body: NotificationsReadIn) -> dict:

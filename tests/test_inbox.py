@@ -490,7 +490,7 @@ def test_an_album_that_files_itself_stays_quiet(make_client):
 
 def test_inbox_notifications_can_be_switched_off(make_client):
     c = make_client()
-    assert c.get("/api/notifications/settings").json()["on"] == {"inbox": True, "soulseek": True, "problem": True}
+    assert c.get("/api/notifications/settings").json()["on"] == {"inbox": True, "soulseek": True, "health": True, "tidy": True, "done": True, "problem": True}
     assert c.put("/api/notifications/settings", json={"on": {"inbox": False}}).json()["on"]["inbox"] is False
     assert c.put("/api/notifications/settings", json={"on": {"update": False}}).status_code == 422  # always shown
     c.put("/api/inbox/settings", json={"folder": "Downloads"})

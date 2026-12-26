@@ -942,7 +942,9 @@ def register(app, shared) -> None:
         return (connections.enabled("musicbrainz") and library.exists() and lib_index.status().ready
                 and health is not None and health.enabled and "mb_updates" not in health.disabled)
 
-    refresh_checker = RefreshChecker(refresh_store, matched_albums, check_album, checking_on)
+    refresh_checker = RefreshChecker(refresh_store, matched_albums, check_album, lambda: checking_on() and not shared.live_jobs.paused("updates"))
+    shared.live_jobs.add_check("updates", "Checking for updates on MusicBrainz", lambda: refresh_checker.live() if checking_on() else None,
+                               refresh_checker.nudge, open={"open": "health"})
     app.state.mbrefresh = refresh_checker
     app.state.mbrefresh_start = refresh_checker.start
     app.state.mbrefresh_stop = refresh_checker.stop

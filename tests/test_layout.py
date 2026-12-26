@@ -77,6 +77,7 @@ def server(tmp_path_factory):
     while not srv.started:
         assert time.time() < end, "the test server didn't start"
         time.sleep(0.05)
+    app.state.health_watch_stop()  # its notification would pop up over whatever is being looked at
     url = f"http://127.0.0.1:{port}"
     # First-run setup done, as on any library in use: its screens would cover everything here.
     import json
@@ -4258,3 +4259,113 @@ def test_today_and_moments_in_stats(page):
     expect(rows.nth(3)).to_contain_text("Back after 2 years")
     page.clock.run_for(31_000)
     expect(page.locator(".st-today")).to_contain_text("56 min")
+
+
+BELL = {
+    "live": [
+        {"id": "lyrics", "title": "Looking for lyrics", "done": 1240, "total": 3456, "unit": "song", "percent": 35, "now": "Everything In Its Right Place (Live From A Very Long Title Indeed)",
+         "eta": None, "paused": False, "can": "stop", "open": {"open": "health"}, "quiet": False},
+        {"id": "soulseek", "title": "Downloading", "done": None, "total": None, "unit": "song", "percent": 62, "now": "Radiohead In Rainbows", "eta": 180, "paused": False,
+         "can": None, "open": {"open": "soulseek"}, "quiet": False},
+        {"id": "damage", "title": "Listening for damaged audio", "done": 812, "total": 3456, "unit": "song", "percent": 23, "now": "", "eta": None, "paused": False,
+         "can": "pause", "open": {"open": "health"}, "quiet": True}],
+    "items": [
+        {"id": 3, "kind": "health", "title": "Library health found 14 things", "body": "No cover (9)", "counts": [{"label": "No cover", "n": 9}, {"label": "Disc numbers missing", "n": 5}],
+         "action": {"open": "health"}, "read": False, "can_undo": False, "left": 14, "fixable": ["a", "b", "c", "d", "e"],
+         "items": [{"id": "a", "folder": ALBUM, "title": "The Dark Side of the Moon", "note": "Set the disc number from its folder (“CD2” → 2) on 5 songs",
+                    "buttons": [{"label": "Fix", "do": "health-fix", "issue": "a"}, {"label": "Ignore", "do": "health-ignore", "issue": "a"}]},
+                   {"id": "f", "folder": "Artist 00", "title": "Blonde", "note": "No cover", "buttons": [{"label": "Open", "do": "folder", "path": "X"}, {"label": "Ignore", "do": "health-ignore", "issue": "f"}]}],
+         "buttons": [{"label": "Fix 5", "do": "health-fix-all"}, {"label": "See all", "do": "health"}]},
+        {"id": 2, "kind": "done", "title": "Lyrics found for 212 songs", "body": "Some matches are close but not certain. Check those yourself.", "action": {"open": "health"}, "read": False,
+         "can_undo": True, "buttons": [{"label": "Check 18", "do": "lyrics-check"}]},
+        {"id": 1, "kind": "problem", "title": "Lidarr isn't picking up your edits", "body": "It can't be reached.", "action": {"open": "settings"}, "read": True, "can_undo": False}],
+}
+
+
+def test_the_bell_shows_whats_under_way_and_what_to_do(page):
+    """How far each job is, a Stop on it, and buttons on what was found: all of it on the screen and big enough to tap."""
+    import copy
+
+    from playwright.sync_api import expect
+    bell, asked = copy.deepcopy(BELL), []
+    now = time.time()
+
+    def answer(route):
+        r, path = route.request, route.request.url.split("/api/notifications", 1)[1].split("?")[0]
+        if r.method != "GET":
+            asked.append((r.method, path, r.post_data_json if r.post_data else None))
+        if r.method == "DELETE":
+            bell["items"] = [n for n in bell["items"] if str(n["id"]) != path[1:]]
+        if path == "/live/lyrics":
+            bell["live"] = bell["live"][1:]
+        route.fulfill(json={"items": [{**n, "time": now - 60 * n["id"]} for n in bell["items"]], "unread": sum(not n["read"] for n in bell["items"]), "last_id": 3, "live": bell["live"]})
+
+    def fix(route):
+        asked.append(("POST", "fix", route.request.post_data_json))
+        bell["items"][0]["items"].pop(0)
+        bell["items"][0]["left"] = 13
+        route.fulfill(json={"fixed": 5, "failed": 0, "errors": [], "health": {}})
+
+    page.route("**/api/notifications**", answer)
+    page.route("**/api/library-health/fix", fix)
+    page.route("**/api/library-health/ignore", lambda r: r.fulfill(json={}))
+    js(page, "(await mod('notifications')).pollNotifications()")
+    expect(page.locator("#notif-btn[data-busy]")).to_have_count(1)
+    page.locator("#notif-btn").click()
+    panel = page.locator("#notif-panel")
+    expect(panel.locator(".notif-live")).to_have_count(3)
+    expect(panel.locator(".notif-pct").first).to_have_text("35%")
+    page.wait_for_timeout(700)
+    shot(page, "bell")
+    width = page.evaluate("() => document.documentElement.clientWidth")
+    phone = page.layout.startswith("phone")
+    for b in panel.locator("button:visible").all():
+        box = b.bounding_box()
+        assert box["x"] >= 0 and box["x"] + box["width"] <= width + 0.5, b.inner_text()
+        if phone and not {"link-btn", "btn"} & set((b.get_attribute("class") or "").split()):
+            assert box["height"] >= 43.5, b.inner_text()
+        assert b.evaluate("(x) => getComputedStyle(x).boxShadow") == "none", b.inner_text()  # flat, like the Inbox
+    assert panel.evaluate("(p) => p.scrollWidth <= p.clientWidth + 1")
+    for row in panel.locator(".notif-row").all():  # the button beside what it's about, never on a line of its own
+        text, acts = row.locator(".notif-item").bounding_box(), row.locator(".inbox-actions").bounding_box()
+        assert acts["x"] >= text["x"] + text["width"] - 1
+    panel.get_by_role("button", name="Fix", exact=True).click()
+    expect(panel.locator(".notif-things .ibx")).to_have_count(1)
+    assert ("POST", "fix", {"id": "a"}) in asked
+    page.locator(".toast", has_text="Fixed.").wait_for()
+    # Ignoring one can be undone, and that button isn't behind the panel.
+    menu = page.locator(".tools-menu")
+    panel.locator(".notif-things .inbox-more").click()
+    menu.get_by_text("Ignore", exact=True).click()
+    expect(panel).to_be_visible()  # the menu is the panel's own: using it doesn't close it
+    undo = page.locator(".toast-act", has_text="Undo")
+    undo.wait_for()
+    page.wait_for_timeout(500)
+    assert undo.evaluate("(t) => { const b = t.getBoundingClientRect(); return t.contains(document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2)); }")
+    expect(panel.locator(".notif-live .notif-x svg").first).to_be_visible()
+    panel.locator(".notif-card", has_text="Lidarr").scroll_into_view_if_needed()
+    shot(page, "bell-end")
+    panel.get_by_role("button", name="Stop: Looking for lyrics").click()
+    expect(panel.locator(".notif-live")).to_have_count(2)
+    assert ("POST", "/live/lyrics", {"do": "stop"}) in asked
+    panel.locator(".notif-card", has_text="Lidarr").locator(".inbox-more").click()
+    menu.get_by_text("Dismiss", exact=True).click()
+    expect(panel.locator(".notif-card")).to_have_count(2)
+    assert ("DELETE", "/1", None) in asked
+    panel.locator(".notif-card", has_text="Lyrics found").evaluate("""(el) => {
+      const at = (type, x) => el.dispatchEvent(Object.assign(new Event(type, { bubbles: true }), { touches: type === 'touchend' ? [] : [{ clientX: x, clientY: 300 }] }));
+      at('touchstart', 300); at('touchmove', 280); at('touchmove', 180); at('touchend', 180); }""")
+    expect(panel.locator(".notif-card")).to_have_count(1)
+
+
+def test_arrange_home_is_a_button_clear_of_whats_around_it(page):
+    page.evaluate("() => { location.hash = '#yours'; }")
+    btn = page.locator(".home-arrange-btn")
+    btn.wait_for()
+    btn.evaluate("(b) => b.scrollIntoView({ block: 'center' })")
+    page.wait_for_timeout(300)
+    shot(page, "arrange-home")
+    assert btn.bounding_box()["height"] >= 43.5
+    assert btn.evaluate("(b) => getComputedStyle(b).backgroundColor") not in ("rgba(0, 0, 0, 0)", "transparent")
+    gap = page.evaluate("() => { const a = document.querySelector('.home-arrange-btn').getBoundingClientRect(), p = document.querySelector('.home-arrange').previousElementSibling; return p ? a.top - p.getBoundingClientRect().bottom : 99; }")
+    assert gap >= 40

@@ -1256,7 +1256,7 @@ export function renderYoursBody(f) {
     deskMode() ? null : heardCard("home"), // right under the greeting, until it's closed (a desktop has it in the sidebar)
     drawn,
     h("div", { class: "home-arrange" }, drawn.some(Boolean) ? null : h("p", { class: "hint" }, "Every part of Home is hidden."),
-      h("button", { class: "link-btn", type: "button", onclick: arrange }, "Arrange Home")));
+      h("button", { class: "home-arrange-btn", type: "button", onclick: arrange }, icon("eye"), h("span", {}, "Arrange Home"))));
 }
 
 // ---- Adding to favourites and playlists ------------------------------------------------------------

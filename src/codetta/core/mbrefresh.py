@@ -160,6 +160,7 @@ class RefreshChecker:
         self.store, self.albums, self.check, self.enabled = store, albums, check, enabled
         self.pace, self.idle, self.delay = pace, idle, delay
         self.active = False
+        self.left = self.total = 0  # albums still to check, of how many, for the bell
         self._wake = threading.Event()
         self._thread: threading.Thread | None = None
 
@@ -181,6 +182,7 @@ class RefreshChecker:
     def due(self) -> list[str]:
         """Album folders to check, never-checked ones first, then the longest ago."""
         folders = self.albums()
+        self.total = len(folders)
         checked = self.store.checked_at()
         gone = [f for f in checked if f not in set(folders)]
         if gone:
@@ -193,6 +195,7 @@ class RefreshChecker:
         if not self.enabled():
             return False
         due = self.due()
+        self.left = len(due)
         if not due:
             return False
         folder = due[0]
@@ -200,13 +203,19 @@ class RefreshChecker:
             found = self.check(folder)
         except Exception as exc:  # noqa: BLE001 - MusicBrainz busy or offline: try again in an hour
             log.info("Couldn't check %s on MusicBrainz: %s", folder, exc)
+            self.left = 0  # it isn't at it until then
             return False
         if found is None:  # nothing to check there (no release ID after all): look again next month
             self.store.record(folder, "", 0, [], "", "", 0)
         else:
             self.store.record(folder, found["release"], found["changes"], found["keys"],
                               found["album"], found["artist"], found["tracks"])
+        self.left = len(due) - 1
         return True
+
+    def live(self) -> dict | None:
+        """How far it is, for the bell; None when everything is up to date."""
+        return {"done": self.total - self.left, "total": self.total, "unit": "album"} if self.active and self.left > 0 else None
 
     def _run(self) -> None:
         self._wake.wait(self.delay)

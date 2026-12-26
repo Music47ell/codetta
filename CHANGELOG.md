@@ -27,6 +27,9 @@ All notable changes to Codetta. Versions follow [Semantic Versioning](https://se
 
 - **It feels like an app on your phone.** The four buttons on Home wear covers of your own: your most played song, your newest favourite. Pages slide in and back, sheets drag down to close, and songs and buttons press in under your finger. Swipe a song right to play it next, or left to add it to the queue. Once a page's title scrolls away it stays small at the top. Reduce Motion keeps things still.
 
+- **Notifications that keep up with everything.** The bell shows what Codetta is working on right now, with how far it is: lyrics, credits, Auto-match, downloads, imports and the quiet checks in the background. Pause or stop them right there. When one's done, it says what came of it, with one Undo for the whole run.
+- **Library health tells you what it finds.** A notification lists it, and you can fix or ignore things right there, one at a time or all at once. Auto-match does the same for the albums it wasn't sure about, and the Inbox lets you file from the bell. Swipe a notification away when you're done with it.
+
 ### Listening
 
 - **Dolby Atmos and surround badges.** Songs and albums in Dolby Atmos say so, and 5.1 or 7.1 music says that, beside Hi-Res and Lossless. Find them with `sound: atmos` or `sound: 5.1` in Search, and in smart playlists. An Atmos album next to your stereo one isn't called a duplicate, and where a browser can't play Dolby files, Codetta tells you.

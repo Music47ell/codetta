@@ -125,6 +125,7 @@ class DamageChecker:
         self.binary = binary or ffmpeg()
         self.start_after, self.idle = start, idle
         self.active = False
+        self.total = 0  # songs it covers, for the same
         self.left = 0  # songs still to check, for the page
         self._wake = threading.Event()
         self._thread: threading.Thread | None = None
@@ -143,7 +144,7 @@ class DamageChecker:
         if not self.binary or not self.enabled():
             return None
         due = self.due()
-        self.left = len(due)
+        self.left, self.total = len(due), len(self.songs())
         if not due:
             return None
         path, size, mtime, duration = due[0]
@@ -156,6 +157,10 @@ class DamageChecker:
         self.store.record(path, size, mtime, found)
         self.left = len(due) - 1
         return time.monotonic() - began
+
+    def live(self) -> dict | None:
+        """How far it is, for the bell; None when everything has been checked."""
+        return {"done": self.total - self.left, "total": self.total} if self.active and self.binary and self.left > 0 else None
 
     def start(self) -> None:
         if not self.binary or (self._thread and self._thread.is_alive()):

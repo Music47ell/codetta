@@ -41,6 +41,7 @@ class LibraryCareStore:
         self.paused = False
         self.albums: dict[str, dict] = {}  # folder -> {"status", "note", "at", "title"}
         self.started: int | None = None  # when the current run began (a new choice, or new albums)
+        self.told = 0  # when a notification last said what a run did
         self.finished: int | None = None  # when it last got through everything
         try:
             data = json.loads(file.read_text("utf-8"))
@@ -51,13 +52,14 @@ class LibraryCareStore:
             self.paused = bool(data.get("paused"))
             self.started = data.get("started") if isinstance(data.get("started"), int) else None
             self.finished = data.get("finished") if isinstance(data.get("finished"), int) else None
+            self.told = data.get("told") if isinstance(data.get("told"), int) else 0
             albums = data.get("albums")
             self.albums = {k: v for k, v in albums.items() if isinstance(v, dict)} if isinstance(albums, dict) else {}
 
     def save(self) -> None:
         with self.lock:
             atomic_write(self.file, json.dumps({"mode": self.mode, "paused": self.paused, "albums": self.albums,
-                                                "started": self.started, "finished": self.finished}, ensure_ascii=False))
+                                                "started": self.started, "finished": self.finished, "told": self.told}, ensure_ascii=False))
 
     def set(self, mode: str | None = None, paused: bool | None = None) -> None:
         with self.lock:
@@ -126,6 +128,16 @@ class LibraryCareStore:
             if self.finished is None and self.started is not None:
                 self.finished = int(time.time())
                 self.save()
+
+    def news(self) -> tuple[int, list[tuple[str, dict]]]:
+        """What the run that just ended did, since it was last told: (albums fixed, those that need you)."""
+        with self.lock:
+            since = max(self.started or 0, self.told)
+            new = [(k, v) for k, v in self.albums.items() if v.get("at", 0) >= since]
+            self.told = int(time.time()) + 1  # nothing is told twice
+            self.save()
+            return (sum(v.get("status") in (TAGGED, ORGANIZED) for _, v in new),
+                    sorted((k, v) for k, v in new if v.get("status") in (REVIEW, ERROR)))
 
     def summary(self, folders: list[str]) -> dict:
         """Progress over the album folders there are now (moved or deleted ones don't count)."""

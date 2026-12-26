@@ -133,6 +133,19 @@ def register(app, shared) -> None:
             if not job["folder"]:
                 job["cut"] = job["done"] < job["total"]
             job.update(song="", finished=True)
+            if not job["folder"] and todo and not stop.is_set():
+                tell()
+
+    def tell() -> None:
+        """The whole library's search is over: what came of it, for the bell. (An album's answers on the page.)"""
+        n, close = job["saved"], len(mind.waiting)
+        buttons = [{"label": f"Check {close}", "do": "lyrics-check"}] if close else []
+        if job["error"]:
+            buttons.append({"label": "Carry on", "do": "lyrics"})
+        title = ("Looking for lyrics stopped early" if job["error"] else f"Lyrics found for {n} song{'s' if n != 1 else ''}" if n
+                 else f"Lyrics to check for {close} song{'s' if close != 1 else ''}" if close else "No new lyrics found")
+        body = job["error"] or ("Some matches are close but not certain. Check those yourself." if close else "The rest have none on LRCLIB yet.")
+        shared.notices.put("done", "done:lyrics", title, body, {"open": "health"}, buttons=buttons, undo=entries())
 
     def entries() -> list[int]:
         """The last run's Activity entries that can still be undone."""
@@ -260,3 +273,5 @@ def register(app, shared) -> None:
         return {"saved": saved, "waiting": len(mind.waiting)}
 
     app.state.lyricsfill_stop = stop.set
+    shared.live_jobs.add("lyrics", "Looking for lyrics", lambda: {"done": job["done"], "total": job["total"], "now": job["song"]} if running() else None,
+                         stop=stop.set, open={"open": "health"})

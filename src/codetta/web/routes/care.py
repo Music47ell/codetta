@@ -21,6 +21,9 @@ from codetta.web.common import (
 )
 
 
+TELL_FROM = 10  # albums fixed in one run before that alone is worth a notification
+
+
 def register(app, shared) -> None:
     catalogs = shared.catalogs
     confident_match = shared.confident_match
@@ -173,6 +176,22 @@ def register(app, shared) -> None:
                     return
         care.record(folder, status, note, title)
 
+    def care_tell() -> None:
+        """A run is over: what it did and which albums need you, for the bell. A few new albums that
+        sorted themselves out are no news."""
+        fixed, need = care.news()
+        if not need and fixed < TELL_FROM:
+            return
+        n, albums = len(need), lambda n: f"{n} album{'s' if n != 1 else ''}"
+        title = f"Auto-match: {albums(n)} need{'s' if n == 1 else ''} you" if need else f"Auto-match fixed {albums(fixed)}"
+        body = (f"It fixed {albums(fixed)}, and wasn't sure about the rest." if fixed else "It wasn't sure about these, so it left them alone.") if need \
+            else "Everything it wasn't sure about was left alone."
+        shared.notices.put(
+            "tidy", "tidy:care", title, body, {"open": "care"}, about=[f for f, _ in need],
+            items=[{"id": f, "folder": f, "title": f.rsplit("/", 1)[-1], "note": v.get("note", ""), "buttons": [
+                {"label": "Open", "do": "folder", "path": f}, {"label": "Dismiss", "do": "care-ignore", "path": f}]} for f, v in need[:3]],
+            buttons=[{"label": f"Review {n}", "do": "care"}] if n > 1 else [])
+
     def care_run() -> None:
         try:
             while care.mode != "off" and not care.paused:
@@ -188,6 +207,7 @@ def register(app, shared) -> None:
                     if care.started is None:  # nothing left (say, every album dismissed): a run that's already done
                         care.begin()
                     care.end()
+                    care_tell()
                     return
                 care.begin()
                 for folder in todo:
@@ -218,6 +238,25 @@ def register(app, shared) -> None:
             care_worker["thread"] = threading.Thread(target=care_run, name="codetta-library-care", daemon=True)
             care_worker["thread"].start()
 
+    def care_live() -> dict | None:
+        t = care_worker["thread"]
+        going = bool(t and t.is_alive()) and lib_index.status().ready and care.finished is None
+        if care.mode == "off" or not (going or (care.paused and care.started and care.finished is None)):
+            return None
+        albums = care_worker["albums"] or care_album_folders()
+        done = sum(f in care.albums for f in albums)
+        if done >= len(albums):
+            return None
+        return {"done": done, "total": len(albums), "unit": "album", "paused": care.paused, "now": (care_worker["current"] or "").rsplit("/", 1)[-1]}
+
+    def care_pause(on: bool) -> None:
+        care.set(paused=on)
+        care_worker["gen"] += 1
+        care_wake.set()
+        care_start()
+
+    shared.live_jobs.add("care", "Auto-match", care_live, pause=lambda: care_pause(True), resume=lambda: care_pause(False), open={"open": "care"})
+    app.state.care_tell = care_tell  # tests end a run themselves
     app.state.care_start = care_start
     app.state.care_stop = care_wake.set
 
@@ -282,6 +321,7 @@ def register(app, shared) -> None:
         """Look at one album again (after you've fixed it, or to retry)."""
         require_library()
         care.forget(body.folder.strip().strip("/"))
+        shared.notices.item_done("tidy:care", body.folder.strip().strip("/"))
         care_worker["gen"] += 1
         care_start()
         return care_out()
@@ -303,11 +343,14 @@ def register(app, shared) -> None:
         require_library()
         if body.all and body.ignore:
             care.ignore_all_review()
+            if old := shared.notices.find("tidy:care"):
+                shared.notices.remove(old["id"])
             return care_out()
         folder = body.folder.strip().strip("/")
         if not folder or is_special(folder):
             raise HTTPException(422, "Choose an album in your library.")
         care.ignore(folder, body.ignore)
+        shared.notices.item_done("tidy:care", folder)
         if not body.ignore:
             care_worker["gen"] += 1
             care_start()

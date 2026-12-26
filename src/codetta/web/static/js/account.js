@@ -312,7 +312,7 @@ export async function boot() {
     if ($("#notif-panel").hidden) openNotifications(); else closeNotifications();
   });
   document.addEventListener("click", (e) => {
-    if (!$("#notif-panel").hidden && !e.target.closest("#notif-panel, #notif-btn")) closeNotifications();
+    if (!$("#notif-panel").hidden && !e.target.closest("#notif-panel, #notif-btn, .tools-menu, .toasts, dialog")) closeNotifications();
   });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeNotifications(); });
   document.addEventListener("visibilitychange", () => { if (!document.hidden && appStarted) pollNotifications(); });

@@ -99,6 +99,7 @@ def register(app, shared) -> None:
         finder["thread"] = threading.Thread(target=find_run, name="codetta-motion-finder", daemon=True)
         finder["thread"].start()
 
+    shared.live_jobs.add("motion", "Looking for animated covers", lambda: {"done": at[0], "total": at[1], "unit": "album"} if (at := motion.looking) else None, quiet=True)
     app.state.motion_albums = library_albums  # (tests)
     app.state.motion_finder_start = find_start
     app.state.motion_finder_stop = finder["stop"].set
