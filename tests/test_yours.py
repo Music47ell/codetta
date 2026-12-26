@@ -130,7 +130,7 @@ def test_reorder_keeps_songs_whose_file_is_gone(client):
 
 def wait_for_index(c, n):
     for _ in range(200):  # the index scans in the background; the catalogue follows it
-        if c.get("/api/yours").json()["songs"] >= n:
+        if c.get("/api/yours").json()["songs"] >= n and c.app.state.index.status().ready:  # stored, and the scan finished
             return
         time.sleep(0.05)
     raise AssertionError("the library index never caught up")

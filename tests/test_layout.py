@@ -2267,7 +2267,7 @@ def test_homes_menu_is_short_and_leads_to_the_library(page):
     shot(page, "song-menu")
     menu.get_by_role("menuitem", name="More").click()
     page.wait_for_timeout(300)
-    assert menu.locator("[role=menuitem]").evaluate_all("(els) => els.map((e) => e.dataset.item)")[1:] == ["Select", "Song credits", "Download", "Open in Library", "Get info"]
+    assert menu.locator("[role=menuitem]").evaluate_all("(els) => els.map((e) => e.dataset.item)")[1:] == ["Select", "Song credits", "Download", "Open in Library", "Lyrics & timing", "Get info"]
     shot(page, "song-menu-more")
     menu.locator(".tools-back").click()
     page.wait_for_timeout(300)

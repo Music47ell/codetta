@@ -69,7 +69,7 @@ def lib(tmp_path):
         if on:
             c.put("/api/connections", json={"enabled": {"lyrics": True}})
         end = time.time() + 20
-        while len(c.get("/api/search", params={"q": "ann"}).json()["tracks"]) < len(list(d.glob("*.flac"))):
+        while not c.app.state.index.status().ready or len(c.get("/api/search", params={"q": "ann"}).json()["tracks"]) < len(list(d.glob("*.flac"))):
             assert time.time() < end
             time.sleep(0.03)
         return c
