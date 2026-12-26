@@ -10,6 +10,18 @@ All notable changes to Codetta. Versions follow [Semantic Versioning](https://se
 
 - **Fix: some mixes were shorter than the length you chose.** The Morning, Afternoon, Evening and Night mixes and Forgotten Gems had 40 songs when Settings said 50. They're as long as you ask now, whenever there's enough music for it.
 
+- **Home and Stats open faster.** Home counted every play of the year each time it opened. On a library of 15,000 songs with 60,000 plays, Home is ready about seven times sooner and Stats takes less than half the time.
+
+- **Fix: memory grew with every tag edit.** Codetta kept older copies of its list of your library around, tens of megabytes each on a big one. They're let go as soon as there's a new one.
+
+- **Fix: a page you'd already opened could turn into an error** when the connection dropped for a moment. It stays on screen now.
+
+- **Fix: mixes could be too short for a whole day** when you opened Home while Codetta was still reading your library, after an update for example. They're made again once it's done. A song you move to another folder also stays in today's mixes.
+
+- **Fix: albums played in Codetta were missing from music apps' “most played” and “recently played”** when they had no MusicBrainz ID.
+
+- **Fix: picking up where you left off** came back at the wrong place when a song was in the queue twice, or when a music app had saved more than 1,000 songs.
+
 ## 0.25.2 (2026-12-25)
 
 - **Snow settles on the player.** With the holiday look and its snow on (the wreath at the bottom of Settings → About), a little snow gathers along the top of the player, and on "Resume playing from". It stops at a thin layer. Don't want it? **Shovel the player**, beside the snow's own switch.

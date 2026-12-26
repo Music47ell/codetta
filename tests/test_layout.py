@@ -1100,6 +1100,39 @@ def test_snow_settles_on_the_player_and_stays_thin(page):
     assert bank.count() == 0
 
 
+def test_a_page_stays_when_only_its_refresh_fails(page):
+    """Opening a page you've been to shows it straight away and asks for it again. When that went wrong (a
+    phone between two networks, a server restarting) the good page was wiped for an error."""
+    rows = page.locator(".track-row:not(.head)")
+    count, album = rows.count(), page.evaluate("location.hash")
+    page.evaluate("location.hash = '#/'")
+    page.wait_for_function("(n) => document.querySelectorAll('.track-row:not(.head)').length !== n", arg=count)
+    asked, this = [], "**/api/browse?path=Northern*"  # (the page looks ahead at other folders by itself)
+
+    def broken(route):
+        asked.append(route.request.url)
+        route.abort() if len(asked) == 1 else route.fulfill(status=503, body="")
+    page.route(this, broken)
+    for turn in (1, 2):  # no answer at all, then a server that isn't ready
+        page.evaluate("(to) => { location.hash = to; }", album)
+        page.wait_for_function("(n) => document.querySelectorAll('.toast.error').length >= n", arg=turn)
+        assert len(asked) == turn and rows.count() == count and page.locator(".empty-back").count() == 0
+        if turn == 1:
+            page.unroute(this)
+            page.evaluate("location.hash = '#/'")
+            page.wait_for_function("(n) => document.querySelectorAll('.track-row:not(.head)').length !== n", arg=count)
+            page.wait_for_timeout(1700)  # (an answer is shared for a moment by whoever asks next)
+            page.route(this, broken)
+    # A folder that's really gone still says so.
+    page.unroute(this)
+    page.evaluate("location.hash = '#/'")
+    page.wait_for_function("(n) => document.querySelectorAll('.track-row:not(.head)').length !== n", arg=count)
+    page.wait_for_timeout(1700)
+    page.route(this, lambda route: route.fulfill(status=404, json={"detail": "No such folder"}))
+    page.evaluate("(to) => { location.hash = to; }", album)
+    page.locator(".empty-back").wait_for()
+
+
 def test_every_window_blurs_the_page_the_same(page):
     """One light blur behind all of them, notifications and the account panel too, made by blurring the page:
     a blurred backdrop is worked out again for every frame that scrolls over it (#15)."""
