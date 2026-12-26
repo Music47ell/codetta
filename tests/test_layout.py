@@ -106,6 +106,19 @@ def browser(request):
         b.close()
 
 
+def settle(pg, waiting):
+    """Until everything the page asked for has been answered, and nothing new for half a second.
+    Counted here, not with "networkidle": WebKit now and then never reports the page itself as finished,
+    though it is (its scripts, which wait for all of it, have drawn the songs)."""
+    quiet, end = 0, time.time() + 20
+    while quiet < 5:
+        left = [url for r, url in waiting.items() if not r.is_navigation_request()]
+        quiet = 0 if left else quiet + 1
+        if time.time() > end:
+            pytest.fail(f"the page never settled; still waiting for {left}")
+        pg.wait_for_timeout(100)
+
+
 @pytest.fixture(params=list(LAYOUTS))
 def page(request, browser, server):
     name = request.param
@@ -147,15 +160,8 @@ def page(request, browser, server):
     # Play the first song, and let the bar finish arriving. The page settles first (its covers and
     # lookups loaded): the first page of a browser just started on a slow CI machine (WebKit, mostly)
     # can still be laying out the album when the click comes, and a click waits for a still button.
-    # Counted here, not with "networkidle": WebKit now and then never reports the page itself as finished,
-    # though it is (its scripts, which wait for all of it, have drawn the songs).
-    quiet, end = 0, time.time() + 20
-    while quiet < 5:
-        left = [url for r, url in waiting.items() if not r.is_navigation_request()]
-        quiet = 0 if left else quiet + 1
-        if time.time() > end:
-            pytest.fail(f"the page never settled; still waiting for {left}")
-        pg.wait_for_timeout(100)
+    pg.settle = lambda: settle(pg, waiting)
+    pg.settle()
     pg.locator(".track-row:not(.head) .play-btn").first.click(timeout=20000)
     pg.locator(".now-playing:not([hidden])").wait_for()
     pg.wait_for_timeout(900)
@@ -1237,7 +1243,7 @@ def test_the_music_server_you_pick_is_the_one_saved(page):
     page.route("**/api/connections", on)
     page.reload()
     page.locator(".track-row:not(.head)").first.wait_for()
-    page.wait_for_load_state("networkidle")
+    page.settle()
     page.evaluate("document.querySelectorAll('dialog[open]').forEach((d) => d.close())")
     page.evaluate("""async () => { const src = document.querySelector('script[type=module]').src.replace(/app\\.js.*/, 'js/settings.js'); (await import(src)).openSettings('apps'); }""")
     page.wait_for_timeout(1000)
