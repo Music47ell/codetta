@@ -37,7 +37,9 @@ class Service:
             raise self.error
         title = urllib.parse.parse_qs(urllib.parse.urlsplit(url).query).get("track_name", [""])[0]
         if "/api/get?" in url:
-            return self.get.get(title)
+            if isinstance(found := self.get.get(title), Exception):
+                raise found
+            return found
         return self.search.get(title, [])
 
     def titles(self):
@@ -150,6 +152,29 @@ def test_a_folder_a_stop_and_a_busy_service(lib, tmp_path):
     assert (d["total"], d["saved"], d["folder"]) == (8, 1, "Ann/Album")
     assert c.post("/api/lyrics-fill", json={"folder": "../.."}).status_code == 400
     assert c.post("/api/lyrics-fill", json={"where": "zip"}).status_code == 422
+
+
+def test_undo_covers_a_run_that_was_stopped_and_carried_on(lib):
+    add, start = lib
+    songs = [add(f"Song {n}") for n in range(12)]
+    svc = Service(get={p.stem: song(p.stem) for p in songs[:4]})
+    svc.get.update({p.stem: ProviderError("The lyrics service is busy.", transient=False) for p in songs[4:]})
+    c = start(svc)
+    c.post("/api/lyrics-fill", json={"where": "lrc"})
+    d = wait(c, lambda x: x["finished"] and not x["running"])
+    assert d["error"] and d["saved"] == 4
+    svc.get.update({p.stem: song(p.stem) for p in songs[4:10]})
+    svc.get.update({p.stem: None for p in songs[10:]})
+    # Two songs on their own in between: not part of it, and it's still there to undo
+    c.post("/api/lyrics-fill", json={"where": "lrc", "paths": [f"Ann/Album/{p.name}" for p in songs[4:6]]})
+    d = wait(c, lambda x: x["finished"] and not x["running"])
+    assert (d["total"], d["saved"], d["can_undo"]) == (2, 2, True)
+    c.post("/api/lyrics-fill", json={"where": "lrc"})
+    d = wait(c, lambda x: x["finished"] and not x["running"])
+    assert not d["error"]
+    c.post("/api/lyrics-fill/undo")
+    left = [p.stem for p in songs if p.with_suffix(".lrc").exists()]
+    assert left == ["Song 4", "Song 5"], left
 
 
 def test_off_until_you_turn_it_on(lib):

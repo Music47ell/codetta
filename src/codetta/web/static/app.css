@@ -7019,8 +7019,10 @@ html[data-off~="library:match"] #care-slot { display: none !important; }
 .lf-acts:has(> :nth-child(2)) { max-width: none; }
 #lyrics-fill .credits-fill:has(.lf-acts > :nth-child(2)) { flex-wrap: wrap; }
 #lyrics-fill .credits-fill:has(.lf-acts > :nth-child(2)) > div:first-child { flex: 1 1 260px; }
+.lf-where { margin-top: 16px; }
 .lf-where select { width: 100%; }
 .lf-check { display: flex; flex-direction: column; height: min(62dvh, 600px); min-height: 0; }
+.lf-head .hint { margin: 0; }
 .lf-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; }
 .lf-list { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
 .lf-item { padding: 14px 0; border-top: 1px solid var(--rule); }

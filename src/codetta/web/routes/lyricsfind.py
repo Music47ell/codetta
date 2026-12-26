@@ -27,7 +27,8 @@ def register(app, shared) -> None:
     mind = lyricsfind.Remembered(shared.settings.config_dir / "lyrics-find.json")
     every = min(EVERY, shared.settings.care_pause_seconds)
     stop, lock, saving = threading.Event(), threading.Lock(), threading.Lock()
-    job: dict = {"thread": None, "total": 0, "done": 0, "found": 0, "saved": 0, "close": 0, "failed": 0, "song": "", "folder": "", "error": None, "finished": False}
+    job: dict = {"thread": None, "total": 0, "done": 0, "found": 0, "saved": 0, "close": 0, "failed": 0, "song": "", "folder": "", "error": None, "finished": False,
+                 "cut": False}
     memo: dict = {"version": None, "songs": []}
     last = [0.0]
 
@@ -59,9 +60,9 @@ def register(app, shared) -> None:
             memo["version"] = version
         return memo["songs"]
 
-    def save(found: list[tuple[str, str]], where: str, message: str, still: bool = True) -> int:
+    def save(found: list[tuple[str, str]], where: str, message: str, still: bool = True, one_undo: bool = True) -> int:
         """Keep lyrics with their songs, as one Activity entry. ``still``: only where nothing (or only the same
-        words, untimed) has come since. Returns how many were saved."""
+        words, untimed) has come since. ``one_undo``: part of what the whole run's Undo takes back. Returns how many were saved."""
         kept, done, errors = [], [], []
         with saving, engine.batch() as wb:
             for rel, text in found:
@@ -77,7 +78,7 @@ def register(app, shared) -> None:
             beside = [k["beside"] for k in kept if k["beside"]]
             entry = shared.activity.add("edit", message, ok=not errors, files=(done if where != "lrc" and where != "txt" else beside) + [e["path"] for e in errors],
                                         changes=[{"key": "lyrics", "old": "", "new": "various"}] if done else [], errors=errors, undo=lyricsfind.undo_of(kept))
-            if done:
+            if done and one_undo:
                 with mind.lock:
                     mind.run.append(entry["id"])
             lib_index.mark_dirty(done)
@@ -91,7 +92,7 @@ def register(app, shared) -> None:
 
         def flush() -> None:
             if ready:
-                job["saved"] += save(ready, where, f"Found lyrics{f': “{what}”' if what else ''}")
+                job["saved"] += save(ready, where, f"Found lyrics{f': “{what}”' if what else ''}", one_undo=not job["folder"])
                 ready.clear()
             mind.save()
 
@@ -129,6 +130,8 @@ def register(app, shared) -> None:
                     flush()
         finally:
             flush()
+            if not job["folder"]:
+                job["cut"] = job["done"] < job["total"]
             job.update(song="", finished=True)
 
     def entries() -> list[int]:
@@ -172,7 +175,8 @@ def register(app, shared) -> None:
                 todo = [s for s in without() if s[0] in only or (folder and s[0].startswith(folder + "/"))] if some else [s for s in without() if not mind.done_with(s[2])]
                 stop.clear()
                 with mind.lock:
-                    mind.run.clear()
+                    if not some and not job["cut"]:  # one that was cut short goes on, and so does its Undo
+                        mind.run.clear()
                     for s in todo if some else ():
                         mind.waiting.pop(s[2], None)  # asked about afresh
                 job.update(total=len(todo), done=0, found=0, saved=0, close=0, failed=0, song="", folder=folder or ("some" if some else ""), error=None, finished=False)
@@ -205,7 +209,7 @@ def register(app, shared) -> None:
                 done, skipped = done + res["undone"], skipped + res["skipped"] + res["failed"]
             except HTTPException:
                 continue  # undone from Activity meanwhile
-        job.update(finished=False, saved=0)
+        job.update(finished=False, saved=0, cut=False)
         return {**state(), "undone": done, "skipped": skipped}
 
     @app.get("/api/lyrics-fill/waiting")
