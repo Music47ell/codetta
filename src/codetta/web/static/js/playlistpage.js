@@ -11,6 +11,7 @@ import { playAll } from "./player.js";
 import { popMenu } from "./tools.js";
 import { t as tr } from "./i18n.js";
 import { favouritesChanged } from "./yours.js";
+import { openAddSongs } from "./addsongs.js";
 
 const COVER_SIZE = 1000; // px: what the server keeps
 
@@ -49,7 +50,8 @@ export function playlistHead(f) {
       state.auth?.username ? h("p", { class: "yours-pl-by" }, tr("By {name}", { name: state.auth.username })) : null,
       y.comment ? h("p", { class: "yours-mix-note", dir: "auto", translate: "no" }, y.comment) : null,
       h("p", { class: "yours-album-meta" }, n ? [plural(n, "song"), lengthOf(f.tracks), updated(y.changed)].filter(Boolean).join("\u00a0· ")
-        : "This playlist is empty. Select songs anywhere and use Add to…"),
+        : "Nothing in it yet."),
+      !n ? h("div", { class: "yours-album-actions pl-start" }, h("button", { class: "btn primary", type: "button", onclick: () => openAddSongs(f) }, icon("plus"), "Add songs")) :
       h("div", { class: "yours-album-actions" },
         h("button", { class: "btn primary", type: "button", disabled: !n, onclick: () => playAll(f.tracks) }, icon("play"), "Play"),
         h("button", { class: "btn", type: "button", disabled: n < 2, onclick: () => playAll(f.tracks, true) }, icon("shuffle"), "Shuffle"))));

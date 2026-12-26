@@ -53,6 +53,10 @@ All notable changes to Codetta. Versions follow [Semantic Versioning](https://se
 - **From an artist's folder to their page.** **Show in Home** on an artist in the Library, as albums have it.
 - **Hold a song in a playlist to remove it or move it.** On a phone, hold it for **Remove from this playlist** and **Reorder**, or keep holding and drag it to its new place. On a computer, just drag the row, or right-click it. A song you remove can be put back with **Undo**, right where it was, and several at once go from the selection bar.
 - **More to do with the song that's playing.** The player has a **⋯** button, and you can hold its cover or the bar at the bottom (or right-click them): add the song to a playlist, go to its album or artist, rate it, edit its tags, see its credits.
+- **Fill a playlist from its own page.** **Add songs** searches your library, or starts with songs that go well with what's in it: tap to add, tap again to take it back.
+- **A playlist's menu is about the playlist.** Play next, Add to queue, sort the songs (by title, artist, album or newest release, with Undo), make a copy, put it in a folder, or export it. The tag tools have a page of their own in it.
+- **No accidental doubles.** Add songs to a playlist that already has some of them and only the new ones go in, with an Undo (and **Add anyway** if you do want a song twice).
+- **Fix:** a playlist's songs say who they're by instead of showing their file names, and menus close with Escape and when you go to another page.
 - **Up next, easier to shape.** Hold a song and move it anywhere (or just drag it with a mouse), or swipe it on a phone: left takes it out, right plays it next. Anything you take out comes back with **Undo**, and the new **⋯** saves the whole list as a playlist or clears it.
 - **Fix:** a song added to the queue is saved straight away, so it's still there if you leave Codetta right after.
 - **Shorter menus.** Hold a song, album or playlist (or right-click it), and playing and queueing are a row of buttons on top, with the rarer things under **More**. On a phone the menu opens beside the song where there's room, and the song stays lit.

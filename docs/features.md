@@ -582,7 +582,11 @@ your files: it's kept in `listening.sqlite3` in the config folder.
 **A page for each playlist.** A playlist opens like an album: its cover, name, how long it is, and
 **Play** and **Shuffle**, with a description if you add one. The cover is a mosaic of the albums inside
 until you tap it to pick a photo or one of its songs' covers, and it shows in Home, the sidebar and your
-music apps. Reorder, Rename and Delete are in the ⋯ menu.
+music apps. **Add songs** searches your library without leaving the page, or starts with songs that go well
+with what's in it (what you play most, for an empty one): tap a song to add it, tap again to take it back.
+The ⋯ menu plays the list next, sorts it for good (title, artist, album, newest release, or turned round;
+Undo brings the old order back), renames, describes, copies, exports or deletes it, or puts it in a folder.
+Songs a playlist already has aren't added twice, unless you tap **Add anyway**.
 
 **Rate your music.** There are five stars on every album's page in Home and at the top of a song's menu.
 Tap one to rate, and the same one again to take it away. They're the same ratings your music apps show

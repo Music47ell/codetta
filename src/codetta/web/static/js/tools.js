@@ -35,6 +35,8 @@ import { loadPopular, popularStar } from "./popular.js";
 import { badgesOn, markPlace, openRecreateMenu, qualityBadge, scrobbleItem, yoursLink, renderYoursBody, renderYoursFavourites, renderYoursLibrary, reorderGrip, yoursHead, yoursView, playlistTools, reordering, setReorder } from "./yours.js";
 import { moreSongs, renderYoursGenre, songsShown } from "./genrepage.js";
 import { playlistCoverUrl } from "./playlistpage.js";
+import { openAddSongs } from "./addsongs.js";
+import { readyLists } from "./sidemenu.js";
 import { sharedCoverUrl, sharingButton } from "./sharing.js";
 import { renderYoursStats } from "./stats.js";
 import { activityKey, renderActivityPage } from "./activitypage.js";
@@ -272,8 +274,17 @@ export function popMenu(anchor, menu) {
   floatMenu(menu, anchor);
   placeMenu(anchor, menu);
   replay(menu, "opening");
-  const close = (e) => { if (!menu.contains(e.target) && e.target !== anchor) { menu.remove(); document.removeEventListener("pointerdown", close, true); } };
+  const gone = () => { menu.remove(); document.removeEventListener("pointerdown", close, true); document.removeEventListener("keydown", esc, true); };
+  const close = (e) => { if (!menu.isConnected || (!menu.contains(e.target) && e.target !== anchor)) gone(); };
+  const esc = (e) => {
+    if (!menu.isConnected) { gone(); return; }
+    if (e.key !== "Escape") return;
+    e.preventDefault(); e.stopPropagation(); // the menu, not the window it's in
+    gone();
+    anchor.focus?.({ preventScroll: true });
+  };
   setTimeout(() => document.addEventListener("pointerdown", close, true), 0);
+  document.addEventListener("keydown", esc, true);
 }
 
 function placeMenu(anchor, menu) {
@@ -287,10 +298,11 @@ function placeMenu(anchor, menu) {
     .filter((b) => b.height && b.top < window.innerHeight);
   const floor = Math.min(window.innerHeight, ...bars.map((b) => b.top));
   // No room below: open upwards instead.
-  const up = r.bottom + 8 + menu.offsetHeight > floor - 8 && r.top - 8 - menu.offsetHeight > 8;
-  if (up) menu.style.top = `${r.top - 8 - menu.offsetHeight}px`;
+  const over = r.top - 16, under = floor - (r.bottom + 8) - 12;
+  const up = menu.offsetHeight > under + 4 && over > under; // it fits on neither side: the one with more room
+  if (up) menu.style.top = `${r.top - 8 - Math.min(menu.offsetHeight, Math.max(160, over))}px`;
   // Taller than the room it has (a long menu on a phone): it scrolls instead of running under the pill.
-  const room = up ? r.top - 16 : floor - (r.bottom + 8) - 12;
+  const room = up ? over : under;
   if (menu.offsetHeight > room) menu.style.maxHeight = `${Math.max(160, room)}px`;
   menu.style.transformOrigin = `${up ? "bottom" : "top"} ${left > r.left - 1 ? "left" : "right"}`;
 }
@@ -513,14 +525,21 @@ export function renderFolderHead() {
     const playlist = f.yours.view === "playlist", mix = f.yours.view === "mix" ? f.yours.mix : null;
     const rename = () => els.folderHead.querySelector(".genre-rename"); // a genre's page: a button there, in ⋯ on a phone
     const renameHere = () => (rename() && !isListener() ? [{ icon: "rename", label: "Rename", title: "Rename this genre on every song, or merge it into another", run: () => rename()?.click() }] : []);
-    const tools = [album?.id ? scrobbleItem(album.id, album.name) : null, ...playlist ? playlistTools(f) : [],
-      ...!f.tracks.length ? [] : playlist || album || f.yours.view === "shared" ? folderTools(f).map((t) => ({ ...t, primary: false })) : folderTools(f)].filter(Boolean);
+    const tools = [album?.id ? scrobbleItem(album.id, album.name) : null, 
+      ...!f.tracks.length || playlist ? [] : album || f.yours.view === "shared" ? folderTools(f).map((t) => ({ ...t, primary: false })) : folderTools(f)].filter(Boolean);
+    const openPlaylistMenu = async (e) => {
+      const at = e.currentTarget;
+      await readyLists(String(f.yours.id));
+      if (at.isConnected) openToolsMenu(at, playlistTools(f, folderTools(f)));
+    };
     els.folderHead.replaceChildren(yoursHead(f), ...!f.tracks.length && !playlist ? [] : [h("div", { class: "folder-actions" },
       ...tools.filter((t) => t.primary).map((t) => iconButton(t.icon, t.label, t.run, { title: t.title, cls: "tool-desktop tool-labelled" })),
       tools.some((t) => !t.primary) ? iconButton("more", "More", (e) => openToolsMenu(e.currentTarget, tuckAway([...tools.filter((t) => !t.primary), ...motionTools(f)])),
         { title: "More for these songs", cls: "tool-desktop tool-labelled" }) : null,
       tools.length ? iconButton("more", "More", (e) => openToolsMenu(e.currentTarget, tuckAway([...renameHere(), ...tools, ...motionTools(f)])), { cls: "tool-more" }) : null,
-      reordering() ? h("button", { class: "btn primary", type: "button", onclick: () => setReorder(false) }, icon("check"), "Done") : null,
+      playlist ? iconButton("more", "More", openPlaylistMenu, { title: "More for this playlist", cls: "tool-labelled pl-more" }) : null,
+      reordering() ? h("button", { class: "btn primary", type: "button", onclick: () => setReorder(false) }, icon("check"), "Done")
+        : playlist && f.tracks.length ? h("button", { class: "btn pl-add", type: "button", onclick: () => openAddSongs(f) }, icon("plus"), "Add songs") : null,
       playlist ? sharingButton(String(f.yours.id), f.name, { shared: f.yours.shared })
         : mix ? sharingButton(mix.id, mix.name, { shared: mix.shared, mix: mix.family !== "smart" }) : null,
       // A mix's page: draw it again, or give it its own length and leanings.
@@ -848,7 +867,7 @@ export function renderTracks() {
   els.tracks.classList.toggle("one-cover", oneCover);
   els.tracks.classList.toggle("same-artist", sameArtist);
   els.tracks.classList.toggle("one-format", oneFormat);
-  els.tracks.classList.toggle("album-page", ["album", "mix"].includes(f.yours?.view)); // album and mix pages: no file names
+  els.tracks.classList.toggle("album-page", ["album", "mix", "playlist", "shared"].includes(f.yours?.view)); // the pages of albums and lists: no file names
   els.tracks.classList.toggle("album-view", albumView); // on a phone: number, title and time, and a tap plays
   els.tracks.classList.toggle("in-home", !!f.yours); // every song's heart shows beside its title
   const col = (show, width) => (show ? [width] : []);
@@ -981,7 +1000,7 @@ function trackRow(t, { oneAlbum, albumArtist, disc, editing }) {
     h("div", { class: "col-title" },
       h("span", { class: "main", translate: "no" }, h("span", { class: "main-text" }, title || h("span", { class: "untitled" }, t.name)),
         marks.title),
-      subLine(t, { artist, album, title, oneAlbum, albumArtist }),
+      subLine(t, { artist, album, title, oneAlbum: oneAlbum && !["playlist", "shared"].includes(state.folder?.yours?.view), albumArtist }), // a list says who it's by, whatever's in it
       title ? h("span", { class: "fname", translate: "no", dir: "auto" }, t.name) : null), // the file itself, at a glance
     h("div", { class: "col-artist", translate: t.error ? null : "no" }, t.error ? t.error : artist ? artistButton(artist, t.tags.artist || []) : ""),
     h("div", { class: "col-album", translate: "no" }, album),

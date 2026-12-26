@@ -1297,6 +1297,102 @@ def test_a_playlists_page_is_laid_out_like_an_albums(page):
         page.evaluate("(id) => fetch(`/api/playlists/${id}`, { method: 'DELETE' })", pid)
 
 
+@pytest.mark.parametrize("page", ["phone-app", "phone", "desktop"], indirect=True)
+def test_a_playlist_is_filled_sorted_and_copied_from_its_own_page(page):
+    """An empty playlist starts with Add songs: tap to add, tap again to take it back. Its menu is about the playlist
+    (the tag tools are a page further in), opens where there's room, and closes with Escape or when you move on."""
+    make = """async ([name, paths]) => (await (await fetch('/api/playlists', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name, paths }) })).json()).id"""
+    pid = page.evaluate(make, ["Road trip", []])
+    page.evaluate("document.querySelector('.now-playing .np-play').click()")
+    titles = lambda: page.locator(".tracks .track-row:not(.head) .main-text").all_text_contents()  # noqa: E731
+    more, menu = page.locator(".pl-more"), page.locator(".tools-menu")
+    undo = page.locator(".toast .toast-act")
+    try:
+        page.evaluate(f"location.hash = '#yours/playlist/{pid}'")
+        start = page.locator(".yours-pl-page .pl-start .primary")
+        start.wait_for()
+        page.wait_for_timeout(500)
+        assert covered(start) == ""
+        shot(page, "pl2-empty")
+        start.click()
+        sheet = page.locator("dialog.add-sheet[open]")
+        sheet.locator("input[type=search]").fill("song")
+        page.wait_for_function("() => document.querySelectorAll('.add-list .add-row').length >= 12 && !document.querySelector('.add-head')")
+        page.wait_for_timeout(500)
+        # What matters is the order they're tapped in.
+        for n in (10, 3, 7, 1):
+            sheet.locator(f'.add-row[data-path$="/{n:02d} Song {n}.flac"]').click()
+        gone = sheet.locator('.add-row[data-path$="/07 Song 7.flac"]')
+        assert gone.get_attribute("aria-pressed") == "true"
+        gone.click()
+        assert gone.get_attribute("aria-pressed") == "false"
+        assert sheet.evaluate("(d) => d.scrollWidth <= d.clientWidth") and covered(page.locator("#confirm-ok")) == "" and covered(sheet.locator("input")) == ""
+        shot(page, "pl2-add")
+        page.locator("#confirm-ok").click()
+        page.wait_for_function("() => document.querySelectorAll('.tracks .track-row:not(.head)').length === 3")
+        page.wait_for_timeout(700)
+        assert titles() == ["Song 10", "Song 3", "Song 1"]
+        if page.layout != "desktop":
+            assert "Northern Lights" in page.locator(".tracks .track-row:not(.head)").first.inner_text()  # who it's by, not the file
+        assert ".flac" not in page.locator(".tracks").inner_text()
+        row = [rect(b) for b in page.locator(".folder-actions > button:visible").all()]
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth") and max(r["right"] for r in row) <= page.viewport_size["width"]
+        more.scroll_into_view_if_needed()
+        more.click()
+        page.wait_for_timeout(400)
+        shot(page, "pl2-menu")
+        names = menu.locator("[role=menuitem]").evaluate_all("(els) => els.map((e) => e.dataset.item)")
+        assert names == ["Play next", "Add to queue", "Sort songs", "Reorder", "Rename", "Add a description", "Change the cover…", "More", "Tags of these songs", "Delete playlist"]
+        assert menu.bounding_box()["height"] > 300
+        _on_screen(page, menu)
+        page.keyboard.press("Escape")
+        assert menu.count() == 0
+        more.click()
+        menu.get_by_role("menuitem", name="Tags of these songs").click()
+        page.wait_for_timeout(300)
+        assert menu.get_by_text("Find & replace").count() == 1 and menu.get_by_text("Refresh library").count() == 0
+        menu.locator(".tools-back").click()
+        menu.get_by_role("menuitem", name="Sort songs").click()
+        menu.get_by_role("menuitem", name="Title").click()
+        page.wait_for_function("() => document.querySelector('.tracks .track-row:not(.head) .main-text').textContent === 'Song 1'")
+        assert titles() == ["Song 1", "Song 3", "Song 10"]
+        undo.click()
+        page.wait_for_function("() => document.querySelector('.tracks .track-row:not(.head) .main-text').textContent === 'Song 10'")
+        # Put in a folder, from its own page.
+        more.click()
+        menu.get_by_role("menuitem", name="More").click()
+        page.wait_for_timeout(300)
+        shot(page, "pl2-more")
+        menu.get_by_role("menuitem", name="Put in a folder").click()
+        menu.get_by_role("menuitem", name="New folder…").wait_for()
+        page.keyboard.press("Escape")
+        more.click()
+        menu.get_by_role("menuitem", name="More").click()
+        menu.get_by_role("menuitem", name="Make a copy").click()
+        page.locator(".yours-pl-page h1", has_text="Road trip (copy)").wait_for()
+        page.wait_for_function("() => document.querySelectorAll('.tracks .track-row:not(.head)').length === 3")
+        assert titles() == ["Song 10", "Song 3", "Song 1"]
+        more.click()
+        menu.wait_for()
+        page.evaluate("location.hash = '#yours'")
+        page.locator(".yours-pls").wait_for()
+        assert menu.count() == 0  # it was about the other page
+        # Adding what's already there says so, and one Undo takes back what was added.
+        page.evaluate("location.hash = '#yours/songs'")
+        page.locator(".track-row:not(.head)").nth(2).wait_for()
+        page.wait_for_timeout(500)
+        page.evaluate("""async (id) => { const src = document.querySelector('script[type=module]').src.replace(/app\\.js.*/, 'js/addsongs.js');
+          await (await import(src)).addToPlaylist({ id, name: 'Road trip' }, ['%s/03 Song 3.flac', '%s/05 Song 5.flac']); }""" % (ALBUM, ALBUM), pid)
+        page.locator(".toast", has_text="1 already there").wait_for()
+        count = lambda: page.evaluate("(id) => fetch(`/api/yours?view=playlist&id=${id}`).then((r) => r.json()).then((d) => d.tracks.length)", pid)  # noqa: E731
+        assert count() == 4
+        page.locator(".toast", has_text="1 already there").locator(".toast-act").click()
+        page.wait_for_timeout(500)
+        assert count() == 3
+    finally:
+        page.evaluate("""async () => { for (const p of (await (await fetch('/api/yours')).json()).playlists) if (p.name.startsWith('Road trip')) await fetch(`/api/playlists/${p.id}`, { method: 'DELETE' }); }""")
+
+
 @pytest.mark.parametrize("page", ["phone-app", "phone"], indirect=True)
 def test_the_song_recognition_card_greets_you_until_its_closed(page):
     """Right under Home's greeting, so it's seen; closed, it stays closed, and Settings always has it."""

@@ -206,7 +206,7 @@ async function removeFolder(r) {
 }
 
 /** "Put in a folder": the ones there are, or a new one. */
-function folderItem(keys, done = () => {}) {
+export function folderItem(keys, done = () => {}) {
   const row = (k) => side.rows.find((r) => r.key === k), now = new Set(keys.map((k) => row(k)?.in));
   return { icon: "folder", label: "Put in a folder", items: [
     ...side.tree.filter((r) => r.folder).map((r) => ({ icon: now.size === 1 && now.has(r.key) ? "check" : "folder", label: r.name, own: true, run: () => { putInFolder(keys, r.key); done(); } })),
@@ -217,7 +217,7 @@ function folderItem(keys, done = () => {}) {
 }
 
 /** "Export": these lists (none: every playlist), as a list to read, a spreadsheet, or playlist files. */
-function exportItem(keys, label = "Export") {
+export function exportItem(keys, label = "Export") {
   const get = (format, done) => () => saveDownload(`/api/yours/lists/export?format=${format}&keys=${keys.map(encodeURIComponent).join(",")}`, null,
     { fallback: `playlists.${format}`, failed: "Couldn't export it ({status}).", done });
   return { icon: "download", label, items: [
@@ -568,6 +568,13 @@ export function sideTarget(el) {
   const items = place && PLACE_ITEMS[place]?.().filter(Boolean);
   return items?.length ? { player: true, items: () => items } : null;
 }
+
+/** Make sure the list ``key`` is known here, for its menu on its own page (on a phone nothing may have drawn the lists yet). */
+export async function readyLists(key) {
+  if (side.rows.some((r) => r.key === key)) return;
+  try { feed(await api("GET", "/api/yours")); } catch { /* the menu goes without folders */ }
+}
+export const listKnown = (key) => side.rows.some((r) => r.key === key);
 
 /** A list by its key: one of the rows, or a mix that's only on Home's shelves. */
 function rowFor(key) {

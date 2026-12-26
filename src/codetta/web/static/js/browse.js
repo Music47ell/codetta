@@ -258,6 +258,7 @@ export async function loadFolder(path, { keepScroll = false } = {}) {
   if (state.folder && navigating) {
     scrollMemory.set(state.path, els.browser.scrollTop);
     shelfMemory.set(state.path, shelvesNow());
+    document.querySelector("body > .tools-menu")?.remove(); // it was about the page you're leaving
   }
 
   const cached = navigating ? folderCache.get(path) : null;

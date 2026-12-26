@@ -14,8 +14,9 @@ import { isPhone, openToolsMenu, popMenu, renderFolderHead, renderFolders, rende
 import { artistPageHead } from "./artistpage.js";
 import { heardCard } from "./heard.js";
 import { deskMode } from "./desk.js";
-import { homePlaylists } from "./sidemenu.js";
-import { playAll, togglePlay } from "./player.js";
+import { exportItem, folderItem, homePlaylists, listKnown } from "./sidemenu.js";
+import { addToPlaylist } from "./addsongs.js";
+import { playAll, queueTracks, togglePlay } from "./player.js";
 import { currentLanguage, t as tr } from "./i18n.js";
 import { heartButton, markSongs, seedSongs } from "./hearts.js";
 import { albumBio, albumCredits, artistAvatar, artistButton, artistName, bioTop } from "./artists.js";
@@ -1315,7 +1316,7 @@ export async function openAddTo(anchor, given = null) {
       : { icon: "heart", label: "Favourites", run: () => run(() => api("POST", "/api/yours/star", { paths, on: true }).then((d) => { markSongs(paths, true); return d; }), `Added ${plural(paths.length, "song")} to favourites`) },
     ...given ? [] : selectedSongItems().map((t) => ({ ...t, group: "This playlist" })),
     ...s.playlists.filter((p) => !(y?.view === "playlist" && p.id === y.id)).map((p) => ({ icon: "note", label: p.name, group: "Playlists",
-      run: () => run(() => api("PUT", `/api/playlists/${p.id}`, { add: paths }), `Added ${plural(paths.length, "song")} to “${p.name}”`) })),
+      run: () => addToPlaylist(p, paths) })),
     { icon: "plus", label: "New playlist…", group: "Playlists", run: () => newPlaylist(paths) },
   ].filter(Boolean));
 }
@@ -1388,16 +1389,63 @@ export function setupYours() {
 const ro = { on: false, id: 0 };
 
 /** What a playlist's ⋯ menu starts with, before the tools for its songs. */
-export function playlistTools(f) {
-  const y = f.yours, filtered = !!state.filter || state.tagFilters.length > 0;
-  const group = "Playlist";
+export function playlistTools(f, tagTools) {
+  const y = f.yours, n = f.tracks.length, key = String(y.id), filtered = !!state.filter || state.tagFilters.length > 0;
+  const tags = tagTools.filter((t) => !["inbox", "refresh"].includes(t.icon)).map((t) => ({ ...t, group: undefined })); // not about a playlist
   return [
-    f.tracks.length > 1 && !filtered ? { icon: "grip", label: "Reorder", group, run: () => setReorder(true), title: "Drag songs into a new order" } : null,
-    { icon: "rename", label: "Rename", group, run: () => renamePlaylist(y.id, f.name) },
-    { icon: "pencil", label: y.comment ? "Edit description" : "Add a description", group, run: () => describePlaylist(f) },
-    { icon: "note", label: "Change the cover…", group, run: () => coverMenu(document.querySelector(".pl-cover"), f) },
-    { icon: "trash", label: "Delete playlist", group, danger: true, run: () => deletePlaylist(y.id, f.name) },
+    ...n ? [
+      { icon: "next", label: "Play next", run: () => queueTracks(f.tracks, true) },
+      { icon: "queue", label: "Add to queue", run: () => queueTracks(f.tracks) }, "-"] : [],
+    n > 1 ? { icon: "rows", label: "Sort songs", items: SONG_SORTS.map(([id, label, ico]) => ({ icon: ico, label, run: () => sortSongs(f, id) })) } : null,
+    n > 1 && !filtered ? { icon: "grip", label: "Reorder", run: () => setReorder(true), title: "Drag songs into a new order" } : null,
+    "-",
+    { icon: "rename", label: "Rename", run: () => renamePlaylist(y.id, f.name) },
+    { icon: "pencil", label: y.comment ? "Edit description" : "Add a description", run: () => describePlaylist(f) },
+    { icon: "note", label: "Change the cover…", run: () => coverMenu(document.querySelector(".pl-cover"), f) },
+    "-",
+    { icon: "more", label: "More", items: [
+      n ? { icon: "copy", label: "Make a copy", run: () => copyPlaylist(f) } : null,
+      listKnown(key) ? { ...folderItem([key]), items: undefined, run: () => openToolsMenu(document.querySelector(".pl-more"), folderItem([key]).items) } : null,
+      ...n ? exportItem([key]).items.map((x) => ({ ...x, group: "Export" })) : []].filter(Boolean) },
+    tags.length ? { icon: "tag", label: "Tags of these songs", items: tags } : null,
+    "-",
+    { icon: "trash", label: "Delete playlist", danger: true, run: () => deletePlaylist(y.id, f.name) },
   ].filter(Boolean);
+}
+
+const SONG_SORTS = [["title", "Title", "rows"], ["artist", "Artist", "people"], ["album", "Album", "disc"], ["new", "Newest release first", "history"], ["turn", "Turn the order round", "undo"]];
+
+/** Put the playlist's songs in order, for good (music apps see it too), with an Undo. */
+async function sortSongs(f, by) {
+  const was = f.tracks.map((t) => t.path), url = `/api/playlists/${f.yours.id}`;
+  const tag = (t, key) => first(t, key) || "", num = (t, key) => parseInt(tag(t, key), 10) || 0;
+  const text = (a, b) => (a && b ? a.localeCompare(b, undefined, { numeric: true, sensitivity: "base" }) : !!b - !!a); // no tag: last
+  const inAlbum = (a, b) => text(tag(a, "album"), tag(b, "album")) || num(a, "discnumber") - num(b, "discnumber") || num(a, "tracknumber") - num(b, "tracknumber");
+  const orders = {
+    title: (a, b) => text(tag(a, "title") || a.name, tag(b, "title") || b.name),
+    artist: (a, b) => text(tag(a, "artist"), tag(b, "artist")) || inAlbum(a, b),
+    album: inAlbum,
+    new: (a, b) => text(tag(b, "date"), tag(a, "date")) * (tag(a, "date") && tag(b, "date") ? 1 : -1) || inAlbum(a, b),
+  };
+  const order = (by === "turn" ? [...was].reverse() : [...f.tracks].sort(orders[by]).map((t) => t.path));
+  if (order.join("\n") === was.join("\n")) { toast("They're in that order already"); return; }
+  try {
+    changed(await api("PUT", url, { order }));
+    toast("Changed the order", "success", { label: "Undo", run: async () => { try { changed(await api("PUT", url, { order: was })); } catch (err) { toast(err.message, "error"); } } });
+  } catch (err) { toast(err.message, "error"); changed(); }
+}
+
+async function copyPlaylist(f) {
+  const paths = f.tracks.map((t) => t.path), PART = 1000; // the most the server takes at once
+  try {
+    let d = await api("POST", "/api/playlists", { name: tr("{name} (copy)", { name: f.name }).slice(0, 200), paths: paths.slice(0, PART) });
+    const { id } = d;
+    for (let i = PART; i < paths.length; i += PART) d = await api("PUT", `/api/playlists/${id}`, { add: paths.slice(i, i + PART) });
+    if (f.yours.comment) d = await api("PUT", `/api/playlists/${id}`, { comment: f.yours.comment });
+    changed(d, { reload: false });
+    await navigate(yoursKey("playlist", id));
+    toast("Made a copy. This is it.", "success");
+  } catch (err) { toast(err.message, "error"); changed(); }
 }
 
 export function setReorder(on) {

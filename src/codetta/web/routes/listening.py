@@ -2002,7 +2002,8 @@ def register(app, shared) -> None:
 
     @app.put("/api/playlists/{pid}")
     def change_playlist(pid: int, body: PlaylistChangeIn) -> dict:
-        """Rename, add songs to the end, or take songs out (every copy of them)."""
+        """Rename, add songs to the end, or take songs out (every copy of them). ``added`` says where the new
+        songs are (for Undo, as ``take``), ``already`` how many were left out because they're in it."""
         pl = listening.playlist(pid)
         if pl is None:
             raise HTTPException(404, "That playlist is gone")
@@ -2027,8 +2028,14 @@ def register(app, shared) -> None:
                 there.add(s.path)
             listening.replace_playlist(pid, paths, name=body.name)
             return summary()
-        listening.update_playlist(pid, name=body.name, comment=body.comment, add=checked(body.add), remove_paths=body.remove)
-        return summary()
+        add, there = checked(body.add), set(pl.paths) - set(body.remove)
+        if body.new_only:
+            add = [p for p in dict.fromkeys(add) if p not in there]
+        listening.update_playlist(pid, name=body.name, comment=body.comment, add=add, remove_paths=body.remove)
+        if not body.add:
+            return summary()
+        start = len(existing([p for p in pl.paths if p in there]))
+        return {**summary(), "added": [{"at": start + i, "path": p} for i, p in enumerate(add)], "already": len(set(body.add) & there) if body.new_only else 0}
 
     @app.get("/api/playlists/{pid}/cover")
     def get_playlist_cover(pid: int, size: int = Query(600, ge=16, le=2000), v: str = Query("", max_length=40)) -> Response:

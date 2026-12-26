@@ -148,3 +148,17 @@ def test_songs_come_out_of_a_playlist_by_place_and_go_back(client, tmp_path):
     (tmp_path / "away.flac").rename(gone)
     assert sorted(seen()) == sorted(paths) and [p for p in seen() if p != song(1)] == [p for p in paths if p != song(1)]
     assert c.put(f"/api/playlists/{pid}", json={"put_back": [{"at": 0, "path": "../../etc/passwd"}]}).status_code >= 400
+
+
+def test_songs_already_in_a_playlist_arent_added_twice_unless_asked(client):
+    c = client
+    pid = c.post("/api/playlists", json={"name": "Trip", "paths": [song(0), song(1)]}).json()["id"]
+    seen = lambda: [t["path"] for t in c.get("/api/yours", params={"view": "playlist", "id": pid}).json()["tracks"]]  # noqa: E731
+    d = c.put(f"/api/playlists/{pid}", json={"add": [song(1), song(2), song(2)], "new_only": True}).json()
+    assert d["added"] == [{"at": 2, "path": song(2)}] and d["already"] == 1 and seen() == [song(0), song(1), song(2)]
+    d = c.put(f"/api/playlists/{pid}", json={"add": [song(0)], "new_only": True}).json()
+    assert d["added"] == [] and d["already"] == 1
+    d = c.put(f"/api/playlists/{pid}", json={"add": [song(0)]}).json()  # as music apps do: a second copy is fine
+    assert d["added"] == [{"at": 3, "path": song(0)}] and seen() == [song(0), song(1), song(2), song(0)]
+    assert c.put(f"/api/playlists/{pid}", json={"take": d["added"]}).status_code == 200  # Undo: only the new copy
+    assert seen() == [song(0), song(1), song(2)]
