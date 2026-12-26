@@ -37,9 +37,21 @@
    "día",
    "días"
   ],
+  "disc": [
+   "disco",
+   "discos"
+  ],
   "edition": [
    "edición",
    "ediciones"
+  ],
+  "family": [
+   "familia",
+   "familias"
+  ],
+  "favourite": [
+   "favorito",
+   "favoritos"
   ],
   "file": [
    "archivo",
@@ -57,9 +69,9 @@
    "género",
    "géneros"
   ],
-  "family": [
-   "familia",
-   "familias"
+  "hour": [
+   "hora",
+   "horas"
   ],
   "issue": [
    "problema",
@@ -68,6 +80,10 @@
   "item": [
    "elemento",
    "elementos"
+  ],
+  "library": [
+   "biblioteca",
+   "bibliotecas"
   ],
   "line": [
    "línea",
@@ -84,6 +100,10 @@
   "mix": [
    "mezcla",
    "mezclas"
+  ],
+  "month": [
+   "mes",
+   "meses"
   ],
   "more song": [
    "canción más",
@@ -105,6 +125,14 @@
    "lista",
    "listas"
   ],
+  "problem": [
+   "problema",
+   "problemas"
+  ],
+  "rating": [
+   "valoración",
+   "valoraciones"
+  ],
   "release": [
    "lanzamiento",
    "lanzamientos"
@@ -117,17 +145,17 @@
    "segundo",
    "segundos"
   ],
-  "selected track": [
-   "pista seleccionada",
-   "pistas seleccionadas"
-  ],
   "selected song": [
    "canción seleccionada",
    "canciones seleccionadas"
   ],
-  "star": [
-   "estrella",
-   "estrellas"
+  "selected track": [
+   "pista seleccionada",
+   "pistas seleccionadas"
+  ],
+  "single": [
+   "sencillo",
+   "sencillos"
   ],
   "song": [
    "canción",
@@ -136,6 +164,10 @@
   "source": [
    "fuente",
    "fuentes"
+  ],
+  "star": [
+   "estrella",
+   "estrellas"
   ],
   "tag": [
    "etiqueta",
@@ -156,34 +188,6 @@
   "value": [
    "valor",
    "valores"
-  ],
-  "favourite": [
-   "favorito",
-   "favoritos"
-  ],
-  "rating": [
-   "valoración",
-   "valoraciones"
-  ],
-  "disc": [
-   "disco",
-   "discos"
-  ],
-  "library": [
-   "biblioteca",
-   "bibliotecas"
-  ],
-  "single": [
-   "sencillo",
-   "sencillos"
-  ],
-  "problem": [
-   "problema",
-   "problemas"
-  ],
-  "month": [
-   "mes",
-   "meses"
   ],
   "year": [
    "año",
@@ -1646,7 +1650,6 @@
   "No file names fit this pattern.": "Ningún nombre de archivo encaja con este patrón.",
   "No folders inside. Move here, or go up.": "No hay carpetas dentro. Mueve aquí o sube un nivel.",
   "No line for this file": "No hay línea para este archivo",
-  "No lyrics for this song yet. Add them in the editor (Find lyrics can look them up).": "Esta canción aún no tiene letra. Añádela en el editor (Buscar letra puede encontrarla).",
   "No lyrics found on LRCLIB for this song.": "No se encontró letra en LRCLIB para esta canción.",
   "No matches": "Sin coincidencias",
   "No music yet": "Aún sin música",
@@ -2482,7 +2485,6 @@
   "The tags were written, but the files weren't organized: {x}": "Las etiquetas se escribieron, pero los archivos no se organizaron: {x}",
   "The title and artist of the song playing, sent to your own AudioMuse-AI server when Autoplay needs more songs.": "El título y el artista de la canción que suena, enviados a tu propio servidor AudioMuse-AI cuando la reproducción automática necesita más canciones.",
   "The title and text of each notification you chose to send (like an album name in the inbox), to the ntfy, Gotify or webhook address you set.": "El título y el texto de cada notificación que elegiste enviar (como el nombre de un álbum en la bandeja), a la dirección de ntfy, Gotify o webhook que configuraste.",
-  "The track's artist, title, album and length, when you press Find lyrics, or open the lyrics of a playing song that has none in its file.": "El artista, título, álbum y duración de la pista, cuando pulsas Buscar letra o abres la letra de una canción que suena y no la tiene en su archivo.",
   "The tracklist has {x} and the folder has {x2}. Check the pairs below before writing.": "La lista tiene {x} y la carpeta tiene {x2}. Revisa las parejas de abajo antes de escribir.",
   "The songs to match have no album tags to copy.": "Las canciones de referencia no tienen etiquetas de álbum que copiar.",
   "The username has spaces at the ends or characters that can't be sent.": "El nombre de usuario tiene espacios en los extremos o caracteres que no se pueden enviar.",
@@ -4752,6 +4754,70 @@
   "Every part of Home is hidden.": "Todas las partes de Inicio están ocultas.",
   "What you heard last": "Lo último que escuchaste",
   "Just the music, no file details.": "Solo la música, sin detalles de archivos.",
-  "Files first, with more columns.": "Los archivos primero, con más columnas."
+  "Files first, with more columns.": "Los archivos primero, con más columnas.",
+  "This song can't be played in your browser.": "Tu navegador no puede reproducir esta canción.",
+  "The words": "La letra",
+  "Paste the words here, one line for each line that's sung.": "Pega aquí la letra, una línea por cada verso que se canta.",
+  "There are no words to time in that.": "Ahí no hay ninguna letra que sincronizar.",
+  "Search on Genius": "Buscar en Genius",
+  "Copy the words there and paste them here. Labels like [Chorus] are left out.": "Copia la letra allí y pégala aquí. Las etiquetas como [Chorus] se quitan.",
+  "Back a line": "Una línea atrás",
+  "How fast the song plays": "Velocidad de la canción",
+  "Use these": "Usar esta",
+  "Start over": "Empezar de nuevo",
+  "Edit words": "Editar la letra",
+  "Tap as each line starts. {n} of {all} done.": "Toca cuando empiece cada línea. {n} de {all} listas.",
+  "Press Start, then tap as each line starts.": "Pulsa Empezar y toca cuando empiece cada línea.",
+  "Every line has its time. Play it to check, and tap a line to hear or move it.": "Cada línea tiene su tiempo. Reprodúcela para comprobarlo y toca una línea para oírla o moverla.",
+  "Tap": "Toca",
+  "Speed: {n}×": "Velocidad: {n}×",
+  "This line earlier": "Esta línea antes",
+  "Every line earlier": "Todas las líneas antes",
+  "This line": "Esta línea",
+  "Every line": "Todas",
+  "This line later": "Esta línea después",
+  "Every line later": "Todas las líneas después",
+  "Time from here": "Sincronizar desde aquí",
+  "Lyrics saved for “{name}”. Activity can undo it.": "Letra guardada para «{name}». Se puede deshacer en Actividad.",
+  "The timing of “{name}” isn't saved yet.": "La sincronización de «{name}» aún no está guardada.",
+  "Lyrics saved for {songs}. {n} more to check.": "Letras guardadas para {songs}. Quedan {n} por revisar.",
+  "Lyrics saved for {songs}. Activity can undo it.": "Letras guardadas para {songs}. Se puede deshacer en Actividad.",
+  "LRCLIB has lyrics that may fit {songs}.": "LRCLIB tiene letras que podrían encajar con {songs}.",
+  "LRCLIB has no lyrics for these songs yet.": "LRCLIB aún no tiene la letra de estas canciones.",
+  "These songs all have lyrics that follow them.": "Todas estas canciones ya tienen letra sincronizada.",
+  "Find lyrics for {songs}?": "¿Buscar la letra de {songs}?",
+  "This takes about {time}, in the background. Sure matches are saved. Close ones wait for you to check. One Undo takes it all back.": "Tarda unos {time}, en segundo plano. Las coincidencias seguras se guardan. Las parecidas esperan a que las revises. Un solo Deshacer lo revierte todo.",
+  "Undone. {songs} changed since, so they were left as they are.": "Deshecho. {songs} han cambiado desde entonces y se han dejado como están.",
+  "Undone. Every song is as it was.": "Deshecho. Todas las canciones están como antes.",
+  "Check {n}": "Revisar {n}",
+  "Looking for lyrics": "Buscando letras",
+  "Song {n} of {all}. Found for {songs} so far.": "Canción {n} de {all}. De momento, letra para {songs}.",
+  "Lyrics found for {songs}": "Letras encontradas para {songs}",
+  "Some matches are close but not certain. Check those yourself.": "Algunas coincidencias son parecidas, pero no seguras. Revísalas tú.",
+  "The rest have none on LRCLIB yet.": "El resto aún no tiene letra en LRCLIB.",
+  "{songs} without lyrics": "{songs} sin letra",
+  "{songs} with lyrics that don't follow the song": "{songs} con letra sin sincronizar",
+  "Lyrics to check for {songs}": "Letras por revisar de {songs}",
+  "And {songs} with words but no times. LRCLIB may have them.": "Y {songs} con letra sin tiempos. Puede que LRCLIB los tenga.",
+  "Look them up on LRCLIB, in time with the music when it can be.": "Búscalas en LRCLIB, sincronizadas con la música cuando sea posible.",
+  "These matches are close but not certain.": "Estas coincidencias son parecidas, pero no seguras.",
+  "Not the same words as the ones it has": "La letra no es igual a la que ya tiene",
+  "{n} seconds longer or shorter": "{n} segundos más o menos",
+  "A slightly different name": "Un nombre algo distinto",
+  "Follows the song": "Sincronizada",
+  "Words only": "Solo texto",
+  "Not this one": "Esta no",
+  "{songs} to check": "{songs} por revisar",
+  "Use all {n}? Tap again": "¿Usar las {n}? Toca otra vez",
+  "Use all of these": "Usar todas",
+  "Nothing left to check.": "No queda nada por revisar.",
+  "Check these lyrics": "Revisa estas letras",
+  "Lyrics & timing": "Letra y sincronización",
+  "Tap to time": "Sincronizar tocando",
+  "Add lyrics": "Añadir letra",
+  "Find lyrics asks lrclib.net. From Genius, copy the words and paste them above.": "Buscar letra pregunta a lrclib.net. En Genius, copia la letra y pégala arriba.",
+  "From Genius, copy the words and paste them above.": "En Genius, copia la letra y pégala arriba.",
+  "Look on LRCLIB for the songs here that have no lyrics, or none in time with the music": "Busca en LRCLIB las canciones de aquí sin letra, o sin letra sincronizada",
+  "The track's artist, title, album and length, when you press Find lyrics (for one song, an album or the whole library), or open the lyrics of a playing song that has none in its file.": "El artista, el título, el álbum y la duración de la pista, cuando pulsas Buscar letra (para una canción, un álbum o toda la biblioteca) o abres la letra de una canción que no la tiene en su archivo."
  }
 }

@@ -2,6 +2,8 @@
 // Part of Codetta's page; app.js is the entry point (see the note at its top).
 
 import { setupConsole } from "./console.js";
+import { setupTapTime } from "./taptime.js";
+import { canFindLyrics, findLyricsFor } from "./findlyrics.js";
 import { $, ask, closeDialog, h } from "./dom.js";
 import { browserLanguage, chosenLanguage, currentLanguage, LANGUAGES, setLanguage, t as tr } from "./i18n.js";
 import { els, isListener, plural, state, toast } from "./state.js";
@@ -199,6 +201,7 @@ export function bindEvents() {
     { icon: "wand", label: "Actions", run: () => $("#sel-actions").click() },
     { icon: "tag", label: "Tags from file names", run: () => openFromNames({ paths: [...state.selected] }, plural(state.selected.size, "selected song")) },
     { icon: "tag", label: "Fill a tag", run: () => openFillTag({ paths: [...state.selected] }, plural(state.selected.size, "selected song")) },
+    canFindLyrics() ? { icon: "lyrics", label: "Find lyrics", run: () => findLyricsFor({ paths: [...state.selected] }) } : null,
     { icon: "code", label: "Run tagger scripts", run: () => runTaggerScripts({ paths: [...state.selected] }, plural(state.selected.size, "selected song")) },
     { icon: "paste", label: "Paste a tracklist", run: () => openTracklist({ paths: [...state.selected] }, plural(state.selected.size, "selected song")) },
     { icon: "download", label: state.selected.size > 1 ? `Download ${state.selected.size} as .zip` : "Download", run: () => $("#sel-download").click() }],
@@ -261,6 +264,7 @@ export function bindEvents() {
   }
 
   setupConsole();
+  setupTapTime();
   document.addEventListener("keydown", (e) => {
     const mod = e.metaKey || e.ctrlKey;
     if (mod && e.key.toLowerCase() === "s" && state.editor) {

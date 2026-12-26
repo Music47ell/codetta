@@ -15,6 +15,8 @@ import { folderCovers, renderTracks } from "./tools.js";
 import { forgetAlbumsLike } from "./similar.js";
 import { refreshActivity, renderActivity } from "./activity.js";
 import { canvasToBlob, decodeImage, showAuth } from "./account.js";
+import { geniusUrl } from "./lyrics.js";
+import { openTapTime } from "./taptime.js";
 
 // ---- Editor -----------------------------------------------------------------------------------------
 
@@ -703,15 +705,17 @@ function fieldEl(field, model) {
     hintEl,
   );
   if (!isLong) attachSuggestions(input, key, suggestBox);
-  if (key === "lyrics" && ed.paths.length === 1 && state.status?.lyrics_lookup) wrap.append(lyricsLookupEl(ed.paths[0], input));
+  if (key === "lyrics" && ed.paths.length === 1) wrap.append(lyricsLookupEl(ed.paths[0], input));
   refresh();
   return wrap;
 }
 
 // ---- Lyrics lookup (LRCLIB) ----------------------------------------------------------------------
 
-/** "Find lyrics": asks LRCLIB (only when pressed) and offers the result as a pending change. */
+/** Under the lyrics box: Find lyrics (asks LRCLIB, only when pressed), a search on Genius to copy from, and Tap to
+ *  time. Each gives a pending change: nothing is written until Save. */
 function lyricsLookupEl(path, input) {
+  const track = trackByPath(path), title = first(track, "title") || track.name, artist = first(track, "artist");
   const panel = h("div", { class: "lyrics-found", hidden: true, "aria-live": "polite" });
   const button = h("button", { type: "button", class: "btn small" }, icon("search"), "Find lyrics");
   const use = (text) => {
@@ -753,7 +757,10 @@ function lyricsLookupEl(path, input) {
     }
   });
   return h("div", { class: "lyrics-lookup" },
-    h("div", { class: "lyrics-lookup-row" }, button, h("span", { class: "hint" }, "Looks up this song on lrclib.net")),
+    h("div", { class: "lyrics-lookup-row" }, state.status?.lyrics_lookup ? button : null,
+      h("a", { class: "btn small", href: geniusUrl(artist, title), target: "_blank", rel: "noopener noreferrer" }, icon("search"), "Search on Genius"),
+      h("button", { type: "button", class: "btn small", onclick: () => openTapTime({ path, title, artist }, { text: input.value, use }) }, icon("play"), "Tap to time")),
+    h("p", { class: "hint lyrics-lookup-hint" }, state.status?.lyrics_lookup ? "Find lyrics asks lrclib.net. From Genius, copy the words and paste them above." : "From Genius, copy the words and paste them above."),
     panel);
 }
 

@@ -25,6 +25,7 @@ import { openToolsMenu } from "./tools.js";
 import { glide, setupSongCards, showSongCards } from "./songcards.js";
 import { t as tr } from "./i18n.js";
 import { showPill } from "./multiselect.js";
+import { openTapTime } from "./taptime.js";
 
 /** Is Autoplay on (in this browser)? */
 export const autoplayOn = () => player.autoplay;
@@ -1336,6 +1337,17 @@ function foundNote(d) {
     h("span", { class: "ps-found-actions" }, save, other, no));
 }
 
+/** For whoever looks after the music: add the words, or time them. */
+const timeButton = (label) => h("div", { class: "ps-time-it" }, h("button", { class: "ps-found-btn", type: "button", onclick: () => player.track && openTapTime(player.track) }, label));
+
+document.addEventListener("codetta:lyrics-changed", (e) => { // saved for the song playing: show them at once
+  const { paths } = e.detail || {};
+  if (!player.track || (paths && !paths.includes(player.track.path))) return;
+  lyr.path = null;
+  lyr.found.delete(player.track.path);
+  if (ps.els) loadLyrics();
+});
+
 function renderLyrics() {
   if (!ps.els) return;
   showLyricLine();
@@ -1348,11 +1360,11 @@ function renderLyrics() {
       : d.instrumental ? "LRCLIB lists this song as instrumental."
       : d.looked && lyr.found.has(lyr.path) ? "No lyrics in this file, and none found on LRCLIB."
       : isListener() ? "No lyrics for this song yet."
-      : "No lyrics for this song yet. Add them in the editor (Find lyrics can look them up).";
-    setKids(box, h("p", { class: "ps-empty" }, none));
+      : "No lyrics for this song yet.";
+    setKids(box, h("p", { class: "ps-empty" }, none), !d.error && !d.instrumental && !isListener() ? timeButton("Add lyrics") : null);
     return;
   }
-  const note = foundNote(d);
+  const note = foundNote(d) || (!lyr.lines.length && !isListener() ? timeButton("Tap to time") : null);
   const kids = (el) => (note ? [note, el] : [el]);
   if (!lyr.lines.length) { setKids(box, kids(h("div", { class: "ps-plain", dir: "auto" }, d.lyrics.replace(/\[[a-z]+:[^\]]*\]\s*/gi, "").replace(/<\d{1,3}:\d{2}(?:[.:]\d{1,3})?>/g, "")))); return; }
   setKids(box, kids(h("ol", { class: "ps-lines" }, lyr.lines.map((l, i) => h("li", {

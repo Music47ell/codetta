@@ -124,3 +124,36 @@ export const lyricsFound = () => pref(FOUND_KEY, LYRICS_FOUND, "ask");
 export const setLyricsFound = (v) => setPref(FOUND_KEY, v, "ask");
 export const lyricsSave = () => pref(SAVE_KEY, LYRICS_SAVE, "tag");
 export const setLyricsSave = (v) => setPref(SAVE_KEY, v, "tag");
+
+// ---- Words from elsewhere, and timing them by hand (taptime.js) ---------------------------------------
+
+/** Where to find a song's words on Genius: a search there, opened by you. Nothing is fetched from it. */
+export const geniusUrl = (artist, title) =>
+  `https://genius.com/search?q=${encodeURIComponent([artist, (title || "").replace(/\s*[([](?:feat|ft|with)\b[^)\]]*[)\]]/gi, "")].filter(Boolean).join(" "))}`;
+
+const PASTED = [/^\d+\s+contributors?\b.*$/i, /^you might also like$/i, /^see .+ live$/i, /^get tickets as low as\b.*$/i, /^\[[^\]\d][^\]]*\]$/];
+
+/** Pasted lyrics as the lines that are sung: no "[Chorus]" labels, nothing the website added, no empty lines. */
+export const sungLines = (text) => text.split(/\r?\n/).map((l) => l.replace(/\u200b/g, "").trim().replace(/(?<=\S)\d*Embed$/, "").trim())
+  .filter((l) => l && !PASTED.some((p) => p.test(l)));
+
+/** Timed lyrics, as rows to change: {head: ["[ar:…]"], rows: [{t, was, text, raw}]}. ``raw`` keeps the times of each word. */
+export function readTimed(text) {
+  let offset = 0;
+  const head = [], rows = [];
+  for (const line of text.split(/\r?\n/)) {
+    const off = /^\[offset:\s*([+-]?\d+)\]/i.exec(line);
+    if (off) { offset = Number(off[1]) / 1000; continue; }
+    const stamps = [...line.matchAll(STAMP)];
+    if (!stamps.length) { if (/^\[[a-z#]+:.*\]\s*$/i.test(line)) head.push(line.trim()); continue; }
+    const raw = line.replace(/\[[^\]]*\]/g, "").trim(), plain = raw.replace(WORD_STAMP, "").replace(/\s+/g, " ").trim();
+    for (const m of stamps) { const t = seconds(m); rows.push({ t: Math.max(0, t - offset), was: t, text: plain, raw: stamps.length === 1 && raw !== plain ? raw : "" }); }
+  }
+  return { head, rows: rows.sort((a, b) => a.t - b.t) };
+}
+
+const stamp = (t) => { const c = Math.max(0, Math.round(t * 100)); return `${String(Math.floor(c / 6000)).padStart(2, "0")}:${String(Math.floor(c / 100) % 60).padStart(2, "0")}.${String(c % 100).padStart(2, "0")}`; };
+
+/** The rows as LRC. A line that was moved takes the times of its words along. */
+export const writeTimed = ({ head = [], rows }) => [...head, ...rows.map((r) => `[${stamp(r.t)}]${r.raw
+  ? r.raw.replace(WORD_STAMP, (m) => `<${stamp(seconds([...m.matchAll(/(\d{1,3}):(\d{2})(?:[.:](\d{1,3}))?/g)][0]) + r.t - r.was)}>`) : r.text}`)].join("\n");

@@ -44,6 +44,8 @@ All notable changes to Codetta. Versions follow [Semantic Versioning](https://se
 - **Mixes that do what they say.** Plays brought in from Last.fm or ListenBrainz now count in every mix, so Essentials really is your most played. The Daily Mix has some songs you've rarely or never played among the favourites, as its description says.
 
 - **Discovery finds you something new.** It used to bring back songs you loved long ago. Now it's songs you've hardly played, close to what you've been playing this past week, with new picks every day.
+- **Lyrics for your whole library.** Library health counts the songs without lyrics, and **Find lyrics** looks them all up on LRCLIB in the background. Sure matches are saved, close ones wait for you to check, and one Undo takes it all back. It works for one album too.
+- **Tap to time.** Play a song, tap as each line starts, and its lyrics follow the music. Lyrics that run early or late can be put right the same way. **Search on Genius** helps you find the words to paste.
 - **Lyrics, kept your way.** Choose what happens to lyrics found online (ask, save, or just show them) and where they're saved: in the song, in a file beside it, or both. Search finds songs by a line of their lyrics, too.
 
 - **See what's choosing your music.** Up next says how your songs are playing (normal, shuffle or smart shuffle) and what Autoplay goes by, and a small note tells you what you switched to. Smart shuffle has a white spark instead of a dot.

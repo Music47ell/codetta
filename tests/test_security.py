@@ -982,6 +982,8 @@ def test_library_managers_reach_the_library_and_nothing_of_the_owners(music, tmp
         ("POST", "/api/slskd/search"), ("POST", "/api/playlists/{pid}/fetch"), ("POST", "/api/tags/from-names"), ("POST", "/api/tags/match"),
         ("POST", "/api/tags/tracklist"), ("POST", "/api/tags/wipe"), ("GET", "/api/track/raw"),
         ("PATCH", "/api/tracks"), ("POST", "/api/tracks/replace"), ("POST", "/api/tracks/format"), ("POST", "/api/lyrics/save"), ("GET", "/api/tags/genres"),
+        ("GET", "/api/lyrics-fill"), ("POST", "/api/lyrics-fill"), ("DELETE", "/api/lyrics-fill"), ("POST", "/api/lyrics-fill/undo"),
+        ("GET", "/api/lyrics-fill/waiting"), ("POST", "/api/lyrics-fill/waiting"),
     }
     assert LISTENER_ROUTES <= MANAGER_ROUTES
     with make_client(music, tmp_path) as owner:

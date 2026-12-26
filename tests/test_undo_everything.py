@@ -7,6 +7,7 @@ action that changes files? Add it to STEPS.
 
 import hashlib
 import shutil
+import time
 
 import pytest
 from fastapi.testclient import TestClient
@@ -97,6 +98,7 @@ STEPS = [
     ("save lyrics in the file and as .lrc", None, ("POST", "/api/lyrics/save", lambda c: {
         "path": _files(c)[0], "lyrics": "[00:01.00]First line\n[00:04.00]Second line", "where": "both"})),
     ("save lyrics as .txt", None, ("POST", "/api/lyrics/save", lambda c: {"path": _files(c)[0], "lyrics": "Plain words", "where": "txt"})),
+    ("lyrics for a whole folder", None, ("LYRICS", None, None)),
     ("run tagger scripts", _tagger_scripts, ("POST", "/api/tagger-scripts/run", {"folder": F, "dry_run": False})),
     ("add a cover", None, ("ART", None, None)),
     ("remove the cover", _put_art, ("DELETE", lambda c: f"/api/art?{_art_query(c)}", None)),
@@ -159,7 +161,7 @@ def client(tmp_path):
             "genre": ["Rock; Pop", "Rock; Pop"], "comment": "keep me", "composer": ["A", "B"]})
         files.append(f"{F}/{dest.name}")
     app = create_app(Settings(music_dir=music, config_dir=tmp_path / "config", ffmpeg=FFMPEG),
-                     fetch_art=lambda url: png())
+                     fetch_art=lambda url: png(), fetch_json=lambda url: {"syncedLyrics": "[00:00.10] La\n[00:00.50] La la"})
     with TestClient(app) as c:
         c.post("/api/auth/setup", json={"username": "owner", "password": PASSWORD})
         for plugin in c.get("/api/plugins").json()["plugins"]:
@@ -204,6 +206,12 @@ def test_undo_puts_every_file_back(client, name, stage, request_):
         up = client.put("/api/files/replacement", params={"path": song, "name": "better.flac"}, content=(FIXTURES_DIR / "sample.flac").read_bytes())
         assert up.status_code == 200, up.text
         res = client.post("/api/files/replace", json={"path": song, "token": up.json()["token"]})
+    elif method == "LYRICS":  # looked up in the background: wait for it
+        client.put("/api/connections", json={"enabled": {"lyrics": True}})
+        _index_ready(client)
+        res = client.post("/api/lyrics-fill", json={"folder": F, "where": "both"})
+        while client.get("/api/lyrics-fill").json()["running"]:
+            time.sleep(0.05)
     elif method == "VIDEO":  # a raw video body (an animated cover), not JSON
         song = next(f for f in _files(client) if f.endswith(".flac"))
         res = client.post("/api/motion/file", params={"path": song},

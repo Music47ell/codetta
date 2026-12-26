@@ -32,6 +32,8 @@ import { visitArtist } from "./artists.js";
 import { sideTarget } from "./sidemenu.js";
 import { withSelect } from "./multiselect.js";
 import { playlistSongItems, selectedSongItems } from "./playlistsongs.js";
+import { canFindLyrics, findLyricsFor } from "./findlyrics.js";
+import { openTapTime } from "./taptime.js";
 
 // ---- Context menu: right-click on a computer, a long press on a phone ---------------------------------
 //
@@ -182,6 +184,8 @@ function trackMenu(t, row = null) {
       ...tagClipboard(() => paths),
       { icon: "tag", label: "Tags from file names…", run: () => openFromNames({ paths }, label) },
       many ? { icon: "paste", label: "Paste a tracklist…", run: () => openTracklist({ paths }, label) } : null,
+      many ? canFindLyrics() ? { icon: "lyrics", label: "Find lyrics", run: () => findLyricsFor({ paths }) } : null
+        : { icon: "lyrics", label: "Lyrics & timing", run: () => openTapTime(t) },
       replayGainReady() ? { icon: "volume", label: "ReplayGain…", run: () => openReplayGain({ paths }, label) } : null,
       many ? { icon: "chart", label: "Check quality", run: () => openQuality({ paths }) } : null,
     ] },
@@ -268,6 +272,7 @@ function albumItem(t, away = (fn) => fn) {
 const fileItems = (t, away = (fn) => fn) => (isListener() ? [] : [
   { icon: "pencil", label: "Edit tags", run: away(() => editSongs([t.path])) },
   { icon: "folder", label: "Open in Library", run: away(() => goToTrack(t.path)) },
+  { icon: "lyrics", label: "Lyrics & timing", run: away(() => openTapTime(t)) },
   { icon: "info", label: "Get info", run: away(() => showInfo(t.path)) }, // where the file is, its format and size
 ]);
 
@@ -361,6 +366,7 @@ function playerAlbumMenu(path, albumId = null, name = "") {
     scrobble && { ...scrobble, group: undefined }, // no heading for one item
     ...isListener() ? [] : ["-",
       { icon: "pencil", label: "Edit tags", run: run((list) => editSongs(list.map((t) => t.path), albumId ? `${YOURS}album:${albumId}` : path)) },
+      canFindLyrics() ? { icon: "lyrics", label: "Find lyrics", run: run((list) => findLyricsFor({ paths: list.map((t) => t.path) })) } : null,
       { icon: "folder", label: "Open in Library", run: () => navigate(path) }],
   ];
 }
@@ -407,6 +413,7 @@ function folderMenu(path) {
       ...songs ? tagClipboard(() => folderSongs(path)) : [],
       songs ? { icon: "tag", label: "Tags from file names…", run: () => openFromNames({ folder: path }, label) } : null,
       songs ? { icon: "paste", label: "Paste a tracklist…", run: () => openTracklist({ folder: path }, label) } : null,
+      canFindLyrics() ? { icon: "lyrics", label: "Find lyrics", run: () => findLyricsFor({ folder: path }) } : null,
       { icon: "folder", label: "Save covers as files…", run: () => openCoverExport({ folder: path }, label) },
       replayGainReady() ? { icon: "volume", label: "ReplayGain…", run: () => openReplayGain({ folder: path }, label) } : null,
     ] },

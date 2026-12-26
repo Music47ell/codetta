@@ -213,6 +213,8 @@ LISTENER_ROUTES = frozenset({
 MANAGER_ROUTES = LISTENER_ROUTES | frozenset({
     # Tags, covers and lyrics
     ("PATCH", "/api/tracks"), ("POST", "/api/tracks/replace"), ("POST", "/api/tracks/format"), ("GET", "/api/track/raw"),
+    ("GET", "/api/lyrics-fill"), ("POST", "/api/lyrics-fill"), ("DELETE", "/api/lyrics-fill"), ("POST", "/api/lyrics-fill/undo"),
+    ("GET", "/api/lyrics-fill/waiting"), ("POST", "/api/lyrics-fill/waiting"),
     ("POST", "/api/lyrics/save"), ("GET", "/api/tags/genres"), ("POST", "/api/tags/from-names"), ("POST", "/api/tags/match"), ("POST", "/api/tags/tracklist"), ("POST", "/api/tags/wipe"),
     ("POST", "/api/actions/{action_id}/run"), ("POST", "/api/replaygain"),
     ("GET", "/api/presets"), ("POST", "/api/presets"), ("POST", "/api/presets/apply"), ("DELETE", "/api/presets/{name}"),
@@ -532,6 +534,18 @@ class LyricsSaveIn(BaseModel):
     path: str = Field(..., max_length=MAX_PATH_CHARS)
     lyrics: str = Field(..., min_length=1, max_length=200_000)
     # "tag": inside the song; "lrc"/"txt": a file beside it (named like the song); "both": the tag and a .lrc
+    where: Literal["tag", "lrc", "txt", "both"] = "tag"
+
+
+class LyricsFillIn(BaseModel):
+    where: Literal["tag", "lrc", "txt", "both"] = "tag"
+    folder: str = Field("", max_length=MAX_PATH_CHARS)  # only the songs in it...
+    paths: list[str] = Field(default_factory=list, max_length=5000)  # ...or only these; neither: the whole library
+
+
+class LyricsReviewIn(BaseModel):
+    ids: list[str] = Field(..., min_length=1, max_length=2000)
+    keep: bool
     where: Literal["tag", "lrc", "txt", "both"] = "tag"
 
 

@@ -16,6 +16,7 @@ import { skReady } from "./inbox.js";
 import { openQuality } from "./quality.js";
 import { openSettings } from "./settings.js";
 import { fact, flatRow, rowCovers } from "./flatrow.js";
+import { loadLyricsRow, lyricsRow } from "./findlyrics.js";
 
 // ---- Library health -----------------------------------------------------------------------------------
 //
@@ -235,6 +236,7 @@ export async function openHealth(view = "issues") {
   openDialog($("#health-dialog"));
   if (!health.data) setKids($("#health-body"), h("p", { class: "loading" }, "Checking your library…"));
   creditsFill();
+  loadLyricsRow();
   await loadHealth();
 }
 
@@ -508,6 +510,7 @@ function renderHealth() {
       d.unmatched ? h("span", {}, d.unmatched === 1 ? "1 album isn't matched on MusicBrainz yet (Match on MusicBrainz on an album does it)."
         : `${plural(d.unmatched, "album")} aren't matched on MusicBrainz yet (Match on MusicBrainz on an album does it).`) : ""),
     h("div", { id: "credits-fill" }),
+    h("div", { id: "lyrics-fill" }),
     d.count ? dragScroll(h("div", { class: "order-toggle inbox-tabs", role: "group", "aria-label": "Show" },
       chip("all", "All", d.count),
       d.categories.filter((c) => c.count).map((c) => chip(c.id, c.label, c.count)))) : null,
@@ -517,6 +520,7 @@ function renderHealth() {
       h("div", { class: "inbox-list health-list" }, shown.map((i) => healthItem(i)))) : null,
     more);
   creditsRow($("#credits-fill"));
+  lyricsRow($("#lyrics-fill"));
   const tabs = $(".inbox-tabs", body);
   if (tabs) {
     tabs.scrollLeft = tabsAt;

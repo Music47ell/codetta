@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 from concurrent.futures import ThreadPoolExecutor
-import os
 import re
 import time
 
@@ -10,9 +9,9 @@ from fastapi import HTTPException, Query, Request
 from fastapi.responses import FileResponse, Response, StreamingResponse
 
 from codetta.core import riplog
-from codetta.core.atomicwrite import atomic_write
 from codetta.core.leanstream import lean
 from codetta.core.library import is_special, read_lrc
+from codetta.core.lyricsfind import keep, undo_of
 from codetta.core.engine import MetadataError
 from codetta.core.library import LibraryPathError
 from codetta.core.providers import ProviderError, TrackQuery
@@ -210,31 +209,17 @@ def register(app, shared) -> None:
         text = body.lyrics.replace("\r\n", "\n").strip()
         if not text:
             raise HTTPException(422, "There are no lyrics to save.")
-        parts, files, saved = [], [rel], []
+        files, saved = [rel], []
+        try:
+            kept = keep(engine, library, shared.art_store, rel, text, body.where)
+        except (MetadataError, OSError) as exc:
+            raise HTTPException(500, f"Those lyrics couldn't be saved: {library.message(exc)}") from exc
         if body.where in ("tag", "both"):
-            was: dict = {}
-            try:
-                meta = engine.update_tags(target, {"lyrics": [text]}, before=was)  # safe write: copy, check, swap
-            except (MetadataError, OSError) as exc:
-                raise HTTPException(500, library.message(exc)) from exc
-            old, new = was.get("tags", {}).get("lyrics", []), meta.tags.get("lyrics", [])
-            if old != new:
-                parts.append({"type": "tags", "files": {rel: {"before": {"lyrics": old}, "after": {"lyrics": new}}}})
             saved.append("in the file")
-        if body.where != "tag":
-            side = target.with_suffix(".txt" if body.where == "txt" else ".lrc")
-            data = (text + "\n").encode("utf-8")
-            try:
-                before = shared.art_store.save(side.read_bytes()) if side.is_file() else None
-                atomic_write(side, data)
-                os.chmod(side, 0o644)  # readable by your music server, like the song
-            except OSError as exc:
-                raise HTTPException(500, f"Could not save {side.name}: {exc.strerror or exc}") from exc
-            side_rel = library.relative(side)
-            parts.append({"type": "files", "files": {side_rel: {"before": before, "after": shared.art_store.save(data)}}})
-            files.append(side_rel)
-            saved.append(f"as {side.name}")
-        undo = (parts[0] if len(parts) == 1 else {"type": "multi", "parts": parts}) if parts else None
+        if kept["beside"]:
+            files.append(kept["beside"])
+            saved.append(f"as {kept['beside'].rsplit('/', 1)[-1]}")
+        undo = undo_of([kept])
         shared.activity.add("edit", f"Saved lyrics for {target.stem}", files=files, undo=undo,
                             changes=[{"key": "lyrics", "old": "", "new": " and ".join(saved)}])
         lib_index.mark_dirty([rel])

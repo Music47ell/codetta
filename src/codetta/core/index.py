@@ -53,7 +53,7 @@ from codetta.core.tagmap import FIELDS
 
 log = logging.getLogger("codetta.index")
 
-SCHEMA_VERSION = 10  # 10: lyrics (searched apart: Search's Lyrics section); 9: indexed art_hash column; 8: bit depth and codec (audio quality badges); 4: a stored natural sort key per file; 5: keeps musicbrainz_albumid (Library health); 6: FLAC audio checksum, artist/recording MBIDs (Autoplay); 7: ReplayGain values (music apps)
+SCHEMA_VERSION = 11  # 11: which lyrics are timed; 10: lyrics (searched apart: Search's Lyrics section); 9: indexed art_hash column; 8: bit depth and codec (audio quality badges); 4: a stored natural sort key per file; 5: keeps musicbrainz_albumid (Library health); 6: FLAC audio checksum, artist/recording MBIDs (Autoplay); 7: ReplayGain values (music apps)
 RESCAN_SECONDS = 15 * 60  # a search re-checks the library if the last scan is older than this
 BATCH = 200  # files per database transaction while scanning
 PAR_CHUNK = 128  # files per job when worker processes help with a big scan
@@ -138,6 +138,11 @@ _LRC_META = re.compile(r"^\s*\[(ar|ti|al|au|by|length|offset|re|ve|#)\s*:.*\]\s*
 _LRC_TIME = re.compile(r"\[\d{1,3}:\d{1,2}(?:[.:]\d{1,3})?\]")
 _WORD_TIME = re.compile(r"<\d{1,3}:\d{1,2}(?:[.:]\d{1,3})?>")  # enhanced LRC: before each word
 MAX_LYRIC_CHARS = 20_000  # an essay pasted in the lyrics tag isn't kept whole
+
+
+def timed_lyrics(text: str) -> bool:
+    """Lyrics that follow the song: LRC, with a time on at least two lines."""
+    return len(_LRC_TIME.findall((text or "")[:MAX_LYRIC_CHARS])) >= 2
 
 
 def lyric_lines(text: str) -> list[str]:
@@ -432,7 +437,7 @@ class LibraryIndex:
             -- Each song's lyrics (the tag, or the .lrc / .txt beside it), kept apart from the tags, which
             -- skip long text: their words in a full-text index that keeps no text of its own (small, and
             -- accents and case aside), and the lines themselves compressed, to show the one that matched.
-            CREATE TABLE IF NOT EXISTS lyrics (file INTEGER PRIMARY KEY, lines BLOB NOT NULL);
+            CREATE TABLE IF NOT EXISTS lyrics (file INTEGER PRIMARY KEY, lines BLOB NOT NULL, timed INTEGER NOT NULL DEFAULT 0);
             CREATE VIRTUAL TABLE IF NOT EXISTS lyrics_words USING fts5(
                 words, content='', contentless_delete=1, tokenize='unicode61 remove_diacritics 2');
             """
@@ -450,19 +455,20 @@ class LibraryIndex:
         return self._key_ids[name]
 
     def _lyrics_of(self, rel: str, tags: dict, check_disk: bool) -> str:
-        """A song's lyrics for the index: the lyrics tag, else the .lrc or .txt beside it (seen by the
+        """A song's lyrics for the index, as the player picks them: the lyrics tag, else (or when only it is timed) the .lrc or .txt beside it (seen by the
         scan's walk, or looked for on disk for a song Codetta just changed)."""
         text = "\n".join(tags.get("lyrics") or tags.get("unsyncedlyrics") or []).strip()
-        if text:
+        if text and timed_lyrics(text):
             return text
         stem = rel.rsplit(".", 1)[0]
-        for ext in (".lrc", ".txt"):
+        for ext in (".lrc",) if text else (".lrc", ".txt"):  # plain words in the tag: only a timed file beats them
             if stem + ext in self._sidecars or (check_disk and (self.root / (stem + ext)).is_file()):
                 try:
-                    return read_lrc(self.root / rel, suffix=ext)
+                    beside = read_lrc(self.root / rel, suffix=ext)
                 except OSError:
-                    return ""
-        return ""
+                    return text
+                return beside if not text or timed_lyrics(beside) else text
+        return text
 
     def _store(self, rows: list[tuple[str, int, int, dict]], check_disk: bool = False) -> None:
         if not rows:
@@ -485,8 +491,9 @@ class LibraryIndex:
                 merged.setdefault("sound", []).extend(sfold(v) for v in sound)
             art = track.get("art") or {}
             art_hash = art.get("hash") if not art.get("file") else None
-            words = lyric_lines(self._lyrics_of(rel, tags, check_disk))
-            lyr = ("\n".join(words), zlib.compress("\n".join(words).encode(), 6)) if words else None
+            lyrics = self._lyrics_of(rel, tags, check_disk)
+            words = lyric_lines(lyrics)
+            lyr = ("\n".join(words), zlib.compress("\n".join(words).encode(), 6), timed_lyrics(lyrics)) if words else None
             prepared.append((rel, mtime, size, text, _pack(track), natural_sort_text(rel), art_hash, merged, lyr))
         with self._lock:
             cur = self.db.cursor()
@@ -506,7 +513,7 @@ class LibraryIndex:
                                     [(self._key_id(cur, k), file_id, "\x1f".join(v)) for k, v in merged.items()])
                 cur.execute("DELETE FROM lyrics_words WHERE rowid=?", (file_id,))
                 if lyr:
-                    cur.execute("INSERT OR REPLACE INTO lyrics(file, lines) VALUES (?,?)", (file_id, lyr[1]))
+                    cur.execute("INSERT OR REPLACE INTO lyrics(file, lines, timed) VALUES (?,?,?)", (file_id, lyr[1], lyr[2]))
                     cur.execute("INSERT INTO lyrics_words(rowid, words) VALUES (?,?)", (file_id, lyr[0]))
                 else:
                     cur.execute("DELETE FROM lyrics WHERE file=?", (file_id,))
@@ -660,7 +667,15 @@ class LibraryIndex:
 
     def mark_dirty(self, rels: Iterable[str]) -> None:
         """Files Codetta just changed: re-read them before the next search. Only music counts,
-        like in a full scan: a moved folder's cover.jpg or .lrc isn't a song that can't be read."""
+        like in a full scan: a moved folder's cover.jpg or .lrc isn't a song that can't be read. A lyrics
+        file stands for the song it's beside (an undo that takes the .lrc away again)."""
+        rels = list(rels)
+        for r in rels[:]:
+            stem, _, ext = r.rpartition(".")
+            if ext.lower() in ("lrc", "txt") and stem:
+                with self._lock:
+                    found = self.db.execute("SELECT path FROM files WHERE path >= ? AND path < ?", (stem + ".", stem + "/")).fetchall()
+                rels += [p for (p,) in found if p.rpartition(".")[0] == stem]
         songs = [r for r in rels if PurePosixPath(r).suffix.lower() in SUPPORTED_EXTENSIONS
                  and not any(is_skipped(part) for part in r.split("/"))]
         with self._dirty_lock:
@@ -820,6 +835,21 @@ class LibraryIndex:
             for path, blob in rows:
                 track = _unpack(blob)
                 yield path, fill(path, track, seen) if fill is not None else track
+            last = rows[-1][0]
+
+    def without_timed_lyrics(self):
+        """Every song whose lyrics don't follow it, in path order: (path, details, whether it has the words)."""
+        self._flush_dirty()
+        last = ""
+        while True:
+            with self._lock:
+                rows = self.db.execute(
+                    "SELECT f.path, f.track, l.file IS NOT NULL FROM files f LEFT JOIN lyrics l ON l.file = f.id "
+                    "WHERE f.path > ? AND (l.file IS NULL OR l.timed = 0) ORDER BY f.path LIMIT 2000", (last,)).fetchall()
+            if not rows:
+                return
+            for path, blob, words in rows:
+                yield path, _unpack(blob), bool(words)
             last = rows[-1][0]
 
     def cover_tracks(self, folders: Iterable[str], look: int = 30) -> dict[str, tuple[str, str]]:

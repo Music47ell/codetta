@@ -58,7 +58,8 @@ Everything Codetta does. First the whole list, a line each; tap one to read more
 - [Covers at their own shape](#covers-of-every-shape), never cropped to a square
 - [Save covers as files](#batch-tools), and make songs smaller
 - [Animated covers](#animated-covers), from Apple Music or your own video
-- [Find lyrics](#lyrics) on LRCLIB, plain or synced
+- [Find lyrics](#lyrics) on LRCLIB, for one song, an album or the whole library
+- [Time lyrics yourself](#lyrics) by tapping along with the song
 - [Lyrics that follow the song](#listen), line by line and word by word
 - [Search your lyrics](#search-your-whole-library), and [choose how they're saved](#lyrics): in the song, as a .lrc or .txt, or both
 
@@ -1654,6 +1655,24 @@ a desktop). What LRCLIB has is shown straight away, with a note on top: **Save
 lyrics** keeps them (Activity can undo it), **Not now** shows
 them for this visit only. Nothing is looked up with LRCLIB lyrics switched off
 in Settings → Connections.
+
+**For the whole library:** Library health counts the songs without lyrics, and **Find lyrics** looks them all
+up in the background, about a second each. It also looks for timed versions of lyrics that have none.
+
+- A sure match (the same artist, title and length) is saved. A close one waits under **Check**, where you see
+  the song beside what LRCLIB has and choose.
+- Stop whenever you like and carry on later. One **Undo** takes the whole search back.
+- Instrumentals, and songs LRCLIB has nothing for, aren't asked about again.
+- For one album, use **Find lyrics** under Fix tags on its page, or in its menu.
+
+**Tap to time** gives plain words their timing. Open **Lyrics & timing** in a song's menu, in the tag editor or
+under the player's lyrics. Paste the words, press **Start**, and tap as each line begins (or press Space).
+
+- Missed one? **Back a line** goes back, and the song with it. You can also slow the song down.
+- Afterwards, tap a line to hear it, and move it (or every line) a tenth of a second at a time.
+- It opens lyrics that already have times too, to fix ones that run early or late.
+- **Search on Genius** opens the song's search there in a new tab, for you to copy the words from. Codetta
+  fetches nothing from Genius.
 
 Two choices in Settings → Listening:
 

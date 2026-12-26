@@ -26,6 +26,7 @@ import { openFromNames } from "./fromnames.js";
 import { openFillTag } from "./filltag.js";
 import { openTracklist } from "./tracklist.js";
 import { openCoverExport } from "./coverexport.js";
+import { canFindLyrics, findLyricsFor } from "./findlyrics.js";
 import { openQuality } from "./quality.js";
 import { albumBio, albumCredits, artistButton, artistHead } from "./artists.js";
 import { albumBackdrop } from "./albumbg.js";
@@ -106,6 +107,8 @@ function folderTools(f) {
       title: "Fill one tag from the others with a pattern, like sort names from $swapprefix({albumartist}) (you see every change first)" } : null,
     f.tracks.length && !(f.search || f.yours) ? { icon: "paste", label: "Paste a tracklist", group: "Fix tags", run: () => openTracklist({ folder: state.path }, label),
       title: "Titles and numbers from a tracklist you paste (Discogs, Bandcamp, Wikipedia…), paired with the files" } : null,
+    f.tracks.length && !f.mb && canFindLyrics() ? { icon: "lyrics", label: "Find lyrics", group: "Fix tags", run: () => findLyricsFor(target),
+      title: "Look on LRCLIB for the songs here that have no lyrics, or none in time with the music" } : null,
     // On an album's own page too: that's where people look for what to do with its cover.
     (f.tracks.length || f.folders.length) && !f.search && (!f.yours || f.yours.view === "album") && !f.mb
       ? { icon: "folder", label: "Save covers as files", group: f.yours ? "Fix tags" : "Folder", run: () => openCoverExport(target, label),

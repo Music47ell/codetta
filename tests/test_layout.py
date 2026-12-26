@@ -3561,6 +3561,167 @@ def test_filling_in_credits_from_library_health(page):
 
 
 
+def js(page, code, arg=None):
+    """Run ``code`` with ``mod(name)``: one of the page's own modules."""
+    return page.evaluate("async (arg) => { const mod = (n) => import(new URL(`js/${n}.js`, document.querySelector('script[type=module][src]').src).href); " + code + " }", arg)
+
+
+@pytest.mark.parametrize("page", ["phone", "desktop"], indirect=True)
+def test_finding_lyrics_from_library_health(page):
+    base = {"running": False, "available": True, "left": {"none": 1782, "words": 313}, "waiting": 0, "can_undo": False, "total": 0, "done": 0, "found": 0, "saved": 0,
+            "close": 0, "failed": 0, "song": "", "folder": "", "error": None, "finished": False}
+    now, sent = [base], []
+    waiting = [{"id": f"w{n}", "path": f"a/{n}.flac", "title": name, "artist": "Young Thug", "album": "Slime Season 2", "duration": 200, "synced": n != 1, "words": n == 2,
+                "found": {"title": f"{name} (Remastered)", "artist": "Young Thug", "album": "", "duration": 203}, "text": "[00:01.00]First line of it\n[00:05.00]Second line\n" * 9}
+               for n, name in enumerate(["Big Racks", "A Rather Long Title That Goes On And On (feat. Somebody Else)", "Twerk It"])]
+
+    def answer(r):
+        if r.request.url.endswith("/undo"):
+            now[0] = {**base, "undone": 900, "skipped": 0}
+        elif "/waiting" in r.request.url:
+            if r.request.method == "POST":
+                sent.append(r.request.post_data_json)
+                waiting[:] = [w for w in waiting if w["id"] not in sent[-1]["ids"]]
+                return r.fulfill(json={"saved": len(sent[-1]["ids"]) if sent[-1]["keep"] else 0, "waiting": len(waiting)})
+            return r.fulfill(json={"items": waiting, "total": len(waiting)})
+        elif r.request.method == "POST":
+            sent.append(r.request.post_data_json)
+            now[0] = {**base, "running": True, "total": 2095, "done": 40, "found": 31}
+        elif r.request.method == "DELETE":
+            now[0] = {**base, "finished": True, "total": 2095, "done": 900, "saved": 702, "waiting": 3, "close": 3, "can_undo": True}
+        return r.fulfill(json=now[0])
+
+    page.route("**/api/lyrics-fill**", answer)
+    js(page, "(await mod('library')).openHealth();")
+    row = page.locator("#lyrics-fill .credits-fill")
+    row.wait_for()
+    page.wait_for_timeout(400)
+    assert "1782 songs without lyrics" in row.inner_text() and "313 songs with words" in row.inner_text()
+    shot(page, "lyrics-row")
+    row.get_by_role("button", name="Find lyrics").click()
+    page.locator("#confirm-dialog select").select_option("lrc")
+    page.wait_for_timeout(400)
+    shot(page, "lyrics-ask")
+    page.locator("#confirm-ok").click()
+    row.locator("progress").wait_for()
+    assert sent == [{"where": "lrc"}] and "Song 41 of 2095" in row.inner_text()
+    row.get_by_role("button", name="Stop").click()
+    row.get_by_role("button", name="Undo").wait_for()
+    shot(page, "lyrics-done")
+    for b in row.get_by_role("button").all():
+        assert covered(b) == ""
+    row.get_by_role("button", name="Check 3").click()
+    items = page.locator(".lf-item")
+    items.first.wait_for()
+    page.wait_for_timeout(500)
+    shot(page, "lyrics-check")
+    assert items.count() == 3 and "[00:" not in items.first.inner_text()
+    items.first.get_by_role("button", name="Use these").click()
+    page.wait_for_function("() => document.querySelectorAll('.lf-item').length === 2")
+    items.first.get_by_role("button", name="Not this one").click()
+    page.wait_for_function("() => document.querySelectorAll('.lf-item').length === 1")
+    assert sent[1:] == [{"ids": ["w0"], "keep": True, "where": "lrc"}, {"ids": ["w1"], "keep": False, "where": "lrc"}]
+    assert page.evaluate("() => { const b = document.getElementById('health-body'); return b.scrollWidth <= b.clientWidth; }")
+    page.locator("#confirm-ok").click()
+    page.wait_for_timeout(400)
+    row.get_by_role("button", name="Undo").click()
+    page.get_by_text("Every song is as it was").wait_for()
+
+
+@pytest.mark.parametrize("page", ["phone", "desktop"], indirect=True)
+def test_timing_lyrics_by_tapping(page):
+    """Paste the words, tap as each line starts, listen back, move a line, save. Closed halfway, it's there to go on with."""
+    saved = []
+    page.route("**/api/lyrics/save", lambda r: (saved.append(r.request.post_data_json), r.fulfill(json={"ok": True, "source": "tag", "saved": []})))
+    page.route("**/api/lyrics?**", lambda r: r.fulfill(json={"lyrics": "", "source": None, "synced": False, "words": False}))
+    # A song that "plays" without sound: the clock moves when the test says so, the same in every browser.
+    page.evaluate("""() => { window.Audio = class extends EventTarget { constructor() { super(); this.paused = true; this.at = 0; this.duration = 60; this.playbackRate = 1; window.fake = this; }
+        get currentTime() { return this.at; } set currentTime(v) { this.at = v; }
+        play() { this.paused = false; this.dispatchEvent(new Event('play')); return Promise.resolve(); } pause() { this.paused = true; this.dispatchEvent(new Event('pause')); }
+        load() {} removeAttribute() {} }; }""")
+    js(page, "(await mod('taptime')).openTapTime({ path: 'x/y.flac', title: 'My Song', artist: 'Someone' });")
+    d = page.locator("#tap-dialog[open]")
+    d.locator("textarea").fill("My Song Lyrics\n[Verse 1]\nHello there\n\nSecond line here\nYou might also like\nThird and last5Embed")
+    link = d.get_by_role("link", name="Search on Genius")
+    assert link.get_attribute("href") == "https://genius.com/search?q=Someone%20My%20Song" and "noopener" in link.get_attribute("rel")
+    page.wait_for_timeout(500)
+    shot(page, "tap-words")
+    d.get_by_role("button", name="Next").click()
+    lines = d.locator(".tt-line .tt-text")
+    assert lines.all_text_contents() == ["My Song Lyrics", "Hello there", "Second line here", "Third and last"]
+    big = d.locator(".tt-tap")
+    assert big.inner_text() == "Start" and covered(big) == ""
+    big.click()
+    assert not page.evaluate("fake.paused") and big.inner_text() == "Tap" and d.locator(".tt-line.done").count() == 0
+
+    def tap_at(t):
+        page.evaluate("(t) => { fake.at = t; }", t)
+        big.click()
+    tap_at(1.12)
+    tap_at(5.12)
+    shot(page, "tap-going")
+    # Missed it: a line back, and the song with it
+    d.get_by_role("button", name="Back a line").click()
+    assert d.locator(".tt-line.done").count() == 1 and page.evaluate("fake.at") < 1
+    # Closed halfway by accident: nothing is lost
+    d.locator("[data-close]").first.click()
+    page.locator(".toast-act", has_text="Carry on").click()
+    d.locator(".tt-line.done").first.wait_for()
+    assert d.locator(".tt-line.done").count() == 1
+    big.click()
+    for t in (6.12, 9.12):
+        tap_at(t)
+    assert d.get_by_role("button", name="Save", exact=True).is_disabled()
+    tap_at(12.12)
+    assert big.is_hidden() and page.evaluate("fake.paused")
+    page.wait_for_timeout(400)
+    d.locator(".tt-pick").nth(1).click()  # hear it, and move it
+    d.get_by_role("button", name="This line later").click()
+    d.get_by_role("button", name="This line later").click()
+    page.wait_for_timeout(300)
+    shot(page, "tap-check")
+    assert page.evaluate("() => { const b = document.getElementById('tap-body'); return b.scrollWidth <= b.clientWidth; }")
+    for b in d.locator("button:visible").all():
+        r = rect(b)
+        assert page.layout != "phone" or r["bottom"] - r["top"] >= 43, b.inner_text()
+    # A word put right keeps every time
+    d.get_by_role("button", name="Edit words").click()
+    d.locator("textarea").fill("My Song Lyrics\nHello there!\nSecond line here\nThird and last")
+    d.get_by_role("button", name="Next").click()
+    d.get_by_role("button", name="Save", exact=True).click()
+    page.get_by_text("Lyrics saved for").wait_for()
+    assert saved == [{"path": "x/y.flac", "lyrics": "[00:01.00]My Song Lyrics\n[00:06.20]Hello there!\n[00:09.00]Second line here\n[00:12.00]Third and last", "where": "tag"}]
+
+
+@pytest.mark.parametrize("page", ["desktop"], indirect=True)
+def test_timed_lyrics_read_and_written_back(page):
+    """What was timed comes back the same; moved, the times of each word go along."""
+    out = js(page, """const m = await mod('lyrics'); const both = (t, by = 0) => { const d = m.readTimed(t); for (const r of d.rows) r.t += by; return m.writeTimed(d); };
+        return [both(arg[0]), both(arg[0], 1.5), both(arg[1]), both(arg[2])];""",
+             ["[ar:Someone]\n[00:01.00]<00:01.00>Hel<00:01.40>lo\n[01:02.50]Plain", "[offset:+500]\n[00:02.00]One\n[00:04.000]Two", "[00:10.00][00:30.00]Again\n[00:20.00]Between"])
+    assert out == ["[ar:Someone]\n[00:01.00]<00:01.00>Hel<00:01.40>lo\n[01:02.50]Plain", "[ar:Someone]\n[00:02.50]<00:02.50>Hel<00:02.90>lo\n[01:04.00]Plain",
+                   "[00:01.50]One\n[00:03.50]Two", "[00:10.00]Again\n[00:20.00]Between\n[00:30.00]Again"]
+
+
+@pytest.mark.parametrize("page", ["phone", "desktop"], indirect=True)
+def test_the_editors_lyrics_tools(page):
+    path = page.locator(".track-row:not(.head)").first.get_attribute("data-path")
+    js(page, "(await mod('editor')).openEditor([arg]);", path)
+    page.wait_for_timeout(1200)  # the whole tags arrive and the editor is drawn again
+    page.locator("#editor details.group summary", has_text="Lyrics").click()
+    row = page.locator(".lyrics-lookup-row")
+    row.scroll_into_view_if_needed()
+    shot(page, "lyrics-editor")
+    assert row.get_by_role("link", name="Search on Genius").count() == 1
+    page.locator(".lyrics-input").fill("[00:01.00]One\n[00:02.00]Two")
+    row.get_by_role("button", name="Tap to time").click()
+    d = page.locator("#tap-dialog[open]")
+    d.get_by_role("button", name="Every line later").click()
+    d.get_by_role("button", name="Use these").click()
+    page.wait_for_timeout(500)
+    assert page.locator(".lyrics-input").input_value() == "[00:01.10]One\n[00:02.10]Two"  # still yours to save
+
+
 def test_library_health_auto_match_and_deleted_look_like_the_inbox(page):
     """One flat row an album in each: the one thing to know, one button, the rest behind ⋯ or a tap."""
     check = lambda i, label: {"id": i, "category": "tracks", "label": label, "about": "", "enabled": True}  # noqa: E731

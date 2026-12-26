@@ -710,6 +710,18 @@
     <div class="sheet-foot" id="ce-foot"></div>
   </dialog>
 
+  <!-- Lyrics & timing (drawn by js/taptime.js) -->
+  <dialog class="sheet wide" id="tap-dialog" aria-labelledby="tap-title">
+    <div class="sheet-head">
+      <h2 id="tap-title">Lyrics &amp; timing</h2>
+      <button class="icon-btn" type="button" data-close aria-label="Close">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 5 10 10M15 5 5 15"/></svg>
+      </button>
+    </div>
+    <div class="sheet-body" id="tap-body"></div>
+    <div class="sheet-foot" id="tap-foot"></div>
+  </dialog>
+
   <!-- Paste a tracklist (drawn by js/tracklist.js) -->
   <dialog class="sheet wide" id="tl-dialog" aria-labelledby="tl-title">
     <div class="sheet-head">
@@ -913,6 +925,8 @@
   <link rel="modulepreload" href="/static/js/playlistsongs.js">
   <link rel="modulepreload" href="/static/js/holddrag.js">
   <link rel="modulepreload" href="/static/js/addsongs.js">
+  <link rel="modulepreload" href="/static/js/findlyrics.js">
+  <link rel="modulepreload" href="/static/js/taptime.js">
   <link rel="modulepreload" href="/static/js/sharing.js">
   <link rel="modulepreload" href="/static/js/replacefile.js">
   <link rel="modulepreload" href="/static/js/ratings.js">
