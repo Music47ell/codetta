@@ -560,6 +560,35 @@ def test_a_long_title_never_lies_on_a_centered_cover(open_page, size):
             assert text[3] <= pg.evaluate(BOX, "#look-top")[1]
 
 
+@pytest.mark.parametrize("names", [True, False])
+def test_a_changed_fields_label_is_one_line(open_page, names):
+    """"Changed" and "Will be removed" read as words, with the file's own tag names shown or not."""
+    pg = open_page(0, f"try {{ localStorage.setItem('codetta-advanced', '{int(names)}') }} catch {{}}")
+    pg.set_viewport_size({"width": 1440, "height": 900})
+    pg.evaluate("location.hash = '#/' + encodeURI('" + ALBUM + "')")
+    pg.locator(".track-row:not(.head)").first.click()
+    field = pg.locator('#editor .field[data-key="title"]')
+    field.wait_for()
+    if names:  # asked for as the editor opens
+        field.locator(".native-name").wait_for()
+    else:
+        assert field.locator(".native-name").count() == 0
+    lines = """(q) => { const e = document.querySelector('#editor .field[data-key="title"] ' + q); const r = document.createRange(); r.selectNodeContents(e);
+      return [new Set([...r.getClientRects()].map((b) => Math.round(b.top))).size, e.scrollWidth - e.clientWidth, e.textContent]; }"""
+    assert pg.evaluate("document.querySelector('#editor .field[data-key=\"title\"] .flag').offsetHeight") == 0  # nothing changed: no room taken
+    field.locator("input").fill("Another name")
+    pg.wait_for_timeout(200)
+    if os.environ.get("CODETTA_SHOTS"):
+        pg.screenshot(path=f"{os.environ['CODETTA_SHOTS']}/changed-{names}-{pg.context.browser.browser_type.name}.png")
+    assert pg.evaluate(lines, ".flag") == [1, 0, "Changed"]
+    if names:  # under the label's name, the file's name under that
+        flag, tag = (pg.evaluate(BOX, f'#editor .field[data-key="title"] {q}') for q in (".flag", ".native-name"))
+        assert flag[3] <= tag[1] and tag[1] - flag[3] < 10
+    field.locator("input").fill("")
+    pg.wait_for_timeout(200)
+    assert pg.evaluate(lines, ".flag")[0] == 1
+
+
 def test_an_albums_songs_are_beside_its_cover_when_theres_room(open_page):
     pg = desk(open_page, 1600)
 
