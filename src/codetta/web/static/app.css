@@ -2064,7 +2064,9 @@ textarea.org-pattern { display: block; width: 100%; min-height: 40px; resize: ve
 .np-seek::-moz-range-progress { height: 3px; background: var(--spot); }
 .np-seek::-webkit-slider-thumb { -webkit-appearance: none; width: 12px; height: 12px; margin-top: -4.5px; border-radius: 50%; background: var(--spot); opacity: 0; transition: opacity var(--dur-fast) ease; }
 .np-seek::-moz-range-thumb { width: 12px; height: 12px; border: 0; border-radius: 50%; background: var(--spot); opacity: 0; }
-.np-seek:focus-visible::-webkit-slider-thumb { opacity: 1; }
+.np-seek:focus-visible { outline: none; } /* from the keyboard: a ring on the dot, not a box across the bar */
+.np-seek:focus-visible::-webkit-slider-thumb { opacity: 1; box-shadow: 0 0 0 3px var(--accent); }
+.np-seek:focus-visible::-moz-range-thumb { opacity: 1; box-shadow: 0 0 0 3px var(--accent); }
 @media (hover: hover) { .now-playing:hover .np-seek::-webkit-slider-thumb { opacity: 1; } .now-playing:hover .np-seek::-moz-range-thumb { opacity: 1; } }
 
 /* Grows out of a circle: appear as a dot, then stretch into the pill; content fades in after. */
@@ -5041,10 +5043,11 @@ button.yours-album-cover:focus-visible { outline: 2px solid var(--accent); outli
 .album-tags::-webkit-scrollbar { display: none; }
 /* Rows you can drag sideways with a mouse (js/dom.js dragScroll). */
 @media (hover: hover) and (pointer: fine) {
-  .album-tags, .yours-shelf, .artist-similar-list, .missing-row { cursor: grab; }
+  :is(.album-tags, .yours-shelf, .artist-similar-list, .missing-row):is(.more-before, .more-after) { cursor: grab; } /* only with more to scroll to */
   .album-tags.dragging, .yours-shelf.dragging, .artist-similar-list.dragging, .missing-row.dragging { cursor: grabbing; user-select: none; scroll-snap-type: none; }
   .dragging a, .dragging button { pointer-events: none; }
 }
+.album-tag-item { flex: none; display: flex; }
 .album-tag { flex: none; display: inline-flex; align-items: center; gap: 7px; height: 32px; padding: 0 12px; border-radius: 999px;
   background: var(--surface-2, color-mix(in oklab, var(--text) 8%, transparent)); border: 1px solid var(--border);
   color: var(--text); font-size: 13px; font-weight: 600; white-space: nowrap; text-decoration: none; }
@@ -7617,6 +7620,13 @@ html.look .look-wide-row .yours-link:not([hidden]) { display: flex; justify-cont
 html.look .look-wide-row .yours-link svg { width: 14px; height: 14px; }
 html.look .look-wide-row .yours-why { font-size: 13.5px; color: var(--muted); }
 html.look .artist-head .yours-link { background: var(--flat); box-shadow: none; border-radius: 8px; color: var(--text); font-weight: 650; }
+
+/* With a mouse over them: the plain tools turn light (dark in the light theme), slskd's turns its own blue. */
+@media (hover: hover) {
+  html.look-page .folder-head .folder-actions :is(.btn, .icon-btn):not(.primary, :disabled, [aria-pressed="true"]):hover, html.look-page .look-wide-row .yours-link:hover { background: var(--text); color: var(--bg); }
+  html.look-page .folder-head .folder-actions .sk-find:hover { background: #1f7ae0; color: #fff; }
+  html.look-page .folder-actions .sk-find:hover .sk-logo * { fill: #fff; stroke: #fff; }
+}
 
 /* Match and Find: flat like every other button; the logo is what says which service it is. */
 html.look .folder-actions .mb-find { padding: 0; border-radius: 8px; background: var(--flat); box-shadow: none; animation: none; min-height: 46px; align-items: stretch; margin: 0; }

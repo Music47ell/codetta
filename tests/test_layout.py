@@ -1437,7 +1437,7 @@ def test_what_you_see_is_yours_to_choose(page):
     page.evaluate("() => import(new URL('js/settings.js', document.querySelector('script[type=module]').src).href).then((m) => m.openSettings('shown'))")
     box = page.locator("#set-shown")
     sample = box.locator(".sample-songs")
-    for part in ("songs", "albums"):
+    for part in ("songs", "albums", "tags"):
         box.locator(f"#set-shown-{part} > summary").click()
     sample.wait_for()
     page.wait_for_timeout(500)
@@ -1446,7 +1446,7 @@ def test_what_you_see_is_yours_to_choose(page):
     for seg in box.locator(".segmented").all():  # three choices, on one line, nothing cut
         assert len({round(b.bounding_box()["y"]) for b in seg.locator("button").all()}) == 1
         assert seg.evaluate("(s) => s.scrollWidth <= s.clientWidth + 1 && [...s.children].every((b) => b.scrollWidth <= b.clientWidth + 1)")
-    behind = {"Audio quality badges": ".yours-album-meta .q-badge", "Your star ratings": ".yours-album-text .rate", "Genres and details": ".album-tags"}
+    behind = {"Audio quality badges": ".yours-album-meta .q-badge", "Your star ratings": ".yours-album-text .rate", "Show the row of tags": ".album-tags"}
     for name, what in behind.items():
         assert page.locator(what).count() == 1
         box.locator("label.set-row", has_text=name).click()

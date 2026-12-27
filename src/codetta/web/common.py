@@ -304,6 +304,7 @@ class BrowseOut(BaseModel):
     folders: list[FolderOut]
     skipped: int = 0  # items whose names aren't valid UTF-8
     tracks: list[TrackOut]
+    facts: dict = {}  # a folder of songs: what its album page shows as tags (core/albumfacts.py)
     rip: list[dict] = []  # the CD ripper's logs in this folder (core/riplog.py): how each track was read
 
 

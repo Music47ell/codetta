@@ -337,6 +337,7 @@ const ICONS = {
   downloaded: '<svg viewBox="0 0 20 20"><path d="M9 4.5V13M5.2 9.2 9 13l3.8-3.8M2.5 12.5v2A1.5 1.5 0 0 0 4 16h10a1.5 1.5 0 0 0 1.5-1.5v-2"/><circle cx="15.2" cy="4.8" r="4.1" fill="currentColor" stroke="none"/><path class="tick" d="m13.3 4.9 1.4 1.4 2.4-2.7"/></svg>',
   download: '<svg viewBox="0 0 20 20"><path d="M10 3.5V13M6 9l4 4 4-4M3.5 12.5v2A1.5 1.5 0 0 0 5 16h10a1.5 1.5 0 0 0 1.5-1.5v-2"/></svg>',
   upload: '<svg viewBox="0 0 20 20"><path d="M10 13V3.5M6 7.5l4-4 4 4M3.5 12.5v2A1.5 1.5 0 0 0 5 16h10a1.5 1.5 0 0 0 1.5-1.5v-2"/></svg>',
+  globe: '<svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="7"/><path d="M3 10h14M10 3c2.4 2 3.4 4.300 3.400 7s-1 5-3.400 7c-2.400-2-3.400-4.300-3.400-7s1-5 3.400-7z"/></svg>',
   tag: '<svg viewBox="0 0 20 20"><path d="M3.5 4.5v4.8l7.2 7.2a1.4 1.4 0 0 0 2 0l3.8-3.8a1.4 1.4 0 0 0 0-2L9.3 3.5H4.5a1 1 0 0 0-1 1Z"/><circle cx="6.8" cy="6.8" r="1.1"/></svg>',
   info: '<svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="7.5"/><path d="M10 9v5M10 6.2v.1"/></svg>',
   trash: '<svg viewBox="0 0 20 20"><path d="M3.5 5.5h13M8 5.5V4h4v1.5M5.5 5.5l.8 10.5h7.4l.8-10.5M8.5 8.5v5M11.5 8.5v5"/></svg>',

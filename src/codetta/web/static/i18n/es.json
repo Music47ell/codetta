@@ -4709,8 +4709,6 @@
   "Album pages in Home": "Páginas de álbum en Inicio",
   "Your star ratings": "Tus valoraciones con estrellas",
   "In song menus too. Hidden, they're still kept.": "También en los menús de canciones. Ocultas, se siguen guardando.",
-  "Genres and details": "Géneros y detalles",
-  "The row with the genres, edition and discs.": "La fila con los géneros, la edición y los discos.",
   "File names": "Nombres de archivo",
   "Under each song's title.": "Debajo del título de cada canción.",
   "First song": "Primera canción",
@@ -4978,6 +4976,13 @@
   "Measuring loudness… {done} of {total} songs": "Midiendo el volumen… {done} de {total} canciones",
   "Stopped after {done} of {total} songs: {error} What's done is in Activity.": "Se detuvo tras {done} de {total} canciones: {error} Lo que ya está hecho aparece en Actividad.",
   "Remove this cover": "Quitar esta portada",
-  "Cover removed": "Portada quitada"
+  "Cover removed": "Portada quitada",
+  "Edition": "Edición",
+  "Number of discs": "Número de discos",
+  "First release": "Primera publicación",
+  "Tags on album pages": "Etiquetas en las páginas de álbum",
+  "Show the row of tags": "Mostrar la fila de etiquetas",
+  "Under an album's name, in Home and the Library. An album only shows the tags it has.": "Bajo el nombre del álbum, en Inicio y en la Biblioteca. Un álbum solo muestra las etiquetas que tiene.",
+  "{n} of {total} on": "{n} de {total} activadas"
  }
 }

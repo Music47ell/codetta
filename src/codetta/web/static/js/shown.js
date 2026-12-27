@@ -21,15 +21,32 @@ const ORDER_KEY = "codetta-home-order";
 const list = (key) => { try { return (localStorage.getItem(key) || "").split(",").filter(Boolean); } catch { return []; } };
 const save = (key, value) => { try { value ? localStorage.setItem(key, value) : localStorage.removeItem(key); } catch { /* private mode */ } };
 
+// The row of tags on an album's page, in Home and the Library, in this order: [id, name, there until you switch
+// it off?]. What you chose is kept as the list of those on; an album only shows the ones it has.
+export const ALBUM_TAGS = [["genre", "Genres", true], ["type", "Release type", true], ["edition", "Edition", true], ["version", "Album version", true],
+  ["explicit", "Explicit", true], ["discs", "Number of discs", true], ["media", "Media", true], ["country", "Release country", true], ["original", "First release", true],
+  ["label", "Label"], ["catalog", "Catalog number"], ["barcode", "Barcode"], ["status", "Release status"], ["language", "Language"], ["mood", "Mood"],
+  ["grouping", "Grouping"], ["bpm", "BPM"], ["key", "Key"], ["composer", "Composer"], ["producer", "Producer"], ["conductor", "Conductor"],
+  ["copyright", "Copyright"], ["comment", "Comment"]];
+const TAGS_KEY = "codetta-album-tags", USUAL_TAGS = ALBUM_TAGS.filter((t) => t[2]).map(([id]) => id);
+const tagsOn = () => { const mine = list(TAGS_KEY); return mine.length ? mine : USUAL_TAGS; };
+function setTag(id, on) {
+  const now = ALBUM_TAGS.map(([x]) => x).filter((x) => (x === id ? on : tagsOn().includes(x)));
+  save(TAGS_KEY, now.join(",") === USUAL_TAGS.join(",") ? "" : now.join(",") || "none");
+  changed();
+}
+
 /** Whether to show it: everything is, until you switch it off. */
 export function shows(what) {
   const [group, id] = what.split(":");
+  if (group === "tag") return tagsOn().includes(id);
   if (id) return ON_LISTS[group] ? list(ON_LISTS[group]).includes(id) : !list(OFF_LISTS[group]).includes(id);
   if ((what === "filenames" || what === "formats") && document.documentElement.dataset.role === "listener") return false; // about files: not a listener's
   try { return localStorage.getItem(SHOWN[what]) !== "off"; } catch { return true; }
 }
 export function setShows(what, on) {
   const [group, id] = what.split(":");
+  if (group === "tag") { setTag(id, on); return; }
   if (id) {
     const key = ON_LISTS[group] || OFF_LISTS[group], rest = list(key).filter((x) => x !== id);
     save(key, (on === !!ON_LISTS[group] ? [...rest, id] : rest).join(","));

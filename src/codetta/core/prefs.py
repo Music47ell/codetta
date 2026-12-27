@@ -21,14 +21,14 @@ SYNCED = frozenset({
     "codetta-theme", "codetta-black", "codetta-lang", "codetta-folder-view", "codetta-layout", "codetta-yours-menu", "codetta-az",
     "codetta-advanced", "codetta-console-look", "codetta-album-bg", "codetta-album-cover", "codetta-design", "codetta-player-bg", "codetta-mark-heart", "codetta-mark-star", "codetta-mark-badge", "codetta-lyrics-found", "codetta-lyrics-save", "codetta-motion", "codetta-autoplay", "codetta-autoplay-mode",
     "codetta-smart-shuffle", "codetta-quality-badges", "codetta-show-surround", "codetta-show-ratings", "codetta-show-tags", "codetta-show-filenames", "codetta-show-formats",
-    "codetta-home-off", "codetta-home-order", "codetta-side-off", "codetta-player-off", "codetta-album-off", "codetta-library-off", "codetta-columns", "codetta-tasks-home", "codetta-bring-back-play",
+    "codetta-home-off", "codetta-home-order", "codetta-side-off", "codetta-player-off", "codetta-album-off", "codetta-library-off", "codetta-columns", "codetta-album-tags", "codetta-tasks-home", "codetta-bring-back-play",
     "codetta-festive", "codetta-festive-snow", "codetta-festive-bank",
     "codetta-stats-period", "codetta-yours-played",
     "codetta-missing-off", "codetta-missing-show", "codetta-acoustid-notice", "codetta-heard-card", "codetta-side-sort", "codetta-quick-actions", "codetta-sort-albums", "codetta-sort-songs", "codetta-sort-genrealbums",
     "codetta-welcomed", "codetta-links", "codetta-link-musicbrainz", "codetta-link-listenbrainz", "codetta-link-rym", "codetta-link-aoty", "codetta-link-discogs",
 })
 MAX_VALUE = 64
-LISTS = {"codetta-home-off", "codetta-home-order", "codetta-side-off", "codetta-player-off", "codetta-album-off", "codetta-library-off", "codetta-columns"}
+LISTS = {"codetta-home-off", "codetta-home-order", "codetta-side-off", "codetta-player-off", "codetta-album-off", "codetta-library-off", "codetta-columns", "codetta-album-tags"}
 MAX_LIST = 200  # several short words with commas between: which parts of the page are off, and Home's order
 _VALUE = re.compile(r"^[\w .:,+-]*$")  # short words and numbers: these are choices, never text
 # Your profiles on other sites (js/profilelinks.js): an https address on that site, or "" for none.

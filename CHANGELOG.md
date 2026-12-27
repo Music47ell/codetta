@@ -42,6 +42,8 @@ All notable changes to Codetta. Versions follow [Semantic Versioning](https://se
 - **Fixed:** typing in the search emptied the album, artist or Home page behind it. They now stay as they are; lists still narrow down to what you type.
 - **Fixed on a computer:** with the cover centered, a long album title lay over the bottom of it in a short window.
 - **Fixed in the tag editor:** with the files' own tag names shown, the "Changed" mark was squeezed into a column of letters.
+- **Choose the tags on album pages.** **Settings → What you see → Tags on album pages** has a switch for each: genres, release type, album version, country, label, catalog number, language, mood and more. The Library's album pages have the same row, and its genres open the genre.
+- **On a computer** the tools on an album's page in the Library light up under the mouse, slskd's in its blue. Clicking the line of the song's progress no longer draws a box around it.
 - **Fixed on a computer:** the stars in an album's ⋯ menu were small and pushed to the left, and the holiday lights stopped halfway along the bar at the top.
 
 - **Listen before you file it.** Every album in the Inbox has a play button on its cover. **Hold for a listen** keeps one there until you've made up your mind, and nothing you play from the Inbox counts in your stats. (#69)

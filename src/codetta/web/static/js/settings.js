@@ -18,7 +18,7 @@ import { azBar, setAzBar } from "./scrubber.js";
 import { EXTRA_COLS, isPhone, folderView, setFolderView } from "./tools.js";
 import { setAdvanced, stopLogPolling } from "./editor.js";
 import { consoleLook, openConsole, setConsoleLook } from "./console.js";
-import { ALBUM_COVERS, albumCover, setAlbumCover, HOME_PARTS, MARK_PLACES, homeOrder, lookNow, markPlace, setHomeOrder, setLook, setMarkPlace, setShows, setTasksAtHome, shows, tasksAtHome } from "./shown.js";
+import { ALBUM_COVERS, ALBUM_TAGS, albumCover, setAlbumCover, HOME_PARTS, MARK_PLACES, homeOrder, lookNow, markPlace, setHomeOrder, setLook, setMarkPlace, setShows, setTasksAtHome, shows, tasksAtHome } from "./shown.js";
 import { qualityBadge } from "./yours.js";
 import { folderCache } from "./browse.js";
 import { AUTOPLAY_MODES, autoplayMode, autoplayModes, autoplayOn, bringBackPlays, setAutoplay, setAutoplayMode, setBringBackPlays } from "./player.js";
@@ -342,10 +342,13 @@ function drawShown() {
   const sw = (what, title, sub, keys = "") => row(title, sub, toggle(shows(what), (on) => { setShows(what, on); again(); }), { keys: `show hide ${keys}` });
   const place = (kind, title, sub, keys) => row(title, sub,
     pickOne(title, MARK_PLACES, markPlace(kind), (v) => { setMarkPlace(kind, v); again(); }), { keys: `show hide off song row position right column title align ${keys}` });
-  /** A part of the page, folded: its name, and how many things in it are hidden. ``off()`` counts them. */
+  /** A part of the page, folded: its name, and how many things in it are hidden. ``off()`` counts them (none: the tags, which say how many are on). */
   const fold = (id, title, off, ...rows) => {
     const says = h("span", { class: "switch-sub" });
-    counts.push(() => { const n = off(); says.textContent = n ? tr("{n} hidden", { n }) : tr("All showing"); });
+    counts.push(() => {
+      if (!off) { says.textContent = shows("tags") ? tr("{n} of {total} on", { n: ALBUM_TAGS.filter(([t]) => shows(`tag:${t}`)).length, total: ALBUM_TAGS.length }) : tr("Off"); return; } // most of these are extras
+      const n = off(); says.textContent = n ? tr("{n} hidden", { n }) : tr("All showing");
+    });
     return h("details", { class: "set-card see-fold", id: `set-shown-${id}`, open: foldsOpen.has(id),
       ontoggle: (e) => { if (e.currentTarget.open) foldsOpen.add(id); else foldsOpen.delete(id); } },
     h("summary", {}, h("span", { class: "switch-text" }, h("span", { class: "switch-title" }, title), says), icon("chevron")), rows);
@@ -381,13 +384,15 @@ function drawShown() {
       where,
       place("heart", "Hearts", "When off, you can still favourite from a song's menu.", "heart favourite"),
       place("star", "Popular stars", "On an album's most played songs.", "popular star")),
-    fold("albums", "Album pages in Home", hidden("ratings", "tags", ...albums.map(([id]) => `album:${id}`)),
+    fold("albums", "Album pages in Home", hidden("ratings", ...albums.map(([id]) => `album:${id}`)),
       appLook() ? row("Cover", deskLook() ? "Big, in the middle, or small beside the title with the songs under it." : "Big, or in the middle with round corners.",
         pickOne("Cover", deskLook() ? ALBUM_COVERS : ALBUM_COVERS.slice(0, 2), !deskLook() && albumCover() === "beside" ? "center" : albumCover(), (v) => { setAlbumCover(v); again(); }), { keys: "album page cover art style layout classic standard streaming beside center rounded edge" }) : null,
       sw("ratings", "Your star ratings", appLook() ? "In the ⋯ menu of an album or a song. Hidden, they're still kept." : "In song menus too. Hidden, they're still kept.", "rate rating stars five"),
-      sw("tags", "Genres and details", "The row with the genres, edition and discs.", "tags chips genre release type edition explicit discs media"),
       albums.map(([id, name, sub, keys]) => sw(`album:${id}`, name, sub, `album page ${keys}`)),
       h("div", { id: "set-share-ratings", "data-keys": "share album ratings stars household family people average" })),
+    fold("tags", "Tags on album pages", null,
+      sw("tags", "Show the row of tags", "Under an album's name, in Home and the Library. An album only shows the tags it has.", "tags chips row carousel"),
+      ALBUM_TAGS.map(([id, name]) => sw(`tag:${id}`, name, "", `tags chips album ${id}`))),
     listener ? null : fold("library", "Library and song lists", hidden("filenames", "formats", ...owner ? ["library:health", "library:match"] : []),
       owner ? sw("library:health", "Library health", "The card at the top of the Library.", "health check card") : null,
       owner ? sw("library:match", "Auto-match", "Its card, while it's on. It goes on working.", "care card") : null,

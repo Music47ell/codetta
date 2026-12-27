@@ -1236,6 +1236,9 @@ function psSwipes(d) {
 
 // ---- Now playing: a pill that grows out of a circle at the bottom centre ----------------------------
 
+/** A press on a slider moves it and is done: it doesn't stay the thing the keyboard talks to, ringed as such. */
+const letGo = (slider) => slider.addEventListener("pointerup", () => setTimeout(() => slider.blur())); // once its "change" is out
+
 const np = { built: false, els: {} };
 
 function npBuild() {
@@ -1265,6 +1268,7 @@ function npBuild() {
     if (a?.duration) a.currentTime = (e.seek.value / 1000) * a.duration;
     player.seeking = false;
   });
+  letGo(e.seek);
   e.heart = h("span", { class: "np-heart" }); // a quick favourite, without opening the player
   // For the bar docked along the bottom of a desktop (CSS shows these there): the rest of the controls,
   // what's streaming, the panel's switch and the volume. The line of progress runs along the bar's top edge.
@@ -1620,6 +1624,7 @@ function psBuild() {
     if (a?.duration) a.currentTime = (e.seek.value / 1000) * a.duration;
     player.seeking = false;
   });
+  letGo(e.seek);
   e.now = h("span", { class: "ps-time" });
   e.left = h("span", { class: "ps-time" });
   e.shuffle = h("button", { class: "ps-btn ps-shuffle", type: "button", "aria-label": "Shuffle", onclick: nextShuffle }, icon("shuffle"));

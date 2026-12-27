@@ -20,7 +20,7 @@ import { exportItem, folderItem, homePlaylists, listKnown } from "./sidemenu.js"
 import { addToPlaylist } from "./addsongs.js";
 import { playAll, queueTracks, togglePlay } from "./player.js";
 import { currentLanguage, t as tr } from "./i18n.js";
-import { homeOrder, shows } from "./shown.js";
+import { ALBUM_TAGS, homeOrder, shows } from "./shown.js";
 import { homeTasks } from "./library.js";
 import { heartButton, markSongs, seedSongs } from "./hearts.js";
 import { albumBio, albumCredits, artistAvatar, artistButton, artistName, bioTop } from "./artists.js";
@@ -174,25 +174,41 @@ function longDate(iso) {
   return Number.isNaN(d.getTime()) ? "" : d.toLocaleDateString(currentLanguage(), { year: "numeric", month: "short", day: "numeric" });
 }
 
-/** An album's tags as a row of chips that scrolls sideways: its genres (each opens the genre), what
- *  kind of release it is, the edition, explicit or clean, how many discs, what it came on. */
-function albumTags(a) {
-  if (!shows("tags")) return null;
-  const f = a.facts || {};
-  const chip = (ico, label, extra = {}) => h(extra.href ? "a" : "span", { class: "album-tag", ...extra }, ico ? icon(ico) : null, h("span", {}, label));
-  const chips = [
-    ...(a.genres || []).map((g) => chip("tag", g, { href: hashFor(yoursKey("genre", g)), translate: "no", dir: "auto", title: tr("Open this genre") })),
-    ...(f.types || []).map((t) => chip(t === "compilation" ? "layers" : "note", tr(RELEASE_TYPES[t] || t))),
-    f.edition ? chip("spark", f.edition, { translate: "no", dir: "auto" }) : null,
-    f.explicit === "explicit" ? h("span", { class: "album-tag" }, h("span", { class: "e-mark", "aria-hidden": "true" }, "E"), h("span", {}, "Explicit")) : null,
-    f.explicit === "clean" ? chip("check", "Clean") : null,
-    f.discs ? chip("disc", plural(f.discs, "disc")) : null,
-    f.media ? chip("disc", f.media, { translate: "no" }) : null,
-    f.original ? chip("undo", tr("First released {year}").replace("{year}", f.original)) : null,
-  ].filter(Boolean);
-  return chips.length ? dragScroll(h("div", { class: "album-tags", role: "list", "aria-label": "About this album" },
-    chips.map((c) => { c.setAttribute("role", "listitem"); return c; }))) : null;
+/** The name of a country or a language in the page's own, from its code ("GB", "eng"); the code if it has none. */
+function codeName(type, code) {
+  const own = type === "region" && { XW: "Worldwide", XE: "Europe" }[code];
+  if (own) return tr(own);
+  try { return new Intl.DisplayNames([currentLanguage()], { type }).of(code) || code; } catch { return code; }
 }
+
+/** An album's tags as a row of chips that scrolls sideways, on its page in Home and in the Library: its genres
+ *  (each opens the genre), then whichever others are switched on (Settings → What you see → Tags on album pages). */
+export function albumTagRow(genres, facts) {
+  if (!shows("tags")) return null;
+  const f = facts || {}, more = f.more || {};
+  const chip = (ico, label, extra = {}) => h(extra.href ? "a" : "span", { class: "album-tag", ...extra }, ico ? icon(ico) : null, h("span", {}, label));
+  const own = (ico, label, title) => chip(ico, label, { translate: "no", dir: "auto", title: tr(title) }); // the tag's own words
+  const make = {
+    genre: () => (genres || []).map((g) => chip("tag", g, { href: hashFor(yoursKey("genre", g)), translate: "no", dir: "auto", title: tr("Open this genre") })),
+    type: () => (f.types || []).map((t) => chip(t === "compilation" ? "layers" : "note", tr(RELEASE_TYPES[t] || t))),
+    edition: () => f.edition && own("spark", f.edition, "Edition"),
+    version: () => f.version && own("spark", f.version, "Album version"),
+    explicit: () => (f.explicit === "explicit" ? h("span", { class: "album-tag" }, h("span", { class: "e-mark", "aria-hidden": "true" }, "E"), h("span", {}, "Explicit"))
+      : f.explicit === "clean" ? chip("check", "Clean") : null),
+    discs: () => f.discs && chip("disc", plural(f.discs, "disc")),
+    media: () => f.media && own("disc", f.media, "Media"),
+    country: () => (f.country || []).map((c) => own("globe", codeName("region", c), "Release country")),
+    original: () => f.original && chip("undo", tr("First released {year}").replace("{year}", f.original)),
+    label: () => (f.labels || []).map((l) => own("disc", l, "Label")),
+    language: () => (more.language || []).map((l) => own("globe", codeName("language", l), "Language")),
+    bpm: () => more.bpm?.map((n) => own("pulse", `${n} BPM`, "BPM")),
+  };
+  const chips = ALBUM_TAGS.filter(([id]) => shows(`tag:${id}`))
+    .flatMap(([id, name]) => (make[id] ? make[id]() : more[id]?.map((v) => own("tag", v, name))) || []);
+  return chips.length ? dragScroll(h("div", { class: "album-tags", role: "list", "aria-label": "About this album" },
+    chips.map((c) => h("span", { class: "album-tag-item", role: "listitem" }, c)))) : null;
+}
+const albumTags = (a) => albumTagRow(a.genres, a.facts);
 
 const CREDIT_ROLES = [["composer", "Written by"], ["writer", "Written by"], ["lyricist", "Lyrics by"], ["producer", "Produced by"], ["engineer", "Engineered by"],
   ["mixer", "Mixed by"], ["arranger", "Arranged by"], ["remixer", "Remixed by"], ["conductor", "Conducted by"], ["djmixer", "DJ mix by"]];

@@ -39,7 +39,7 @@ import { pickImport, quickImportFolder } from "./files.js";
 import { scrubber } from "./scrubber.js";
 import { loadPopular, popularStar } from "./popular.js";
 import { albumCover as coverPlace, markPlace, shows } from "./shown.js";
-import { albumExtras, albumMenuStars, openRecreateMenu, qualityBadge, scrobbleItem, yoursLink, renderYoursBody, renderYoursFavourites, renderYoursLibrary, reorderGrip, yoursHead, yoursView, playlistTools, reordering, setReorder } from "./yours.js";
+import { albumExtras, albumMenuStars, albumTagRow, openRecreateMenu, qualityBadge, scrobbleItem, yoursLink, renderYoursBody, renderYoursFavourites, renderYoursLibrary, reorderGrip, yoursHead, yoursView, playlistTools, reordering, setReorder } from "./yours.js";
 import { moreSongs, renderYoursGenre, songsShown } from "./genrepage.js";
 import { playlistCoverUrl } from "./playlistpage.js";
 import { openAddSongs } from "./addsongs.js";
@@ -625,7 +625,7 @@ export function renderFolderHead() {
   const canSoulseek = owner && f.tracks.length && skReady() && !isSpecialPath(state.path);
   const app = appLook(), name = common("album") || f.name, by = common("albumartist") || common("artist");
   // In the iPhone app: the cover and the words, the genres in a row to swipe, then the tools, then the way to Home.
-  const genreRow = app && genres ? dragScroll(h("div", { class: "album-tags" }, genres.split(", ").map((g) => h("span", { class: "album-tag", dir: "auto", translate: "no" }, g)))) : null;
+  const genreRow = app && coverTrack ? albumTagRow(genres ? genres.split(", ") : [], f.facts) : null;
   const heading = app && coverTrack ? [h("div", { class: "album-head look-files" },
     albumCover(coverTrack, name),
     h("div", { class: "look-files-text" },
@@ -1015,7 +1015,7 @@ const badgesShown = () => shows("quality") || shows("surround");
 document.addEventListener("codetta:shown-changed", () => {
   if (!state.folder) return;
   const y = state.folder.yours;
-  if (y?.view === "album" || (y && !y.view && appLook())) renderFolderHead(); // the app's Home: with or without its big mix
+  if (y?.view === "album" || (y && !y.view && appLook()) || (!y && state.folder.tracks?.length)) renderFolderHead(); // the app's Home: with or without its big mix
   if (state.folder.tracks?.length) renderTracks();
 });
 

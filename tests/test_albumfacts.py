@@ -17,7 +17,7 @@ def test_facts_from_tags():
              {"itunesadvisory": ["0"], "discnumber": ["2/2"]}]
     f = album_facts("The Album (deluxe edition)", songs)
     assert f == {"labels": ["Atlantic"], "types": ["soundtrack", "compilation"], "edition": "Deluxe edition", "explicit": "explicit",
-                 "discs": 2, "media": "CD", "date": "2026-11-20", "original": ""}
+                 "discs": 2, "media": "CD", "date": "2026-11-20", "original": "", "version": "", "country": [], "more": {}}
 
 
 def test_plain_album_says_little():
@@ -26,3 +26,19 @@ def test_plain_album_says_little():
     assert album_facts("Nothing", [])["labels"] == []
     assert album_facts("Kids", [{"itunesadvisory": ["2"]}, {"itunesadvisory": ["2"]}])["explicit"] == "clean"
     assert album_facts("One label, with a comma", [{"label": ["Rough Trade, Ltd."]}])["labels"] == ["Rough Trade, Ltd."]
+
+
+def test_the_songs_that_have_a_tag_speak_for_the_album_when_they_agree():
+    rest = {"releasetype": ["ep"], "releasecountry": ["XW"], "media": ["Digital Media"], "musicbrainz_albumcomment": ["demo tape"]}
+    f = album_facts("GS1", [{}, rest, rest])
+    assert f["types"] == ["ep"] and f["country"] == ["XW"] and f["media"] == "Digital Media" and f["version"] == "Demo tape"
+    f = album_facts("GS1", [{}, rest, {"releasecountry": ["US"], "releasetype": ["live"], "media": ["CD"], "musicbrainz_albumcomment": ["x"]}])
+    assert f["types"] == [] and f["country"] == [] and f["media"] == "" and f["version"] == ""
+    assert album_facts("A (deluxe edition)", [{"musicbrainz_albumcomment": ["Deluxe Edition"]}])["version"] == ""  # its name says so already
+    assert album_facts("A", [{"releasecountry": ["GB; us; Mars"]}])["country"] == ["GB", "US"]
+
+
+def test_the_extra_tags_are_there_only_when_filled_in():
+    song = {"catalognumber": ["ABC 1"], "comment": ["Ripped, with care"], "language": ["eng"], "mood": ["Calm; Dark"], "barcode": [""]}
+    assert album_facts("A", [song, song])["more"] == {"catalog": ["ABC 1"], "comment": ["Ripped, with care"], "language": ["eng"], "mood": ["Calm", "Dark"]}
+    assert len(album_facts("A", [{"comment": ["x" * 500]}])["more"]["comment"][0]) == 80

@@ -8,6 +8,7 @@ import time
 from fastapi import HTTPException, Query, Request
 from fastapi.responses import FileResponse, Response, StreamingResponse
 
+from codetta.core.albumfacts import album_facts
 from codetta.core import riplog
 from codetta.core.leanstream import lean
 from codetta.core.library import is_special, read_lrc
@@ -76,13 +77,17 @@ def register(app, shared) -> None:
                 folders_out = list(pool.map(folder_out, listing.folders))
         else:
             folders_out = [folder_out(f) for f in listing.folders]
+        tracks = tracks_out(listing.files)
+        songs = [t.tags for t in tracks if not t.error]
+        names = {v for t in songs if (v := (t.get("album") or [""])[0])}
         return BrowseOut(
             path=listing.path,
             name=crumbs[-1].name,
             breadcrumbs=crumbs,
             folders=folders_out,
             skipped=listing.skipped,
-            tracks=tracks_out(listing.files),
+            tracks=tracks,
+            facts=album_facts(names.pop() if len(names) == 1 else crumbs[-1].name, songs) if songs else {},
             rip=[lg.summary() for lg in riplog.in_folder(library.resolve(listing.path))] if listing.files else [],
         )
 

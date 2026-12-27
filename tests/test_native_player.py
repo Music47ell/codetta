@@ -73,9 +73,9 @@ def browser(request):
 def open_page(browser, server):  # noqa: F811
     opened = []
 
-    def go(version=0, init=""):
+    def go(version=0, init="", touch=True):
         from codetta import __version__
-        ctx = browser.new_context(viewport={"width": 390, "height": 844}, has_touch=True)
+        ctx = browser.new_context(viewport={"width": 390, "height": 844}, has_touch=touch)
         ctx.set_default_timeout(10000)
         ctx.add_init_script(f"try {{ localStorage.setItem('codetta-seen-version', '{__version__}'); localStorage.setItem('codetta-autoplay', '0') }} catch {{}}")
         ctx.add_init_script("delete Document.prototype.startViewTransition")
@@ -1263,6 +1263,89 @@ def test_the_apps_library_is_made_like_home(open_page):
     assert row.locator(".look-row-pic").count() == 1
     name, meta = row.locator(".folder-name").bounding_box(), row.locator(".folder-meta").bounding_box()
     assert meta["y"] >= name["y"] + name["height"] - 1
+
+
+def test_the_librarys_album_tags_open_genres_and_are_yours_to_choose(open_page):
+    """The row under an album's folder: genres to click, the tags you switched on, and a hand only when it scrolls."""
+    pg = open_page(touch=False)
+    pg.set_viewport_size({"width": 1440, "height": 900})
+    facts = {"labels": ["Quiet Records"], "types": ["ep"], "edition": "", "version": "Demo tape", "country": ["XW", "GB"], "explicit": "explicit", "discs": 0,
+             "media": "Digital Media", "date": "", "original": "", "more": {"language": ["eng"], "mood": ["Calm"]}}
+
+    def with_facts(route):
+        r = route.fetch()
+        d = r.json()
+        if d.get("tracks"):
+            assert "facts" in d
+            d["facts"] = facts
+            for t in d["tracks"]:
+                t["art"] = {"hash": "abc", "width": 3000, "height": 3000}
+        route.fulfill(response=r, json=d)
+    pg.route("**/api/art?*", lambda r: r.fulfill(status=200, content_type="image/png", body=PNG))
+    pg.route(lambda u: "/api/browse" in u, with_facts)
+    pg.reload()
+    row = pg.locator("#folder-head .album-tags")
+    row.wait_for()
+    tags = row.locator(".album-tag")
+    usual = ["Test", "EP", "Demo tape", "Explicit", "Digital Media", "Worldwide", "United Kingdom"]
+    assert [t.replace("EExplicit", "Explicit") for t in tags.all_text_contents()] == usual
+    cursor = "document.querySelector('#folder-head .album-tags').matches('.more-before, .more-after')"
+    assert not pg.evaluate(cursor) and row.evaluate("(e) => getComputedStyle(e).cursor") != "grab"
+    set_ = "async ([what, on]) => (await mod('shown')).setShows(what, on)"
+    for what, on in (("tag:label", True), ("tag:language", True), ("tag:country", False), ("tag:genre", False)):
+        pg.evaluate(set_, [what, on])
+    assert [t for t in tags.all_text_contents() if "Explicit" not in t] == ["EP", "Demo tape", "Digital Media", "Quiet Records", "English"]
+    pg.evaluate("async () => { const { ALBUM_TAGS, setShows } = await mod('shown'); for (const [id] of ALBUM_TAGS) setShows(`tag:${id}`, false); }")
+    assert row.count() == 0  # none on: no empty row
+    pg.evaluate("localStorage.removeItem('codetta-album-tags'); document.dispatchEvent(new CustomEvent('codetta:shown-changed'))")
+    if os.environ.get("CODETTA_SHOTS"):
+        pg.screenshot(path=f"{os.environ['CODETTA_SHOTS']}/tags-{pg.context.browser.browser_type.name}.png")
+    row.locator("a", has_text="Test").click()
+    pg.wait_for_function("() => location.hash.includes('genre')")
+    # The switches themselves.
+    pg.evaluate("async () => (await mod('settings')).openSettings('shown')")
+    fold = pg.locator("#set-shown-tags")
+    assert "9 of 23 on" in fold.locator("summary").inner_text()
+    fold.locator("summary").click()
+    if os.environ.get("CODETTA_SHOTS"):
+        pg.wait_for_timeout(400)
+        pg.screenshot(path=f"{os.environ['CODETTA_SHOTS']}/tagset-{pg.context.browser.browser_type.name}.png")
+    fold.locator("label.set-row", has_text="Catalog number").click()
+    assert "catalog" in pg.evaluate("localStorage.getItem('codetta-album-tags')") and "10 of 23 on" in fold.locator("summary").inner_text()
+
+
+def test_a_click_on_the_players_line_leaves_no_box(open_page):
+    pg = desk(open_page)
+    pg.locator(".look-play").first.click()
+    seek = pg.locator("#now-playing .np-seek")
+    seek.wait_for()
+    pg.wait_for_timeout(500)
+    pg.keyboard.press("Shift")  # the keyboard was the last thing used
+    b = seek.bounding_box()
+    pg.mouse.click(b["x"] + b["width"] / 2, b["y"] + b["height"] - 3)
+    pg.wait_for_timeout(200)
+    assert pg.evaluate("!document.activeElement.matches('.np-seek')")
+    seek.focus()
+    assert seek.evaluate("(e) => getComputedStyle(e).outlineStyle") == "none"
+
+
+def test_the_album_tools_light_up_under_the_mouse(open_page):
+    pg = open_page(touch=False)
+    pg.set_viewport_size({"width": 1440, "height": 900})
+    files_page(pg)
+    tool = pg.locator("#folder-head .folder-actions .tool-labelled:visible").first
+    ink = pg.evaluate("(() => { const p = document.createElement('i'); p.style.color = 'var(--text)'; document.body.append(p); const c = getComputedStyle(p).color; p.remove(); return c; })()")
+    look = "(e) => getComputedStyle(e).backgroundColor"
+    assert tool.evaluate(look) != ink
+    tool.hover()
+    pg.wait_for_timeout(500)
+    assert tool.evaluate(look) == ink
+    # slskd's own button: its blue (a stand-in here, with no slskd to connect to).
+    pg.evaluate("""() => { const b = document.createElement('button'); b.className = 'mb-find sk-find in-actions'; b.id = 'sk-try';
+      b.innerHTML = '<span class="mb-find-inner">Find in slskd</span>'; document.querySelector('#folder-head .folder-actions').append(b); }""")
+    pg.locator("#sk-try").hover()
+    pg.wait_for_timeout(500)
+    assert pg.locator("#sk-try").evaluate(look) == "rgb(31, 122, 224)"
 
 
 def test_the_tag_editor_asks_for_a_small_cover(open_page):
