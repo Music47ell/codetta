@@ -590,7 +590,8 @@ def test_every_part_of_the_apps_home_is_the_same_kind_of_row(open_page):
     assert pg.evaluate(edge) == "0"
     pg.evaluate("document.querySelector('#browser').scrollTop = 40")
     pg.locator("html.look-scrolled").wait_for()
-    pg.wait_for_function(f"{edge} === '1'")
+    pg.wait_for_timeout(900)
+    assert pg.evaluate(edge) == "1"
 
 
 def test_the_small_player_swipes_away_in_the_app(open_page):
