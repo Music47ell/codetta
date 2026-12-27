@@ -199,6 +199,23 @@ def test_an_album_beside_another_hides_only_its_own_songs(env):
     assert len(names) == 3 and "09 Extra 9.flac" not in names
 
 
+def test_an_artist_is_marked_only_once_nothing_of_theirs_shows(env):
+    """The page marks the album, or, when listeners see nothing at all by its artist, the artist."""
+    from codetta.core.subsonic import artist_id
+    who = artist_id(f"{SECRET} Band")
+    assert env["owner"].get("/api/hidden").json()["artists"] == []
+    got = hide(env)
+    assert who in got["artists"] and got["by_artist"] == [env["album"]]
+    add(env["music"], f"{SECRET} Band", "Out in the open", 1, "Seen", folder=f"{SECRET} Band/Open")
+    env["app"].state.index.mark_dirty([f"{SECRET} Band/Open/01 Seen.flac"])
+    end = time.time() + 20
+    while who in (got := env["owner"].get("/api/hidden").json())["artists"]:
+        assert time.time() < end
+        time.sleep(0.2)
+    assert got["albums"] == [env["album"]] and got["by_artist"] == []
+    assert hide(env, False)["artists"] == []
+
+
 def test_a_hidden_album_stays_hidden_when_its_moved_and_after_a_restart(env):
     hide(env)
     r = env["owner"].post("/api/files/rename", json={"path": HERE, "name": "Renamed"})

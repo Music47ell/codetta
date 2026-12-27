@@ -28,13 +28,25 @@ def register(app, shared) -> None:
         cat = shared.music_catalog.get()
         places = hidden.paths()
         albums = [a for a in cat.albums.values() if a.songs and all(hidden.covers(cat.songs[i].path) for i in a.songs)]
+        # Artists with nothing left to see: the page marks them by their name instead of on each album.
+        everyone: set[str] = set()
+        seen: set[str] = set()
+        for s in cat.songs.values():
+            album = cat.albums.get(s.album_id)
+            theirs = {s.artist_id, *(album.artist_ids if album else [])}
+            everyone |= theirs
+            if places and not hidden.covers(s.path):
+                seen |= theirs
+        gone = everyone - seen if places else set()
         items = []
         for p in places:
             inside = [a for a in albums if any((s := cat.songs[i].path) == p or s.startswith(p + "/") for i in a.songs)]
             items.append({"path": p, "name": inside[0].name if len(inside) == 1 else p.rpartition("/")[2],
                           "artist": inside[0].artist if len(inside) == 1 else "", "albums": len(inside),
                           "songs": sum(1 for s in cat.songs.values() if s.path == p or s.path.startswith(p + "/"))})
-        return {"paths": places, "albums": sorted(a.id for a in albums), "items": items, "listeners": sum(not p.manager for p in shared.people.list()), "damaged": hidden.damaged}
+        return {"paths": places, "albums": sorted(a.id for a in albums), "items": items,
+                "artists": sorted(gone), "by_artist": sorted(a.id for a in albums if a.artist_ids and gone.issuperset(a.artist_ids)),
+                "listeners": sum(not p.manager for p in shared.people.list()), "damaged": hidden.damaged}
 
     @app.get("/api/hidden")
     def get_hidden() -> dict:

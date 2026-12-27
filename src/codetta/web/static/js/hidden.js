@@ -10,7 +10,7 @@ import { renderFolderHead } from "./tools.js";
 import { flatRow, rowCovers } from "./flatrow.js";
 import { t as tr } from "./i18n.js";
 
-let known = { paths: [], albums: [], items: [], listeners: 0 };
+let known = { paths: [], albums: [], items: [], artists: [], by_artist: [], listeners: 0 };
 
 /** What's hidden, for the menus: asked once as the owner's page opens, and answered anew by every change. */
 export async function loadHidden() {
@@ -40,9 +40,13 @@ export function hideItem(what, name) {
     title: on ? null : "Gone for listeners: Home, folders, search, mixes and music apps. You and library managers still see it" };
 }
 
-/** The mark on the page of an album that's hidden. */
-export const hiddenMark = (album) => (album && !isPerson() && isHidden({ album })
-  ? h("span", { class: "hidden-mark" }, icon("eyeoff"), "Hidden from listeners") : null);
+const eye = (label) => h("span", { class: "flag flag-hidden", role: "img", "aria-label": tr(label), title: tr(label) }, icon("eyeoff"));
+/** The eye on an album's page when listeners don't see it: by its details, or by its artist's name
+ *  (``byName``) when they see nothing of that artist at all. Only ever one of the two. */
+export const hiddenMark = (album, { byName = false } = {}) => (album && !isPerson() && isHidden({ album }) && known.by_artist.includes(album) === byName
+  ? eye(byName ? "Listeners don't see this artist" : "Listeners don't see this album") : null);
+/** The same by the name on an artist's own page. */
+export const artistHiddenMark = (id) => (id && !isPerson() && known.artists.includes(id) ? eye("Listeners don't see this artist") : null);
 
 /** Settings → People: what listeners don't see, each with a way back. */
 export function hiddenList() {

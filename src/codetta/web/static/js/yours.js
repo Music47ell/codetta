@@ -229,8 +229,8 @@ function coverHead(f) {
     h("div", { class: "yours-album-text" },
       h("h1", { dir: "auto", translate: "no", class: a.name.length > 24 ? "long" : /\S{9}/.test(a.name) ? "mid" : null }, a.name, a.folder != null ? heartButton("album", a.folder, a.name, { cls: "in-title" }) : null),
       h("p", { class: "yours-album-artist", dir: "auto", translate: "no" },
-        a.artist ? artistButton(a.artist, albumCredits(a.artist, list), { pictures: false, faces: [], plain: true }) : ""),
-      h("p", { class: "yours-album-meta" }, h("span", { class: "album-line" }, [(facts.date && longDate(facts.date)) || a.year, plural(a.songs, "song"), a.duration ? fmtMinutes(Math.round(a.duration / 60)) : ""].filter(Boolean).join("\u00a0· ")),
+        a.artist ? artistButton(a.artist, albumCredits(a.artist, list), { pictures: false, faces: [], plain: true }) : "", hiddenMark(a.id, { byName: true })),
+      h("p", { class: "yours-album-meta" }, h("span", { class: "album-line" }, [(facts.date && longDate(facts.date)) || a.year, plural(a.songs, "song"), a.duration ? fmtMinutes(Math.round(a.duration / 60)) : ""].filter(Boolean).join("\u00a0· "), albumFlags(a)),
         qualityBadge(a.quality, { album: true })),
       albumTags(a),
       h("div", { class: "yours-album-actions" },
@@ -263,10 +263,9 @@ function albumHead(f) {
       h("h1", { dir: "auto", translate: "no" }, a.name,
         a.folder != null ? heartButton("album", a.folder, a.name, { cls: "in-title" }) : null), // the same favourite as on its Library page
       h("p", { class: "yours-album-artist", dir: "auto", translate: "no" },
-        a.artist ? artistButton(a.artist, albumCredits(a.artist, f.tracks), { pictures: true, faces: albumCredits(a.artist, f.tracks).slice(1), plain: true }) : ""),
-      h("p", { class: "yours-album-meta" }, h("span", { class: "album-line" }, [(facts.date && longDate(facts.date)) || a.year, plural(a.songs, "song"), mins ? fmtMinutes(mins) : ""].filter(Boolean).join("\u00a0· ")),
+        a.artist ? artistButton(a.artist, albumCredits(a.artist, f.tracks), { pictures: true, faces: albumCredits(a.artist, f.tracks).slice(1), plain: true }) : "", hiddenMark(a.id, { byName: true })),
+      h("p", { class: "yours-album-meta" }, h("span", { class: "album-line" }, [(facts.date && longDate(facts.date)) || a.year, plural(a.songs, "song"), mins ? fmtMinutes(mins) : ""].filter(Boolean).join("\u00a0· "), albumFlags(a)),
         phone ? null : from, qualityBadge(a.quality, { album: true })),
-      hiddenMark(a.id),
       phone ? from : null,
       phone ? albumTags(a) : rating || shows("tags") ? h("div", { class: "yours-album-facts" }, albumTags(a), rating) : null,
       h("div", { class: "yours-album-actions" },
@@ -322,6 +321,28 @@ export function loadQuiet() {
       .catch(() => scrob.d).finally(() => { setTimeout(() => { scrob.asking = null; }, 30000); });
   }
   return scrob.asking;
+}
+
+/** Whether none of this album's plays go out: not tracked at all, or kept from every service you have. */
+function keptQuiet(id) {
+  const d = scrob.d;
+  if (!d || !id) return false;
+  if ((d.untracked || []).includes(id)) return true;
+  const svc = d.services || { listenbrainz: !!d.connected, lastfm: false };
+  return (svc.listenbrainz || svc.lastfm) && (!svc.listenbrainz || d.quiet.includes(id)) && (!svc.lastfm || (d.lastfm_quiet || []).includes(id));
+}
+
+/** After an album's year, songs and length: a crossed-out eye when listeners don't see it, a crossed-out
+ *  signal when its plays aren't scrobbled. Nothing at all otherwise. */
+function albumFlags(a) {
+  const box = h("span", { class: "album-flags" });
+  const draw = () => {
+    const quiet = keptQuiet(a.id) ? h("span", { class: "flag flag-quiet", role: "img", "aria-label": tr("Not scrobbled"), title: tr("Not scrobbled") }, icon("signaloff")) : null;
+    setKids(box, ...[hiddenMark(a.id), quiet].filter(Boolean).flatMap((flag) => ["\u00a0· ", flag]));
+  };
+  draw();
+  if (!scrob.d) loadQuiet().then(draw);
+  return box;
 }
 
 /** The "Scrobbling…" item for an album's menus (its ⋯ on its page, and its long-press menu). */
@@ -393,6 +414,7 @@ async function openScrobbling(id, name) {
   delete body.untrack;
   try {
     scrob.d = await api("PUT", "/api/yours/scrobble", body);
+    if (state.folder?.yours?.view === "album") renderFolderHead();
     toast(tr("Saved for “{x}”", { x: name }), "success");
   } catch (err) { toast(err.message, "error"); }
 }

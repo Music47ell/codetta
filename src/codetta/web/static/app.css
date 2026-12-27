@@ -7207,9 +7207,11 @@ body:has(#notif-panel:not([hidden])) :is(#toasts, .tools-menu) { z-index: 130; }
 @media (prefers-reduced-motion: reduce) { .hello-tick { transition: none; } }
 
 /* "Hidden from listeners" on an album's page (hidden.js) */
-.hidden-mark { display: inline-flex; align-items: center; gap: 6px; width: fit-content; margin-top: 8px; font-size: 13px; font-weight: 550; color: var(--muted); }
-.hidden-mark svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
-@media (max-width: 760px) { .yours-album-text > .hidden-mark { margin-inline: auto; } }
+/* Small marks on an album's or artist's page: listeners don't see it, or its plays aren't scrobbled */
+.flag { display: inline-block; width: 1.2em; height: 1.2em; vertical-align: -0.24em; }
+.flag svg { display: block; width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.yours-album-artist > .flag { margin-inline-start: 7px; opacity: 0.8; }
+.artist-hero h1 > .flag { width: 0.62em; height: 0.62em; margin-inline-start: 0.28em; vertical-align: 0; color: var(--muted); }
 
 /* ---- The iPhone app's look (js/applook.js): Home opens on today's mix, an album on its cover ----------
    Only inside the app. The top bar floats over the picture, clear until the title has scrolled under it. */

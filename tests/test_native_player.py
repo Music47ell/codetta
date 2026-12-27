@@ -557,6 +557,40 @@ def test_an_artists_picture_is_clear_until_you_scroll(open_page):
     assert pg.evaluate(haze) == ["1", "0.86"]
 
 
+def test_an_albums_details_say_when_its_hidden_or_not_scrobbled(open_page):
+    pg = open_page(3, APP)
+    hidden, quiet = {"paths": [], "albums": [], "items": [], "artists": [], "by_artist": [], "listeners": 1}, {"quiet": [], "lastfm_quiet": [], "uncounted": [], "untracked": []}
+    services = {"services": {"listenbrainz": True, "lastfm": True}}
+    pg.route("**/api/hidden", lambda r: r.fulfill(json=hidden))
+    pg.route("**/api/yours/scrobble", lambda r: r.fulfill(json={**quiet, **services}))
+    pg.evaluate("location.hash = '#yours/albums'")
+    pg.locator("#browser a[href*='/album/']").first.click()
+    pg.locator(".yours-album-meta .album-line").wait_for()
+    pg.wait_for_timeout(500)
+    album = pg.evaluate("mod('state').then((m) => m.state.folder.yours.album.id)")
+    line, name = ".yours-album-meta .album-line", ".yours-album-artist"
+
+    def marks():
+        pg.evaluate("""async () => { const { state } = await mod('state'); state.auth = { ...state.auth, auth_enabled: true }; await (await mod('hidden')).loadHidden(); }""")
+        pg.wait_for_timeout(200)
+        return [pg.locator(f"{line} .flag-hidden").count(), pg.locator(f"{name} .flag-hidden").count(), pg.locator(f"{line} .flag-quiet").count()]
+    assert marks() == [0, 0, 0] and not pg.locator(line).inner_text().rstrip().endswith("·")
+    hidden.update(paths=["x"], albums=[album])
+    assert marks() == [1, 0, 0]
+    hidden.update(by_artist=[album])  # nothing by them shows: by the name instead
+    assert marks() == [0, 1, 0]
+
+    def scrobbles(**rules):
+        quiet.update({"quiet": [], "lastfm_quiet": [], "untracked": [], **rules})
+        pg.reload()
+        pg.locator(line).wait_for()
+        pg.wait_for_timeout(600)
+        return pg.locator(f"{line} .flag-quiet").count()
+    assert scrobbles(quiet=[album]) == 0  # still goes to Last.fm
+    assert scrobbles(quiet=[album], lastfm_quiet=[album]) == 1
+    assert scrobbles(untracked=[album]) == 1
+
+
 def test_the_players_line_is_the_pills_own_edge(open_page):
     pg = open_page(3, APP)
     play(pg)

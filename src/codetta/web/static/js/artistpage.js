@@ -7,6 +7,7 @@
 // Part of Codetta's page; app.js is the entry point (see the note at its top).
 
 import { h, icon, lookingFor, setKids } from "./dom.js";
+import { artistHiddenMark } from "./hidden.js";
 import { api } from "./api.js";
 import { t as tr, currentLanguage } from "./i18n.js";
 import { els, first, isListener, plural, state, toast } from "./state.js";
@@ -90,7 +91,7 @@ export function artistPageHead(f) {
   return h("div", { class: "artist-hero" },
     heroPicture(a),
     h("div", { class: "artist-hero-text" },
-      h("h1", { dir: "auto", translate: "no" }, a.name),
+      h("h1", { dir: "auto", translate: "no" }, a.name, artistHiddenMark(a.id)),
       h("p", { class: "artist-hero-meta" }, h("span", {}, counts.join(" · ")), heartButton("artist", a.name, a.name, { cls: "in-title" })),
       h("div", { class: "yours-album-actions" },
         h("button", { class: "btn primary", type: "button", disabled: !a.mix.length, title: "Their songs, your favourites and most played first",

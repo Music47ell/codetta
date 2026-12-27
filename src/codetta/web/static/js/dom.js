@@ -317,7 +317,7 @@ export function openDialog(dialog) {
 }
 
 const ICONS = {
-  eyeoff: '<svg viewBox="0 0 20 20"><path d="M8 5.1a7.6 7.6 0 0 1 2-.3c4.8 0 7.5 5.2 7.5 5.2a13 13 0 0 1-2 2.6M5.3 6.3A12.5 12.5 0 0 0 2.5 10s2.7 5.2 7.5 5.2a7.4 7.4 0 0 0 3.6-.9M3.5 3.5l13 13"/></svg>',
+  eyeoff: '<svg viewBox="0 0 20 20"><path d="M13.2 5.5A7.4 7.4 0 0 0 10 4.8C4.8 4.8 2 10 2 10s1.5 2.7 4.3 4.2M15.6 7.4A12.6 12.6 0 0 1 18 10s-2.8 5.2-8 5.2l-1.3-.1M11.4 7.6a2.7 2.7 0 0 0-3.5 4M16.6 2.4 3.6 17.8"/></svg>',
   up: '<svg viewBox="0 0 20 20"><path d="M10 16V4.5M5.5 9 10 4.5 14.5 9"/></svg>',
   down: '<svg viewBox="0 0 20 20"><path d="M10 4v11.5M5.5 11l4.5 4.5 4.5-4.5"/></svg>',
   eye: '<svg viewBox="0 0 20 20"><path d="M2.5 10S5.2 4.8 10 4.8 17.5 10 17.5 10 14.8 15.2 10 15.2 2.5 10 2.5 10z"/><circle cx="10" cy="10" r="2.4"/></svg>',
@@ -409,6 +409,7 @@ const ICONS = {
   swap: '<svg viewBox="0 0 20 20"><path d="M6.5 16V4M3.5 7l3-3 3 3"/><path d="M13.5 4v12M10.5 13l3 3 3-3"/></svg>',
   chart: '<svg viewBox="0 0 20 20"><path d="M4.5 16v-5M10 16V4M15.5 16V8"/></svg>',
   pulse: '<svg viewBox="0 0 20 20"><path d="M2.5 10.5h3.5l2-5 3.5 9 2-4.5h4"/></svg>',
+  signaloff: '<svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="1.3"/><path d="M6.7 6.7a4.7 4.7 0 0 0-.6 5.8M13.3 13.3a4.7 4.7 0 0 0 .7-5.7M4.2 4.2a8.2 8.2 0 0 0-.4 11.1M15.8 15.8a8.2 8.2 0 0 0 .6-11M15.2 2.2 4.6 17.8"/></svg>',
   paste: '<svg viewBox="0 0 20 20"><rect x="4.5" y="4" width="11" height="13" rx="2"/><path d="M8 4V3h4v1"/><path d="M7.5 9h5M7.5 12h3"/></svg>',
   link: '<svg viewBox="0 0 20 20"><path d="M8.5 11.5a3.2 3.2 0 0 0 4.6 0l2.6-2.6a3.2 3.2 0 0 0-4.6-4.6l-1 1"/><path d="M11.5 8.5a3.2 3.2 0 0 0-4.6 0l-2.6 2.6a3.2 3.2 0 0 0 4.6 4.6l1-1"/></svg>',
   listen: '<svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="7.5"/><path d="M7 8.5v3M10 6.5v7M13 8.5v3"/></svg>',
