@@ -7289,7 +7289,7 @@ html.look-album .tracks { border-top: 1.5px solid var(--text); }
 html.look-album .topbar .brand, html.look-album .topbar .topbar-actions > .icon-btn.icon-btn { display: none !important; }
 html.look-album .topbar .crumbs { order: -1; flex: none; width: 44px; margin: 0; overflow: hidden; }
 html.look-album .topbar .crumbs > :not(.crumb-back) { display: none; }
-html.look-album .topbar .crumbs a.crumb-back { position: relative; display: block; max-width: none; min-height: 0; place-items: center; width: 44px; height: 44px; padding: 0; border-radius: 50%; background: rgb(12 14 20 / 0.5); color: #fff; font-size: 0; line-height: 0; gap: 0; min-width: 0; }
+html.look-album .topbar .crumbs a.crumb-back { position: relative; display: block; flex: none; margin: 0; max-width: none; min-height: 0; place-items: center; width: 44px; height: 44px; padding: 0; border-radius: 50%; background: rgb(12 14 20 / 0.5); color: #fff; font-size: 0; line-height: 0; gap: 0; min-width: 0; }
 html.look-album .topbar .crumbs a.crumb-back::before { position: absolute; left: 19px; top: 17px; width: 9px; height: 9px; border-width: 0 0 2.2px 2.2px; }
 html.look-album .lib-toggle { background: rgb(12 14 20 / 0.5); color: #fff; }
 html.look-album .lib-toggle span:first-child { background: rgb(255 255 255 / 0.92); color: #1b1e24; box-shadow: none; }
@@ -7343,8 +7343,9 @@ html.look :is(.np-play, .np-next) { width: 46px; height: 46px; color: var(--text
 html.look .np-play svg { width: 24px; height: 24px; }
 html.look .np-next svg { width: 22px; height: 22px; }
 html.look .np-close:not(:focus-visible) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-html.look .np-seek { left: 22px; right: 22px; bottom: 1px; width: auto; height: 10px; }
-html.look .np-seek::-webkit-slider-runnable-track { height: 2px; margin-top: 7px; border-radius: 2px; background: linear-gradient(var(--text), var(--text)) left / var(--pos, 0%) 100% no-repeat, color-mix(in oklab, var(--text) 16%, transparent); }
+/* The line of progress is the pill's own bottom edge, cut to its round corners (.np-clip). */
+html.look .np-seek { left: 0; right: 0; bottom: 0; width: 100%; height: 14px; }
+html.look .np-seek::-webkit-slider-runnable-track { height: 3px; margin-top: 11px; border-radius: 0; background: linear-gradient(var(--text), var(--text)) left / var(--pos, 0%) 100% no-repeat, color-mix(in oklab, var(--text) 16%, transparent); }
 
 /* The top of Home: the name, you, and the switch. The inbox and the bell come out when there's something in them
    (they're always there in Library). */
@@ -7394,7 +7395,7 @@ html.look-page:not(.at-home) .topbar:has(.crumb-back) .brand, html.look-page .to
 html.look-page .topbar .crumbs { order: -1; flex: none; width: 44px; margin: 0; overflow: visible; }
 html.look-page .topbar .crumbs:not(:has(.crumb-back)) { display: none; }
 html.look-page .topbar .crumbs > :not(.crumb-back) { display: none; }
-html.look-page .topbar .crumbs a.crumb-back { position: relative; display: block; max-width: none; min-height: 0; width: 44px; height: 44px; padding: 0; border-radius: 50%; font-size: 0;
+html.look-page .topbar .crumbs a.crumb-back { position: relative; display: block; flex: none; margin: 0; max-width: none; min-height: 0; width: 44px; height: 44px; padding: 0; border-radius: 50%; font-size: 0;
   color: var(--text); background: var(--lg); -webkit-backdrop-filter: var(--lg-blur); backdrop-filter: var(--lg-blur); box-shadow: var(--lg-edge); }
 html.look-page .topbar .crumbs a.crumb-back::before { position: absolute; left: 19px; top: 17px; width: 9px; height: 9px; border-width: 0 0 2.2px 2.2px; }
 html.look-page .folder-head h1 { font-size: clamp(34px, 10.4vw, 44px); line-height: 1.08; padding-bottom: 0.06em; font-weight: 800; letter-spacing: -0.045em; text-wrap: balance; }
@@ -7612,8 +7613,8 @@ html.look .track-row .play-btn svg { color: var(--text); }
 
 /* ---- The same look in a phone's browser ------------------------------------------------------------------ */
 @media (hover: hover) { html.look .np-close:not(:focus-visible) { position: static; width: 40px; height: 40px; clip-path: none; } } /* no finger to swipe it away with */
-html.look .np-seek::-moz-range-track { height: 2px; border-radius: 2px; background: color-mix(in oklab, var(--text) 16%, transparent); }
-html.look .np-seek::-moz-range-progress { height: 2px; border-radius: 2px; background: var(--text); }
+html.look .np-seek::-moz-range-track { height: 3px; border-radius: 0; background: color-mix(in oklab, var(--text) 16%, transparent); }
+html.look .np-seek::-moz-range-progress { height: 3px; border-radius: 0; background: var(--text); }
 /* A phone that can't keep up: the same shapes, nearly solid, and no blur (js/applook.js easeOff). */
 html.look-lite { --lg: color-mix(in oklab, var(--surface-raised) 94%, transparent); --lg-blur: none; }
 .look-lite .look-edge i { display: none; }
@@ -7693,8 +7694,9 @@ html.look-lite :is(.look-tiles, .yours-album-cover) { animation: none !important
   html.look.desk .np-more.np-toggle, html.look.desk .np-more.np-prev { width: 40px; height: 40px; color: var(--text); }
   html.look.desk .np-more svg { width: 20px; height: 20px; }
   html.look.desk .np-more.np-toggle.on { color: var(--text); background: color-mix(in oklab, var(--text) 13%, transparent); }
-  html.look.desk .np-seek { top: auto; bottom: 0; left: 26px; right: 26px; }
-  html.look.desk .np-seek::-webkit-slider-runnable-track { height: 3px; }
+  html.look.desk .np-clip { overflow: hidden; }
+  html.look.desk .np-seek { top: auto; bottom: 0; left: 0; right: 0; }
+  html.look.desk .np-seek::-webkit-slider-runnable-track { height: 3px; margin-top: 11px; }
 
   /* Up next and the tag editor: a card of glass on the right */
   html.look.desk .rpanel:not([hidden]), html.look.desk .editor { position: fixed; z-index: 25; right: 24px; top: 20px; bottom: var(--foot); box-sizing: border-box; border: 0; border-radius: 28px; overflow: hidden;
@@ -7850,3 +7852,4 @@ html.look .lib-row { min-height: 58px; }
 html.look .hello-page { --spot: var(--text); --accent: var(--text); --on-accent: var(--bg); }
 html.look .hello-step h1 { font-weight: 800; letter-spacing: -0.04em; }
 html.look .hello-go { border-radius: 8px; }
+html.look .az-scrubber button:not(.empty) { color: var(--text); }

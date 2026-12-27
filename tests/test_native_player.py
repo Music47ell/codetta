@@ -483,6 +483,37 @@ def test_music_started_in_downloads_shows_in_the_page(open_page):
     assert calls(pg, "adopted") and len(calls(pg, "setQueue")) == 1  # it wasn't started again
 
 
+def test_a_long_library_leaves_the_top_bar_alone(open_page):
+    pg = open_page(3, APP + ";localStorage.setItem('codetta-az', 'always')")
+
+    def many(route):  # an artist for every letter
+        r = route.fetch()
+        d = r.json()
+        d["folders"] = [{**d["folders"][0], "name": f"{c}{n} Band", "path": f"{c}{n} Band", "folders": 1} for c in "ABCDEFGHIJKLMNOPQRSTUVWXYZ" for n in (1, 2)]
+        route.fulfill(response=r, json=d)
+    pg.route(lambda u: "/api/browse" in u, many)
+    pg.locator("#tab-yours").click()
+    pg.locator(".look-hero h1").wait_for()
+    pg.locator(".topbar .brand").click()  # from Home, by the logo: with a way back
+    pg.locator(".az-scrubber:not([hidden])").wait_for()
+    pg.wait_for_timeout(500)
+    left, top, right, bottom = pg.evaluate(BOX, ".crumb-back")
+    assert (right - left, bottom - top) == (44, 44)  # round, not squeezed
+    bar = pg.evaluate(BOX, ".topbar")
+    assert pg.evaluate(BOX, ".az-scrubber")[1] >= bar[3]
+    pg.locator('.az-scrubber button[data-letter="M"]').evaluate("(b) => b.click()")
+    pg.wait_for_timeout(500)
+    assert pg.evaluate(BOX, '[data-path="M1 Band"]')[1] >= bar[3]  # the letter's first is in sight
+
+
+def test_the_players_line_is_the_pills_own_edge(open_page):
+    pg = open_page(3, APP)
+    play(pg)
+    pg.wait_for_timeout(500)
+    pill, line = pg.evaluate(BOX, ".now-playing"), pg.evaluate(BOX, ".now-playing .np-seek")
+    assert [line[0], line[2], line[3]] == [pill[0], pill[2], pill[3]]
+
+
 def test_the_bar_forgets_the_page_you_came_from(open_page):
     pg = open_page(3, APP)
     pg.locator("#tab-yours").click()

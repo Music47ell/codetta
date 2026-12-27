@@ -32,12 +32,18 @@ export function letterOf(name) {
   return c >= "A" && c <= "Z" ? c : "#";
 }
 
+/** Where the list starts to show: in the new design the page runs on under the top bar. */
+function listTop() {
+  const top = els.browser.getBoundingClientRect().top;
+  return document.documentElement.classList.contains("look") ? Math.max(top, document.querySelector(".topbar").getBoundingClientRect().bottom) : top;
+}
+
 function place() {
   const el = bar.el;
   if (!el || el.hidden) return;
   const r = els.browser.getBoundingClientRect();
   const pad = parseFloat(getComputedStyle(els.browser).paddingBottom) || 0;
-  const top = r.top + 8, bottom = Math.min(r.bottom, innerHeight) - Math.max(16, pad - 24);
+  const top = listTop() + 8, bottom = Math.min(r.bottom, innerHeight) - Math.max(16, pad - 24);
   const height = bottom - top;
   el.classList.toggle("az-off", height < MIN_HEIGHT);
   el.style.top = `${top}px`;
@@ -80,8 +86,12 @@ function jump(letter) {
   if (!target) return;
   const row = els.folders.querySelector(`[data-path="${CSS.escape(target)}"]`);
   if (!row) return;
-  const top = els.browser.getBoundingClientRect().top;
-  els.browser.scrollTop += row.getBoundingClientRect().top - top - 12;
+  // Rows are only measured as they come into sight, a frame or two later: then it's put right.
+  const go = (again) => {
+    els.browser.scrollTop += row.getBoundingClientRect().top - listTop() - 12;
+    if (again) requestAnimationFrame(() => go(again - 1));
+  };
+  go(3);
 }
 
 function letterAt(y) {
