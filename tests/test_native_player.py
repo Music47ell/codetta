@@ -386,6 +386,18 @@ def desk(open_page, width=1440, height=900, n=0):
     return pg
 
 
+def test_the_holiday_lights_go_around_the_whole_bar_on_a_computer(open_page):
+    pg = desk(open_page)
+    pg.evaluate("async () => (await mod('festive')).setFestive(true)")
+    lights = """(q) => { const el = document.querySelector(q), css = getComputedStyle(el, '::before'); return [css.content, parseFloat(css.width), el.clientWidth]; }"""
+    content, wide, bar = pg.evaluate(lights, ".topbar-actions")
+    assert content != "none" and bar - 50 < wide < bar and wide % 16 == 0  # no bulb is cut
+    assert pg.evaluate(lights, ".search")[0] == "none"
+    pg.set_viewport_size({"width": 390, "height": 844})  # a phone: around the search, as it was
+    pg.wait_for_function("() => !document.documentElement.classList.contains('desk')")
+    assert pg.evaluate(lights, ".topbar-actions")[0] == "none" and pg.evaluate(lights, ".search")[0] != "none"
+
+
 @pytest.mark.parametrize("width", [1100, 1440, 1920])
 def test_a_computer_has_the_look_as_floating_glass(open_page, width):
     pg = desk(open_page, width)

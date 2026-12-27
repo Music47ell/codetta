@@ -5771,12 +5771,17 @@ html[data-festive] .credit > .festive-greeting::before { content: none; }
 
 /* A string of lights along the search bar's top and bottom edges, on a green garland of a border. */
 html[data-festive] .search { position: relative; border-color: #2f7a47; }
-html.look.desk[data-festive] .topbar-actions { position: relative; } /* a computer's search shares one piece of glass with the buttons: the lights go along all of it */
-html[data-festive] .search::before, html[data-festive] .search::after, html.look.desk[data-festive] .topbar-actions::before, html.look.desk[data-festive] .topbar-actions::after {
-  content: ""; position: absolute; top: -7px; bottom: -7px; left: 12px; right: 12px; pointer-events: none;
-  -webkit-mask-image: linear-gradient(90deg, transparent, #000 10px, #000 calc(100% - 10px), transparent); mask-image: linear-gradient(90deg, transparent, #000 10px, #000 calc(100% - 10px), transparent);
+/* On a computer in the new design the search is part of a longer piece of glass: they go around all of that. */
+html[data-festive] .search::before, html[data-festive] .search::after, html[data-festive].look.desk .topbar-actions::before, html[data-festive].look.desk .topbar-actions::after {
+  --in: 4px;
+  content: ""; position: absolute; top: -7px; bottom: -7px; left: 50%; translate: -50% 0; pointer-events: none;
+  width: calc(100% - 2 * var(--in)); width: round(down, 100% - 2 * var(--in), 16px); /* a bulb every 16px: whole ones, as far from both ends */
+  -webkit-mask-image: linear-gradient(90deg, transparent 8px, #000 8px, #000 calc(100% - 8px), transparent calc(100% - 8px)); mask-image: linear-gradient(90deg, transparent 8px, #000 8px, #000 calc(100% - 8px), transparent calc(100% - 8px));
 }
-html[data-festive] .search::before, html.look.desk[data-festive] .topbar-actions::before {
+html[data-festive].look.desk .topbar-actions { position: relative; }
+html[data-festive].look.desk .topbar-actions::before, html[data-festive].look.desk .topbar-actions::after { --in: 16px; }
+html[data-festive].look.desk .search::before, html[data-festive].look.desk .search::after { content: none; }
+html[data-festive] .search::before, html[data-festive].look.desk .topbar-actions::before {
   background:
     radial-gradient(ellipse 3.4px 4.4px at 50% 50%, #ff3b4e 0 92%, transparent) 0px 0 / 64px 14px repeat-x,
     radial-gradient(circle at 50% 50%, color-mix(in srgb, #ff3b4e 40%, transparent) 0 3px, transparent 7px) 0px 0 / 64px 14px repeat-x,
@@ -5788,7 +5793,7 @@ html[data-festive] .search::before, html.look.desk[data-festive] .topbar-actions
     radial-gradient(circle at 50% 50%, color-mix(in srgb, #ff3b4e 40%, transparent) 0 3px, transparent 7px) 48px 100% / 64px 14px repeat-x;
   animation: festive-twinkle 2.6s ease-in-out infinite alternate;
 }
-html[data-festive] .search::after, html.look.desk[data-festive] .topbar-actions::after {
+html[data-festive] .search::after, html[data-festive].look.desk .topbar-actions::after {
   background:
     radial-gradient(ellipse 3.4px 4.4px at 50% 50%, #3ddc7a 0 92%, transparent) 16px 0 / 64px 14px repeat-x,
     radial-gradient(circle at 50% 50%, color-mix(in srgb, #3ddc7a 40%, transparent) 0 3px, transparent 7px) 16px 0 / 64px 14px repeat-x,
@@ -5800,8 +5805,6 @@ html[data-festive] .search::after, html.look.desk[data-festive] .topbar-actions:
     radial-gradient(circle at 50% 50%, color-mix(in srgb, #3ddc7a 40%, transparent) 0 3px, transparent 7px) 32px 100% / 64px 14px repeat-x;
   animation: festive-twinkle 2.6s ease-in-out -1.3s infinite alternate;
 }
-html.look.desk[data-festive] .search::before, html.look.desk[data-festive] .search::after { content: none; }
-html.look.desk[data-festive] .topbar-actions::before, html.look.desk[data-festive] .topbar-actions::after { left: 20px; right: 20px; }
 @keyframes festive-twinkle { from { opacity: 1; } to { opacity: 0.4; } }
 
 /* A wreath beside the wordmark; on a phone, around the round "c". */
@@ -5842,7 +5845,7 @@ html[data-festive] .ps-app .ps-seek::-moz-range-progress { height: 6px; backgrou
 .np-leave .festive-bank { opacity: 0; transition: opacity 120ms ease; }
 
 @media (prefers-reduced-motion: reduce) {
-  html[data-festive] .search::before, html[data-festive] .search::after, html.look.desk[data-festive] .topbar-actions::before, html.look.desk[data-festive] .topbar-actions::after { animation: none; }
+  html[data-festive] .search::before, html[data-festive] .search::after, html[data-festive].look.desk .topbar-actions::before, html[data-festive].look.desk .topbar-actions::after { animation: none; }
   .festive-snow { display: none; }
 }
 
