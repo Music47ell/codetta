@@ -1346,7 +1346,8 @@ function npRender(playing) {
   player.handoff = null;
   const swapping = hideHandoff();
   if (!t) {
-    if (!box.hidden && !box.classList.contains("np-leave")) playOut(box, "np-leave", () => { if (player.track) return; box.hidden = true; box.classList.remove("by-swipe"); document.dispatchEvent(new CustomEvent("codetta:player")); });
+    if (!box.hidden && !box.classList.contains("np-leave")) box.classList.remove("np-enter", "np-swap"); // or what faded in with it can't fade out
+    if (!box.hidden && !box.classList.contains("np-leave")) playOut(box, "np-leave", () => { box.classList.remove("dragged"); if (player.track) return; box.hidden = true; box.classList.remove("by-swipe"); document.dispatchEvent(new CustomEvent("codetta:player")); });
     if (np.path) { np.path = null; document.dispatchEvent(new CustomEvent("codetta:track", { detail: null })); }
     return;
   }

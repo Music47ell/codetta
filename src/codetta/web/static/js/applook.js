@@ -89,19 +89,28 @@ function sayOnce() {
 
 /** The small player has no ✕ here: a swipe down puts it away. */
 function swipeAway(bar) {
-  let from = null;
-  bar.addEventListener("touchstart", (e) => { from = deskLook() || e.target.closest("input") ? null : e.touches[0].clientY; }, { passive: true });
+  let from = null, began = 0;
+  const follow = (down) => 72 * (1 - Math.exp(-down / 72)); // with your finger at first, never past the bar under it
+  bar.addEventListener("touchstart", (e) => {
+    from = deskLook() || e.target.closest("input") ? null : e.touches[0].clientY;
+    began = e.timeStamp;
+  }, { passive: true });
   bar.addEventListener("touchmove", (e) => {
     if (from === null) return;
     const down = Math.max(0, e.touches[0].clientY - from);
-    bar.style.translate = down > 6 ? `0 ${down * 0.6}px` : "";
+    bar.classList.toggle("dragged", down > 6);
+    bar.style.translate = down > 6 ? `0 ${follow(down - 6)}px` : "";
   }, { passive: true });
   const end = (e) => {
     const down = from === null ? 0 : e.changedTouches[0].clientY - from;
     from = null;
+    const away = e.type === "touchend" && (down > 48 || (down > 20 && down / Math.max(1, e.timeStamp - began) > 0.5));
+    if (away) { // it sinks into the bar from where your finger left it (app.css)
+      bar.style.setProperty("--from", `${follow(down - 6)}px`);
+      bar.classList.add("by-swipe");
+    } else bar.classList.remove("dragged"); // and springs back
     bar.style.translate = "";
-    if (e.type !== "touchend" || down <= 56) return;
-    bar.classList.add("by-swipe"); // it sinks into the bar (app.css)
+    if (!away) return;
     bar.querySelector(".np-close")?.click();
     sayOnce();
   };

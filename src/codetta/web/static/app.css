@@ -2029,7 +2029,7 @@ textarea.org-pattern { display: block; width: 100%; min-height: 40px; resize: ve
 .np-title, .np-artist { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .np-title { font-weight: 700; font-size: 14px; }
 .np-artist { font-size: 12.5px; color: var(--muted); }
-.np-info:hover .np-title { color: var(--spot); }
+@media (hover: hover) { .np-info:hover .np-title { color: var(--spot); } } /* a touch would leave it on */
 .np-time { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
 /* A heart in the bar: favourite what's playing without opening the player. Its "Favourited!" pops
    to the left, over the title, where there's room (to the right are the controls and the bar's edge). */
@@ -2064,8 +2064,8 @@ textarea.org-pattern { display: block; width: 100%; min-height: 40px; resize: ve
 .np-seek::-moz-range-progress { height: 3px; background: var(--spot); }
 .np-seek::-webkit-slider-thumb { -webkit-appearance: none; width: 12px; height: 12px; margin-top: -4.5px; border-radius: 50%; background: var(--spot); opacity: 0; transition: opacity var(--dur-fast) ease; }
 .np-seek::-moz-range-thumb { width: 12px; height: 12px; border: 0; border-radius: 50%; background: var(--spot); opacity: 0; }
-.now-playing:hover .np-seek::-webkit-slider-thumb, .np-seek:focus-visible::-webkit-slider-thumb { opacity: 1; }
-.now-playing:hover .np-seek::-moz-range-thumb { opacity: 1; }
+.np-seek:focus-visible::-webkit-slider-thumb { opacity: 1; }
+@media (hover: hover) { .now-playing:hover .np-seek::-webkit-slider-thumb { opacity: 1; } .now-playing:hover .np-seek::-moz-range-thumb { opacity: 1; } }
 
 /* Grows out of a circle: appear as a dot, then stretch into the pill; content fades in after. */
 @keyframes np-grow {
@@ -7417,16 +7417,23 @@ html.look:not(.desk) .np-sing { --cut: transparent 21.5px, #000 22px;
 }
 /* Swiped away, it sinks into the bar under it; brought back, it rises out of it. */
 @keyframes np-rise { from { transform: translateX(-50%) translateY(72px) scale(0.94); } to { transform: translateX(-50%); } }
-@keyframes np-sink { from { transform: translateX(-50%); } to { transform: translateX(-50%) translateY(72px) scale(0.94); } }
+@keyframes np-sink { from { transform: translateX(-50%) translateY(var(--from, 0px)); } to { transform: translateX(-50%) translateY(78px) scale(0.92); } }
+@keyframes np-sink-in { 70%, 100% { opacity: 0; } }
+@keyframes np-sink-glass { 25% { opacity: 1; } 100% { opacity: 0; } }
+html.look:not(.desk) .now-playing { touch-action: none; } /* a swipe on it moves it, not the page behind */
+html.look:not(.desk) .tabbar { touch-action: none; }
+html.look:not(.desk) .now-playing.dragged { z-index: 79; transition: none; } /* behind the bar's glass */
 @media (prefers-reduced-motion: no-preference) {
   html.look:not(.desk) .now-playing.by-swipe.np-enter { animation: np-rise 520ms cubic-bezier(0.32, 0.72, 0, 1) both; }
   html.look:not(.desk) .now-playing.by-swipe.np-enter::before { animation-duration: 260ms; }
   html.look:not(.desk) .now-playing.by-swipe.np-enter :is(.np-inner, .np-seek) { animation: np-content 300ms 120ms ease both; }
-  html.look:not(.desk) .now-playing.by-swipe.np-leave { animation: np-sink 340ms cubic-bezier(0.4, 0, 0.7, 0.2) both; }
-  html.look:not(.desk) .now-playing.by-swipe.np-leave::before { animation-duration: 340ms; }
+  html.look:not(.desk) .now-playing.by-swipe.np-leave { animation: np-sink 300ms cubic-bezier(0.3, 0.4, 0.5, 1) both; }
+  html.look:not(.desk) .now-playing.by-swipe.np-leave::before { animation: np-sink-glass 300ms linear both; }
+  html.look:not(.desk) .now-playing.by-swipe.np-leave :is(.np-inner, .np-seek, .np-sing) { opacity: 1; visibility: visible; transition: none; animation: np-sink-in 300ms linear both; }
+  html.look:not(.desk) .now-playing.by-swipe.np-leave .np-sing { transition: translate 260ms ease; }
   html.look .tabbar { transition: translate 480ms var(--spring); }
 }
-html.look:not(.desk) .now-playing.np-leave .np-sing { opacity: 0; visibility: hidden; }
+html.look:not(.desk) .now-playing.np-leave:not(.by-swipe) .np-sing { opacity: 0; visibility: hidden; }
 .np-sing-note { flex: none; display: grid; opacity: 0.6; }
 .np-sing-note svg { width: 15px; height: 15px; }
 .np-sing-box { position: relative; flex: 1; min-width: 0; height: 20px; overflow: hidden; }

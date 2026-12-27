@@ -782,6 +782,12 @@ def test_a_swipe_up_on_the_bar_brings_the_small_player_back(open_page, plays):
     song = pg.locator(".np-title").text_content()
     pg.evaluate("window.at = 0.5")
     pg.evaluate(SWIPE, [".now-playing", 700, 90])
+    # It goes down behind the bar from where the finger let go, its words and its glass fading with it.
+    went = pg.evaluate("""() => { const p = document.querySelector('.now-playing'), css = getComputedStyle(p), bar = getComputedStyle(document.querySelector('#tabbar'));
+      return [+css.zIndex < +bar.zIndex, css.touchAction, parseFloat(p.style.getPropertyValue('--from')) > 40,
+        p.getAnimations({ subtree: true }).map((a) => a.animationName).filter((n) => /^np-/.test(n || '')).sort()]; }""")
+    assert went[:3] == [True, "none", True]
+    assert {"np-sink", "np-sink-glass", "np-sink-in"} == set(went[3])
     pg.wait_for_function("() => document.querySelector('.now-playing').hidden")
     pg.locator(".toast", has_text="Swipe up on the bar").wait_for()
     pg.evaluate(SWIPE, ["#tabbar", 800, -10])  # hardly a swipe
