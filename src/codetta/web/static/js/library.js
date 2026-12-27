@@ -1,7 +1,7 @@
 // Library health, Auto-match and Organize.
 // Part of Codetta's page; app.js is the entry point (see the note at its top).
 
-import { $, ask, closeDialog, dragScroll, h, icon, openDialog, sentences, setKids } from "./dom.js";
+import { $, ask, closeDialog, dragScroll, h, icon, openDialog, reducedMotion, sentences, setKids } from "./dom.js";
 import { api } from "./api.js";
 import { apiInParts, jobNote } from "./inparts.js";
 import { isListener, plural, state, toast } from "./state.js";
@@ -196,7 +196,27 @@ export async function careSettings() {
 
 export async function openCare() {
   await loadCare();
-  if (!care) return;
+  if (care) showCare();
+}
+
+const showCare = () => ask({ title: "Auto-match", confirmLabel: "Done", cancelLabel: null, details: careSheet() });
+
+/** The open window, drawn again where it is, with what the server just said. ``row``: the album that leaves its list. */
+async function redrawCare(row = null) {
+  updateCareSlot();
+  if (row && !reducedMotion()) {
+    row.style.overflow = "hidden";
+    await row.animate([{ height: `${row.offsetHeight}px`, opacity: 1 }, { height: "0px", minHeight: "0px", paddingBlock: "0px", opacity: 0 }],
+      { duration: 240, easing: "cubic-bezier(0.4, 0, 0.2, 1)", fill: "forwards" }).finished.catch(() => {});
+  }
+  const old = $("#confirm-body .care-sheet");
+  if (!old || !care) return; // closed meanwhile
+  const unfolded = $(".care-ignored", old)?.open, sheet = careSheet();
+  if (unfolded && $(".care-ignored", sheet)) $(".care-ignored", sheet).open = true;
+  old.replaceWith(sheet);
+}
+
+function careSheet() {
   const st = careStatus(care);
   const n = care.counts;
   const fixed = n.tagged + n.organized;
@@ -208,36 +228,37 @@ export async function openCare() {
   const last = (folder) => folder.split("/").pop() || folder;
   const above = (folder) => folder.split("/").slice(0, -1).pop() || "";
   const go = (folder) => () => { closeDialog($("#confirm-dialog")); navigate(folder); };
-  const reopen = () => { closeDialog($("#confirm-dialog")); updateCareSlot(); setTimeout(openCare, 250); };
   const list = care.review.length ? h("div", { class: "inbox-list" }, care.review.map((r) => {
     const row = flatRow({ folder: r.folder, title: last(r.folder), sub: [above(r.folder)], says: r.note, tone: r.status === "error" ? "bad" : "warn",
       main: { label: "Open", run: go(r.folder) },
       more: [
         { icon: "refresh", label: "Try again", run: async () => {
           try { care = await api("POST", "/api/library-care/again", { folder: r.folder }); } catch (err) { toast(err.message, "error"); return; }
-          row.remove(); toast("Codetta will try it again");
+          redrawCare(row); toast("Codetta will try it again");
         } },
         { icon: "close", label: "Dismiss", title: "Leave this one alone: it won't be matched or listed again", run: async () => {
           try { care = await api("POST", "/api/library-care/ignore", { folder: r.folder, ignore: true }); } catch (err) { toast(err.message, "error"); return; }
-          reopen();
+          redrawCare(row);
           toast(`Dismissed “${last(r.folder)}”. It's under Dismissed if you want it back.`, "success");
         } }] });
     return row;
   })) : null;
   const dismissAll = need > 1 ? h("button", { class: "link-btn", type: "button", onclick: async () => {
-    if (!(await ask({ title: `Dismiss all ${need}?`, confirmLabel: "Dismiss all",
-      message: "Auto-match will leave these albums alone and stop listing them. You can bring any of them back from Dismissed." }))) { setTimeout(openCare, 250); return; }
+    const yes = await ask({ title: `Dismiss all ${need}?`, confirmLabel: "Dismiss all",
+      message: "Auto-match will leave these albums alone and stop listing them. You can bring any of them back from Dismissed." });
+    showCare(); // the same window: back to it at once, not closed and opened again
+    if (!yes) return;
     try { care = await api("POST", "/api/library-care/ignore", { all: true }); } catch (err) { toast(err.message, "error"); return; }
-    updateCareSlot(); setTimeout(openCare, 250); toast(`Dismissed ${plural(need, "album")}`, "success");
+    redrawCare(); toast(`Dismissed ${plural(need, "album")}`, "success");
   } }, "Dismiss all") : null;
   const ignored = care.ignored?.length ? h("details", { class: "care-ignored" },
     h("summary", {}, `Dismissed (${care.ignored.length})`),
-    h("div", { class: "inbox-list" }, care.ignored.map((f) => flatRow({ folder: f, title: last(f), sub: [above(f)],
+    h("div", { class: "inbox-list" }, care.ignored.map((f) => { const row = flatRow({ folder: f, title: last(f), sub: [above(f)],
       main: { label: "Show again", run: async () => {
         try { care = await api("POST", "/api/library-care/ignore", { folder: f, ignore: false }); } catch (err) { toast(err.message, "error"); return; }
-        reopen();
+        redrawCare(row);
         toast("Codetta will look at it again", "success");
-      } } }))))
+      } } }); return row; })))
     : null;
   const pause = h("button", { class: "btn small", type: "button", onclick: async () => {
     care = await api("PUT", "/api/library-care", { paused: !care.paused }); closeDialog($("#confirm-dialog")); updateCareSlot();
@@ -247,7 +268,7 @@ export async function openCare() {
     closeDialog($("#confirm-dialog"));
     const ok = await ask({ title: "Run Auto-match again?", confirmLabel: "Run again",
       message: "Codetta goes through your whole library again, from the start: albums you've fixed get another look, and new ones are included. Dismissed albums stay dismissed." });
-    if (!ok) { setTimeout(openCare, 250); return; }
+    if (!ok) { showCare(); return; }
     try { care = await api("POST", "/api/library-care/rerun"); toast("Auto-match is going through your library again", "success"); }
     catch (err) { toast(err.message, "error"); }
     updateCareSlot();
@@ -277,7 +298,7 @@ export async function openCare() {
       h("p", { class: "care-need-hint" }, "Codetta wasn't sure about these, so it left them alone. Open one to pick the right album, or dismiss it."), list) : null,
     ignored);
   rowCovers(sheet);
-  await ask({ title: "Auto-match", confirmLabel: "Done", cancelLabel: null, details: sheet });
+  return sheet;
 }
 
 export async function openHealth(view = "issues") {

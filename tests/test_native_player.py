@@ -681,6 +681,47 @@ def test_library_health_and_auto_match_move_to_home_while_they_need_you(open_pag
     assert cards(".home-tasks .health-card") == ["Library health"]
 
 
+def test_dismissing_an_album_keeps_the_auto_match_window_open(open_page):
+    pg = open_page(0, APP)
+    waiting, gone = ["A/One", "B/Two", "C/Three"], []
+
+    def said():
+        return {"enabled": True, "mode": "tags", "paused": False, "done": 9, "total": 9, "started": 1, "finished": 2, "current": "", "running": False, "ignored": gone,
+                "counts": {"tagged": 9, "organized": 0, "skipped": 0, "review": len(waiting), "error": 0, "ignored": len(gone)},
+                "review": [{"folder": f, "status": "review", "note": "Couldn't find it online", "title": ""} for f in waiting]}
+
+    def ignore(r):
+        sent = r.request.post_data_json
+        for f in list(waiting) if sent.get("all") else [sent["folder"]]:
+            (waiting if sent.get("ignore", True) else gone).remove(f)
+            (gone if sent.get("ignore", True) else waiting).append(f)
+        r.fulfill(json=said())
+    pg.route("**/api/library-care", lambda r: r.fulfill(json=said()))
+    pg.route("**/api/library-care/ignore", ignore)
+    pg.evaluate("async () => { (await mod('library')).openCare(); }")
+    rows = pg.locator(".care-sheet .inbox-section .inbox-more")
+    rows.nth(2).wait_for()
+    pg.wait_for_timeout(500)
+    pg.evaluate("""() => { const d = document.querySelector('#confirm-dialog'); window.shut = 0;
+      new MutationObserver(() => { if (!d.open || d.classList.contains('closing')) window.shut++; }).observe(d, { attributes: true }); }""")
+    rows.first.click()
+    pg.get_by_role("menuitem", name="Dismiss").click()
+    pg.wait_for_function("() => document.querySelectorAll('.care-sheet .inbox-section .inbox-more').length === 2")
+    pg.wait_for_timeout(500)
+    assert pg.evaluate("window.shut") == 0 and pg.locator(".care-stat.warn strong").inner_text() == "2"
+    # And back again, with the list of dismissed ones still unfolded.
+    pg.locator(".care-ignored summary").click()
+    pg.get_by_role("button", name="Show again").click()
+    pg.wait_for_function("() => document.querySelectorAll('.care-sheet .inbox-section .inbox-more').length === 3")
+    assert pg.evaluate("window.shut") == 0
+    # All of them: the question, then the same window.
+    pg.get_by_role("button", name="Dismiss all").click()
+    pg.locator("#confirm-ok", has_text="Dismiss all").click()
+    pg.locator(".care-ignored summary", has_text="3").wait_for()
+    pg.wait_for_timeout(500)
+    assert pg.evaluate("document.querySelector('#confirm-dialog').open") and rows.count() == 0
+
+
 # Sound that stands still where it's put: the test songs last a second or two, and the next one would start.
 HELD = """(() => { const P = HTMLMediaElement.prototype, get = (k, f) => Object.defineProperty(P, k, { get: f, set() {}, configurable: true });
   window.at = 0; get('currentTime', () => window.at); get('duration', () => 240); get('paused', function () { return !this.on; }); get('ended', () => false);
