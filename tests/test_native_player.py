@@ -722,6 +722,26 @@ def test_dismissing_an_album_keeps_the_auto_match_window_open(open_page):
     assert pg.evaluate("document.querySelector('#confirm-dialog').open") and rows.count() == 0
 
 
+def test_the_full_player_gives_a_phone_the_cover_first(open_page):
+    pg = open_page(0, APP + HELD)
+    pg.route("**/api/lyrics?**", lambda r: r.fulfill(json={"lyrics": LRC, "source": "tag", "synced": True, "words": False}))
+    play(pg)
+    pg.evaluate("document.querySelector('.np-info').click()")
+    pg.locator(".ps-lyricline:visible").wait_for()
+    pg.evaluate("document.querySelector('.ps-artist').querySelector('.artist-link-text').textContent = 'Somebody With A Long Name feat. Somebody Else & One More Of Them'")
+    pg.wait_for_timeout(600)
+    box = {q: pg.evaluate(BOX, q) for q in (".ps-cover", ".ps-meta", ".ps-artist", ".ps-lyricline", ".ps-seekrow", ".ps-controls", ".ps-foot")}
+    assert box[".ps-cover"][2] - box[".ps-cover"][0] >= 330  # of 390
+    assert box[".ps-artist"][3] - box[".ps-artist"][1] < 32  # one line, however many sing
+    order = list(box.values())
+    assert all(b[1] >= a[1] for a, b in zip(order, order[1:], strict=False)) and box[".ps-foot"][3] <= 844
+    # The handle at the top is the close button, big enough for a thumb.
+    x = pg.locator("#player-dialog [data-close]").bounding_box()
+    assert x["height"] >= 44 and x["width"] >= 44 and abs(x["x"] + x["width"] / 2 - 195) <= 1
+    pg.mouse.click(195, x["y"] + 22)
+    pg.wait_for_function("() => !document.querySelector('#player-dialog').open")
+
+
 # Sound that stands still where it's put: the test songs last a second or two, and the next one would start.
 HELD = """(() => { const P = HTMLMediaElement.prototype, get = (k, f) => Object.defineProperty(P, k, { get: f, set() {}, configurable: true });
   window.at = 0; get('currentTime', () => window.at); get('duration', () => 240); get('paused', function () { return !this.on; }); get('ended', () => false);

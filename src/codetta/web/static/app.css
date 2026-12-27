@@ -7950,3 +7950,61 @@ html.look-parts .yours-pl-head .yours-pl-actions .btn { flex: none; min-height: 
   html.look.desk .look-hero { min-height: 300px; padding-top: 70px; }
   html.look.desk.look-album:not(.look-split) .folder-head { min-height: 300px; }
 }
+
+/* ---- The full player on a phone, in the new look: the cover first --------------------------------------------
+   The cover is as wide as the page's text and everything under it sits close together, in one column with the same
+   two edges. What's left over goes above and below the cover, never between the lines. */
+html.look .ps-app .ps-seek::-webkit-slider-runnable-track { border-radius: 3px; }
+html.look .ps-app .ps-seek:is(::-moz-range-track, ::-moz-range-progress) { border-radius: 3px; }
+@media (max-width: 760px) and (min-height: 521px) {
+  /* The handle at the top is the close button too (or pull the player down): no row of its own for an x. */
+  html.look .ps-app:not(.ps-scrolled) .sheet-head { min-height: 0; height: calc(max(8px, env(safe-area-inset-top)) + 26px); padding-bottom: 0; box-sizing: border-box; }
+  html.look .ps-app:not(.ps-scrolled) .ps-grabber { visibility: hidden; }
+  html.look .ps-app:not(.ps-scrolled) .sheet-head [data-close] { position: absolute; z-index: 1; left: 50%; top: calc(max(8px, env(safe-area-inset-top)) - 12px); width: 96px; height: 44px; margin: 0 0 0 -48px; background: none; border: 0; box-shadow: none; }
+  html.look .ps-app:not(.ps-scrolled) .sheet-head [data-close] svg { display: none; }
+  html.look .ps-app:not(.ps-scrolled) .sheet-head [data-close]::before { content: ""; position: absolute; left: 50%; top: 50%; width: 38px; height: 5px; margin: -2.5px 0 0 -19px; border-radius: 3px; background: rgb(255 255 255 / 0.38); }
+
+  html.look .ps-app .sheet-body { padding-inline: 26px; }
+  html.look .ps-app.now-mode .sheet-body { padding-top: 0; }
+  html.look .ps-app.now-mode .ps-screen { gap: 0; padding-bottom: max(8px, calc(env(safe-area-inset-bottom) - 8px)); }
+  html.look .ps-app.now-mode .ps-top { gap: 0; }
+  html.look .ps-app.now-mode .ps-coverbox { margin-block: 6px 20px; }
+  html.look .ps-app.now-mode .ps-cover { border-radius: 14px; }
+
+  /* Title, artist and album: three lines, the heart on the right edge. */
+  html.look .ps-app.now-mode .ps-meta { row-gap: 1px; }
+  html.look .ps-app.now-mode .ps-title { font-size: 22px; line-height: 1.2; }
+  html.look .ps-app.now-mode .ps-artist { font-size: 17px; line-height: 24px; }
+  html.look .ps-app .ps-artist .artist-link { max-width: 100%; box-sizing: border-box; }
+  html.look .ps-app .ps-artist .artist-link-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  html.look .ps-app.now-mode .ps-from { position: relative; min-height: 20px; margin: 0; font-size: 13px; line-height: 20px; color: rgb(255 255 255 / 0.55); }
+  html.look .ps-app.now-mode .ps-from::after { content: ""; position: absolute; inset: -4px -12px -12px 0; }
+  html.look .ps-app .ps-heart { margin-right: -11px; }
+
+  html.look .ps-app.now-mode .ps-lyricline { min-height: 44px; margin-block: 4px -8px; font-size: 15px; }
+
+  /* The song's line: no knob, it thickens under your finger. */
+  html.look .ps-app .ps-seek::-webkit-slider-thumb { opacity: 0; }
+  html.look .ps-app .ps-seek::-moz-range-thumb { opacity: 0; }
+  html.look .ps-app .ps-seek { transition: scale 180ms var(--ease-out); }
+  html.look .ps-app .ps-seek:active { scale: 1.015 1.7; }
+  html.look .ps-app .ps-seek { height: 44px; margin-block: -2px -8px; }
+  html.look .ps-app :is(.ps-time, .ps-fmt) { font-family: -apple-system, system-ui, sans-serif; font-size: 11.5px; font-weight: 500; letter-spacing: 0.01em; color: rgb(255 255 255 / 0.55); }
+
+  html.look .ps-app .ps-controls { margin: 6px -12px 0; }
+  html.look .ps-app .ps-controls .ps-btn { width: 64px; height: 64px; }
+  html.look .ps-app .ps-controls .ps-play { width: 72px; height: 72px; }
+  html.look .ps-app .ps-controls .ps-btn:is(.ps-shuffle, .ps-autoplay) { width: 46px; height: 46px; }
+
+  /* Plain icons, under the buttons above them. */
+  html.look .ps-app .ps-foot { padding: 0; margin: 4px -12px 0; justify-content: space-between; border-radius: 0; background: none; box-shadow: none; }
+  html.look .ps-app .ps-foot .ps-btn { flex: none; width: 46px; height: 46px; border-radius: 50%; color: rgb(255 255 255 / 0.72); }
+  html.look .ps-app .ps-foot .ps-btn.ps-sleep:has(.sleep-left:not([hidden])) { width: auto; border-radius: 23px; }
+  html.look .ps-app .ps-foot .ps-btn.on { color: #fff; background: rgb(255 255 255 / 0.2); }
+  html.look .ps-app.now-mode .ps-learn { min-height: 44px; margin: 0 0 -8px; font-size: 12px; color: rgb(255 255 255 / 0.55); }
+}
+@media (max-width: 760px) and (min-height: 800px) { /* a tall phone: some of the room goes between the rows */
+  html.look .ps-app.now-mode .ps-lyricline { margin-top: 8px; }
+  html.look .ps-app .ps-controls { margin-top: 12px; }
+  html.look .ps-app .ps-foot { margin-top: 12px; }
+}
