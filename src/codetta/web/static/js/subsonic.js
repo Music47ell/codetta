@@ -60,7 +60,7 @@ function connected(d) {
 export function details(d) {
   return h("div", { class: "sk-fields" },
     h("p", { class: "hint" }, `In your app, add a Subsonic (or Navidrome) server with these details:`),
-    copyField("Server address", location.origin),
+    copyField("Server address", d.address || location.origin),
     copyField("Username", d.username || "codetta"),
     copyField("App password", d.password, true),
     h("p", { class: "hint" }, "This password only works in music apps, never for signing in to Codetta. Apps can browse, search and play your library, but can't change anything."),

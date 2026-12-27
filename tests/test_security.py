@@ -1003,6 +1003,7 @@ def test_library_managers_reach_the_library_and_nothing_of_the_owners(music, tmp
             checked += 1
         assert checked > 50
         for method, path in (("GET", "/api/people"), ("PUT", f"/api/people/{pid}"), ("GET", "/api/subsonic"),
+                             ("POST", f"/api/people/{pid}/invite"), ("GET", "/api/addresses"), ("PUT", "/api/addresses"),
                              ("PUT", "/api/connections"), ("GET", "/api/logs"), ("PUT", "/api/organize/settings")):
             assert partner.request(method, path, json={"manager": True}).status_code == 403, path
         # Only their own password, never the owner's

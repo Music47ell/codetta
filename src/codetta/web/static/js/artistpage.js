@@ -96,7 +96,7 @@ export function artistPageHead(f) {
         h("button", { class: "btn primary", type: "button", disabled: !a.mix.length, title: "Their songs, your favourites and most played first",
           onclick: () => playAll(a.mix) }, icon("play"), "Play"),
         h("button", { class: "btn", type: "button", disabled: a.all.length < 2, onclick: () => playAll(a.all, true) }, icon("shuffle"), "Shuffle"),
-        a.folder != null ? h("a", { class: "btn show-in-lib", href: hashFor(a.folder), title: "Their folder, to edit tags and files" },
+        a.folder != null ? h("a", { class: "btn show-in-lib owner-only", href: hashFor(a.folder), title: "Their folder, to edit tags and files" },
           icon("folder"), "Show in Library") : null),
       aboutSlot(a.id)));
 }

@@ -1,6 +1,7 @@
 // The listening layout: on a phone, Codetta opened from the Home Screen is a music app first (a
 // listening home, and Home / Library / Search along the bottom); in a browser it stays the library
-// manager. Settings → General can choose either way for this browser.
+// manager. Settings → General can choose either way for this browser. A listener has nothing to
+// manage: for them it's always the music app.
 
 const KEY = "codetta-layout"; // "auto" (follow how it was opened), "app" or "library"
 const phone = window.matchMedia("(max-width: 760px)");
@@ -13,8 +14,10 @@ export function layoutChoice() {
   try { const v = localStorage.getItem(KEY); return v === "app" || v === "library" ? v : "auto"; } catch { return "auto"; }
 }
 
+const listener = () => document.documentElement.dataset.role === "listener"; // set as the app starts (account.js)
+
 /** Whether the listening layout is showing: phones only, by choice or because Codetta is installed. */
-export const appMode = () => phone.matches && (layoutChoice() === "app" || (layoutChoice() === "auto" && installed()));
+export const appMode = () => phone.matches && (listener() || layoutChoice() === "app" || (layoutChoice() === "auto" && installed()));
 
 const watchers = [];
 /** Put the layout on the page (a class on <html>), and tell whoever draws by it. */

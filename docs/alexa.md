@@ -39,7 +39,7 @@ AskNavidrome keeps its password in plain text on a service that faces the intern
 it yours.
 
 1. In Codetta, open **Settings → People** and add someone called `alexa` with any password. Leave
-   **Manages the library** off: Alexa only needs to play.
+   them a listener: Alexa only needs to play.
 2. **Settings → Music apps** must be on (it's where music apps sign in).
 3. Sign in as `alexa` once (a private window is easiest) and copy the **music-app password** from
    their **Settings → Music apps**. AskNavidrome signs in with that, not the normal password.

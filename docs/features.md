@@ -885,7 +885,9 @@ is.
 
 ## Sharing with your household
 
-Add the people you live with in **Settings → People**: a name and a first password you pass on.
+Add the people you live with in **Settings → People**: a name and a first password. Codetta then writes
+a message to send them, with the address, their sign-in and how to connect a music app (**Invite** brings it
+back any time). If they reach Codetta at another address than you do, fill it in under **Addresses for others**.
 They sign in to Codetta like you do, and can also use music apps with their own app password
 (their Settings → Music apps shows it, while music apps are switched on).
 
@@ -894,6 +896,8 @@ passwords around: people sign in with their account on your Authentik, Authelia,
 Pocket ID, and someone signing in for the first time is added as a listener (or only the people you
 added, or only a group you choose). People in an admin group become library managers.
 
+- **What they see:** a music app. The first time, a short welcome: a photo, a theme, and a few artists they
+  like, which their mixes start from. After that Codetta opens on Home, and folders are one tap away in Library.
 - **What they can do:** browse and search the whole library, play it (tapping a song plays it),
   heart songs, albums and artists, make playlists, import playlists from Spotify, and send what
   they play to their own ListenBrainz and Last.fm. Music apps can save songs for offline listening.
@@ -904,8 +908,8 @@ added, or only a group you choose). People in an admin group become library mana
 - **What they can't do:** change tags, covers or files, move, rename or delete anything, see the
   Inbox, Recently deleted, Activity or Library health, or change any setting but their own. Codetta
   checks this on the server for every request, not just by hiding buttons.
-- **Library managers:** switch on **Manages the library** for someone you trust with the music (a
-  partner, say). They keep their own account and listening, and can also fix tags and covers, match
+- **Library managers:** choose **Let them manage the library** (under ⋯) for someone you trust with the
+  music (a partner, say). They keep their own account and listening, and can also fix tags and covers, match
   on MusicBrainz, organize, file the Inbox, delete and restore, and undo in Activity. Codetta's
   settings, connections and the list of people stay yours.
 

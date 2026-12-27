@@ -551,7 +551,7 @@ export function renderFolderHead() {
         { title: "Fresh picks now, or this mix's own length and leanings", cls: "tool-labelled" }) : null,
       selectButtons(f),
       f.yours.view === "album" && f.yours.album?.folder != null
-        ? h("a", { class: "btn phone-only show-in-lib", href: hashFor(f.yours.album.folder), title: "Open the album's folder, to edit its tags" }, icon("folder"), "Show in Library") : null)]);
+        ? h("a", { class: "btn phone-only show-in-lib owner-only", href: hashFor(f.yours.album.folder), title: "Open the album's folder, to edit its tags" }, icon("folder"), "Show in Library") : null)]);
     // A genre's page has a bio under its buttons: the tools go in the same row as Play. A phone has no room
     // there, so they end the line under the bio instead of taking one of their own.
     // A genre's buttons, and on a computer an album's: all in one row, with Play.
@@ -716,7 +716,7 @@ export function renderFolders() {
   els.folders.classList.toggle("mbx-host", !!state.folder?.mb);
   if (state.folder?.mb) { renderMbBody(state.folder); return; }
   const yv = state.folder?.yours?.view;
-  const overview = !!state.folder?.yours && !yv;
+  const overview = !!state.folder?.yours && (!yv || yv === "library");
   els.folders.classList.toggle("yours-host", overview || yv === "genre" || yv === "family" || yv === "starred" || yv === "stats" || yv === "artist" || yv === "activity");
   if (yv === "artist") { els.folders.classList.remove("as-list", "yours-lib", "yours-grid", "yours-list"); renderYoursArtist(state.folder); return; }
   if (overview) { els.folders.classList.remove("as-list"); renderYoursBody(state.folder); return; }

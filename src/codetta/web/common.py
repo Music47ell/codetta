@@ -505,6 +505,12 @@ class SubsonicSettingsIn(BaseModel):
     format: Literal["mp3", "opus", "aac"] | None = None
 
 
+class PublicAddressesIn(BaseModel):
+    """Where other people reach this Codetta ("" = the address the owner uses)."""
+    apps: str | None = Field(None, max_length=300)  # their music apps (None: keep as it is)
+    page: str | None = Field(None, max_length=300)  # their browser
+
+
 class ListenBrainzIn(BaseModel):
     token: str = Field("", max_length=200)  # "" removes it
 

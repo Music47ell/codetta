@@ -41,7 +41,7 @@ export const searchQuery = (key = state.path) => (isSearchKey(key) ? key.slice(1
 
 export function pathFromHash(hash = location.hash) {
   if (/^#activity\/?$/.test(hash)) return `${YOURS}activity`;
-  const y = /^#yours(?:\/(starred|most|recent|stats|albums|songs|genres|playlist\/(\d+)|genre\/([^/]+)|album\/([A-Za-z0-9_-]+)|mix\/([a-z0-9-]+)|artist\/([A-Za-z0-9_-]+)|family\/([^/]+)|shared\/([a-z0-9]+)\/([a-z0-9-]+)))?\/?$/.exec(hash);
+  const y = /^#yours(?:\/(starred|most|recent|stats|library|albums|artists|songs|genres|playlist\/(\d+)|genre\/([^/]+)|album\/([A-Za-z0-9_-]+)|mix\/([a-z0-9-]+)|artist\/([A-Za-z0-9_-]+)|family\/([^/]+)|shared\/([a-z0-9]+)\/([a-z0-9-]+)))?\/?$/.exec(hash);
   if (y) {
     if (y[2]) return `${YOURS}playlist:${y[2]}`;
     if (y[4]) return `${YOURS}album:${y[4]}`;

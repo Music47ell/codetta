@@ -14,13 +14,14 @@ import logging
 import re
 import time
 from collections import Counter
-from urllib.parse import urlencode
+from urllib.parse import urlencode, urlsplit
 
 from fastapi import HTTPException, Request
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import FileResponse, Response, StreamingResponse
 from starlette.background import BackgroundTask
 
+from codetta.core.addresses import address_problem, with_scheme
 from codetta.core.artists import top_folders
 from codetta.core.artwork import sniff_image_type
 from codetta.core.auth import AuthError, LoginRateLimiter
@@ -53,7 +54,7 @@ from codetta.core.subsonic import (
 )
 from codetta.core import surround
 from codetta.core.transcode import Transcoder
-from codetta.web.common import VERSION, SubsonicSettingsIn
+from codetta.web.common import VERSION, PublicAddressesIn, SubsonicSettingsIn
 
 IGNORED_ARTICLES = "The El La Los Las Le Les"
 MAX_LIST = 500
@@ -158,7 +159,7 @@ def register(app, shared) -> None:
 
     def settings_out() -> dict:
         s = store.settings
-        return {"enabled": s.enabled, "password": s.password if s.enabled else "", "username": owner_name(), "path": "/rest",
+        return {"enabled": s.enabled, "password": s.password if s.enabled else "", "username": owner_name(), "path": "/rest", "address": s.address,
                 "transcode": s.transcode, "format": s.format, "formats": transcoder.formats(),
                 "clients": [{"name": n, "last_seen": t} for n, t in listening.clients()]}
 
@@ -184,7 +185,7 @@ def register(app, shared) -> None:
         person = people.by_id(current_person.get() or "")
         if person is None:  # the owner's are in /api/subsonic
             raise HTTPException(404, "Your music-app password is in Settings → Music apps & server.")
-        return {"enabled": store.settings.enabled, "username": person.username, "path": "/rest",
+        return {"enabled": store.settings.enabled, "username": person.username, "path": "/rest", "address": store.settings.address,
                 "password": person.app_password if store.settings.enabled else ""}
 
     @app.get("/api/me/music-apps")
@@ -203,6 +204,36 @@ def register(app, shared) -> None:
         except (AuthError, OSError) as exc:
             raise HTTPException(500, f"Could not save the new password: {exc}") from exc
         return mine_out()
+
+    @app.get("/api/addresses")
+    def get_addresses() -> dict:
+        """The addresses to give other people: for the page, and for music apps ("" = the owner's own)."""
+        return {"page": store.settings.page, "apps": store.settings.address}
+
+    @app.put("/api/addresses")
+    def put_addresses(body: PublicAddressesIn) -> dict:
+        def tidy(typed: str) -> str:
+            url = with_scheme(typed) if typed.strip() else ""
+            if url and "://" not in typed and re.search(r"[a-z]", urlsplit(url).hostname or "") and "." in (urlsplit(url).hostname or ""):
+                url = "https" + url[4:]  # "music.example.com": a public name is behind https, an address at home isn't
+            if url and address_problem(url):
+                raise HTTPException(422, "That isn't an address. It looks like https://music.example.com.")
+            return re.sub(r"/rest$", "", url.rstrip("/"))
+        new = {k: tidy(v) for k, v in (("page", body.page), ("address", body.apps)) if v is not None}
+        for k, v in new.items():  # both are fine: only now is anything changed
+            setattr(store.settings, k, v)
+        store.save()
+        return get_addresses()
+
+    @app.post("/api/people/{pid}/invite")
+    def invite(pid: str) -> dict:
+        """What the owner passes on to someone they added: where to go, and their music-app sign-in (the
+        owner can set their password anyway). A POST, so it's never cached or opened by a link."""
+        person = people.by_id(pid)
+        if person is None:
+            raise HTTPException(404, "That person isn't on the list any more.")
+        return {"username": person.username, "enabled": store.settings.enabled, **get_addresses(),
+                "app_password": person.app_password if store.settings.enabled else ""}
 
     @app.post("/api/subsonic/password")
     def new_subsonic_password() -> dict:
@@ -969,6 +1000,8 @@ def register(app, shared) -> None:
                     pid = sign_in(params)
                     current_person.set(pid)
                     person = people.by_id(pid) if pid else None
+                    if person:
+                        people.touch(pid)  # "last active" in Settings → People: music apps count
                     music_only.set(person is not None and not person.manager)
             except SubsonicError as exc:
                 if exc.code != MISSING:

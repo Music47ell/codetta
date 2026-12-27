@@ -33,6 +33,7 @@ from codetta.web.common import MAX_PATH_CHARS, VERSION, attachment, FavouriteIn,
 
 LIST_SIZE = 100  # most played / recently played
 SONGS_MAX = 10_000  # Your music → Songs lists this many at most (search finds the rest)
+TASTE_UNTIL = 100  # plays: until then, the artists someone favourited steer their mixes too
 PREVIEW = 12  # albums and songs on the Your music overview
 
 
@@ -1208,7 +1209,11 @@ def register(app, shared) -> None:
         length = mixes_mod.Length.read(cfg["length"])
         day_now = mixes_mod.day_key(now, tz)
         tweaks = mix_tweaks(day_now)
-        sig = (tz, tuple(sorted(cfg["off"])), repr(cfg["length"]), repr([r.dump() for r in mine]), repr(sorted(tweaks.items())))
+        # Someone new: the artists they picked stand in for plays, until there are some.
+        likes = tuple(sorted(starred_ids("r")))
+        if likes and sum(m.plays for m in listening.marks().get("s", {}).values()) >= TASTE_UNTIL:
+            likes = ()
+        sig = (tz, tuple(sorted(cfg["off"])), repr(cfg["length"]), repr([r.dump() for r in mine]), repr(sorted(tweaks.items())), likes)
         hit = mix_cache.get(who)
         # Made while the library was still being read (after an update, or on the first day): made again once
         # it's all there, or they'd stay as short as they were until tomorrow.
@@ -1220,7 +1225,7 @@ def register(app, shared) -> None:
             marks = mix_marks()
             history = [(p, at) for p, at, _c in listening.play_history(since=mixes_mod.history_since(now, tz))]
             built = mixes_mod.build(songs, marks, history, now, tz, off=set(cfg["off"]) | {"new"}, length=length, recipes=mine,
-                                    tweaks=tweaks)
+                                    tweaks=tweaks, taste=likes)
             hit = mix_cache[who] = (day, sig, None, built, None, cat.whole)
             prewarm_covers(built, cat)
         out = list(hit[3])

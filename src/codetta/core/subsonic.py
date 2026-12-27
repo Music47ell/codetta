@@ -530,6 +530,9 @@ class SubsonicSettings:
     password: str = ""
     transcode: bool = True  # convert when an app asks (format=… / maxBitRate=…)
     format: str = "mp3"  # what to convert to when an app only gives a bitrate
+    # Where other people reach this Codetta, when it isn't the address the owner uses ("": it is).
+    address: str = ""  # their music apps
+    page: str = ""  # their browser
 
 
 class SubsonicStore:
@@ -545,7 +548,8 @@ class SubsonicStore:
                 fmt = str(data.get("format") or "mp3")
                 self.settings = SubsonicSettings(enabled=bool(data.get("enabled")), password=str(data.get("password") or ""),
                                                  transcode=bool(data.get("transcode", True)),
-                                                 format=fmt if fmt in FORMATS else "mp3")
+                                                 format=fmt if fmt in FORMATS else "mp3",
+                                                 address=str(data.get("address") or ""), page=str(data.get("page") or ""))
         except (OSError, ValueError):
             pass
 
@@ -557,7 +561,8 @@ class SubsonicStore:
         with self.lock:
             s = self.settings
             atomic_write(self.file, json.dumps({"enabled": s.enabled, "password": s.password,
-                                                "transcode": s.transcode, "format": s.format}), private=True)
+                                                "transcode": s.transcode, "format": s.format,
+                                                "address": s.address, "page": s.page}), private=True)
 
 
 def check_login(params: dict, username: str, password: str) -> None:

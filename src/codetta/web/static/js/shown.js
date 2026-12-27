@@ -25,6 +25,7 @@ const save = (key, value) => { try { value ? localStorage.setItem(key, value) : 
 export function shows(what) {
   const [group, id] = what.split(":");
   if (id) return ON_LISTS[group] ? list(ON_LISTS[group]).includes(id) : !list(OFF_LISTS[group]).includes(id);
+  if ((what === "filenames" || what === "formats") && document.documentElement.dataset.role === "listener") return false; // about files: not a listener's
   try { return localStorage.getItem(SHOWN[what]) !== "off"; } catch { return true; }
 }
 export function setShows(what, on) {
