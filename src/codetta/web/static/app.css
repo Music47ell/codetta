@@ -1424,6 +1424,7 @@ input[role="switch"]:focus-visible { outline: 2px solid var(--accent); outline-o
 .toast.error { color: var(--danger); }
 .toast-icon { display: inline-flex; vertical-align: -3px; margin-right: 8px; color: var(--success); }
 .toast-icon svg { width: 16px; height: 16px; stroke-width: 2.2; }
+.toast .spinner { margin-right: 10px; vertical-align: -2px; }
 .act-icon svg { width: 11px; height: 11px; stroke-width: 2.6; }
 
 /* ---- Motion ---------------------------------------------------------------------------------------- */

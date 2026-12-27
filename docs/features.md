@@ -906,9 +906,13 @@ organize is one entry in Activity, so **Undo** puts everything back.
 
 ## Batch tools
 
-Every tool here works on a whole folder, your selection, or a page of search
-results, shows every change before anything is written, and is one entry in
-Activity that **Undo** reverses. On phones they're in the **…** menu.
+Every tool here works on a whole folder, a page of songs or search results, or
+just the songs you ticked. It shows every change before anything is written, and
+is one entry in Activity that **Undo** reverses (more than 1,000 songs go in
+groups, one entry each). On phones they're in the **…** menu.
+
+To change or remove one tag everywhere: open **Songs** in Home, tick the box at
+the top of the list, press **Edit**, change the field (or its **×**) and save.
 
 - **Find & replace** in tags: "(Official Audio)" → nothing, "ft." → "feat.",
   in every text tag or just one. Turn on **Pattern** for regular expressions

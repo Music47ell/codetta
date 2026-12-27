@@ -357,6 +357,53 @@ def test_make_a_mix_fits_the_screen_with_its_buttons_in_reach(page):
     page.keyboard.press("Escape")
 
 
+def test_page_tools_do_every_song_or_the_ticked_ones(page):
+    """The tools in a page's menu work on the songs that are ticked, or else all of them, however many: a
+    big job goes in parts with its albums whole, says how far it is, and is one answer in the end."""
+    page.goto(page.url.split("#")[0] + "#yours/songs")
+    page.locator("#folder-head h1", has_text="Songs").wait_for()
+    head = page.locator(".folder-actions button:visible", has_text="More").or_(page.locator(".folder-actions .tool-more:visible")).first
+
+    def lead():
+        head.click()
+        page.locator(".tools-menu .tools-item", has_text="Fill a tag").click()
+        text = page.locator("#filltag-body .mb-lead").inner_text()
+        page.locator("#filltag-dialog [data-close]").last.click()
+        page.locator("#filltag-dialog[open]").wait_for(state="detached")
+        return text
+
+    count = page.evaluate("""async () => {
+      const state = performance.getEntriesByType("resource").map((e) => e.name).find((n) => n.includes("/js/state.js"));
+      window.stateOf = (await import(state)).state;
+      return stateOf.folder.tracks.length;
+    }""")
+    assert f"{count} songs" in lead()
+    page.evaluate("stateOf.folder.tracks.slice(0, 2).forEach((t) => stateOf.selected.add(t.path))")
+    assert "2 selected songs" in lead()
+
+    asked = []
+
+    def answer(route):
+        body = route.request.post_data_json
+        asked.append(body["paths"])
+        route.fulfill(json={"tracks": len(body["paths"]), "changing": len(body["paths"]), "empty": 0,
+                            "preview": [{"path": p, "changes": [{"key": "title", "old": "a", "new": "b"}]} for p in body["paths"][:200]]})
+
+    page.route("**/api/tracks/format", answer)
+    page.evaluate("""() => { stateOf.selected.clear();
+      for (let i = 0; i < 2500; i++) stateOf.selected.add(`Artist/Album ${Math.floor(i / 300)}/CD${1 + Math.floor((i % 300) / 150)}/${i}.flac`); }""")
+    head.click()
+    page.locator(".tools-menu .tools-item", has_text="Fill a tag").click()
+    page.locator("#filltag-body .ft-tag").fill("title")
+    page.locator("#filltag-body .ft-grid input").last.fill("$caps2({title})")
+    page.locator("#filltag-apply", has_text="Fill 2500 songs").wait_for()
+    assert sum(map(len, asked)) == 2500 and max(map(len, asked)) <= 1000
+    albums = [{p.split("/")[1] for p in part} for part in asked]
+    assert not any(a & b for i, a in enumerate(albums) for b in albums[i + 1:]), "an album was split over two parts"
+    assert page.locator("#filltag-preview .rep-list li").count() == 200
+    assert "2300 more" in page.locator("#filltag-preview").inner_text()
+
+
 def test_the_strip_behind_the_clock_never_gets_in_the_way(page):
     """Installed on an iPhone, a strip in the page's colour sits under the clock (iOS blurs whatever
     scrolls there). Browsers here have no such inset, so give it an iPhone's height: the top bar's

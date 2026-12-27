@@ -325,8 +325,9 @@ STREAM_TYPES = {
     ".wv": "audio/x-wavpack", ".dsf": "audio/x-dsf", ".tta": "audio/x-tta",
     ".ape": "audio/x-ape", ".mpc": "audio/x-musepack", ".mp+": "audio/x-musepack", ".dff": "audio/x-dff",
 }
-MAX_IDENTIFY = 200
-MAX_ORGANIZE = 5000  # files planned/moved in one request  # files fingerprinted in one request (each takes a moment to decode)
+MAX_IDENTIFY = 200  # files fingerprinted in one request (each takes a moment to decode)
+MAX_ORGANIZE = 5000  # files planned/moved in one request
+MAX_IN_PARTS = 1_000_000  # files listed for a job that's then done a part at a time
 
 
 def _unique(paths: list[str]) -> list[str]:
@@ -412,6 +413,8 @@ class TaggerRunIn(BaseModel):
     paths: list[str] = Field(default=[], max_length=MAX_PATHS_PER_REQUEST)  # these files...
     folder: str | None = Field(default=None, max_length=MAX_PATH_CHARS)  # ...or the audio files in this folder
     recursive: bool = False
+    # A folder too big for one request: where in it to start. The answer's ``next`` is where to go on.
+    start: int | None = Field(default=None, ge=0)
     dry_run: bool = True
 
 
