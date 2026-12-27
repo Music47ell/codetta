@@ -48,6 +48,22 @@ function open(e) {
   return null;
 }
 
+/** On a phone in the new design, search is a screen of its own: it stays when the keyboard goes, until you cancel
+ *  it, pick something or go elsewhere. */
+export const searchStays = () => document.documentElement.matches(".look:not(.desk)") && !isSearch()
+  && !!document.getElementById("search-wrap")?.classList.contains("active");
+
+/** Dragging what's under the search box puts the keyboard away, and until then the list ends above it. */
+export function setupSearchScreen() {
+  const box = panel(), vv = window.visualViewport;
+  let from = 0;
+  box.addEventListener("touchstart", (e) => { from = e.touches[0].clientY; }, { passive: true });
+  box.addEventListener("touchmove", (e) => {
+    if (searchStays() && document.activeElement === els.filter && Math.abs(e.touches[0].clientY - from) > 10) els.filter.blur();
+  }, { passive: true });
+  vv?.addEventListener("resize", () => box.style.setProperty("--keyboard", `${Math.max(0, Math.round(window.innerHeight - vv.height))}px`));
+}
+
 /** Leave the search box (and its folder filter) before going somewhere, so the new page isn't filtered. */
 function leaveBox() {
   els.filter.value = "";
@@ -169,10 +185,10 @@ export function recentSearches({ bangs, searchIn, redraw }) {
       e.bang ? h("span", { class: "sg-sub", translate: "no" }, bangs[e.bang].label) : null));
   return [
     h("div", { class: "sg-recent-head" }, h("p", { class: "bang-suggest-head" }, "Recent searches"),
-      h("button", { class: "link-btn", type: "button", "aria-label": "Clear recent searches", onpointerdown: hold,
+      h("button", { class: "link-btn", type: "button", "aria-label": "Clear recent searches", onpointerdown: hold, onmousedown: hold,
         onclick: () => { keepRecents([]); redraw(); } }, "Clear")),
     ...list.map((e) => h("div", { class: "sg-recent" }, e.kind === "text" ? textRow(e) : row(e, pick),
-      h("button", { class: "icon-btn sg-forget", type: "button", title: "Remove", onpointerdown: hold,
+      h("button", { class: "icon-btn sg-forget", type: "button", title: "Remove", onpointerdown: hold, onmousedown: hold,
         "aria-label": tr("Remove {x} from recent searches", { x: e.kind === "text" ? e.q : e.name || e.title }),
         onclick: () => { keepRecents(recents().filter((x) => recentId(x) !== recentId(e))); redraw(); } }, icon("close")))),
   ];
@@ -212,7 +228,7 @@ export async function showLiveSuggestions(q) {
   const mine = ++asked;
   let d;
   try { d = await suggestions(q); } catch { return; }
-  if (mine !== asked || els.filter.value.trim() !== q.trim() || document.activeElement !== els.filter || isSearch()) return;
+  if (mine !== asked || els.filter.value.trim() !== q.trim() || (document.activeElement !== els.filter && !searchStays()) || isSearch()) return;
   const box = panel();
   const pick = (e) => { rememberSearch(e); leaveBox(); open(e); };
   const found = sections(d, pick);

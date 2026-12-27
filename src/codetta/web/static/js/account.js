@@ -7,7 +7,7 @@ import { api } from "./api.js";
 import { els, state, toast, isListener, isManager, isPerson } from "./state.js";
 import { applyTheme, getTheme, THEME_ICON } from "./theme.js";
 import { YOURS, hashFor, isSearch, loadFolder, navigate, pathFromHash, prefetchFolder, renderFilterChips } from "./browse.js";
-import { forgetSearches } from "./suggest.js";
+import { forgetSearches, searchStays, setupSearchScreen } from "./suggest.js";
 import { bang, loadSearchIdeas, renderBangSuggestions, setBang, syncRoll } from "./search.js";
 import { isPhone, renderFolderHead, renderFolders, renderTracks } from "./tools.js";
 import { isDirty } from "./editor.js";
@@ -293,11 +293,13 @@ export async function boot() {
   wrap.addEventListener("focusin", () => { clearTimeout(blurTimer); wrap.classList.add("active"); syncRoll(); renderBangSuggestions(); });
   wrap.addEventListener("focusout", () => {
     blurTimer = setTimeout(() => {
+      if (searchStays()) return; // only the keyboard went (or something was removed): what's under the box stays put
       renderBangSuggestions();
       syncRoll();
       if (!wrap.contains(document.activeElement) && !bang.kind && !els.filter.value) wrap.classList.remove("active");
     }, 120);
   });
+  setupSearchScreen();
   $("#search-cancel").addEventListener("pointerdown", (e) => e.preventDefault()); // keep the keyboard until the tap lands
   $("#search-cancel").addEventListener("click", () => {
     els.filter.value = "";

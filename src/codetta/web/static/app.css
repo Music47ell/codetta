@@ -7492,7 +7492,7 @@ html.look .search-wrap.active { animation: look-search 200ms ease both; }
 html.look .search { height: 44px; border: 0; border-radius: 12px; background: var(--flat); box-shadow: none; color: var(--text); }
 html.look .search:focus-within { box-shadow: none; }
 html.look .search-cancel { color: var(--text); }
-html.look .search-wrap .bang-suggest { position: fixed; top: var(--look-top); left: 0; right: 0; bottom: 0; max-height: none; min-width: 0; padding: 10px 16px calc(max(14px, env(safe-area-inset-bottom)) + 190px);
+html.look .search-wrap .bang-suggest { position: fixed; top: var(--look-top); left: 0; right: 0; bottom: 0; max-height: none; min-width: 0; padding: 10px 16px calc(max(14px, env(safe-area-inset-bottom)) + 190px + var(--keyboard, 0px)); overscroll-behavior: contain;
   border: 0; border-radius: 0; background: none; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; overflow-y: auto; }
 html.look .search-wrap .bang-suggest.opening { animation: look-search 160ms ease both; }
 html.look .search-wrap .bang-suggest.closing { animation: look-search 120ms ease reverse both; }

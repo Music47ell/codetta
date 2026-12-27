@@ -918,6 +918,50 @@ def test_the_apps_other_pages_share_homes_look(open_page):
     assert head["y"] >= bar["y"] + bar["height"] - 8  # the page starts under the bar that floats over it
 
 
+def test_search_stays_when_the_keyboard_goes(open_page):
+    pg = open_page(0, APP)
+    pg.evaluate("""async () => { const { rememberSearch } = await mod('suggest');
+      for (const q of ['one song', 'two songs', 'three songs']) rememberSearch({ kind: 'text', q }); }""")
+    pg.locator("#tab-search").click()
+    rows = pg.locator(".sg-recent")
+    rows.first.wait_for()
+    assert rows.count() == 3
+    # An iPhone takes the keyboard away with the tap on ×.
+    pg.evaluate("() => { const x = document.querySelector('.sg-forget'); document.activeElement.blur(); x.click(); }")
+    pg.wait_for_timeout(700)
+    assert rows.count() == 2 and pg.locator("#search-wrap.active").count() == 1 and pg.locator("#bang-suggest").is_visible()
+    # Dragging the list puts the keyboard away, and nothing else.
+    pg.locator("#filter").click()
+    assert pg.evaluate("document.activeElement.id") == "filter"
+    pg.evaluate(SWIPE, ["#bang-suggest", 500, -120])
+    pg.wait_for_timeout(700)
+    assert pg.evaluate("document.activeElement.id") != "filter" and rows.count() == 2 and rows.first.is_visible()
+    # Something typed: what it found stays too.
+    pg.locator("#filter").fill("song")
+    pg.locator("#bang-suggest.live .sg-row").first.wait_for()
+    pg.evaluate("document.activeElement.blur()")
+    pg.wait_for_timeout(500)
+    assert pg.locator("#bang-suggest.live .sg-row").first.is_visible()
+    # Going to another page leaves it, words and all.
+    pg.evaluate("location.hash = '#yours/albums'")
+    pg.locator("#bang-suggest").wait_for(state="hidden")
+    assert pg.locator("#filter").input_value() == ""
+    pg.locator("#tab-yours").click()
+    pg.wait_for_timeout(500)
+    pg.locator("#tab-search").click()
+    rows.first.wait_for()
+    # Cancel closes it, and so does the tab you were on.
+    pg.locator("#search-cancel").click()
+    pg.locator("#bang-suggest").wait_for(state="hidden")
+    assert pg.locator("#search-wrap.active").count() == 0
+    pg.locator("#tab-search").click()
+    rows.first.wait_for()
+    pg.evaluate("document.activeElement.blur()")
+    pg.locator("#tab-yours").click()
+    pg.locator("#bang-suggest").wait_for(state="hidden")
+    assert pg.locator("#search-wrap.active").count() == 0
+
+
 def test_search_in_the_app_keeps_what_it_found(open_page):
     pg = open_page(3, APP)
     pg.locator("#tab-search").click()

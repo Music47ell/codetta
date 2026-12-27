@@ -36,6 +36,7 @@ import { scrubber } from "./scrubber.js";
 import { openMixMaker } from "./mixmaker.js";
 import { openSmartEditor } from "./smartlists.js";
 import { wrappedCard } from "./wrapped.js";
+import { searchStays } from "./suggest.js";
 
 export const yoursKey = (view = "", id = "") => YOURS + (["playlist", "genre", "family", "album", "mix", "artist", "shared"].includes(view) ? `${view}:${id}` : view);
 const parse = (key) => {
@@ -1441,9 +1442,12 @@ function syncSearchTab() {
   const searching = state.path.startsWith(SEARCH);
   if (wrap.classList.contains("shown") !== searching) wrap.classList.toggle("shown", searching);
   // Moved on from the results (opened one, went Home): the bar goes back once the box is empty and left alone.
-  if (!searching && wrap.classList.contains("active")) {
+  const moved = state.path !== syncSearchTab.at;
+  syncSearchTab.at = state.path;
+  if (!searching && wrap.classList.contains("active") && (moved || !searchStays())) {
     clearTimeout(syncSearchTab.timer);
     syncSearchTab.timer = setTimeout(() => {
+      if (moved && searchStays() && !wrap.contains(document.activeElement)) { $("#search-cancel").click(); return; } // gone back, say, with words still in it
       if (!state.path.startsWith(SEARCH) && !els.filter.value && !wrap.contains(document.activeElement) && !$("#bang-chip:not([hidden])")) wrap.classList.remove("active");
     }, 200);
   }
@@ -1455,6 +1459,8 @@ function syncSearchTab() {
 
 export function setupYours() {
   setupPlaylistSongs();
+  // Search is a screen over the page on a phone: another tab leaves it, also the tab you were on.
+  for (const b of [$("#tab-library"), $("#tab-yours")]) b.addEventListener("click", () => { if (searchStays()) $("#search-cancel").click(); });
   $("#tab-library").addEventListener("click", () => navigate(isListener() ? yoursKey("library") : "", { fresh: true }));
   $("#tab-yours").addEventListener("click", () => navigate(YOURS, { fresh: true }));
   $("#yours-btn").addEventListener("click", () => navigate(YOURS));

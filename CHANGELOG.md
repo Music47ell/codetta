@@ -22,6 +22,7 @@ All notable changes to Codetta. Versions follow [Semantic Versioning](https://se
 - **Library health and Auto-match on Home.** Switch it on in **Settings → What you see → Home**, and their cards sit at the top of Home while something needs you or is running. Once it's clear, they go back to the Library. Dismissing an album in Auto-match takes just that album out of the list; the window used to close and open again.
 - **The full player on a phone** gives the cover the width of the screen, with the title, song line and buttons close together under it. The handle at the top closes it, or pull it down.
 - **Everything in the player moves.** Up next and the lyrics glide in: the cover shrinks into its corner and grows back, and the buttons answer your tap. On a phone the highlight in the bar at the bottom slides between its tabs.
+- **Search stays open on a phone.** Removing a recent search no longer closes it, and dragging the list puts the keyboard away so you can see all of it. Cancel, or another tab, closes it.
 - **Bring the small player back.** Swiped it away? Swipe up on the bar at the bottom, and it's back with the same song, queue and place. It comes back paused; **Settings → Listening** can make it play.
 - **An album's page in the iPhone app** has its tags under its year and badge, and its stars in the ⋯ menu.
 - **The new design on tablets and in smaller windows.** The same pages as on a computer, with the sidebar as icons. Up next and the tag editor open over the page.

@@ -21,7 +21,7 @@ import {
   etaText, loadSlskd, progressBar, refreshInboxBadge, sk, SK_ACTIVE, SK_LABELS, skReady, skSize,
 } from "./inbox.js";
 import { openSettings } from "./settings.js";
-import { cancelLiveSuggestions, recentSearches, showLiveSuggestions } from "./suggest.js";
+import { cancelLiveSuggestions, recentSearches, searchStays, showLiveSuggestions } from "./suggest.js";
 
 // ---- Explore MusicBrainz (the !mb bang): search results, artists, releases ---------------------------
 
@@ -308,7 +308,7 @@ let liveTimer = null;
 export function renderBangSuggestions() {
   const box = $("#bang-suggest");
   const value = els.filter.value;
-  const focused = document.activeElement === els.filter;
+  const focused = document.activeElement === els.filter || searchStays();
   const typed = value.startsWith("!") ? value.slice(1).toLowerCase() : null;
   clearTimeout(liveTimer);
   if (focused && !bang.kind && typed === null && enoughText(value) && !isSearch()) {
