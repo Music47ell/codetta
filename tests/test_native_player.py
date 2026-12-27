@@ -43,6 +43,15 @@ FAKE = """(version) => {
     n.stop = () => calls.push(["stop"]);
     n.status = () => later(() => emit("status", window.__status || {}));
   }
+  if (version > 2) {
+    const stored = (songs, all = false) => later(() => emit("stored", { songs, all }));
+    n.stored = () => stored(window.__stored || {}, true);
+    n.keep = (list) => { calls.push(["keep", list.length, list[0]]); stored(Object.fromEntries(list.map((t) => [t.path, 2]))); };
+    n.remove = (paths) => { calls.push(["remove", paths.length]); stored(Object.fromEntries(paths.map((p) => [p, 0]))); };
+    n.openPhone = () => calls.push(["openPhone"]);
+    n.setLevelling = (on) => calls.push(["setLevelling", on]);
+    n.adopted = () => calls.push(["adopted"]);
+  }
   window.codettaNative = n; window.app = app;
 }"""
 
@@ -281,3 +290,35 @@ def test_settings_stays_clear_of_the_clock_and_battery(open_page):
     pg.locator(".set-nav [data-section=general]").first.click()
     pg.wait_for_timeout(600)
     assert pg.locator(".set-main button:visible").first.bounding_box()["y"] >= INSET
+
+
+def test_songs_on_the_phone_are_marked_and_kept(open_page):
+    pg = open_page(3, f"window.__stored = {json.dumps({f'{ALBUM}/02 Song 2.flac': 1, f'{ALBUM}/03 Song 3.flac': 2})}")
+    marks = pg.locator(".track-row:not(.head) .phone-mark")
+    shown = lambda: marks.evaluate_all("(els) => els.map((e) => (e.hidden ? '' : e.dataset.shows))")  # noqa: E731
+    assert shown()[:4] == ["", "shelf", "shelfFull", ""]
+    icon = "document.querySelector('.now-playing .np-fmt .ps-fmt-ico, .ps-fmt .ps-fmt-ico')?.title"
+    play(pg)
+    assert pg.evaluate(icon).startswith("Streaming")
+    play(pg, 2)
+    assert pg.evaluate(icon) == "Kept on this iPhone"
+    # From a song's own menu, and off again.
+    pg.locator(".track-row:not(.head)").nth(4).click(button="right")
+    pg.get_by_role("menuitem", name="Keep on this iPhone").click()
+    pg.wait_for_timeout(500)
+    assert shown()[4] == "shelfFull"
+    kept = calls(pg, "keep")[0]
+    assert kept[1] == 1 and kept[2]["title"] == "Song 5" and kept[2]["number"] == 5 and kept[2]["album"] == "Quiet Harbour"
+    pg.locator(".track-row:not(.head)").nth(4).click(button="right")
+    pg.get_by_role("menuitem", name="Remove from this iPhone").click()
+    pg.wait_for_timeout(150)
+    assert shown()[4] == ""
+
+
+def test_an_older_app_and_a_browser_offer_nothing_to_keep(open_page):
+    for version in (0, 2):
+        pg = open_page(version)
+        assert pg.locator(".phone-mark").count() == 0
+        pg.locator(".track-row:not(.head)").nth(4).click(button="right")
+        pg.get_by_role("menuitem", name="Play next").wait_for()
+        assert pg.get_by_role("menuitem", name="Keep on this iPhone").count() == 0

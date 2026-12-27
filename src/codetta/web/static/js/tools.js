@@ -1,6 +1,7 @@
 // Batch tools: find & replace in tags, rename a folder, actions.
 // Part of Codetta's page; app.js is the entry point (see the note at its top).
 
+import { keepItems, phoneMark } from "./onphone.js";
 import { ripChip } from "./rip.js";
 import { renderYoursArtist } from "./artistpage.js";
 import { $, ask, closeDialog, coverRatio, drawInBatches, fitCover, floatMenu, h, icon, openDialog, replay, setKids } from "./dom.js";
@@ -84,10 +85,12 @@ const isArtistFolder = (f) => {
 
 /** The folder page's batch tools (icon buttons on computers, a "…" menu on phones). */
 function folderTools(f) {
-  if (isListener()) return []; // every folder tool changes files: the owner's
+  const keep = f.tracks.length && !f.mb ? keepItems((fn) => () => fn(songsOf(f)), songsOf(f)) : []; // on the phone, in its app
+  if (isListener()) return keep; // every folder tool changes files: the owner's
   const target = (f.search || f.yours) ? { paths: f.tracks.map((t) => t.path).slice(0, 1000) } : { folder: state.path };
   const label = (f.search || f.yours) ? plural(Math.min(f.tracks.length, 1000), f.yours ? "song" : "result") : "this folder";
   return [
+    ...keep,
     (f.tracks.length || f.folders.length) && !(f.search || f.yours) && !f.mb ? { icon: "layers", label: "Organize", run: openOrganize, primary: true,
       title: "Rename and move files into folders from their tags (you see everything first)" } : null,
     f.tracks.length ? { icon: "replace", label: "Find & replace", run: () => openReplace(target, label), primary: true, group: "Fix tags",
@@ -1036,7 +1039,7 @@ function trackRow(t, { oneAlbum, albumArtist, disc, editing }) {
     extraCols.map(([id, , , text]) => h("div", { class: `col-extra col-${id}`, translate: "no", title: id === "genre" ? text(t) : null }, text(t))),
     h("div", { class: "col-fmt" }, t.format ? h("span", { class: "badge" }, fmtLabel(t.format)) : ""),
     h("div", { class: `col-dur${marks.right.length ? " has-marks" : ""}` }, marks.right.length ? h("span", { class: "row-marks" }, marks.right) : null,
-      h("span", { class: "dur-text" }, fmtDuration(t.duration))),
+      phoneMark(t.path), h("span", { class: "dur-text" }, fmtDuration(t.duration))),
     h("div", { class: "col-play" }, reorderGrip(t) || (!t.error && canPlay(t) ? h("button", {
       class: "play-btn", type: "button", "aria-label": `Play ${title || t.name}`,
       onclick: (e) => { e.stopPropagation(); togglePlay(t); },

@@ -1,6 +1,7 @@
 // The context menu, importing music, Recently deleted and Report a problem.
 // Part of Codetta's page; app.js is the entry point (see the note at its top).
 
+import { keepItem, keepItems } from "./onphone.js";
 import { fact, flatRow } from "./flatrow.js";
 import { $, ask, closeDialog, floatMenu, h, icon, replay, setKids } from "./dom.js";
 import { api } from "./api.js";
@@ -174,6 +175,7 @@ function trackMenu(t, row = null) {
     many ? { icon: "play", label: "Play", run: () => playAll(songs()) } : { icon: "play", label: "Play now", run: () => playNow(t) },
     { icon: "next", label: "Play next", run: () => queueTracks(many ? songs() : [t], true) },
     { icon: "queue", label: "Add to queue", run: () => queueTracks(many ? songs() : [t]) },
+    ...many ? keepItems((fn) => () => fn(songs()), songs()) : [keepItem(t)],
     "-",
     ...many ? selectedSongItems() : playlistSongItems(t, row),
     "-",
@@ -231,6 +233,7 @@ function playerSongMenu(t, el, at) {
     { icon: "next", label: "Play next", run: () => queueTracks([t], true) },
     { icon: "queue", label: "Add to queue", run: () => queueTracks([t]) },
     favouriteItem(t),
+    keepItem(t),
     ...playlistSongItems(t, el),
     "-",
     { icon: "plus", label: "Add to…", run: () => openAddTo(el, [t.path]) },
@@ -361,6 +364,7 @@ function playerAlbumMenu(path, albumId = null, name = "") {
   const scrobble = scrobbleItem(albumId, name || path.split("/").pop());
   return [
     ...playItems(run),
+    ...keepItems(run, null, path),
     "-",
     { icon: "download", label: "Download as .zip", run: () => downloadZip(path) },
     scrobble && { ...scrobble, group: undefined }, // no heading for one item

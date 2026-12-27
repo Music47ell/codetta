@@ -3,6 +3,7 @@
 // see (kept by the server in listening.sqlite3); nothing here changes your files.
 // Part of Codetta's page; app.js is the entry point (see the note at its top).
 
+import { keepItems, phoneMark } from "./onphone.js";
 import { $, ask, dragScroll, drawInBatches, fitCover, h, icon, lookingFor, ownShape, setKids } from "./dom.js";
 import { openCoverView } from "./coverview.js";
 import { animate, animateLater } from "./motion.js";
@@ -814,7 +815,7 @@ export const songRow = (t, list, meta = songMeta(t)) => h("button", { class: "yo
   h("span", { class: "yours-thumb" }, songArt(t), h("span", { class: "yours-play" }, icon("play"))),
   h("span", { class: "yours-row-text" }, h("span", { class: "yours-row-name", dir: "auto", translate: "no" }, songTitle(t)),
     h("span", { class: "yours-row-meta", dir: "auto", translate: "no" }, meta)),
-  h("span", { class: "yours-row-end" }, t.duration ? fmtDuration(t.duration) : ""));
+  h("span", { class: "yours-row-end" }, phoneMark(t.path), t.duration ? fmtDuration(t.duration) : ""));
 
 /** One shelf drawn the chosen way: covers swiped sideways, or a list (``rows`` at most, when given). */
 export function shelfOf(section, items, card, row, { cls = "", rows = 0 } = {}) {
@@ -1386,11 +1387,12 @@ const ro = { on: false, id: 0 };
 /** What a playlist's ⋯ menu starts with, before the tools for its songs. */
 export function playlistTools(f, tagTools) {
   const y = f.yours, n = f.tracks.length, key = String(y.id), filtered = !!state.filter || state.tagFilters.length > 0;
-  const tags = tagTools.filter((t) => !["inbox", "refresh"].includes(t.icon)).map((t) => ({ ...t, group: undefined })); // not about a playlist
+  const tags = tagTools.filter((t) => !["inbox", "refresh", "shelf", "shelfFull"].includes(t.icon)).map((t) => ({ ...t, group: undefined })); // not about a playlist
   return [
     ...n ? [
       { icon: "next", label: "Play next", run: () => queueTracks(f.tracks, true) },
-      { icon: "queue", label: "Add to queue", run: () => queueTracks(f.tracks) }, "-"] : [],
+      { icon: "queue", label: "Add to queue", run: () => queueTracks(f.tracks) },
+      ...keepItems((fn) => () => fn(f.tracks), f.tracks), "-"] : [],
     n > 1 ? { icon: "rows", label: "Sort songs", items: SONG_SORTS.map(([id, label, ico]) => ({ icon: ico, label, run: () => sortSongs(f, id) })) } : null,
     n > 1 && !filtered ? { icon: "grip", label: "Reorder", run: () => setReorder(true), title: "Drag songs into a new order" } : null,
     "-",

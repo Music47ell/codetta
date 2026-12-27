@@ -15,7 +15,7 @@ All notable changes to Codetta. Versions follow [Semantic Versioning](https://se
 
 - **An Artists page.** Every artist with music of their own in your library, with their pictures: by name, most played or newest. It's in the sidebar, and on Home as a shelf of the ones you play most. (#68)
 
-- **The iPhone app plays through the phone's own player.** With Codetta open in its iPhone app, songs follow each other without a gap and play on with the screen locked, and the queue, shuffle, the sleep timer and play counts work as before. Ogg and Opus files still play in the page. Browsers and the Home Screen app are unchanged.
+- **The iPhone app plays through the phone's own player.** With Codetta open in its iPhone app, songs follow each other without a gap and play on with the screen locked, and the queue, shuffle, the sleep timer and play counts work as before. The next songs are saved on the phone as you listen, so a dropped connection isn't heard, and **Keep on this iPhone** in any song's, album's or playlist's menu downloads it to play with no connection at all. Two small shelves by the format show what's there: an outline for saved, solid for kept. Ogg and Opus files still play in the page. Browsers and the Home Screen app are unchanged.
 
 - **Listen before you file it.** Every album in the Inbox has a play button on its cover. **Hold for a listen** keeps one there until you've made up your mind, and nothing you play from the Inbox counts in your stats. (#69)
 

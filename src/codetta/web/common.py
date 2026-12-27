@@ -511,6 +511,7 @@ class ListenBrainzIn(BaseModel):
 
 class PlayedIn(BaseModel):
     path: str = Field(..., min_length=1, max_length=MAX_PATH_CHARS)
+    at: float | None = Field(None, gt=0)  # when (Unix time), for a play told later: the iPhone app was offline
 
 
 class QueueIn(BaseModel):

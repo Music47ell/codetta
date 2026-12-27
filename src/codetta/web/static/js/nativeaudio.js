@@ -179,6 +179,7 @@ export class NativeAudio extends EventTarget {
     this.cur = status.index; this.loaded = this.live = true;
     this.pos = status.position; this.at = now(); this.length = status.duration || 0;
     this.stopped = !status.playing; this.sounding = status.playing;
+    bridge.adopted?.(); // its plays are the page's to count now
     if (status.playing) this.say("play");
     this.sync();
   }

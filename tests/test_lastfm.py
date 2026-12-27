@@ -125,6 +125,22 @@ def test_a_play_is_scrobbled_with_its_details(env):
     assert c.get("/api/lastfm").json()["sent"] == 1
 
 
+def test_a_play_told_later_counts_when_it_was_heard(env):
+    """The iPhone app plays with no connection, and tells the server once it's back."""
+    c, lfm = env["c"], env["lfm"]
+    connect(c, lfm)
+    heard = time.time() - 7200
+    assert c.post("/api/played", json={"path": SONG, "at": heard}).status_code == 200
+    assert wait_for(lambda: lfm.sent("track.scrobble"))
+    assert int(lfm.sent("track.scrobble")[0]["timestamp[0]"]) == int(heard)
+    # A clock that's wrong (tomorrow, or years ago) counts as now.
+    for wrong in (time.time() + 86400, 1000):
+        before = len(lfm.sent("track.scrobble"))
+        c.post("/api/played", json={"path": SONG, "at": wrong})
+        assert wait_for(lambda: len(lfm.sent("track.scrobble")) > before)
+        assert abs(int(lfm.sent("track.scrobble")[-1]["timestamp[0]"]) - time.time()) < 30
+
+
 def test_each_album_chooses_where_its_plays_go(env):
     c, lfm = env["c"], env["lfm"]
     connect(c, lfm)

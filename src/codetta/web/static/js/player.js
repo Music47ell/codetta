@@ -9,6 +9,7 @@ import { artUrlFor, openEditor } from "./editor.js";
 import { aimAtArtist, artistButton, artistName } from "./artists.js";
 import { heartButton, markSongs, songHearted } from "./hearts.js";
 import { NativeAudio, inIphoneApp, phonePlays, phoneStatus } from "./nativeaudio.js";
+import { forPhone, sourceIcon } from "./onphone.js";
 import { lineAt, lyricsFound, lyricsSave, parseLrc, wordAt } from "./lyrics.js";
 import { coverColour, coverTone } from "./theme.js";
 import { coverPalette, luminanceOf, onPlayerBgChange, playerBgChoice } from "./albumbg.js";
@@ -427,11 +428,7 @@ const PHONE = {
     while (!sleep.endOfSong && end - player.pos <= 200 && reads(end)) end += 1;
     return { list: player.order.slice(start, end).map((qi) => ({ qi, path: player.queue[qi].path })), at: player.pos - start };
   },
-  describe(qi) {
-    const t = player.queue[qi];
-    return { path: t.path, title: first(t, "title") || t.name, artist: (t.tags?.artist || []).join(", "), album: first(t, "album") || "",
-      duration: Number(t.duration) || 0, art: t.art ? artUrlFor(t, 600) : null, liked: songHearted(t.path) };
-  },
+  describe: (qi) => forPhone(player.queue[qi]),
   duration: (path) => Number((player.track?.path === path ? player.track : player.queue.find((x) => x.path === path))?.duration) || 0,
   /** The phone went on to another song: follow it. */
   moved(qi, { natural, step }) {
@@ -1324,7 +1321,7 @@ function npRender(playing) {
   e.auto.classList.toggle("on", player.autoplay); e.auto.setAttribute("aria-pressed", String(player.autoplay));
   e.panel.classList.toggle("on", document.documentElement.classList.contains("panel-open"));
   const facts = [(t.format || "").toUpperCase(), t.bitrate ? `${Math.round(t.bitrate / 1000)} kbps` : ""].filter(Boolean);
-  setKids(e.fmt, facts.length ? [h("span", { class: "ps-fmt-ico", title: "Streaming from your server" }, icon("wifi")), ...facts.flatMap((f) => [" \u00b7 ", f])] : null);
+  setKids(e.fmt, facts.length ? [sourceIcon(t.path), ...facts.flatMap((f) => [" \u00b7 ", f])] : null);
   box.classList.toggle("is-playing", playing);
   if (box.hidden) {
     box.classList.remove("np-leave");
@@ -1699,7 +1696,7 @@ function renderPlayerSheet() {
   d.classList.toggle("lyrics-mode", ps.tab === "lyrics");
   // What's coming down the line: the file's own format and bitrate (Codetta's player streams the file as it is).
   const facts = [(t.format || "").toUpperCase(), t.bitrate ? `${Math.round(t.bitrate / 1000)} kbps` : ""].filter(Boolean);
-  setKids(e.fmt, facts.length ? [h("span", { class: "ps-fmt-ico", title: "Streaming from your server" }, icon("wifi")), ...facts.flatMap((f) => [" \u00b7 ", f])] : null);
+  setKids(e.fmt, facts.length ? [sourceIcon(t.path), ...facts.flatMap((f) => [" \u00b7 ", f])] : null);
   showSongCards(t);
   loadLyrics(); // the line being sung shows under the title
   if (ps.washFor !== t.path) {
@@ -1951,6 +1948,9 @@ export function openTrack(track) {
   if (listening && state.folder?.yours && window.matchMedia("(max-width: 760px)").matches && canPlay(track)) { togglePlay(track); return; }
   openEditor([track.path]);
 }
+
+// A song was saved on the phone, or left it: the mark by its format follows.
+document.addEventListener("codetta:on-phone", () => { if (player.track) syncPlayer(); });
 
 // Settings → General → Player colours: the open player changes at once.
 onPlayerBgChange(() => { ps.washFor = null; renderPlayerSheet(); });

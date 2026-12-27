@@ -2,6 +2,7 @@
 // on a phone, and a search box that finds any setting by name.
 // Part of Codetta's page; app.js is the entry point (see the note at its top).
 
+import { canKeep, levelling, openPhoneSongs, setLevelling } from "./onphone.js";
 import { $, closeDialog, h, icon, openDialog, setKids } from "./dom.js";
 import { api } from "./api.js";
 import { plural, state, toast, isListener, isPerson } from "./state.js";
@@ -207,6 +208,11 @@ function drawListening() {
       row("How Autoplay picks", "Codetta Mix weighs artist, era and genre together. Smart shuffle picks the same way.",
         pickOne("How Autoplay picks", autoplayModes().map((m) => [m, AUTOPLAY_MODES[m]]), autoplayMode(), setAutoplayMode),
         { keys: "autoplay mode codetta mix audiomuse same artist same genre smart shuffle radio" })),
+    canKeep ? group("This iPhone",
+      row("Songs on this iPhone", "The next songs are saved while you listen, and any song or album can be kept from its menu.",
+        h("button", { class: "btn small", type: "button", onclick: openPhoneSongs }, "Open"), { keys: "offline download cache saved kept storage iphone app" }),
+      row("Volume levelling", "Every song about as loud as the next, for files with ReplayGain tags.",
+        toggle(levelling(), setLevelling), { keys: "replaygain volume loudness normalise normalize even iphone" })) : null,
     group("Covers",
       row("Animated covers", motionModes().includes("hover")
         ? "Big covers: the player and album pages. Everywhere adds grids and lists. On hover: where your pointer rests."

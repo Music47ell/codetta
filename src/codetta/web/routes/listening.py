@@ -429,6 +429,8 @@ def register(app, shared) -> None:
             raise HTTPException(404, "No such file")
         if shared.inbox.holds(body.path):
             return {"ok": True}
+        # Told later: when it was heard, within the last month (a phone's clock can be wrong).
+        when = body.at if body.at and time.time() - 30 * 86400 < body.at <= time.time() else None
         known = shared.lib_index.stored([body.path]).get(body.path)
         track = known[2] if known else {}
         tags = track.get("tags") or {}
@@ -448,11 +450,11 @@ def register(app, shared) -> None:
         if album in album_rules("untracked_albums"):
             return {"ok": True}  # an album this person doesn't track: no play, no scrobble, nothing kept
         if album not in album_rules("uncounted_albums"):
-            listening.played(body.path, fp=fingerprint(tags, track.get("duration") or 0), also=also, client="Codetta")
+            listening.played(body.path, when, fp=fingerprint(tags, track.get("duration") or 0), also=also, client="Codetta")
         if album not in quiet_albums():
-            scrobbler.listened(meta, player="Codetta")
+            scrobbler.listened(meta, when, player="Codetta")
         if album not in album_rules("lastfm_quiet_albums"):
-            lastfm.listened(meta, player="Codetta")
+            lastfm.listened(meta, when, player="Codetta")
         return {"ok": True}
 
     # --- Where each album's plays go (each person's own) -------------------------------------------
@@ -532,7 +534,8 @@ def register(app, shared) -> None:
     # --- Pick up where you left off: the queue Codetta's player (or a music app) last saved ----------
 
     QUEUE_TAGS = frozenset({"title", "artist", "artists", "album", "albumartist", "albumartists", "tracknumber",
-                            "discnumber", "discsubtitle", "date", "genre"})
+                            "discnumber", "discsubtitle", "date", "genre",
+                            "replaygain_track_gain", "replaygain_album_gain"})  # the iPhone app evens out the volume
 
     @app.get("/api/queue")
     def saved_queue() -> dict:

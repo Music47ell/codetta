@@ -4240,6 +4240,11 @@ button.yours-card { font: inherit; color: inherit; text-align: start; cursor: po
 /* Marks set to sit on the right (Settings → What you see): fixed-width slots before the time, so a heart, star
    or badge is in the same place on every row, whichever songs have one. */
 .track-row .col-dur.has-marks { display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
+/* On the phone itself (its app only): beside the time, as quiet as it is. */
+.phone-mark { display: inline-grid; vertical-align: -2px; margin-inline-end: 6px; color: var(--muted); }
+.phone-mark[hidden] { display: none; }
+.phone-mark svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.has-marks .phone-mark { margin-inline-end: 0; }
 .row-marks { display: inline-flex; align-items: center; gap: 8px; flex: none; }
 .mark-slot { display: inline-flex; align-items: center; justify-content: center; flex: none; }
 .mark-slot.mark-badge { width: 76px; justify-content: flex-end; }
