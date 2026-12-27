@@ -214,7 +214,7 @@ function albumPageCover(a) {
   const src = `/api/art?path=${encodeURIComponent(a.cover.path)}${a.cover.hash ? `&v=${a.cover.hash}` : ""}`;
   const img = ownShape(h("img", { src: `${src}&size=600`, alt: "", decoding: "async" }));
   const btn = h("button", { class: "yours-album-cover", type: "button", "aria-label": "Show the cover full size", title: "Show full size",
-    onclick: () => openCoverView(src, { title: a.name }) }, img);
+    onclick: () => openCoverView(src, { title: a.name, preview: img.src }) }, img);
   animate(btn, a.cover.path, { main: true }); // the album's animated cover, if it has one
   return btn;
 }
@@ -240,9 +240,11 @@ function coverHead(f) {
 }
 
 /** An album's bio: under its songs in the app. */
-export const albumExtras = (f) => { const a = f.yours.album; return [a.folder != null ? albumBio(a.folder) : null]; };
-/** Its stars: in the app they're in the album's ⋯ menu. */
-export const albumMenuStars = (f) => (shows("ratings") ? [{ node: albumStars(f.yours.album, f.yours.rating, f.yours.household) }, "-"] : []);
+export const albumExtras = (f) => { const a = f.yours.album; return [a.folder != null ? albumBio(a.folder) : null,
+  a.folder != null ? h("a", { class: "btn look-wide look-lib", href: hashFor(a.folder), title: "Open the album's folder, to edit its tags" }, icon("folder"), "Show in Library") : null]; };
+/** Its stars and the way to its files: in the app they're in the album's ⋯ menu. */
+export const albumMenuStars = (f) => (shows("ratings") ? [{ node: albumStars(f.yours.album, f.yours.rating, f.yours.household) }, "-"] : [])
+  .concat(f.yours.album.folder != null ? [{ icon: "folder", label: "Show in Library", run: () => navigate(f.yours.album.folder) }] : []);
 
 function albumHead(f) {
   const a = f.yours.album;

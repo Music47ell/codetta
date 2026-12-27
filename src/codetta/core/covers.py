@@ -24,7 +24,7 @@ from codetta.core.atomicwrite import atomic_write
 
 MAX_SIZE = 1500  # px: bigger requests get the original
 MAX_PIXELS = 40_000_000  # refuse to decode bigger images (a 6000x6000 cover is already absurd)
-CACHE_BYTES = 200 * 1024 * 1024
+CACHE_BYTES = 600 * 1024 * 1024  # about 12,000 small copies, so a big library's aren't made again and again
 QUALITY = 85
 
 

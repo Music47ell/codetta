@@ -1544,7 +1544,7 @@ function psBuild() {
   if (ps.els) return;
   const e = {};
   e.cover = h("div", { class: "ps-cover" }); // a tap shows the cover by itself, full size
-  e.cover.addEventListener("click", () => { const t = player.track; if (t?.art) openCoverView(artUrlFor(t), { title: first(t, "album") }); });
+  e.cover.addEventListener("click", () => { const t = player.track; if (t?.art) openCoverView(artUrlFor(t), { title: first(t, "album"), preview: artUrlFor(t, BIG) }); });
   e.title = h("strong", { class: "ps-title", dir: "auto" });
   e.artist = h("span", { class: "ps-artist", dir: "auto" });
   e.from = h("button", { class: "link-btn ps-from", type: "button", onclick: () => {

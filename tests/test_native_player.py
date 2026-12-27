@@ -7,6 +7,7 @@ browser, the page plays through <audio> as always. Runs with the layout tests (`
 
 from __future__ import annotations
 
+import base64
 import json
 import os
 import time
@@ -19,6 +20,7 @@ sync_api = pytest.importorskip("playwright.sync_api")
 
 from tests.test_layout import ALBUM, server  # noqa: E402, F401
 
+PNG = base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==")
 FAKE = """(version) => {
   const fns = {}, calls = [];
   const emit = (ev, d) => { for (const f of [...(fns[ev] || [])]) f(d); };
@@ -477,3 +479,69 @@ def test_the_big_mix_can_be_switched_off(open_page):
     assert pg.locator("html.look-parts.look-page").count() and pg.locator(".topbar .brand").is_visible() and pg.locator(".yours-shelf").count()
     pg.evaluate(shown, True)
     pg.locator("html.look-home .look-hero").wait_for()
+
+
+def files_page(pg):
+    """The album's folder in the Library, its songs with a cover inside (the test's have none)."""
+    def with_covers(route):
+        r = route.fetch()
+        d = r.json()
+        for t in d.get("tracks") or ([d] if "tags" in d else []):
+            t["art"] = {"hash": "abc", "width": 3000, "height": 3000}
+        route.fulfill(response=r, json=d)
+    pg.route("**/api/art?*", lambda r: r.fulfill(status=200, content_type="image/png", body=PNG))
+    pg.route(lambda u: "/api/browse" in u or "/api/track?" in u, with_covers)
+    pg.reload()
+    pg.locator("html.look-page .look-files h1").wait_for()
+
+
+def test_the_apps_library_is_made_like_home(open_page):
+    pg = open_page(3, APP)
+    files_page(pg)
+    assert "null" not in pg.locator("#folder-head").inner_text()
+    # The tools share one row, inside the page.
+    boxes = pg.evaluate("[...document.querySelectorAll('#folder-head .folder-actions > *')].filter((e) => e.offsetWidth).map((e) => e.getBoundingClientRect()).map((r) => [r.left, r.right, r.top])")
+    assert boxes and all(a[1] <= b[0] and a[2] == b[2] for a, b in zip(boxes, boxes[1:])) and boxes[-1][1] <= 390
+    pg.locator("#folder-head .tool-more").click()
+    pg.get_by_role("menuitem", name="Presets").wait_for()
+    pg.keyboard.press("Escape")
+    # A folder's row has a picture and what's in it under its name.
+    pg.evaluate("location.hash = '#' + encodeURIComponent(%s)" % json.dumps(ALBUM.split("/")[0]))
+    row = pg.locator("#folders .look-row").first
+    row.wait_for()
+    pg.wait_for_timeout(1000)  # the page has slid in
+    assert row.locator(".look-row-pic").count() == 1
+    name, meta = row.locator(".folder-name").bounding_box(), row.locator(".folder-meta").bounding_box()
+    assert meta["y"] >= name["y"] + name["height"] - 1
+
+
+def test_the_tag_editor_asks_for_a_small_cover(open_page):
+    pg = open_page(3, APP)
+    files_page(pg)
+    asked = []
+    pg.on("request", lambda r: asked.append(r.url) if "/api/art?" in r.url else None)
+    pg.evaluate("p => mod('editor').then((m) => m.openEditor([p]))", f"{ALBUM}/01 Song 1.flac")
+    pg.locator(".art-square img.loaded").wait_for()
+    assert "size=600" in pg.locator(".art-square img").get_attribute("src") and all("size=" in u for u in asked)
+    # Full size: the small one at once, then the picture in the file.
+    pg.locator(".art-square").click()
+    pg.locator(".cover-view-img:not([src*='size='])").wait_for()
+    assert any("size=" not in u for u in asked)
+
+
+def test_an_album_shows_its_download_coming_in(open_page):
+    pg = open_page(3, APP)
+    pg.evaluate("""() => mod('onphone').then((m) => mod('state').then(({ state }) => { const b = m.downloadButton(state.folder.tracks); b.id = 'get'; document.querySelector('#folder-head').append(b); }))""")
+    get = pg.locator("#get")
+    n = pg.evaluate("mod('state').then(({ state }) => state.folder.tracks.length)")
+    tell = "(done) => mod('state').then(({ state }) => app.emit('stored', { songs: Object.fromEntries(state.folder.tracks.map((t, i) => [t.path, i < done ? 2 : 3])), all: false }))"
+    line = lambda: float(get.evaluate("(e) => e.style.getPropertyValue('--got')"))  # noqa: E731
+    pg.evaluate(tell, 0)
+    assert "coming" in get.get_attribute("class") and line() == 0 and get.get_attribute("aria-label") == "Stop downloading"
+    assert get.locator(".get-line").is_visible() and get.locator(".get-ring").is_visible()
+    assert pg.locator(".track-row:not(.head) .phone-mark .spinner").count() == n
+    pg.evaluate(tell, 2)
+    assert abs(line() - 2 / n) < 0.01
+    pg.evaluate(tell, n)
+    assert "coming" not in get.get_attribute("class") and get.get_attribute("aria-label") == "Remove download"
+    assert get.locator("svg .tick").count() == 1 and not get.locator(".get-line").is_visible()

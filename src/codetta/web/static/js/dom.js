@@ -334,6 +334,7 @@ const ICONS = {
   people: '<svg viewBox="0 0 20 20"><circle cx="7.5" cy="7" r="2.7"/><path d="M2.5 16a5 5 0 0 1 10 0"/><path d="M12.6 4.6a2.7 2.7 0 0 1 0 4.8M14.6 11.6A5 5 0 0 1 17.5 16"/></svg>',
   lock: '<svg viewBox="0 0 20 20"><rect x="4.5" y="9" width="11" height="7.5" rx="1.8"/><path d="M7 9V6.8a3 3 0 0 1 6 0V9"/></svg>',
   volume: '<svg viewBox="0 0 20 20"><path d="M3.5 8v4h3l4 3.5v-11l-4 3.5z"/><path d="M13.5 7.5a3.5 3.5 0 0 1 0 5M15.5 5.5a6.3 6.3 0 0 1 0 9"/></svg>',
+  downloaded: '<svg viewBox="0 0 20 20"><path d="M9 4.5V13M5.2 9.2 9 13l3.8-3.8M2.5 12.5v2A1.5 1.5 0 0 0 4 16h10a1.5 1.5 0 0 0 1.5-1.5v-2"/><circle cx="15.2" cy="4.8" r="4.1" fill="currentColor" stroke="none"/><path class="tick" d="m13.3 4.9 1.4 1.4 2.4-2.7"/></svg>',
   download: '<svg viewBox="0 0 20 20"><path d="M10 3.5V13M6 9l4 4 4-4M3.5 12.5v2A1.5 1.5 0 0 0 5 16h10a1.5 1.5 0 0 0 1.5-1.5v-2"/></svg>',
   upload: '<svg viewBox="0 0 20 20"><path d="M10 13V3.5M6 7.5l4-4 4 4M3.5 12.5v2A1.5 1.5 0 0 0 5 16h10a1.5 1.5 0 0 0 1.5-1.5v-2"/></svg>',
   tag: '<svg viewBox="0 0 20 20"><path d="M3.5 4.5v4.8l7.2 7.2a1.4 1.4 0 0 0 2 0l3.8-3.8a1.4 1.4 0 0 0 0-2L9.3 3.5H4.5a1 1 0 0 0-1 1Z"/><circle cx="6.8" cy="6.8" r="1.1"/></svg>',

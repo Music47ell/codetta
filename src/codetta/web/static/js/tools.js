@@ -5,7 +5,7 @@ import { keepItems, phoneMark } from "./onphone.js";
 import { albumFoot, appLook, markLook } from "./applook.js";
 import { ripChip } from "./rip.js";
 import { renderYoursArtist } from "./artistpage.js";
-import { $, ask, closeDialog, coverRatio, drawInBatches, fitCover, floatMenu, h, icon, openDialog, replay, setKids } from "./dom.js";
+import { dragScroll, $, ask, closeDialog, coverRatio, drawInBatches, fitCover, floatMenu, h, icon, openDialog, replay, setKids } from "./dom.js";
 import { api } from "./api.js";
 import { connectionOn } from "./setup.js";
 import { currentLanguage, t as tr } from "./i18n.js";
@@ -30,7 +30,7 @@ import { openTracklist } from "./tracklist.js";
 import { openCoverExport } from "./coverexport.js";
 import { canFindLyrics, findLyricsFor } from "./findlyrics.js";
 import { openQuality } from "./quality.js";
-import { albumBio, albumCredits, artistButton, artistHead } from "./artists.js";
+import { albumBio, albumCredits, artistAvatar, artistButton, artistHead } from "./artists.js";
 import { albumBackdrop } from "./albumbg.js";
 import { pickImport, quickImportFolder } from "./files.js";
 import { scrubber } from "./scrubber.js";
@@ -64,7 +64,7 @@ function albumCover(t, title = "") {
     }, { once: true });
   }
   const btn = h("button", { class: "album-cover-btn", type: "button", "aria-label": "Show the cover full size", title: "Show full size",
-    onclick: () => openCoverView(src, { title, caption: size,
+    onclick: () => openCoverView(src, { title, caption: size, preview: img.src,
       // The Library: where an album's files are looked after, so where you add an animated cover.
       extra: !isListener() && !motionKnown(t.path)?.src ? motionAdder(t.path) : null }) }, img);
   animate(btn, t.path, { main: true }); // the album's animated cover, if it has one
@@ -598,7 +598,18 @@ export function renderFolderHead() {
   const owner = !isListener();
   const canMatch = owner && f.tracks.length && state.status?.matching;
   const canSoulseek = owner && f.tracks.length && skReady() && !isSpecialPath(state.path);
-  const heading = coverTrack
+  const app = appLook(), name = common("album") || f.name, by = common("albumartist") || common("artist");
+  // In the iPhone app: the cover and the words, the genres in a row to swipe, then the tools, then the way to Home.
+  const genreRow = app && genres ? dragScroll(h("div", { class: "album-tags" }, genres.split(", ").map((g) => h("span", { class: "album-tag", dir: "auto", translate: "no" }, g)))) : null;
+  const heading = app && coverTrack ? [h("div", { class: "album-head look-files" },
+    albumCover(coverTrack, name),
+    h("div", { class: "look-files-text" },
+      h("h1", { dir: "auto", translate: "no", class: `title-with-heart${name.length > 60 ? " long-title" : ""}` }, h("span", {}, name),
+        isSpecialPath(state.path) ? null : heartButton("album", f.path, name, { cls: "in-title" })),
+      by ? h("p", { class: "look-files-by", dir: "auto", translate: "no" }, artistButton(by, albumCredits(by, f.tracks), { pictures: false, faces: [], plain: true })) : null,
+      h("p", { class: "album-meta" }, [common("date").slice(0, 4), ...counts].filter(Boolean).join("\u00a0· "), runtime(f.tracks), skippedNote),
+      f.rip?.length ? h("div", { class: "album-chips" }, ripChip(f.rip)) : null)), genreRow]
+    : coverTrack
     // A folder of tracks with a cover reads as the album's booklet spread.
     ? h("div", { class: "album-head" },
       albumCover(coverTrack, common("album") || f.name),
@@ -623,20 +634,21 @@ export function renderFolderHead() {
       h("h1", { translate: f.path ? "no" : null }, f.path ? f.name : "Library"),
       h("p", {}, counts.join("\u00a0· ") || (f.skipped ? "" : "Empty folder"), skippedNote));
   els.folderHead.replaceChildren(
-    heading,
+    ...[...[heading].flat(),
     h("div", { class: "folder-actions" },
       // Phones (and folders without a cover): first in the action row, on the left.
       canMatch ? mbFindButton(coverTrack ? "in-actions phone-only" : "in-actions") : null,
       canSoulseek ? skFindButton(coverTrack ? "in-actions phone-only" : "in-actions") : null,
-      owner && (f.tracks.length || f.folders.length) ? iconButton("preset", "Presets", () => openApply("folder"),
+      owner && !app && (f.tracks.length || f.folders.length) ? iconButton("preset", "Presets", () => openApply("folder"),
         { title: "Fill in this folder's tags from a Tag Preset, or make and edit presets", cls: "tool-labelled" }) : null,
       // Computers: the most-used tools as labelled buttons, the rest in a "More" menu. Phones: one "…" menu.
       ...folderTools(f).filter((t) => t.primary).map((t) => iconButton(t.icon, t.label, t.run, { title: t.title, cls: "tool-desktop tool-labelled" })),
       folderTools(f).some((t) => !t.primary) ? iconButton("more", "More", (e) => openToolsMenu(e.currentTarget, tuckAway([...folderTools(f).filter((t) => !t.primary), ...motionTools(f)])),
         { title: "More tools for this folder", cls: "tool-desktop tool-labelled" }) : null,
-      folderTools(f).length ? iconButton("more", "More", (e) => openToolsMenu(e.currentTarget, tuckAway([...folderTools(f), ...motionTools(f)])), { cls: "tool-more" }) : null,
+      folderTools(f).length ? iconButton("more", "More", (e) => openToolsMenu(e.currentTarget, tuckAway([...app && owner ? [{ icon: "preset", label: "Presets", run: () => openApply("folder") }] : [], ...folderTools(f), ...motionTools(f)])), { cls: "tool-more" }) : null,
       // Phones: selecting is a mode, like the Photos app.
       selectButtons(f)),
+    app && coverTrack && !isSpecialPath(state.path) ? h("div", { class: "look-wide-row" }, yoursLink(f.path)) : null].filter(Boolean),
   );
   els.tracks.classList.toggle("selecting", state.selectMode);
 }
@@ -719,7 +731,9 @@ export function renderFolders() {
   const album = state.folder?.yours?.view === "album" ? state.folder.yours.album : null;
   const pl = state.folder?.yours?.view === "playlist" ? state.folder.yours : null; // a playlist's page takes its cover's colours too
   const theirs = state.folder?.yours?.view === "shared" ? state.folder.yours.list : null;
-  albumBackdrop(pl?.cover ? playlistCoverUrl(pl.id, pl.cover, 600) : theirs?.cover ? sharedCoverUrl(theirs, 600) : album?.cover ? `/api/art?path=${encodeURIComponent(album.cover.path)}${album.cover.hash ? `&v=${album.cover.hash}` : ""}&size=600` : null);
+  // In the iPhone app an album's folder takes its colour like its page in Home does.
+  const files = appLook() && state.folder && !state.folder.yours && !state.folder.search && !state.folder.mb ? state.folder.tracks.find((t) => t.art && !t.error) : null;
+  albumBackdrop(pl?.cover ? playlistCoverUrl(pl.id, pl.cover, 600) : theirs?.cover ? sharedCoverUrl(theirs, 600) : album?.cover ? `/api/art?path=${encodeURIComponent(album.cover.path)}${album.cover.hash ? `&v=${album.cover.hash}` : ""}&size=600` : files ? artUrlFor(files, TILE) : null);
   els.folders.classList.toggle("mbx-host", !!state.folder?.mb);
   if (state.folder?.mb) { renderMbBody(state.folder); return; }
   const yv = state.folder?.yours?.view;
@@ -747,8 +761,16 @@ export function renderFolders() {
       : plural(folders.length, title === "Albums" ? "album" : title === "Artists" ? "artist" : "folder");
     sectionHead(els.foldersHead, title, countLabel, folderToggle());
   }
-  const coverSlots = list ? null : new Map();
+  const app = appLook(), title = state.folder ? foldersTitle(state.folder) : "", coverSlots = list && !app ? null : new Map();
+  const isPerson = (sub) => list && app && title === "Artists" && sub.folders > 0;
   drawInBatches(els.folders, folders, (sub) => {
+    if (list && app) { // the iPhone app: who it is or its cover, the name, and what's in it
+      const person = isPerson(sub);
+      const slot = h("span", { class: `folder-cover look-row-pic${person ? " round" : ""}` }, person ? artistAvatar({ name: sub.name, folder: sub.name }, 50) : folderCoverImg(sub.path, 250) || icon("folder"));
+      if (!person) coverSlots.set(sub.path, slot);
+      return h("a", { class: "folder look-row", href: hashFor(sub.path), title: sub.name, "data-path": sub.path }, slot,
+        h("span", { class: "folder-text" }, h("span", { class: "folder-name", translate: "no" }, sub.name), h("span", { class: "folder-meta" }, folderSummary(sub))), icon("chevron"));
+    }
     if (list) {
       return h("a", { class: "folder", href: hashFor(sub.path), title: sub.name, "data-path": sub.path },
         icon("folder"), h("span", { class: "folder-name", translate: "no" }, sub.name),
@@ -760,20 +782,20 @@ export function renderFolders() {
       slot, h("span", { class: "folder-text" }, h("span", { class: "folder-name", translate: "no" }, sub.name),
         h("span", { class: "folder-meta" }, folderSummary(sub))));
   });
-  if (!list) loadFolderCovers(folders.map((f) => f.path), coverGen, coverSlots);
+  if (coverSlots) loadFolderCovers(folders.filter((f) => !isPerson(f)).map((f) => f.path), coverGen, coverSlots, list ? 250 : TILE);
   scrubber(f && !f.search && !q ? folders : null); // letters down the side of a long list (your artists)
 }
 
 // Grid view: each folder shows the cover of a track inside it (found in the search index).
 export const folderCovers = new Map(); // folder path -> {path, hash} | null (none found)
 
-function folderCoverImg(folder) {
+function folderCoverImg(folder, size = TILE) {
   const c = folderCovers.get(folder);
-  return c ? animateLater(fitCover(h("img", { src: `/api/art?path=${encodeURIComponent(c.path)}&v=${c.hash}&size=${TILE}`, alt: "", loading: "lazy", decoding: "async",
+  return c ? animateLater(fitCover(h("img", { src: `/api/art?path=${encodeURIComponent(c.path)}&v=${c.hash}&size=${size}`, alt: "", loading: "lazy", decoding: "async",
     onerror: (e) => e.currentTarget.replaceWith(icon("folder")) })), c.path) : null;
 }
 
-async function loadFolderCovers(paths, gen, slots) {
+async function loadFolderCovers(paths, gen, slots, size) {
   const todo = paths.filter((p) => !folderCovers.has(p) && !isSpecialPath(p));
   for (let i = 0; i < todo.length; i += 200) {
     if (gen !== folderCoverGen) return;
@@ -783,7 +805,7 @@ async function loadFolderCovers(paths, gen, slots) {
     if (gen !== folderCoverGen) return;
     for (const p of chunk) {
       folderCovers.set(p, found[p] || null);
-      const img = found[p] && folderCoverImg(p);
+      const img = found[p] && folderCoverImg(p, size);
       const slot = img && slots.get(p);
       if (slot?.isConnected) slot.replaceChildren(img);
     }

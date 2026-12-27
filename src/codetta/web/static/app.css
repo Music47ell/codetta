@@ -6987,6 +6987,7 @@ html[data-off~="album:facts"] .yours-album-meta .album-line { display: none; }
 html[data-off~="album:heart"] .yours-album-text h1 .heart-btn { display: none; }
 html[data-off~="album:shuffle"] .yours-album-actions .look-shuffle { display: none; }
 html[data-off~="album:download"] .yours-album-actions .look-get { display: none; }
+html[data-off~="album:library"] .look-lib { display: none; }
 html[data-off~="album:edit"] .yours-album-actions :is(.look-edit, .show-in-lib) { display: none; }
 html[data-off~="album:bio"] :is(.yours-album-head, .look-foot) .album-extra { display: none; }
 html[data-off~="album:numbers"] .tracks.album-page .track-row .col-num { visibility: hidden; }
@@ -7447,3 +7448,103 @@ html.look-center .yours-album-text h1 { font-size: clamp(26px, 7.8vw, 34px); lin
 html.look-center .yours-album-meta { justify-content: center; }
 html.look-center .album-tags { justify-content: safe center; }
 html.look :is(#browser, .sheet:not(.player-sheet)) .link-btn { color: var(--text); font-weight: 600; }
+
+/* ---- The app's Library: an album's files and the folders, made like Home ------------------------------- */
+html.look .look-wide { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 48px; margin: 0; color: var(--text); font-size: 15.5px; font-weight: 650; text-decoration: none; }
+html.look .btn.danger-fill:not(.danger) { background: var(--danger); color: var(--bg); }
+html.look .look-wide svg { width: 18px; height: 18px; }
+html.look-album .look-foot .look-wide { background: rgb(255 255 255 / 0.13); }
+html.look-page .folder-head:has(> .look-files) { display: flex; flex-direction: column; flex-wrap: nowrap; align-items: stretch; gap: 0; margin-bottom: 24px; }
+html.look .look-files { display: grid; grid-template-columns: 124px minmax(0, 1fr); gap: 16px; align-items: end; flex: none; }
+html.look .look-files > .album-cover-btn { grid-row: auto; align-self: end; margin: 0; width: 124px; }
+html.look .look-files .album-cover { width: 100%; border-radius: 10px; box-shadow: 0 14px 30px -14px rgb(0 0 0 / 0.55); }
+html.look-page .look-files h1 { font-size: clamp(25px, 7.6vw, 32px); line-height: 1.06; }
+html.look-page .look-files h1.title-with-heart { container-type: normal; }
+html.look-page .look-files h1 > span:first-child { font-size: inherit; }
+html.look-page .look-files h1.long-title { font-size: 21px; }
+html.look-page .folder-head .look-files-by { margin-top: 5px; font-size: 16px; font-weight: 600; color: var(--text); }
+html.look-page .folder-head .look-files .album-meta { margin-top: 3px; font-size: 14px; }
+html.look .look-files .album-chips { margin-top: 8px; }
+html.look-page .folder-head > .album-tags { margin: 16px -16px 0; padding-inline: 16px; }
+html.look-page .folder-head:has(> .look-files) > .folder-actions { display: flex; flex-wrap: nowrap; gap: 8px; width: 100%; margin: 18px 0 0; }
+html.look .look-wide-row { margin-top: 8px; }
+html.look .look-wide-row:not(:has(> :not([hidden]))) { display: none; }
+html.look .look-wide-row .yours-link:not([hidden]) { display: flex; justify-content: center; gap: 8px; width: 100%; box-sizing: border-box; min-height: 48px; margin: 0; padding: 0 16px; border-radius: 8px; background: var(--flat); box-shadow: none; color: var(--text); font-size: 15.5px; font-weight: 650; }
+html.look .look-wide-row .yours-link svg { width: 14px; height: 14px; }
+html.look .look-wide-row .yours-why { font-size: 13.5px; color: var(--muted); }
+html.look .artist-head .yours-link { background: var(--flat); box-shadow: none; border-radius: 8px; color: var(--text); font-weight: 650; }
+
+/* Match and Find: flat like every other button; the logo is what says which service it is. */
+html.look .folder-actions .mb-find { padding: 0; border-radius: 8px; background: var(--flat); box-shadow: none; animation: none; min-height: 46px; align-items: stretch; margin: 0; }
+html.look .folder-actions .mb-find .mb-find-inner { height: 46px; padding: 0 15px; background: none; font-size: 15.5px; font-weight: 650; justify-content: center; }
+html.look .folder-actions .mb-find:not(.sk-find) { flex: 1; background: var(--text); color: var(--bg); }
+html.look .folder-actions .mb-find:not(.sk-find) .mb-find-inner { flex: 1; }
+html.look .folder-actions .mb-find-more { width: 44px; margin: 0; background: none; color: inherit; border-inline-start: 1px solid color-mix(in oklab, currentColor 18%, transparent); }
+html.look-page .folder-actions .icon-expand { width: 46px; height: 46px; min-height: 46px; flex: none; }
+
+html.look .folders.as-list .look-row { min-height: 66px; padding: 7px 0; gap: 13px; border-bottom-color: var(--border); }
+html.look .folders.as-list .look-row { contain-intrinsic-size: auto 66px; }
+html.look .look-row-pic { flex: none; display: grid; place-items: center; width: 50px; height: 50px; aspect-ratio: 1; margin: 0; overflow: hidden; border: 0; border-radius: 4px; background: var(--flat); color: var(--muted); }
+html.look .look-row-pic.round { border-radius: 50%; background: none; }
+html.look .look-row-pic > img { width: 100%; height: 100%; object-fit: cover; }
+html.look .look-row-pic > svg { width: 22px; height: 22px; }
+html.look .look-row .folder-text { flex: 1; min-width: 0; display: grid; gap: 1px; padding: 0; }
+html.look .look-row .folder-name { font-size: 16.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+html.look .look-row .folder-meta { font-size: 13.5px; }
+
+/* ---- Downloading, on the button itself ------------------------------------------------------------------ */
+.get-ring, .get-line { display: none; }
+.btn.look-get { position: relative; overflow: hidden; }
+html.look-album .yours-album-actions .look-get:not(.coming) svg { width: 23px; height: 23px; }
+.look-get svg .tick { stroke: var(--abg-page, var(--bg)); stroke-width: 1.7; }
+.look-get.coming svg { width: 13px !important; height: 13px !important; translate: 0 -2px; }
+.look-get.coming .get-ring { display: block; position: absolute; inset: 0; margin: auto; width: 27px; height: 27px; translate: 0 -2px; border-radius: 50%; border: 2px solid color-mix(in oklab, currentColor 24%, transparent); border-top-color: currentColor; animation: get-turn 0.9s linear infinite; }
+.look-get.coming .get-line { display: block; position: absolute; left: 7px; right: 7px; bottom: 4px; height: 3px; border-radius: 2px; background: color-mix(in oklab, currentColor 22%, transparent); overflow: hidden; }
+.look-get.coming .get-line::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: color-mix(in oklab, #fff 72%, var(--abg-page, #fff)); transform-origin: left; transform: scaleX(var(--got, 0)); transition: transform 500ms ease; }
+[dir="rtl"] .look-get.coming .get-line::after { transform-origin: right; }
+.phone-mark .spinner { width: 12px; height: 12px; }
+@keyframes get-turn { to { rotate: 1turn; } }
+@media (prefers-reduced-motion: reduce) { .look-get.coming .get-ring { animation-duration: 3s; } .look-get.coming .get-line::after { transition: none; } }
+
+/* ---- What pops up in the app: messages, menus and questions, the same glass as the bars ----------------- */
+.toast-icon.look-only { display: none; }
+html.look .toasts { align-items: center; }
+html.look .toast { display: flex; align-items: center; gap: 10px; box-sizing: border-box; max-width: 100%; min-height: 46px; padding: 11px 18px 11px 14px; border: 0; border-radius: 23px; font-size: 15px; line-height: 1.3; font-weight: 600; color: var(--text);
+  background: color-mix(in oklab, var(--surface-raised) 74%, transparent); -webkit-backdrop-filter: var(--lg-blur); backdrop-filter: var(--lg-blur); box-shadow: var(--lg-edge); }
+html.look .toast:not(:has(.toast-icon, svg)) { padding-inline: 18px; }
+html.look .toast .toast-icon { flex: none; display: grid; place-items: center; width: 22px; height: 22px; margin: 0; border-radius: 50%; background: var(--text); color: var(--bg); }
+html.look .toast .toast-icon svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+html.look .toast.error .toast-icon { background: var(--danger); color: #fff; }
+html.look .toast .toast-text { min-width: 0; }
+html.look .toast-act { float: none; flex: none; margin: -11px -8px -11px 0; color: var(--text); font-weight: 750; }
+
+html.look .tools-menu { min-width: 236px; padding: 7px; border: 0; border-radius: 24px; background: color-mix(in oklab, var(--surface-raised) 78%, transparent); -webkit-backdrop-filter: blur(34px) saturate(1.8); backdrop-filter: blur(34px) saturate(1.8); box-shadow: var(--lg-edge), 0 24px 60px -16px rgb(0 0 0 / 0.5); scrollbar-width: none; }
+html.look .ps-app .tools-menu { background: rgb(52 53 60 / 0.86); }
+html.look .ctx-menu:has(> .menu-tiles) { width: 290px; }
+html.look .tools-menu.opening { animation-duration: 340ms; }
+html.look .tools-item { min-height: 47px; gap: 13px; padding: 0 13px; border-radius: 17px; font-size: 16px; font-weight: 500; letter-spacing: -0.01em; }
+html.look .tools-item svg { width: 20px; height: 20px; }
+html.look .tools-item:active { background: color-mix(in oklab, var(--text) 10%, transparent); }
+html.look .tools-head { padding: 12px 13px 4px; font-size: 13px; font-weight: 600; letter-spacing: 0; text-transform: none; }
+html.look .tools-head:first-child { padding-top: 6px; }
+html.look .tools-menu .tools-head ~ .tools-head { border-color: color-mix(in oklab, var(--text) 10%, transparent); }
+html.look .menu-tiles { gap: 6px; margin-bottom: 4px; }
+html.look .menu-tile { min-height: 62px; border-radius: 17px; background: var(--flat); font-size: 12px; font-weight: 550; }
+html.look .ctx-sep { margin: 5px 13px; background: color-mix(in oklab, var(--text) 10%, transparent); }
+
+/* A question: a card near the thumb, its answers side by side and as wide as it. */
+@media (max-width: 760px) {
+  html.look dialog.confirm:not(.player-sheet) { border: 0; border-radius: 30px; }
+  html.look dialog.sheet:not(.player-sheet, .confirm) { border-radius: 30px 30px 0 0; border: 0; }
+  html.look #confirm-dialog.sheet { width: calc(100vw - 20px); max-width: 460px; margin: auto auto max(10px, env(safe-area-inset-bottom)); }
+  html.look #confirm-dialog::before { content: none; }
+  html.look #confirm-dialog .sheet-head { padding-top: 22px; }
+  html.look #confirm-dialog .sheet-foot { border: 0; gap: 10px; padding: 10px 18px 18px; background: none; }
+  html.look #confirm-dialog .sheet-foot .spacer { display: none; }
+  html.look #confirm-dialog .sheet-foot .btn { flex: 1; min-height: 50px; border-radius: 25px; font-size: 16px; font-weight: 700; }
+}
+@media (prefers-reduced-transparency: reduce) { html.look :is(.toast, .tools-menu) { background: var(--surface-raised); -webkit-backdrop-filter: none; backdrop-filter: none; } }
+html.look-page.album-bg .topbar { background: none; }
+html.look-page.album-bg { --look-tint: var(--abg-page, var(--bg)); }
+html.look-page.album-bg .look-edge-bottom::after { --look-foot: var(--abg-page, var(--bg)); }
+html.look .track-row .play-btn svg { color: var(--text); }

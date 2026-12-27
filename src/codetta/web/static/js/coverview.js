@@ -17,13 +17,19 @@ function make() {
 }
 
 /** Show ``src`` (the full-size image) with an optional line under it, such as "3400 × 3000". */
-export function openCoverView(src, { caption = "", title = "", extra = null } = {}) {
+export function openCoverView(src, { caption = "", title = "", extra = null, preview = "" } = {}) {
   if (!src) return;
   if (!dialog) make();
-  const img = h("img", { class: "cover-view-img", src, alt: title ? `Cover: ${title}` : "Cover", decoding: "async" });
+  // ``preview``: the smaller copy the page already has, on screen until the original (often several MB) is here.
+  const img = h("img", { class: "cover-view-img", src: preview || src, alt: title ? `Cover: ${title}` : "Cover", decoding: "async" });
   const wait = h("span", { class: "spinner cover-view-wait", "aria-hidden": "true" });
   img.addEventListener("load", () => { wait.remove(); img.classList.add("loaded"); }, { once: true });
   img.addEventListener("error", () => { wait.remove(); img.replaceWith(h("p", { class: "cover-view-error" }, "This cover couldn't be loaded.")); }, { once: true });
+  if (preview) {
+    const full = new Image();
+    full.onload = () => { if (img.isConnected) img.src = src; };
+    full.src = src;
+  }
   dialog.replaceChildren(
     h("button", { class: "icon-btn cover-view-close", type: "button", "data-close": true, "aria-label": "Close" }, icon("close")),
     h("div", { class: "cover-view-stage" }, wait, img,

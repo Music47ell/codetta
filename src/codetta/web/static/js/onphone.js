@@ -29,7 +29,13 @@ export function forPhone(t) {
 const LOOKS = { [SAVED]: ["shelf", "Saved while you listened"], [KEPT]: ["shelfFull", "Downloaded"] };
 
 function draw(el) {
-  const look = LOOKS[here.get(el.dataset.phone)];
+  const state = here.get(el.dataset.phone), look = LOOKS[state];
+  if (state === COMING) { // on its way
+    if (el.dataset.shows === "coming" && el.firstChild) return;
+    el.hidden = false; el.dataset.shows = "coming"; el.title = "Downloading";
+    setKids(el, h("span", { class: "spinner", "aria-hidden": "true" }), h("span", { class: "visually-hidden" }, "Downloading"));
+    return;
+  }
   el.hidden = !look;
   if (!look) { setKids(el, null); return; }
   if (el.dataset.shows === look[0] && el.firstChild) return;
@@ -83,7 +89,8 @@ function keepSongs(list) {
   toast(songs.length === 1 ? "Downloading to this iPhone" : `Downloading ${plural(songs.length, "song")} to this iPhone`, "success");
 }
 
-/** An album page's own button: download it all, or (when it's all here) what the menu has to take it off. */
+/** An album page's own button: download it all; while it comes, a ✕ in a turning ring to stop it, over a line that
+ *  fills as its songs land; then a tick, and a tap takes it off. */
 export function downloadButton(list) {
   if (!canKeep || !list.length) return null;
   const btn = h("button", { class: "btn look-get", type: "button" });
@@ -91,11 +98,16 @@ export function downloadButton(list) {
     const can = list.filter((t) => phonePlays(t.path)), all = can.length && can.every((t) => here.get(t.path) === KEPT);
     const coming = can.some((t) => here.get(t.path) === COMING);
     const label = all ? "Remove download" : coming ? "Stop downloading" : "Download album";
+    const got = can.filter((t) => here.get(t.path) === KEPT).length;
+    btn.classList.toggle("coming", coming && !all);
+    btn.style.setProperty("--got", can.length ? String(got / can.length) : "0");
+    if (coming && !all) btn.title = tr("{n} of {all} downloaded", { n: got, all: can.length });
     if (btn.dataset.label === label) return;
-    btn.dataset.label = btn.title = label;
+    btn.dataset.label = label;
+    if (!coming || all) btn.title = label;
     btn.setAttribute("aria-label", tr(label));
     btn.onclick = () => (all ? bridge.remove(can.map((t) => t.path)) : coming ? bridge.remove(can.filter((t) => here.get(t.path) === COMING).map((t) => t.path)) : keepSongs(list));
-    setKids(btn, icon(all ? "shelfFull" : coming ? "close" : "download"));
+    setKids(btn, icon(all ? "downloaded" : coming ? "close" : "download"), h("i", { class: "get-ring", "aria-hidden": "true" }), h("i", { class: "get-line", "aria-hidden": "true" }));
   };
   paint();
   const follow = () => { if (btn.isConnected) paint(); else if (btn.dataset.seen) document.removeEventListener("codetta:on-phone", follow); btn.dataset.seen = "1"; };

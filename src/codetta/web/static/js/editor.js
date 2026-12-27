@@ -6,6 +6,7 @@ import { $, ask, coverRatio, h, icon, playOut, setKids } from "./dom.js";
 import { openCoverView } from "./coverview.js";
 import { api } from "./api.js";
 import {
+  TILE,
   baseName, channelsLabel, els, first, fmtDuration, fmtLabel, plural, relativeToFolder, state, toast,
 } from "./state.js";
 import {
@@ -1034,14 +1035,17 @@ function artEl(tracks) {
     title: "Click or drop an image",
     onclick: () => {
       const img = square.querySelector("img.loaded");
-      if (square.classList.contains("has-art") && img) openCoverView(img.src, { caption: meta.textContent });
+      if (square.classList.contains("has-art") && img) openCoverView(original || img.src, { caption: meta.textContent, preview: original ? img.src : "" });
       else pick();
     },
   });
   const meta = h("div", { class: "art-meta" });
   const actions = h("div", { class: "art-actions" });
   const btn = (label, onclick, cls = "") => h("button", { class: `btn small ${cls}`, type: "button", onclick }, label);
-  const showImage = (src, onLoaded) => {
+  // The page's small copy (it usually has it already); ``full`` is the picture in the file, for the full-size view.
+  let original = null;
+  const showImage = (src, full = null) => {
+    original = full;
     const img = h("img", { alt: "Cover", decoding: "async", draggable: "false" });
     img.addEventListener("load", () => {
       // The box takes the cover's own shape (3400 × 3000 stays a little wider than tall).
@@ -1049,7 +1053,6 @@ function artEl(tracks) {
       img.classList.add("loaded"); square.classList.add("has-art");
       square.setAttribute("aria-label", "Show the cover full size");
       square.title = "Show full size (drop an image to replace it)";
-      onLoaded?.(img);
     });
     img.src = src;
     square.classList.remove("cover-shaped", "cover-wide", "cover-tall");
@@ -1077,11 +1080,11 @@ function artEl(tracks) {
     actions.append(btn("Revert", revertArt));
   } else if (shared?.file) {
     // Not inside the song: the folder's cover.jpg, shown wherever the song is. Embedding it is below.
-    showImage(artUrlFor(tracks[0]));
+    showImage(artUrlFor(tracks[0], TILE), artUrlFor(tracks[0]));
     meta.textContent = `${shared.file.split("/").pop()} in the folder, not inside the ${single ? "song" : "songs"}`;
     actions.append(btn("Replace", pick));
   } else if (shared) {
-    showImage(artUrlFor(tracks[0]));
+    showImage(artUrlFor(tracks[0], TILE), artUrlFor(tracks[0]));
     meta.textContent = `${shared.width ?? "?"} × ${shared.height ?? "?"}${single ? "" : ` · same on all ${tracks.length}`}`;
     actions.append(btn("Replace", pick), btn(single ? "Remove" : "Remove from all", stageRemoveArt, "danger"));
   } else if (mixed) {

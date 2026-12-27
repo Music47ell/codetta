@@ -351,7 +351,7 @@ function drawShown() {
     ["learn", "Learn more", "Who made the song, below the player.", "credits story arrow"], ["heart", "Heart", "", "favourite"], ["shuffle", "Shuffle button", "", "shuffle"], ["from", "Album name", "The line that says which album it's from.", "from album"],
     ["autoplay", "Autoplay button", "Autoplay itself keeps its setting in Listening.", "infinity"], ["sleep", "Sleep timer", "While one is running, it stays in sight.", "moon"]];
   const albums = [["facts", "Year, songs and length", "The line under the artist.", "date runtime duration"], ["heart", "Heart", "Beside the album's name.", "favourite"],
-    ...appLook() ? [["shuffle", "Shuffle button", "", "shuffle"], ["download", "Download button", "", "download offline"], ["edit", "Edit tags button", "", "edit pencil"]]
+    ...appLook() ? [["shuffle", "Shuffle button", "", "shuffle"], ["download", "Download button", "", "download offline"], ["edit", "Edit tags button", "", "edit pencil"], ["library", "Show in Library button", "Under the songs. It's in the ⋯ menu too.", "library folder files"]]
       : [["edit", "Show in Library button", "", "library folder"]],
     ["numbers", "Track numbers", "", "number"], ["times", "Song lengths", "", "time duration"], ["bio", "About the album", "The text under the songs.", "bio about wikipedia"]];
   setKids($("#set-shown"),

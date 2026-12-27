@@ -19,6 +19,10 @@ All notable changes to Codetta. Versions follow [Semantic Versioning](https://se
 - **Glass in the iPhone app.** The player and the tab bar are one kind of glass, and the page blurs away under them and towards the clock. The top of Home is calmer: the inbox and the bell show there only when something is waiting. Swipe the small player down to put it away. Library, Search, Settings, your lists and the full player are made the same way: one bar, one big title, flat lists.
 - **More to choose in What you see.** The parts of an album's page each have a switch: its year and length, heart, buttons, track numbers, song lengths and text. So do the player's Shuffle button and album name, and in the iPhone app the big mix on Home. There an album's cover can also sit in the middle with round corners.
 - **An album's page in the iPhone app** has its tags under its year and badge, and its stars in the ⋯ menu.
+- **The Library in the iPhone app** is made like Home: an album's files under its cover, in its colour, artists and albums with their pictures, and one row of tools. **Show in Library** is under an album's songs in Home and in its ⋯ menu.
+- **Messages, menus and questions in the iPhone app** are the same rounded glass as the player.
+- **See a download come in.** An album's download button in the iPhone app has a line that fills as its songs arrive, then a tick.
+- **Covers open faster.** The tag editor shows a small copy instead of downloading the original, often several MB, and the full-size view shows that copy until the original is there. Codetta also keeps more small copies (600 MB, was 200).
 - **Fixed:** reloading the Artists page, or opening a link to it, said "Couldn't open this folder".
 
 - **Listen before you file it.** Every album in the Inbox has a play button on its cover. **Hold for a listen** keeps one there until you've made up your mind, and nothing you play from the Inbox counts in your stats. (#69)
