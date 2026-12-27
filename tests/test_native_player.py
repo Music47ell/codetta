@@ -39,6 +39,7 @@ FAKE = """(version) => {
     n.setNext = (q, after) => { calls.push(["setNext", q.length, after]); app.queue = [...app.queue.slice(0, after + 1), ...q]; };
     n.setLiked = (path, on) => calls.push(["setLiked", path, on]);
     n.setVolume = (k) => calls.push(["setVolume", k]);
+    n.setSleep = (at) => calls.push(["setSleep", at]);
     n.stop = () => calls.push(["stop"]);
     n.status = () => later(() => emit("status", window.__status || {}));
   }
@@ -197,6 +198,18 @@ def test_the_sleep_timer_stops_at_the_end_of_the_song(open_page):
     pg.wait_for_timeout(200)
     now = pg.evaluate(NOW)
     assert now["song"] == "Song 2" and now["paused"]
+
+
+def test_the_app_keeps_the_sleep_timer_too(open_page):
+    pg = open_page(2)
+    play(pg)
+    pg.evaluate("mod('player').then((m) => m.setSleepTimer(15))")
+    pg.wait_for_timeout(100)
+    left = calls(pg, "setSleep")[-1][1] - pg.evaluate("Date.now()")
+    assert 14 * 60_000 < left <= 15 * 60_000
+    pg.evaluate("mod('player').then((m) => m.setSleepTimer(0))")
+    pg.wait_for_timeout(100)
+    assert calls(pg, "setSleep")[-1] == ["setSleep", 0]
 
 
 def test_a_file_the_phone_cant_read_plays_in_the_page(open_page):

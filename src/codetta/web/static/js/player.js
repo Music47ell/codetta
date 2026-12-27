@@ -389,6 +389,7 @@ function watchStall() {
       return;
     }
     if (stall.path !== t.path) { stall.path = t.path; stall.tries = 0; }
+    if (onPhone() && window.codettaNative.version > 1) return; // the app gets a stuck song back by itself
     if (a.currentTime !== stall.at) { stall.at = a.currentTime; stall.moved = Date.now(); stall.tries = 0; return; }
     const limit = onPhone() ? STALL_PHONE_MS : a.currentTime < 0.5 ? STALL_START_MS : STALL_MID_MS;
     if (Date.now() - stall.moved < limit) return;
@@ -469,6 +470,9 @@ if (inIphoneApp) {
     favouritesChanged();
   });
 }
+
+/** The app keeps the sleep timer too: the page's own stands still while a locked phone puts it to sleep. */
+const phoneSleep = () => window.codettaNative?.setSleep?.(sleep.until);
 
 /** Autoplay asks for more when the queue is down to this many songs. The phone may put the page to sleep
  *  while it plays on, so there it asks early. */
@@ -650,6 +654,7 @@ export function setSleepTimer(minutes) {
   if (sleep.until) sleep.timer = setInterval(sleepTick, 1000);
   if (sleep.endOfSong) { clearTimeout(gap.timer); gap.armed = null; } // no hand-over to the next song
   phoneQueue();
+  phoneSleep();
   showSleep();
   if (minutes === "song") toast("Sleep timer: the music stops at the end of this song.");
   else if (sleep.until) toast(`Sleep timer: the music stops in ${minutes >= 60 ? "1 hour" : `${minutes} minutes`}.`);
@@ -1091,7 +1096,7 @@ function stopPlayer() {
   if (!player.audio) return;
   clearTimeout(gap.timer); gap.armed = null; player.resumeAt = 0;
   clearTimeout(trouble.timer); trouble.tries = 0; trouble.at = 0;
-  if (sleepOn()) { clearInterval(sleep.timer); restoreVolume(); sleep.until = 0; sleep.endOfSong = false; showSleep(); } // nothing left to stop
+  if (sleepOn()) { clearInterval(sleep.timer); restoreVolume(); sleep.until = 0; sleep.endOfSong = false; phoneSleep(); showSleep(); } // nothing left to stop
   for (const a of [player.audio, player.spare]) { a.pause(); delete a.dataset.path; a.removeAttribute("src"); a.load(); }
   player.path = null;
   player.track = null;
