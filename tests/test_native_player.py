@@ -527,6 +527,39 @@ def test_typing_in_the_search_leaves_an_album_as_it_is(open_page):
     assert "Quiet Harbour" not in pg.locator("#folders").inner_text()
 
 
+@pytest.mark.parametrize("size", [(1600, 900), (1440, 700), (1100, 760), (2560, 1300)])
+def test_a_long_title_never_lies_on_a_centered_cover(open_page, size):
+    pg = desk(open_page, *size)
+    names = ["Quiet", "Quiet Harbour", "Quiet Harbour of Lanterns", "The Quiet Harbour of Paper Lanterns, Volume Two: Songs for a Very Long Winter"]
+    pg.evaluate("async () => (await mod('shown')).setAlbumCover('center')")
+
+    def with_cover(route):  # the test's songs have none
+        r = route.fetch()
+        d = r.json()
+        d["album"]["cover"] = {"path": d["tracks"][0]["path"], "hash": ""}
+        route.fulfill(response=r, json=d)
+    pg.route(lambda u: "/api/yours" in u and "view=album&" in u, with_cover)
+    pg.locator('.yours-shelf a[href*="/album/"]').first.click()
+    pg.locator("html.look-center .yours-album-text h1").wait_for()
+    pg.wait_for_timeout(500)
+    for name in names:
+        pg.evaluate("""(name) => { const t = document.querySelector('.yours-album-text h1');
+          t.firstChild.data = name; t.className = name.length > 24 ? 'long' : ''; }""", name)
+        pg.wait_for_timeout(100)
+        if os.environ.get("CODETTA_SHOTS"):
+            pg.screenshot(path=f"{os.environ['CODETTA_SHOTS']}/center-{size[0]}-{len(name)}-{pg.context.browser.browser_type.name}.png")
+        side, top, cover, text = (pg.evaluate(BOX, q) for q in ("#side", ".topbar-actions", ".yours-album-cover", ".yours-album-text"))
+        wide, high = cover[2] - cover[0], cover[3] - cover[1]
+        assert cover[3] <= text[1], name
+        assert abs(wide - high) <= 1 and wide >= 150, (name, wide, high)
+        assert cover[0] > side[2] and cover[1] >= top[3]
+        assert abs((cover[0] + cover[2]) - (text[0] + text[2])) <= 2  # the title in the middle under it
+        if size[0] != 1100:  # beside the songs: all of it in the window
+            assert text[3] <= size[1]
+        else:
+            assert text[3] <= pg.evaluate(BOX, "#look-top")[1]
+
+
 def test_an_albums_songs_are_beside_its_cover_when_theres_room(open_page):
     pg = desk(open_page, 1600)
 

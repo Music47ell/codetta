@@ -7848,7 +7848,15 @@ html.look-lite :is(.look-tiles, .yours-album-cover) { animation: none !important
   html.look.desk.look-album.look-split:not(.look-center) .yours-album-cover :is(img, video) { -webkit-mask-image: linear-gradient(#000 46%, transparent 90%); mask-image: linear-gradient(#000 46%, transparent 90%); }
   html.look.desk.look-album.look-split .yours-album-text { right: 0; bottom: calc(var(--foot) + 8px); }
   html.look.desk.look-center .yours-album-head > .yours-album-cover.yours-album-cover { inset: auto; left: var(--pl); right: 0; top: 96px; width: min(46vh, calc(100% - var(--pl) - 20px)); height: auto; aspect-ratio: 1; margin: 0 auto; }
-  html.look.desk.look-center:not(.look-split) .folder-head { min-height: calc(46vh + 270px); }
+  /* The cover, then the words, one under the other: a long title takes its room from the cover instead of lying on it. */
+  html.look.desk.look-album.look-center:not(.look-beside) .folder-head { min-height: 0; }
+  html.look.desk.look-album.look-center:not(.look-beside) .yours-album-head { position: relative; inset: auto; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; gap: 26px; padding: 96px calc(var(--pr) + 20px) 22px var(--pl); }
+  html.look.desk.look-album.look-center:not(.look-beside) .yours-album-head > .yours-album-cover.yours-album-cover { position: relative; inset: auto; flex: none; margin: 0; }
+  html.look.desk.look-album.look-center:not(.look-beside) .yours-album-text { position: static; width: 100%; }
+  html.look.desk.look-album.look-center.look-split:not(.look-beside) .yours-album-head { height: 100%; padding: 96px 0 calc(var(--foot) + 8px) var(--pl); }
+  html.look.desk.look-album.look-center.look-split:not(.look-beside) .yours-album-head > .yours-album-cover.yours-album-cover { flex: 0 1 min(46vh, 34vw); width: auto; min-height: 0; max-width: 100%; }
+  html.look.desk.look-album.look-center.look-split:not(.look-beside) .yours-album-text { flex: none; margin-top: auto; }
+  html.look.desk.look-album.look-center.look-split:not(.look-beside) .yours-album-text h1:not(.long) { font-size: clamp(36px, min(5.8vw, 9.6vh), 92px); }
 
   /* …or small beside its title, with the songs under both, the way streaming apps do it */
   html.look.desk.look-album.look-center.look-beside .browser > * { max-width: none; } /* the songs start where the cover does, however wide the window */
