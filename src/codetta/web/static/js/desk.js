@@ -13,14 +13,12 @@ import { artUrlFor } from "./editor.js";
 import { animate } from "./motion.js";
 import { t as tr } from "./i18n.js";
 import { heardCard } from "./heard.js";
-import { deskLook } from "./appmode.js";
+import { deskLook, deskMode, onLayoutChange, snug } from "./appmode.js";
 
-const wide = window.matchMedia("(min-width: 1100px)");
 const PANEL_KEY = "codetta-desk-panel"; // "0": the right panel is closed (it's open unless you close it)
 
-/** Whether the desktop layout is showing. */
-export const deskMode = () => wide.matches;
-const panelWanted = () => { try { return localStorage.getItem(PANEL_KEY) !== "0"; } catch { return true; } };
+let called = false; // on a tablet the panel is over the page: only there once asked for
+const panelWanted = () => { if (snug()) return called; try { return localStorage.getItem(PANEL_KEY) !== "0"; } catch { return true; } };
 const ART_KEY = "codetta-side-art"; // "1": the playing song's cover shown big at the foot of the sidebar
 const artWanted = () => { try { return localStorage.getItem(ART_KEY) === "1"; } catch { return false; } };
 
@@ -147,6 +145,7 @@ let hosting = false;
 
 /** Open or close the right panel (the button in the player bar). */
 export function togglePanel(on = !panelWanted()) {
+  if (snug()) { called = on; syncPanel(); return; }
   try { localStorage.setItem(PANEL_KEY, on ? "1" : "0"); } catch { /* private mode */ }
   syncPanel();
 }
@@ -163,7 +162,7 @@ function apply() {
 
 export function setupDesk() {
   setupSideLists();
-  wide.addEventListener("change", apply);
+  onLayoutChange(apply);
   window.addEventListener("resize", syncSplit);
   document.addEventListener("codetta:navigated", () => { if (deskMode()) drawSide(); syncPanel(); });
   document.addEventListener("codetta:yours-changed", () => { if (deskMode()) loadLists(); });

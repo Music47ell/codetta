@@ -15,7 +15,6 @@ import { SEARCH, YOURS, fold, folderCache, hashFor, loadFolder, navigate, visibl
 import { isPhone, openToolsMenu, popMenu, renderFolderHead, renderFolders, renderTracks } from "./tools.js";
 import { artistPageHead } from "./artistpage.js";
 import { heardCard } from "./heard.js";
-import { deskMode } from "./desk.js";
 import { hiddenMark } from "./hidden.js";
 import { exportItem, folderItem, homePlaylists, listKnown } from "./sidemenu.js";
 import { addToPlaylist } from "./addsongs.js";
@@ -29,7 +28,7 @@ import { coverMenu, describePlaylist, playlistCover, playlistHead } from "./play
 import { sharedHead, sharedShelf } from "./sharing.js";
 import { statsHead, statsQuery } from "./stats.js";
 import { activityHead, activityQuery } from "./activitypage.js";
-import { deskLook, appMode, onLayoutChange } from "./appmode.js";
+import { deskLook, deskMode, appMode, onLayoutChange } from "./appmode.js";
 import { festiveHello } from "./festive.js";
 import { descriptionParts, genrePath, linkHelper } from "./genretext.js";
 import { scrubber } from "./scrubber.js";

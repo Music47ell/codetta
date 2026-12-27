@@ -273,7 +273,7 @@ More languages are welcome: see [Translating Codetta](translating.md).
 
 ## On a desktop
 
-On a wide screen (1100 pixels and up) Codetta is laid out like a music app, with the Library at its
+On a wide screen (1100 pixels and up, or 761 with the new design, where the sidebar shrinks to icons) Codetta is laid out like a music app, with the Library at its
 centre:
 
 - **A sidebar** on the left names every place: Home, Library, Albums, Songs, Genres,

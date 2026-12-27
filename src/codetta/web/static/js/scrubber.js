@@ -78,6 +78,7 @@ function apply() {
   if (auto) reveal(); else { clearTimeout(leaving); bar.el.classList.remove("az-away"); }
 }
 
+let jumps = 0;
 function jump(letter) {
   // A letter with nothing under it goes to the next one that has something (Z with nothing: the last one).
   const from = LETTERS.indexOf(letter);
@@ -86,12 +87,16 @@ function jump(letter) {
   if (!target) return;
   const row = els.folders.querySelector(`[data-path="${CSS.escape(target)}"]`);
   if (!row) return;
-  // Rows are only measured as they come into sight, a frame or two later: then it's put right.
-  const go = (again) => {
-    els.browser.scrollTop += row.getBoundingClientRect().top - listTop() - 12;
-    if (again) requestAnimationFrame(() => go(again - 1));
+  // Rows are only measured as they come into sight, a little later on a slow phone: until then it's put
+  // right again, unless another letter is chosen or the list is moved by hand.
+  const mine = ++jumps, until = performance.now() + 1500;
+  const go = () => {
+    if (mine !== jumps) return;
+    const off = row.getBoundingClientRect().top - listTop() - 12;
+    if (Math.abs(off) >= 1) els.browser.scrollTop += off;
+    if (performance.now() < until) requestAnimationFrame(go);
   };
-  go(3);
+  go();
 }
 
 function letterAt(y) {
@@ -107,6 +112,7 @@ function show(letter) {
 }
 
 function build() {
+  for (const ev of ["touchstart", "wheel"]) els.browser.addEventListener(ev, () => { jumps++; }, { passive: true });
   bar.bubble = h("div", { class: "az-bubble", "aria-hidden": "true", hidden: true });
   bar.el = h("nav", { class: "az-scrubber", "aria-label": "Jump to a letter", hidden: true },
     LETTERS.map((l) => h("button", { type: "button", dataset: { letter: l }, "aria-label": l === "#" ? "Numbers and symbols" : l,

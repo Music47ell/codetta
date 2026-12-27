@@ -4556,7 +4556,7 @@ button.sc-person { cursor: pointer; }
 .folders.yours-host:has(.yours-fav-artists) { margin-bottom: 4px; }
 
 /* ==== The desktop layout (desk.js) ===============================================================
-   From 1100px wide: a sidebar of named places with your mixes and playlists, the page in the middle,
+   From 1100px wide (761px with the new design): a sidebar of named places with your mixes and playlists, the page in the middle,
    the player docked along the bottom, and (while something plays) Up next and the lyrics on the
    right. The panel closes to give the Library its full width, and steps aside for the tag editor.
    Nothing here moves by itself. */
@@ -4565,7 +4565,7 @@ button.sc-person { cursor: pointer; }
 .np-time { order: 1; }
 .np-play, .np-next, .np-close { order: 2; }         /* …in the order it always had */
 
-@media (min-width: 1100px) {
+@media (min-width: 761px) {
   html.desk .app { display: grid; grid-template-columns: 236px minmax(0, 1fr) auto; grid-template-rows: auto minmax(0, 1fr); }
   html.desk.st-player .app { height: calc(100dvh - 76px); } /* the player bar has the strip below */
   html.desk .topbar { grid-column: 2; grid-row: 1; }
@@ -4689,7 +4689,7 @@ button.sc-person { cursor: pointer; }
   html.desk .selection-bar { bottom: 100px; }
   html.desk.st-selection .toasts { bottom: 164px; }
 }
-@media (min-width: 1100px) and (max-width: 1279px) { html.desk .rpanel:not([hidden]) { width: 280px; } html.desk .np-fmt { display: none; } }
+@media (min-width: 761px) and (max-width: 1279px) { html.desk .rpanel:not([hidden]) { width: 280px; } html.desk .np-fmt { display: none; } }
 
 /* ---- The listening layout (appmode.js): Codetta as a music app on a phone -------------------------
    Opened from the Home Screen, a phone gets a home that's about listening (a greeting, four big
@@ -7633,7 +7633,7 @@ html.look-lite :is(.look-tiles, .yours-album-cover) { animation: none !important
    float over it as the same glass, and the page scrolls behind them. js/desk.js draws the parts. */
 .look-hero-row { position: relative; z-index: 1; display: flex; gap: 10px; }
 #look-bar { display: flex; }
-@media (min-width: 1100px) {
+@media (min-width: 761px) {
   html.look.desk { --pl: 290px; --pr: 28px; --gap: 14px; --foot: 112px; --lg: color-mix(in oklab, var(--surface-raised) 66%, transparent); }
   html.look.desk.panel-open { --pr: 368px; }
   html.look.desk.st-editor { --pr: 494px; }
@@ -7804,14 +7804,14 @@ html.look-lite :is(.look-tiles, .yours-album-cover) { animation: none !important
   html.look.desk .now-playing:hover .np-seek::-webkit-slider-thumb, html.look.desk .np-seek:focus-visible::-webkit-slider-thumb { opacity: 1; }
   html.look.desk .np-seek::-moz-range-thumb { background: var(--text); }
 }
-@media (min-width: 1100px) and (hover: hover) {
+@media (min-width: 761px) and (hover: hover) {
   html.look.desk.look-album:not(.st-selection) .tracks:not(.selecting) .track-row:not(:hover, :focus-within, .selected) .check-cell { opacity: 0; }
 }
 /* A smaller window: the player's parts sit closer, and the sidebar is only its icons while you edit tags. */
-@media (min-width: 1100px) {
+@media (min-width: 761px) {
   html.look.desk .rpanel:not([hidden]) { background: color-mix(in oklab, var(--surface-raised) 82%, transparent); }
 }
-@media (min-width: 1100px) and (max-width: 1379px) {
+@media (min-width: 761px) and (max-width: 1379px) {
   html.look.desk .np-inner { gap: 10px; }
   html.look.desk .np-mid, html.look.desk .np-right { gap: 4px; }
   html.look.desk .np-inner { grid-template-columns: minmax(0, 1fr) auto auto; }
@@ -7825,9 +7825,9 @@ html.look-lite :is(.look-tiles, .yours-album-cover) { animation: none !important
   html.look.desk.st-editor .side-list { justify-content: center; padding: 5px 0; }
   html.look.desk.st-editor .topbar .crumbs { display: none; }
 }
-@media (min-width: 1100px) { html.look.desk.look-page .folder-head:has(> .look-files) > .folder-actions { flex-wrap: wrap; } }
+@media (min-width: 761px) { html.look.desk.look-page .folder-head:has(> .look-files) > .folder-actions { flex-wrap: wrap; } }
 /* Settings and the other windows: flat, in ink instead of teal, their parts under one line each */
-@media (min-width: 1100px) {
+@media (min-width: 761px) {
   html.look.desk.look-album .yours-album-text h1.mid { font-size: clamp(44px, 4.7vw, 76px); }
   html.look.desk :is(dialog.sheet:not(.player-sheet), dialog.settings) { --spot: var(--text); --accent: var(--text); --on-color: var(--bg); border: 0; border-radius: 28px; }
   html.look.desk #settings-dialog :is(.set-card, .set-section > [id$="-box"] > *) { border: 0; border-radius: 0; background: none; box-shadow: none; }
@@ -7859,3 +7859,44 @@ html.look .hello-page { --spot: var(--text); --accent: var(--text); --on-accent:
 html.look .hello-step h1 { font-weight: 800; letter-spacing: -0.04em; }
 html.look .hello-go { border-radius: 8px; }
 html.look .az-scrubber button:not(.empty) { color: var(--text); }
+/* Playlists on Home: its buttons are small pills beside the title, their words with room around them */
+html.look-parts .yours-pl-head { flex-wrap: nowrap; }
+html.look-parts .yours-pl-head h2 { min-width: 0; }
+html.look-parts .yours-pl-head .yours-pl-actions { flex: none; gap: 8px; }
+html.look-parts .yours-pl-head .yours-pl-actions .btn { flex: none; min-height: 34px; padding: 0 13px; border-radius: 17px; background: var(--flat); color: var(--text); font-weight: 600; white-space: nowrap; }
+
+/* ---- A tablet, or a smaller window ------------------------------------------------------------------------
+   The computer's pages, with the sidebar as icons. Up next and the tag editor float over the page. */
+@media (min-width: 761px) and (max-width: 1099px) {
+  html.look.desk, html.look.desk.panel-open, html.look.desk.st-editor { --pl: 112px; --pr: 24px; }
+  html.look.desk .side { width: 74px; padding: 16px 11px 10px; align-items: stretch; overflow: hidden auto; scrollbar-width: none; }
+  html.look.desk .side :is(.side-brand, .side-link span, .side-list-text, .side-head-row, .side-art) { display: none; }
+  html.look.desk .side-link { position: relative; justify-content: center; min-height: 46px; padding: 0; border-radius: 16px; }
+  html.look.desk .side-link svg { width: 22px; height: 22px; }
+  html.look.desk .side-count { position: absolute; top: 3px; right: 2px; margin: 0; padding: 0 5px; font-size: 10px; line-height: 16px; }
+  html.look.desk .side-list { justify-content: center; padding: 5px 0; }
+  html.look.desk .now-playing { left: 102px; right: 14px; }
+  html.look.desk .np-expand { display: none; }
+  html.look.desk .np-art { display: grid; }
+  html.look.desk .np-vol, html.look.desk .np-volico { display: none; }
+  html.look.desk .rpanel:not([hidden]), html.look.desk .editor { right: 14px; top: 14px; z-index: 40; background: color-mix(in oklab, var(--surface-raised) 94%, transparent); box-shadow: var(--lg-edge), 0 24px 70px -18px rgb(0 0 0 / 0.45); }
+  html.look.desk .rpanel:not([hidden]) { width: 340px; }
+  html.look.desk .editor { width: min(446px, calc(100vw - 116px)); }
+  html.look.desk .look-hero { min-height: 430px; }
+  html.look.desk .look-hero h1, html.look.desk.panel-open .look-hero h1 { max-width: 66%; font-size: clamp(66px, 9.6vw, 104px); }
+  html.look.desk .look-hero h1.mid { font-size: clamp(60px, 8.6vw, 92px); }
+  html.look.desk .look-hero h1.long { font-size: clamp(46px, 6.4vw, 70px); }
+  html.look.desk .look-tiles { top: -110px; grid-template-columns: repeat(3, 178px); gap: 11px; }
+  html.look.desk .look-tiles img { width: 178px; height: 178px; }
+  html.look.desk.look-parts .yours-quick, html.look.desk.panel-open.look-parts .yours-quick { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  html.look.desk.look-parts .yours-shelf { grid-auto-columns: 172px; }
+  html.look.desk .folders.look-people { grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); }
+  html.look.desk .look-people .folder { height: 214px; }
+}
+@media (min-width: 761px) and (max-width: 1099px) and (max-height: 520px) { /* a phone on its side */
+  html.look.desk { --foot: 96px; }
+  html.look.desk .side-link { min-height: 40px; }
+  html.look.desk .now-playing { height: 62px; }
+  html.look.desk .look-hero { min-height: 300px; padding-top: 70px; }
+  html.look.desk.look-album:not(.look-split) .folder-head { min-height: 300px; }
+}

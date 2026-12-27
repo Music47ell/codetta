@@ -5,6 +5,7 @@ import { scrubber } from "./scrubber.js";
 import { $, closeDialog, h, icon, openDialog, playOut, reducedMotion, replay, setKids } from "./dom.js";
 import { bestMatches, lyricMatches } from "./suggest.js";
 import { api } from "./api.js";
+import { deskMode } from "./appmode.js";
 import { els, first, plural, state, toast } from "./state.js";
 import { updateSpot } from "./theme.js";
 import { bang, filterPlaceholder, roll, selectButtons, showMbLoading, syncRoll } from "./search.js";
@@ -98,7 +99,6 @@ let navTarget = null; // the folder we're currently heading to
 // not with Reduce Motion, on a desktop, from the tab bar (a new start), or after the phone's own swipe
 // back, which has already moved it: then the page is just there, at once, exactly as the swipe showed it.
 let slide = null; // "forward" | "back" | "swiped" | null: how the next page arrives
-const wideScreen = window.matchMedia("(min-width: 1100px)");
 
 // The phone's swipe says so itself (hasUAVisualTransition, Safari 18 and Chrome); failing that, it shows as
 // a touch from the screen's edge that the system took over.
@@ -118,7 +118,7 @@ function showSliding(data, scroll, dir) {
     requestAnimationFrame(() => requestAnimationFrame(() => html.classList.remove("nav-cut")));
     return;
   }
-  if (!dir || !document.startViewTransition || reducedMotion() || wideScreen.matches) {
+  if (!dir || !document.startViewTransition || reducedMotion() || deskMode()) {
     showFolder(data, scroll);
     return;
   }

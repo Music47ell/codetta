@@ -7,6 +7,7 @@ const KEY = "codetta-layout"; // "auto" (follow how it was opened), "app" or "li
 const DESIGN = "codetta-design"; // "classic": the pages from before the redesign
 const phone = window.matchMedia("(max-width: 760px)");
 const wide = window.matchMedia("(min-width: 1100px)"); // js/desk.js: the sidebar and the player bar
+const medium = window.matchMedia("(min-width: 761px)"); // a tablet or a smaller window: the new design has them there too, the sidebar as icons
 const standalone = window.matchMedia("(display-mode: standalone)");
 
 /** Opened from the Home Screen (or installed), not in a browser tab. */
@@ -26,8 +27,12 @@ export function setDesign(choice) {
   applyLayout(true);
 }
 
-/** The new design on a computer: the same pages, with the sidebar and the player as floating glass. */
-export const deskLook = () => wide.matches && newDesign();
+/** The new design on a computer or a tablet: the same pages, with the sidebar and the player as floating glass. */
+export const deskLook = () => medium.matches && newDesign();
+/** Whether there's a sidebar and a player bar: from a computer's width, and from a tablet's with the new design. */
+export const deskMode = () => wide.matches || deskLook();
+/** A tablet or a smaller window: what opens on the right floats over the page there, and waits to be asked. */
+export const snug = () => !wide.matches && deskLook();
 
 const listener = () => document.documentElement.dataset.role === "listener"; // set as the app starts (account.js)
 
@@ -49,6 +54,7 @@ export function setLayout(choice) {
   applyLayout();
 }
 
-wide.addEventListener("change", () => applyLayout(newDesign()));
+wide.addEventListener("change", () => applyLayout(true));
+medium.addEventListener("change", () => applyLayout(newDesign()));
 for (const q of [phone, standalone]) q.addEventListener("change", () => applyLayout());
 applyLayout();

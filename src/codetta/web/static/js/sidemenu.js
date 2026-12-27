@@ -16,7 +16,7 @@ import { playAll, queueTracks } from "./player.js";
 import { openHealth, openOrganize } from "./library.js";
 import { openToolsMenu, refreshLibrary } from "./tools.js";
 import { closeContextMenu, openTrash, pickImport } from "./files.js";
-import { deskMode } from "./desk.js";
+import { deskMode } from "./appmode.js";
 import { openPlaylistImport } from "./playlistfiles.js";
 import { saveDownload } from "./backup.js";
 import { undoEntry } from "./activity.js";

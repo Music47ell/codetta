@@ -463,11 +463,49 @@ def test_classic_on_a_computer_is_the_old_pages(open_page):
     pg.locator(".look-hero h1").wait_for()
 
 
-def test_a_window_between_a_phone_and_a_computer_keeps_the_classic_pages(open_page):
+@pytest.mark.parametrize("size", [(768, 1024), (1024, 768), (844, 390)])
+def test_a_tablet_has_the_look_with_the_sidebar_as_icons(open_page, size):
+    pg = desk(open_page, *size)
+    side = pg.evaluate(BOX, "#side")
+    assert side[2] - side[0] == 74 and pg.locator("#side .side-link span").first.is_hidden()
+    assert pg.evaluate(BOX, ".look-hero h1")[0] > side[2]
+    assert pg.evaluate("document.documentElement.scrollWidth") == size[0]
+    pg.evaluate(f"location.hash = '#/{ALBUM.replace(' ', '%20')}'")
+    play(pg)
+    bar = pg.evaluate(BOX, ".now-playing")
+    assert bar[0] > side[2] and bar[2] <= size[0]
+    assert pg.locator("#rpanel").is_hidden()  # over the page here, so it waits to be asked
+    pg.locator(".np-panel-btn").click()
+    pg.locator("#rpanel").wait_for()
+    assert pg.evaluate(BOX, "#rpanel")[2] <= size[0]
+    pg.locator(".np-panel-btn").click()
+    pg.locator("#rpanel").wait_for(state="hidden")
+
+
+def test_turning_a_tablet_or_choosing_classic_changes_the_page_at_once(open_page):
     pg = desk(open_page)
+    has = "(c) => document.documentElement.classList.contains(c)"
     pg.set_viewport_size({"width": 900, "height": 800})
-    pg.locator(".look-hero").wait_for(state="detached")
-    assert not pg.evaluate("document.documentElement.classList.contains('look')")
+    pg.wait_for_function("document.querySelector('#side').offsetWidth === 74")
+    pg.evaluate("mod('appmode').then((m) => m.setDesign('classic'))")
+    pg.locator("#side").wait_for(state="hidden")
+    assert not pg.evaluate(has, "look") and not pg.evaluate(has, "desk")
+    pg.set_viewport_size({"width": 1300, "height": 800})  # Classic has its sidebar from a computer's width
+    pg.locator("#side").wait_for()
+    pg.evaluate("mod('appmode').then((m) => m.setDesign('new'))")
+    pg.locator(".look-hero h1").wait_for()
+    pg.set_viewport_size({"width": 390, "height": 844})
+    pg.locator("#side").wait_for(state="hidden")
+    assert pg.evaluate(has, "app-mode") and not pg.evaluate(has, "desk")
+
+
+def test_the_playlist_buttons_sit_beside_the_title(open_page):
+    pg = open_page(3, APP)
+    pg.locator("#tab-yours").click()
+    pg.locator(".yours-pl-head").wait_for()
+    title, first = pg.evaluate(BOX, ".yours-pl-head h2"), pg.evaluate(BOX, ".yours-pl-actions .btn")
+    assert first[0] >= title[2] and first[1] < title[3]
+    assert pg.evaluate("[...document.querySelectorAll('.yours-pl-actions .btn')].every((b) => parseFloat(getComputedStyle(b).paddingLeft) >= 10)")
 
 
 def test_music_started_in_downloads_shows_in_the_page(open_page):
@@ -502,7 +540,7 @@ def test_a_long_library_leaves_the_top_bar_alone(open_page):
     bar = pg.evaluate(BOX, ".topbar")
     assert pg.evaluate(BOX, ".az-scrubber")[1] >= bar[3]
     pg.locator('.az-scrubber button[data-letter="M"]').evaluate("(b) => b.click()")
-    pg.wait_for_timeout(500)
+    pg.wait_for_timeout(1700)  # rows above are measured a little later; it's put right again
     assert pg.evaluate(BOX, '[data-path="M1 Band"]')[1] >= bar[3]  # the letter's first is in sight
 
 
@@ -552,8 +590,7 @@ def test_every_part_of_the_apps_home_is_the_same_kind_of_row(open_page):
     assert pg.evaluate(edge) == "0"
     pg.evaluate("document.querySelector('#browser').scrollTop = 40")
     pg.locator("html.look-scrolled").wait_for()
-    pg.wait_for_timeout(400)
-    assert pg.evaluate(edge) == "1"
+    pg.wait_for_function(f"{edge} === '1'")
 
 
 def test_the_small_player_swipes_away_in_the_app(open_page):
