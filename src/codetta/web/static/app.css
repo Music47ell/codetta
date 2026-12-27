@@ -7478,6 +7478,12 @@ html.look .ps-app .ps-controls .ps-btn:is(.ps-shuffle, .ps-autoplay):is(.on, [ar
 /* An artist's picture runs up under the bar and the clock, blurred there so both stay readable. */
 html.look-page .artist-hero { margin-top: calc(-1 * (var(--look-top) + 6px)); }
 html.look-page:has(.artist-hero) .look-edge-top { opacity: 1; }
+/* At the very top the picture is the page: only a light tint behind the clock. The haze comes with the scrolling. */
+html.look-page:has(.artist-hero) .look-edge-top i, html.look-page:has(.artist-hero) .look-edge-top::after { transition: opacity 260ms ease; }
+html.look-page:has(.artist-hero):not(.look-scrolled) .look-edge-top i { opacity: 0; }
+html.look-page:has(.artist-hero):not(.look-scrolled) .look-edge-top::after { opacity: 0.4; }
+html.look-page:not(.desk):has(.artist-hero) #account-btn:not(.has-avatar) { margin-left: 6px; }
+html.look-page:not(.desk):has(.artist-hero):not(.look-scrolled) .topbar .icon-btn:is(#inbox-btn, #notif-btn, #account-btn:not(.has-avatar)) { color: var(--text); border-radius: 50%; background: var(--lg); -webkit-backdrop-filter: var(--lg-blur); backdrop-filter: var(--lg-blur); box-shadow: var(--lg-edge); }
 html.look-page:has(.artist-hero) .artist-hero-edit { top: calc(var(--look-top) + 10px); }
 html.look #folders-head h2 { font-size: 24px; line-height: 28px; font-weight: 800; letter-spacing: -0.03em; }
 @media (max-width: 760px) {

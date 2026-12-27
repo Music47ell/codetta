@@ -506,6 +506,19 @@ def test_a_long_library_leaves_the_top_bar_alone(open_page):
     assert pg.evaluate(BOX, '[data-path="M1 Band"]')[1] >= bar[3]  # the letter's first is in sight
 
 
+def test_an_artists_picture_is_clear_until_you_scroll(open_page):
+    pg = open_page(3, APP)
+    pg.evaluate("location.hash = '#yours/artists'")
+    pg.locator("#browser a[href*='/artist/']").first.click()
+    pg.locator(".artist-hero").wait_for()
+    haze = "() => ['i', null].map((s) => getComputedStyle(s ? document.querySelector('.look-edge-top i') : document.querySelector('.look-edge-top'), s ? null : '::after').opacity)"
+    pg.wait_for_timeout(500)
+    assert pg.evaluate(haze) == ["0", "0.4"]
+    pg.evaluate("document.querySelector('.artist-hero').style.marginBottom = '900px'; document.querySelector('#browser').scrollTop = 120")
+    pg.wait_for_timeout(700)
+    assert pg.evaluate(haze) == ["1", "0.86"]
+
+
 def test_the_players_line_is_the_pills_own_edge(open_page):
     pg = open_page(3, APP)
     play(pg)
