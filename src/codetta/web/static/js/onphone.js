@@ -8,6 +8,7 @@ import { h, icon, setKids } from "./dom.js";
 import { first, plural, toast } from "./state.js";
 import { artUrlFor } from "./editor.js";
 import { songHearted } from "./hearts.js";
+import { t as tr } from "./i18n.js";
 import { phonePlays } from "./nativeaudio.js";
 
 const bridge = window.codettaNative || null;
@@ -25,7 +26,7 @@ export function forPhone(t) {
     gain: db("replaygain_track_gain"), albumGain: db("replaygain_album_gain") };
 }
 
-const LOOKS = { [SAVED]: ["shelf", "Saved on this iPhone for now"], [KEPT]: ["shelfFull", "Kept on this iPhone"] };
+const LOOKS = { [SAVED]: ["shelf", "Saved while you listened"], [KEPT]: ["shelfFull", "Downloaded"] };
 
 function draw(el) {
   const look = LOOKS[here.get(el.dataset.phone)];
@@ -51,33 +52,55 @@ export function sourceIcon(path) {
   return h("span", { class: "ps-fmt-ico", title: look[1] }, icon(look[0]));
 }
 
-/** "Keep on this iPhone" for a menu; for songs already kept, taking them off. None in a browser. */
+/** "Download song" for a menu; for a song already downloaded, taking it off. None in a browser. */
 export function keepItem(t) {
   if (!canKeep || !phonePlays(t.path)) return null;
   const state = here.get(t.path);
   return state === KEPT || state === COMING
-    ? { icon: "shelfFull", label: state === KEPT ? "Remove from this iPhone" : "Stop downloading", run: () => bridge.remove([t.path]) }
-    : { icon: "shelf", label: "Keep on this iPhone", run: () => keepSongs([t]) };
+    ? { icon: "shelfFull", label: state === KEPT ? "Remove download" : "Stop downloading", run: () => bridge.remove([t.path]) }
+    : { icon: "download", label: "Download song", run: () => keepSongs([t]) };
 }
 
+const GET = { album: "Download album", playlist: "Download playlist", mix: "Download mix", songs: "Download songs" };
+
 /** The same for an album or a playlist (``run``: hands the function its songs; ``list``: its songs, when they're known). */
-export function keepItems(run, list = null, folder = null) {
+export function keepItems(run, list = null, { folder = null, kind = "album" } = {}) {
   if (!canKeep) return [];
   const states = list ? list.map((t) => here.get(t.path) || 0)
     : folder ? [...here].filter(([path]) => path.startsWith(`${folder}/`)).map(([, state]) => state) : [];
   const some = states.some((s) => s === KEPT || s === COMING);
   const all = list?.length && states.every((s, i) => s === KEPT || !phonePlays(list[i].path));
   return [
-    all ? null : { icon: "shelf", label: "Keep on this iPhone", run: run(keepSongs) },
-    some ? { icon: "shelfFull", label: "Remove from this iPhone", run: run((songs) => bridge.remove(songs.map((t) => t.path))) } : null,
+    all ? null : { icon: "download", label: GET[kind], run: run(keepSongs) },
+    some ? { icon: "shelfFull", label: "Remove download", run: run((songs) => bridge.remove(songs.map((t) => t.path))) } : null,
   ].filter(Boolean);
 }
 
 function keepSongs(list) {
   const songs = list.filter((t) => !t.error && phonePlays(t.path));
-  if (!songs.length) { toast("The iPhone can't play these files by itself, so they can't be kept on it.", "error"); return; }
+  if (!songs.length) { toast("The iPhone can't play these files by itself, so they can't be downloaded to it.", "error"); return; }
   bridge.keep(songs.map(forPhone));
   toast(songs.length === 1 ? "Downloading to this iPhone" : `Downloading ${plural(songs.length, "song")} to this iPhone`, "success");
+}
+
+/** An album page's own button: download it all, or (when it's all here) what the menu has to take it off. */
+export function downloadButton(list) {
+  if (!canKeep || !list.length) return null;
+  const btn = h("button", { class: "btn look-get", type: "button" });
+  const paint = () => {
+    const can = list.filter((t) => phonePlays(t.path)), all = can.length && can.every((t) => here.get(t.path) === KEPT);
+    const coming = can.some((t) => here.get(t.path) === COMING);
+    const label = all ? "Remove download" : coming ? "Stop downloading" : "Download album";
+    if (btn.dataset.label === label) return;
+    btn.dataset.label = btn.title = label;
+    btn.setAttribute("aria-label", tr(label));
+    btn.onclick = () => (all ? bridge.remove(can.map((t) => t.path)) : coming ? bridge.remove(can.filter((t) => here.get(t.path) === COMING).map((t) => t.path)) : keepSongs(list));
+    setKids(btn, icon(all ? "shelfFull" : coming ? "close" : "download"));
+  };
+  paint();
+  const follow = () => { if (btn.isConnected) paint(); else if (btn.dataset.seen) document.removeEventListener("codetta:on-phone", follow); btn.dataset.seen = "1"; };
+  document.addEventListener("codetta:on-phone", follow);
+  return btn;
 }
 
 // ---- Settings → Listening
@@ -97,6 +120,10 @@ if (canKeep) {
     for (const el of document.querySelectorAll(".phone-mark")) if (all || el.dataset.phone in songs) draw(el);
     document.dispatchEvent(new CustomEvent("codetta:on-phone")); // the player's own mark
   });
+  bridge.on("returned", () => document.dispatchEvent(new CustomEvent("codetta:phone-returned")));
   bridge.stored();
+  // The whole library, or what's on the phone: the app shows that one itself, so it's there with no connection too.
+  const toggle = document.querySelector("#lib-toggle");
+  if (toggle) { toggle.hidden = false; toggle.addEventListener("click", openPhoneSongs); setKids(toggle, h("span", {}, icon("cloud")), h("span", {}, icon("shelf"))); }
   bridge.setLevelling(levelling());
 }

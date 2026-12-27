@@ -7139,3 +7139,82 @@ body:has(#notif-panel:not([hidden])) :is(#toasts, .tools-menu) { z-index: 130; }
 .notif-item .notif-icon { position: relative; }
 .notif-item.unread .notif-text strong::after { content: none; }
 .notif-item.unread .notif-icon::after { content: ""; position: absolute; top: -1px; inset-inline-end: -1px; width: 9px; height: 9px; border-radius: 50%; background: var(--spot); box-shadow: 0 0 0 2px var(--surface-raised); }
+
+/* ---- The iPhone app's look (js/applook.js): Home opens on today's mix, an album on its cover ----------
+   Only inside the app. The top bar floats over the picture, clear until the title has scrolled under it. */
+html.look { --look-top: calc(max(10px, env(safe-area-inset-top)) + 53px); }
+html.look #tagfilter-btn { display: none; } /* it's in Library's own tools */
+.lib-toggle { flex: none; display: flex; padding: 3px; border: 0; border-radius: 10px; background: color-mix(in oklab, var(--text) 9%, transparent); color: var(--text); cursor: pointer; }
+.lib-toggle[hidden] { display: none; }
+.lib-toggle span { display: grid; place-items: center; width: 40px; height: 38px; border-radius: 7px; }
+.lib-toggle span:first-child { background: var(--surface-raised); box-shadow: 0 1px 3px rgb(0 0 0 / 0.18); }
+.lib-toggle svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+html.look .tabbar, html.look .now-playing { border-radius: 14px; }
+html.look .tabbar { left: 12px; right: 12px; width: auto; max-width: none; transform: none; }
+.look-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 14px; }
+html:is(.look-home, .look-album) .topbar:has(.bar-title.shown) { background: color-mix(in oklab, var(--abg-page, var(--bg)) 94%, transparent); }
+html.look .tabbar button { flex: 1; min-width: 0; border-radius: 9px; }
+html.look .yours-sec-head { border-bottom: 1.5px solid var(--text); padding-bottom: 8px; margin-bottom: 12px; }
+html.look .yours-sec-head h2 { font-size: 24px; line-height: 28px; font-weight: 800; letter-spacing: -0.03em; }
+html.look .yours-sec-sub { display: none; }
+html.look .yours-sec-head + .yours-rows { border-top: 0; margin-top: -12px; }
+html.look-home .topbar:not(:has(.bar-title.shown)) .brand-icon { background: #1b1e24; color: #fff; }
+html.look :is(.folder-cover, .yours-thumb, .yours-thumb img, .folder-cover img, .mix-cover, .mix-cover img, .yours-quick-btn) { border-radius: 3px; }
+html.look .folder-name, html.look .yours-row-name { font-weight: 700; letter-spacing: -0.01em; }
+
+html:is(.look-home, .look-album) .topbar { position: absolute; top: 0; left: 0; right: 0; flex-wrap: nowrap; }
+html:is(.look-home, .look-album) .topbar:not(:has(.bar-title.shown)):not(:has(.search-wrap:is(.active, .shown))) { background: none; border-color: transparent; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+html:is(.look-home, .look-album) .topbar:has(.search-wrap:is(.active, .shown)) { flex-wrap: wrap; }
+html:is(.look-home, .look-album) .status-strip { background: none; }
+html:is(.look-home, .look-album) .browser { padding-top: 0; }
+html:is(.look-home, .look-album) .folder-head { margin: 0; }
+
+.look-hero { position: relative; flex: 1 1 100%; box-sizing: border-box; min-height: calc(max(10px, env(safe-area-inset-top)) + 440px); margin: 0 -16px 26px; padding: var(--look-top) 20px 20px;
+  display: flex; flex-direction: column; align-items: flex-start; overflow: hidden; background: var(--hero); color: #1b1e24; }
+.look-hero[data-ink="light"] { color: #fff; }
+.look-hero h1 { position: relative; z-index: 1; margin: 14px 0 0 -2px; font-size: clamp(56px, 20vw, 82px); line-height: 0.9; font-weight: 800; letter-spacing: -0.055em; overflow-wrap: anywhere; }
+.look-hero h1.long { font-size: clamp(40px, 13.5vw, 56px); line-height: 0.96; }
+.look-hero h1 a { color: inherit; text-decoration: none; }
+.look-hero h1 span { display: block; font-weight: 400; }
+.folder-head .look-hero p { position: relative; color: inherit; z-index: 1; width: 40%; margin: auto 0 14px; padding-top: 20px; font-size: 15px; line-height: 20px; font-weight: 500; }
+.look-tiles { position: absolute; right: -84px; bottom: -44px; display: grid; grid-template-columns: 150px 150px; gap: 8px; transform: rotate(-12deg); }
+.look-tiles img { width: 150px; height: 150px; object-fit: cover; border-radius: 3px; box-shadow: 0 8px 18px rgb(0 0 0 / 0.26); }
+.look-play { position: relative; z-index: 1; display: flex; align-items: center; gap: 8px; height: 48px; padding: 0 22px 0 17px; border: 0; border-radius: 6px; background: #1b1e24; color: #f7f8f8; font: inherit; font-weight: 700; cursor: pointer; }
+.look-hero[data-ink="light"] .look-play { background: #fff; color: #1b1e24; }
+.look-play svg { width: 16px; height: 16px; fill: currentColor; }
+html.look-home .topbar:not(:has(.bar-title.shown)) { color: #1b1e24; }
+html.look-home:has(.look-hero[data-ink="light"]) .topbar:not(:has(.bar-title.shown)) { color: #fff; }
+html.look-home .topbar:not(:has(.bar-title.shown)) .icon-btn { color: inherit; background: none; }
+html.look-home .topbar:not(:has(.bar-title.shown)) .lib-toggle { color: inherit; background: rgb(0 0 0 / 0.13); }
+html.look-home .topbar:not(:has(.bar-title.shown)) .lib-toggle span:first-child { background: rgb(255 255 255 / 0.92); color: #1b1e24; }
+.look-mix { display: flex; align-items: center; border-bottom: 1px solid var(--border); }
+.look-mix .yours-row { flex: 1; min-width: 0; border-bottom: 0; }
+.look-mix .icon-btn { flex: none; width: 44px; height: 44px; }
+.look-mix .icon-btn svg { width: 17px; height: 17px; fill: currentColor; stroke: none; }
+.look-mixes .yours-row-meta { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+html.look-album .yours-album-head { display: block; text-align: start; margin: 0 0 16px; }
+html.look-album .yours-album-head > .yours-album-cover, html.look-album .yours-album-head > .yours-album-cover.cover-shape { display: block; width: calc(100% + 32px); height: auto; aspect-ratio: 1; margin: 0 -16px; border-radius: 0; box-shadow: none; background: none; pointer-events: none;
+  -webkit-mask-image: linear-gradient(#000 48%, transparent 98%); mask-image: linear-gradient(#000 48%, transparent 98%); }
+html.look-album .yours-album-head > .yours-album-cover :is(img, video) { width: 100%; height: 100%; object-fit: cover; border-radius: 0; }
+html.look-album .yours-album-text { position: relative; margin-top: -76px; padding: 0 4px; }
+html.look-album .yours-album-text h1 { font-size: clamp(34px, 11.4vw, 48px); line-height: 1; font-weight: 800; letter-spacing: -0.045em; text-wrap: balance; }
+html.look-album .yours-album-artist { margin-top: 8px; font-size: 18px; }
+html.look-album .yours-album-meta { justify-content: flex-start; font-size: 14px; }
+html.look-album .yours-album-actions { display: flex; gap: 10px; margin-top: 18px; }
+html.look-album .yours-album-actions > .folder-actions { display: contents; }
+html.look-album .yours-album-actions :is(.btn, .icon-btn) { flex: none; width: 50px; height: 50px; min-height: 50px; padding: 0; border: 0; border-radius: 6px; box-shadow: none; background: rgb(255 255 255 / 0.17); color: #fff; }
+html.look-album .yours-album-actions .btn.look-main { flex: 1; width: auto; background: #fff; color: var(--abg-page, #1b1e24); font-size: 17px; font-weight: 700; }
+html.look-album .yours-album-actions svg { width: 20px; height: 20px; }
+html.look-album .yours-album-actions .folder-actions > :not(.tool-more) { display: none; }
+html.look-album .tracks { border-top: 1.5px solid var(--text); }
+html.look-album .topbar .brand, html.look-album .topbar .topbar-actions > .icon-btn.icon-btn { display: none !important; }
+html.look-album .topbar .crumbs { order: -1; flex: none; width: 44px; margin: 0; overflow: hidden; }
+html.look-album .topbar .crumbs > :not(.crumb-back) { display: none; }
+html.look-album .topbar .crumbs a.crumb-back { position: relative; display: block; max-width: none; min-height: 0; place-items: center; width: 44px; height: 44px; padding: 0; border-radius: 50%; background: rgb(12 14 20 / 0.5); color: #fff; font-size: 0; line-height: 0; gap: 0; min-width: 0; }
+html.look-album .topbar .crumbs a.crumb-back::before { position: absolute; left: 19px; top: 17px; width: 9px; height: 9px; border-width: 0 0 2.2px 2.2px; }
+html.look-album .lib-toggle { background: rgb(12 14 20 / 0.5); color: #fff; }
+html.look-album .lib-toggle span:first-child { background: rgb(255 255 255 / 0.92); color: #1b1e24; box-shadow: none; }
+.look-foot { display: grid; gap: 14px; margin-top: 20px; }
+.look-foot .rate { justify-content: flex-start; }
+html:not(.look-album) .look-foot { display: none; }

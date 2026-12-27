@@ -3,7 +3,8 @@
 // see (kept by the server in listening.sqlite3); nothing here changes your files.
 // Part of Codetta's page; app.js is the entry point (see the note at its top).
 
-import { keepItems, phoneMark } from "./onphone.js";
+import { downloadButton, keepItems, phoneMark } from "./onphone.js";
+import { appLook, heroMix, homeHero, moreMixes } from "./applook.js";
 import { $, ask, dragScroll, drawInBatches, fitCover, h, icon, lookingFor, ownShape, setKids } from "./dom.js";
 import { openCoverView } from "./coverview.js";
 import { animate, animateLater } from "./motion.js";
@@ -19,7 +20,7 @@ import { exportItem, folderItem, homePlaylists, listKnown } from "./sidemenu.js"
 import { addToPlaylist } from "./addsongs.js";
 import { playAll, queueTracks, togglePlay } from "./player.js";
 import { currentLanguage, t as tr } from "./i18n.js";
-import { homeOrder, shows } from "./shown.js";
+import { homeOrder, shows, usualOrder } from "./shown.js";
 import { heartButton, markSongs, seedSongs } from "./hearts.js";
 import { albumBio, albumCredits, artistAvatar, artistButton, artistName, bioTop } from "./artists.js";
 import { selectedSongItems, setupPlaylistSongs } from "./playlistsongs.js";
@@ -218,6 +219,28 @@ function albumPageCover(a) {
   return btn;
 }
 
+/** The same in the iPhone app: the cover from edge to edge, fading into its colour, and one row of buttons. */
+function coverHead(f) {
+  const a = f.yours.album, facts = a.facts || {}, list = f.tracks;
+  const round = (ico, label, attrs) => h(attrs.href ? "a" : "button", { class: "btn", type: attrs.href ? null : "button", "aria-label": label, title: label, ...attrs }, icon(ico));
+  return h("div", { class: "yours-album-head" },
+    albumPageCover(a),
+    h("div", { class: "yours-album-text" },
+      h("h1", { dir: "auto", translate: "no" }, a.name, a.folder != null ? heartButton("album", a.folder, a.name, { cls: "in-title" }) : null),
+      h("p", { class: "yours-album-artist", dir: "auto", translate: "no" },
+        a.artist ? artistButton(a.artist, albumCredits(a.artist, list), { pictures: false, faces: [], plain: true }) : ""),
+      h("p", { class: "yours-album-meta" }, [(facts.date && longDate(facts.date)) || a.year, plural(a.songs, "song"), a.duration ? fmtMinutes(Math.round(a.duration / 60)) : ""].filter(Boolean).join("\u00a0· "),
+        qualityBadge(a.quality, { album: true })),
+      h("div", { class: "yours-album-actions" },
+        h("button", { class: "btn look-main", type: "button", disabled: !list.length, onclick: () => playAll(list) }, icon("play"), "Play"),
+        round("shuffle", "Shuffle", { disabled: list.length < 2, onclick: () => playAll(list, true) }),
+        downloadButton(list),
+        a.folder != null ? round("pencil", "Edit tags", { href: hashFor(a.folder) }) : null)));
+}
+
+/** An album's tags, stars and bio: under its songs in the app. */
+export const albumExtras = (f) => { const a = f.yours.album; return [shows("ratings") ? albumStars(a, f.yours.rating, f.yours.household) : null, albumTags(a), a.folder != null ? albumBio(a.folder) : null]; };
+
 function albumHead(f) {
   const a = f.yours.album;
   const phone = isPhone();
@@ -226,6 +249,7 @@ function albumHead(f) {
   const labels = (facts.labels || []).filter((name) => !/^\[.*\]$/.test(name.trim())); // "[no label]" is MusicBrainz saying there's none
   const from = labels.length ? h(phone ? "p" : "span", { class: "yours-album-label" }, labels.map((name, i) => [i ? ", " : "", h("a", { href: hashFor(SEARCH + `label:"${name}"`),
     translate: "no", dir: "auto", title: tr("Everything in your library from this label") }, name)])) : null;
+  if (appLook() && a.cover) return coverHead(f);
   const rating = shows("ratings") ? albumStars(a, f.yours.rating, f.yours.household) : null;
   return h("div", { class: "yours-album-head" },
     albumPageCover(a),
@@ -542,6 +566,7 @@ export function yoursHead(f) {
   if (y.view === "activity") return activityHead();
   if (y.view === "stats") return statsHead(f);
   if (y.view === "album") return albumHead(f);
+  if (!y.view && appLook() && heroMix(y)) return homeHero(heroMix(y));
   if (!y.view && appMode()) {
     // The listening layout's home: a greeting, with Stats a tap away.
     const hour = new Date().getHours();
@@ -1149,12 +1174,13 @@ function playedSection(y) {
       h("h2", {}, "Recently played"),
       h("span", { class: "spacer" }),
       h("a", { class: "yours-all", href: hashFor(yoursKey("recent")) }, "See all"),
-      kind === "albums" ? viewToggle("played") : null), // played songs are a list already
+      kind === "albums" && !appLook() ? viewToggle("played") : null), // played songs are a list already
     albums.length && songs.length ? h("div", { class: "order-toggle", role: "group", "aria-label": "Show albums or songs" },
       [["albums", "Albums"], ["songs", "Songs"]].map(([v, label]) => h("button", {
         type: "button", "aria-pressed": String(kind === v), onclick: () => { if (kind !== v) pick(v); } }, label))) : null,
     // Albums are a shelf of covers. Songs are a short strip: three to a column, swiped sideways.
-    kind === "albums" ? shelfOf("played", albums, albumCard, albumRow, { rows: 6 })
+    kind === "albums" && appLook() ? h("div", { class: "look-grid" }, albums.slice(0, 6).map(albumCard))
+      : kind === "albums" ? shelfOf("played", albums, albumCard, albumRow, { rows: 6 })
       : h("div", { class: "yours-strip" }, songs.map((t) => songRow(t, songs))));
 }
 
@@ -1204,6 +1230,8 @@ export function renderYoursLibrary(f) {
 
 document.addEventListener("codetta:shown-changed", () => { if (state.path === YOURS && state.folder?.yours) renderFolders(); });
 
+const lead = (id) => { const i = ["mixes", "played"].indexOf(id); return i < 0 ? 9 : i; };
+
 /** The overview: three lists, your albums and songs, then every playlist with the cover of its first song. */
 export function renderYoursBody(f) {
   const y = f.yours;
@@ -1220,6 +1248,7 @@ export function renderYoursBody(f) {
       h("span", { class: "yours-quick-text" }, h("span", { class: "yours-quick-name" }, label), h("span", { class: "yours-quick-sub" }, sub)));
   };
   const many = (n) => (n ? n.toLocaleString() : "Nothing yet");
+  const hero = appLook() ? heroMix(y) : null;
   const parts = {
     quick: () => (appMode() ? h("div", { class: "yours-quick" },
       quick("albums", "Albums", "disc", many(y.albums)), quick("songs", "Songs", "note", many(y.songs)),
@@ -1234,7 +1263,7 @@ export function renderYoursBody(f) {
         : tile("recent", "Recently played", "undo", y.played ? "What you heard last" : "Nothing yet"),
       tile("stats", "Stats", "chart", "Your listening in numbers"))),
     played: () => playedSection(y),
-    mixes: () => mixShelf((y.mixes || []).filter((m) => m.family !== "smart"), y.make_mix),
+    mixes: () => (hero ? moreMixes((y.mixes || []).filter((m) => m.family !== "smart" && m !== hero), (m) => mixCover(m.id, m.cover, 120), y.make_mix ? makeMixRow() : null) : mixShelf((y.mixes || []).filter((m) => m.family !== "smart"), y.make_mix)),
     smart: () => smartShelf((y.mixes || []).filter((m) => m.family === "smart")),
     albums: () => section("albums", "Albums", y.albums || 0, y.recent_albums || [], y.updated_albums || y.recent_albums || [], NO_ALBUMS),
     songs: () => section("songs", "Songs", y.songs || 0, y.recent_songs || [], y.updated_songs || y.recent_songs || [], NO_SONGS),
@@ -1248,14 +1277,18 @@ export function renderYoursBody(f) {
   };
   const arrange = () => import("./settings.js").then((m) => m.openSettings("shown", "set-shown-home"));
   // Your parts, in your order (Settings → What you see, or a right-click or hold on a part's title).
-  const drawn = homeOrder().filter((id) => shows(`home:${id}`)).map((id) => {
+  // The app's Home opens on a mix: the others come next, unless you've put the parts in an order of your own.
+  const order = homeOrder();
+  if (hero && usualOrder()) order.sort((a, b) => lead(a) - lead(b));
+  const drawn = order.filter((id) => shows(`home:${id}`)).map((id) => {
     const el = parts[id]();
     if (el) el.dataset.part = id;
     return el;
   });
   setKids(els.folders,
-    deskMode() ? null : heardCard("home"), // right under the greeting, until it's closed (a desktop has it in the sidebar)
+    deskMode() || hero ? null : heardCard("home"), // right under the greeting, until it's closed (a desktop has it in the sidebar)
     drawn,
+    hero ? heardCard("home") : null,
     h("div", { class: "home-arrange" }, drawn.some(Boolean) ? null : h("p", { class: "hint" }, "Every part of Home is hidden."),
       h("button", { class: "home-arrange-btn", type: "button", onclick: arrange }, icon("eye"), h("span", {}, "Arrange Home"))));
 }
@@ -1392,7 +1425,7 @@ export function playlistTools(f, tagTools) {
     ...n ? [
       { icon: "next", label: "Play next", run: () => queueTracks(f.tracks, true) },
       { icon: "queue", label: "Add to queue", run: () => queueTracks(f.tracks) },
-      ...keepItems((fn) => () => fn(f.tracks), f.tracks), "-"] : [],
+      ...keepItems((fn) => () => fn(f.tracks), f.tracks, { kind: "playlist" }), "-"] : [],
     n > 1 ? { icon: "rows", label: "Sort songs", items: SONG_SORTS.map(([id, label, ico]) => ({ icon: ico, label, run: () => sortSongs(f, id) })) } : null,
     n > 1 && !filtered ? { icon: "grip", label: "Reorder", run: () => setReorder(true), title: "Drag songs into a new order" } : null,
     "-",

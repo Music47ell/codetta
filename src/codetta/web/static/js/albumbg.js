@@ -6,6 +6,7 @@
 // Part of Codetta's page; app.js is the entry point (see the note at its top).
 
 import { reducedMotion } from "./dom.js";
+import { appLook } from "./applook.js";
 import { applyTheme, contrast, getTheme, refitSpot } from "./theme.js";
 
 const KEY = "codetta-album-bg";
@@ -36,9 +37,11 @@ export function setPlayerBg(choice) {
 }
 
 /** A cover's colours (up to four) and whether white text reads on them; null when it can't be read. */
-export async function coverPalette(url) {
+/** ``foot``: only the lower part of the cover, for a page the cover fades into. */
+export async function coverPalette(address, { foot = false } = {}) {
+  const url = foot ? `${address}#foot` : address;
   if (!cache.has(url)) {
-    const p = await palette(url);
+    const p = await palette(address, foot);
     if (cache.size > 200) cache.delete(cache.keys().next().value);
     cache.set(url, p);
   }
@@ -61,7 +64,7 @@ const css = (c) => `rgb(${c.map(Math.round).join(" ")})`;
  *  Shades of one colour count together (a photo's orange is many slightly different pixels, its
  *  shadows one black), black or white leads only when the cover really is mostly that, and a grey
  *  cover (black and white, a cream sleeve) is tinted with its one strong colour when it has one. */
-async function palette(url) {
+async function palette(url, foot = false) {
   const img = new Image();
   img.src = url;
   try { await img.decode(); } catch { return null; } // drawn before it's decoded, an iPhone reads empty (black) pixels
@@ -69,7 +72,8 @@ async function palette(url) {
     const n = 32, c = document.createElement("canvas");
     c.width = c.height = n;
     const ctx = c.getContext("2d", { willReadFrequently: true });
-    ctx.drawImage(img, 0, 0, n, n);
+    const top = foot ? Math.floor(img.naturalHeight * 0.62) : 0;
+    ctx.drawImage(img, 0, top, img.naturalWidth, img.naturalHeight - top, 0, 0, n, n);
     const px = ctx.getImageData(0, 0, n, n).data;
     const buckets = new Map();
     let seen = 0;
@@ -166,11 +170,13 @@ function ensureLayer() {
 
 /** Colour the page for this album's cover (an /api/art address), or take the colour away (null). */
 export async function albumBackdrop(cover) {
-  const choice = albumBgChoice();
+  const picked = albumBgChoice(), deepened = appLook(); // the app always takes the cover's colour, dark enough for white text
+  const choice = deepened && picked === "off" ? "solid" : picked;
   if (!cover || choice === "off") { clear(); return; }
   if (cover === shown) return;
   shown = cover;
-  const p = await coverPalette(cover);
+  let p = await coverPalette(cover, { foot: deepened });
+  if (p && deepened) p = { ...p, dark: true };
   if (shown !== cover) return; // moved on while the cover was read
   if (!p) { clear(); return; }
   const root = document.documentElement;

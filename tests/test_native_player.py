@@ -301,16 +301,16 @@ def test_songs_on_the_phone_are_marked_and_kept(open_page):
     play(pg)
     assert pg.evaluate(icon).startswith("Streaming")
     play(pg, 2)
-    assert pg.evaluate(icon) == "Kept on this iPhone"
+    assert pg.evaluate(icon) == "Downloaded"
     # From a song's own menu, and off again.
     pg.locator(".track-row:not(.head)").nth(4).click(button="right")
-    pg.get_by_role("menuitem", name="Keep on this iPhone").click()
+    pg.get_by_role("menuitem", name="Download song").click()
     pg.wait_for_timeout(500)
     assert shown()[4] == "shelfFull"
     kept = calls(pg, "keep")[0]
     assert kept[1] == 1 and kept[2]["title"] == "Song 5" and kept[2]["number"] == 5 and kept[2]["album"] == "Quiet Harbour"
     pg.locator(".track-row:not(.head)").nth(4).click(button="right")
-    pg.get_by_role("menuitem", name="Remove from this iPhone").click()
+    pg.get_by_role("menuitem", name="Remove download").click()
     pg.wait_for_timeout(150)
     assert shown()[4] == ""
 
@@ -321,4 +321,57 @@ def test_an_older_app_and_a_browser_offer_nothing_to_keep(open_page):
         assert pg.locator(".phone-mark").count() == 0
         pg.locator(".track-row:not(.head)").nth(4).click(button="right")
         pg.get_by_role("menuitem", name="Play next").wait_for()
-        assert pg.get_by_role("menuitem", name="Keep on this iPhone").count() == 0
+        assert pg.get_by_role("menuitem", name="Download song").count() == 0
+
+
+APP = "Object.defineProperty(Navigator.prototype, 'standalone', { get: () => true, configurable: true });"
+
+
+def test_the_app_opens_home_on_a_mix_and_has_the_switch(open_page):
+    pg = open_page(3, APP)
+    pg.locator("#tab-yours").click()
+    pg.locator(".look-hero h1").wait_for()
+    assert pg.evaluate("document.documentElement.classList.contains('look-home')")
+    edge = pg.evaluate("(() => { const r = document.querySelector('.look-hero').getBoundingClientRect(); return [r.left, r.top, r.right]; })()")
+    assert edge == [0, 0, 390]
+    pg.locator(".look-play").click()
+    pg.wait_for_timeout(500)
+    assert calls(pg, "setQueue")
+    pg.locator("#lib-toggle").click()
+    assert calls(pg, "openPhone")
+    # The switch is in the corner, and nothing in the bar runs into anything else.
+    boxes = pg.evaluate("[...document.querySelectorAll('.topbar .brand-icon, .topbar .icon-btn, #lib-toggle')].filter((e) => e.offsetWidth).map((e) => e.getBoundingClientRect()).map((r) => [r.left, r.right])")
+    assert all(a[1] <= b[0] for a, b in zip(boxes, boxes[1:])) and boxes[-1][1] == 374
+
+
+def test_a_browser_and_the_home_screen_keep_their_pages(open_page):
+    pg = open_page(0, APP)
+    pg.locator("#tab-yours").click()
+    pg.locator(".yours-hello h1").wait_for()
+    assert pg.locator(".look-hero").count() == 0 and not pg.locator("#lib-toggle").is_visible()
+    assert not pg.evaluate("document.documentElement.classList.contains('look')")
+
+
+def test_music_started_in_downloads_shows_in_the_page(open_page):
+    pg = open_page(3)
+    play(pg)
+    status = {"path": f"{ALBUM}/05 Song 5.flac", "index": 1, "position": 30, "duration": 200, "playing": True,
+              "paths": [f"{ALBUM}/09 Song 9.flac", f"{ALBUM}/05 Song 5.flac"],
+              "tracks": [{"path": f"{ALBUM}/{n:02d} Song {n}.flac", "title": f"Song {n}", "artist": "Northern Lights", "album": "Quiet Harbour", "duration": 200} for n in (9, 5)]}
+    pg.evaluate("(s) => { window.__status = s; app.queue = s.tracks; app.i = 1; app.emit('returned', {}); }", status)
+    pg.wait_for_timeout(400)
+    now = pg.evaluate(NOW)
+    assert (now["song"], now["pos"], now["paused"], now["at"]) == ("Song 5", 1, False, 30)
+    assert calls(pg, "adopted") and len(calls(pg, "setQueue")) == 1  # it wasn't started again
+
+
+def test_the_bar_forgets_the_page_you_came_from(open_page):
+    pg = open_page(3, APP)
+    pg.locator("#tab-yours").click()
+    pg.locator(".look-hero").wait_for()
+    pg.evaluate("document.querySelector('#browser').scrollTop = 600")
+    pg.locator("#bar-title.shown").wait_for()
+    pg.evaluate("document.querySelector('a[data-album]').click()")
+    pg.locator(".yours-album-head h1").wait_for()
+    pg.wait_for_timeout(1200)
+    assert not pg.evaluate("document.querySelector('#bar-title').classList.contains('shown')")

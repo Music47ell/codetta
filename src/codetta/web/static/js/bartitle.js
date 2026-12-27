@@ -14,7 +14,7 @@ let title = null; // the page's big title being watched
 
 /** The title's words, without what sits inside it (a heart button). The greeting on Home is just "Home". */
 function nameOf(h1) {
-  if (h1.closest(".yours-hello")) return { text: "Home", dir: null, translate: null };
+  if (h1.closest(".yours-hello, .look-hero")) return { text: "Home", dir: null, translate: null };
   const copy = h1.cloneNode(true);
   for (const extra of copy.querySelectorAll("button, svg, .visually-hidden")) extra.remove();
   return { text: copy.textContent.trim(), dir: h1.getAttribute("dir"), translate: h1.getAttribute("translate") };
@@ -30,7 +30,7 @@ export function setupBarTitle() {
   if (!btn || !("IntersectionObserver" in window)) return;
   const show = (on) => btn.classList.toggle("shown", on);
 
-  const seen = new IntersectionObserver((entries) => {
+  const answer = (entries) => {
     const e = entries.at(-1);
     if (e.target !== title) return;
     const gone = !e.isIntersecting && e.boundingClientRect.height > 0 && e.boundingClientRect.bottom <= (e.rootBounds?.top ?? 0) + 1;
@@ -41,14 +41,17 @@ export function setupBarTitle() {
       put(btn, "translate", translate);
       show(!!text);
     } else show(false);
-  }, { root: els.browser });
+  };
+  // In the iPhone app the bar floats over the picture: the title has gone once it's behind the bar.
+  let seen = null;
+  const under = () => (document.documentElement.matches(".look-home, .look-album") ? Math.round(document.querySelector(".topbar").offsetHeight) : 0);
 
   const watch = () => {
     const now = els.folderHead.querySelector("h1");
     if (now === title) return;
-    if (title) seen.unobserve(title);
+    seen?.disconnect();
     title = now;
-    if (title) seen.observe(title); // answers at once, so a page drawn again further down keeps its title
+    if (title) { seen = new IntersectionObserver(answer, { root: els.browser, rootMargin: `-${under()}px 0px 0px 0px` }); seen.observe(title); } // answers at once, so a page drawn again further down keeps its title
     else show(false);
   };
   new MutationObserver(watch).observe(els.folderHead, { childList: true, subtree: true });

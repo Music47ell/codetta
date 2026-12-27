@@ -66,6 +66,7 @@ export function homeOrder() {
   for (const [i, id] of USUAL.entries()) if (!mine.includes(id)) mine.splice(i ? mine.indexOf(USUAL[i - 1]) + 1 : 0, 0, id);
   return [...new Set(mine)];
 }
+export const usualOrder = () => !list(ORDER_KEY).length;
 export function setHomeOrder(ids) {
   save(ORDER_KEY, ids.join(",") === USUAL.join(",") ? "" : ids.join(","));
   changed();

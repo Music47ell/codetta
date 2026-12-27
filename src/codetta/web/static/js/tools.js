@@ -2,6 +2,7 @@
 // Part of Codetta's page; app.js is the entry point (see the note at its top).
 
 import { keepItems, phoneMark } from "./onphone.js";
+import { albumFoot, appLook, markLook } from "./applook.js";
 import { ripChip } from "./rip.js";
 import { renderYoursArtist } from "./artistpage.js";
 import { $, ask, closeDialog, coverRatio, drawInBatches, fitCover, floatMenu, h, icon, openDialog, replay, setKids } from "./dom.js";
@@ -35,7 +36,7 @@ import { pickImport, quickImportFolder } from "./files.js";
 import { scrubber } from "./scrubber.js";
 import { loadPopular, popularStar } from "./popular.js";
 import { markPlace, shows } from "./shown.js";
-import { openRecreateMenu, qualityBadge, scrobbleItem, yoursLink, renderYoursBody, renderYoursFavourites, renderYoursLibrary, reorderGrip, yoursHead, yoursView, playlistTools, reordering, setReorder } from "./yours.js";
+import { albumExtras, openRecreateMenu, qualityBadge, scrobbleItem, yoursLink, renderYoursBody, renderYoursFavourites, renderYoursLibrary, reorderGrip, yoursHead, yoursView, playlistTools, reordering, setReorder } from "./yours.js";
 import { moreSongs, renderYoursGenre, songsShown } from "./genrepage.js";
 import { playlistCoverUrl } from "./playlistpage.js";
 import { openAddSongs } from "./addsongs.js";
@@ -85,7 +86,7 @@ const isArtistFolder = (f) => {
 
 /** The folder page's batch tools (icon buttons on computers, a "…" menu on phones). */
 function folderTools(f) {
-  const keep = f.tracks.length && !f.mb ? keepItems((fn) => () => fn(songsOf(f)), songsOf(f)) : []; // on the phone, in its app
+  const keep = f.tracks.length && !f.mb ? keepItems((fn) => () => fn(songsOf(f)), songsOf(f), { kind: f.yours?.view === "mix" ? "mix" : f.yours && f.yours.view !== "album" ? "songs" : "album" }) : []; // on the phone, in its app
   if (isListener()) return keep; // every folder tool changes files: the owner's
   const target = (f.search || f.yours) ? { paths: f.tracks.map((t) => t.path).slice(0, 1000) } : { folder: state.path };
   const label = (f.search || f.yours) ? plural(Math.min(f.tracks.length, 1000), f.yours ? "song" : "result") : "this folder";
@@ -526,6 +527,9 @@ export function renderFolderHead() {
   const f = state.folder;
   if (!f) return;
   updateHealthSlot(); // only on the Library page itself
+  markLook();
+  const covered = appLook() && f.yours?.view === "album" && f.yours.album?.cover;
+  albumFoot(...covered ? albumExtras(f) : []);
   if (f.yours) {
     // An album's page also has "Scrobbling…" (everyone's, listeners too: it's about their own plays).
     const album = f.yours.view === "album" ? f.yours.album : null;
@@ -558,7 +562,7 @@ export function renderFolderHead() {
     // A genre's page has a bio under its buttons: the tools go in the same row as Play. A phone has no room
     // there, so they end the line under the bio instead of taking one of their own.
     // A genre's buttons, and on a computer an album's: all in one row, with Play.
-    const row = els.folderHead.querySelector(isPhone() ? ".genre-foot" : ".genre-actions, .yours-album-head .yours-album-actions"), actions = els.folderHead.querySelector(":scope > .folder-actions");
+    const row = els.folderHead.querySelector(covered ? ".yours-album-actions" : isPhone() ? ".genre-foot" : ".genre-actions, .yours-album-head .yours-album-actions"), actions = els.folderHead.querySelector(":scope > .folder-actions");
     if (row && actions) row.append(actions);
     els.tracks.classList.toggle("selecting", state.selectMode);
     return;

@@ -1026,7 +1026,7 @@ export async function resumeQueue() {
   if (player.restored && player.path === t.path && Math.abs((player.audio?.currentTime || 0) - position) < 2) return; // already showing it
   const a = playerAudio();
   const live = inIphoneApp ? await phoneStatus() : null; // the app plays on while its page is loaded again
-  if (live && live.playing && carryOn(live, tracks)) return;
+  if (live && (live.playing || live.tracks) && carryOn(live, live.tracks ? live.tracks.map(fromPhone) : tracks)) return;
   player.queue = tracks; player.order = tracks.map((_, i) => i); player.pos = at;
   player.track = t; player.path = t.path; player.reported = inIphoneApp && countedBy(t, position) ? t.path : null; player.played = [t.path]; player.restored = true;
   lyr.path = null;
@@ -1047,6 +1047,19 @@ export async function resumeQueue() {
 }
 /** A song picked up this far in was counted before the page was closed. */
 const countedBy = (t, position) => Number(t.duration) > 0 && position >= Math.min(t.duration / 2, 240);
+
+/** A song as the app knows it (it was started from the phone's own library), as the page's player wants it. */
+const fromPhone = (t) => ({ path: t.path, name: t.path.split("/").pop(), duration: t.duration, art: t.art ? { hash: new URL(t.art, location.href).searchParams.get("v") || "" } : null,
+  tags: Object.fromEntries(Object.entries({ title: t.title, artist: t.artist, album: t.album, albumartist: t.albumArtist }).filter(([, v]) => v).map(([k, v]) => [k, [v]])) });
+
+// Back from the app's Downloads, where something else was put on: show that.
+if (inIphoneApp) document.addEventListener("codetta:phone-returned", async () => {
+  const live = await phoneStatus();
+  if (!live?.tracks) return;
+  playerAudio();
+  player.restored = false; player.handoff = null;
+  carryOn(live, live.tracks.map(fromPhone));
+});
 
 /** The app is already playing one of these: show that, playing, instead of bringing back a paused one. */
 function carryOn(live, tracks) {

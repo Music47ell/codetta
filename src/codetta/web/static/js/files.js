@@ -175,7 +175,7 @@ function trackMenu(t, row = null) {
     many ? { icon: "play", label: "Play", run: () => playAll(songs()) } : { icon: "play", label: "Play now", run: () => playNow(t) },
     { icon: "next", label: "Play next", run: () => queueTracks(many ? songs() : [t], true) },
     { icon: "queue", label: "Add to queue", run: () => queueTracks(many ? songs() : [t]) },
-    ...many ? keepItems((fn) => () => fn(songs()), songs()) : [keepItem(t)],
+    ...many ? keepItems((fn) => () => fn(songs()), songs(), { kind: "songs" }) : [keepItem(t)],
     "-",
     ...many ? selectedSongItems() : playlistSongItems(t, row),
     "-",
@@ -364,7 +364,7 @@ function playerAlbumMenu(path, albumId = null, name = "") {
   const scrobble = scrobbleItem(albumId, name || path.split("/").pop());
   return [
     ...playItems(run),
-    ...keepItems(run, null, path),
+    ...keepItems(run, null, { folder: path }),
     "-",
     { icon: "download", label: "Download as .zip", run: () => downloadZip(path) },
     scrobble && { ...scrobble, group: undefined }, // no heading for one item

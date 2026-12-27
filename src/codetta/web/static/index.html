@@ -15,7 +15,7 @@
   <link rel="icon" href="/static/icon.svg?v=3" type="image/svg+xml"> <!-- bump ?v= when the icon changes: browsers cache favicons hard -->
   <link rel="apple-touch-icon" href="/static/apple-touch-icon.png?v=3">
   <link rel="preload" href="/static/fonts/schibsted-grotesk.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="/static/app.css?v=81">
+  <link rel="stylesheet" href="/static/app.css?v=82">
   <script src="/static/theme.js?v=3"></script>
 </head>
 <body>
@@ -133,6 +133,8 @@
         <button class="icon-btn" id="account-btn" type="button" aria-label="Account" title="Account" hidden>
           <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="7" r="3.2"/><path d="M3.8 16.5a6.2 6.2 0 0 1 12.4 0"/></svg>
         </button>
+        <!-- The iPhone app: the whole library, or what's on the phone (onphone.js) -->
+        <button class="lib-toggle" id="lib-toggle" type="button" aria-label="Downloads: what's on this iPhone" title="Downloads" hidden></button>
       </div>
       <!-- One-time heads-up about AcoustID's change (2027), drawn by acoustid.js: under the bar's
            contents on a computer, between the search bar and where you are on a phone -->
@@ -920,6 +922,7 @@
   <link rel="modulepreload" href="/static/js/player.js">
 <link rel="modulepreload" href="/static/js/nativeaudio.js">
 <link rel="modulepreload" href="/static/js/onphone.js">
+<link rel="modulepreload" href="/static/js/applook.js">
 <link rel="modulepreload" href="/static/js/suggest.js">
   <link rel="modulepreload" href="/static/js/playlistfiles.js">
   <link rel="modulepreload" href="/static/js/popular.js">

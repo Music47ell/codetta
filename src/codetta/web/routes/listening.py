@@ -1305,6 +1305,11 @@ def register(app, shared) -> None:
         out = {"id": m.id, "family": m.family, "name": m.name, "subject": m.subject, "description": m.description,
                "note": m.note or m.description, "updated": mixes_mod.UPDATED.get(m.updated, ""), "count": len(m.paths),
                "cover": mix_cover_key(m, cat), "shared": list_shared(m.id)}
+        # The iPhone app's Home draws the first one itself: its name in two parts, its colour, its covers.
+        colour = mixcovers.palette(m.id, m.family, m.subject)[0]
+        out |= {"lines": list(mixcovers.lines(m.id, m.name, m.subject)), "colour": "#%02x%02x%02x" % colour,
+                "ink": "dark" if sum(c * w for c, w in zip(colour, (0.299, 0.587, 0.114))) > 140 else "light",
+                "art": [{"path": p, "hash": v} for p, v in mix_art(m, cat)[:4]]}
         if m.family == "custom":  # what it's made of, so the page can say it in the listener's language
             out["recipe"] = next((r.dump() for r in recipes() if f"custom-{r.slot}" == m.id), None)
         else:  # Recreate: what this mix can change, and what's chosen now

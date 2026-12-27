@@ -209,7 +209,7 @@ function drawListening() {
         pickOne("How Autoplay picks", autoplayModes().map((m) => [m, AUTOPLAY_MODES[m]]), autoplayMode(), setAutoplayMode),
         { keys: "autoplay mode codetta mix audiomuse same artist same genre smart shuffle radio" })),
     canKeep ? group("This iPhone",
-      row("Songs on this iPhone", "The next songs are saved while you listen, and any song or album can be kept from its menu.",
+      row("Downloads", "The next songs are saved while you listen, and any song, album or playlist can be downloaded from its menu.",
         h("button", { class: "btn small", type: "button", onclick: openPhoneSongs }, "Open"), { keys: "offline download cache saved kept storage iphone app" }),
       row("Volume levelling", "Every song about as loud as the next, for files with ReplayGain tags.",
         toggle(levelling(), setLevelling), { keys: "replaygain volume loudness normalise normalize even iphone" })) : null,
