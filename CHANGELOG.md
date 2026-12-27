@@ -132,6 +132,8 @@ All notable changes to Codetta. Versions follow [Semantic Versioning](https://se
 
 ## Unreleased
 
+- **Fix: Settings sat under the clock and battery** on an iPhone, in the installed app and the iPhone app.
+
 - **Fix: two quick taps zoomed the page in** on a phone, in the installed app too. They're just two taps now. Pinching still zooms.
 
 - **Hours for long music.** Albums, playlists and mixes over an hour say “1 hr 39 min” now, not “99 min”.

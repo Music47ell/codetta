@@ -251,3 +251,20 @@ def test_a_song_brought_back_isnt_counted_again(open_page):
     again.wait_for_timeout(300)
     assert calls(again, "setQueue")[0][2:] == [5, 150]
     assert again.counted == []
+
+
+INSET = 59  # as tall as the clock and battery on an iPhone with a Dynamic Island
+
+
+def test_settings_stays_clear_of_the_clock_and_battery(open_page):
+    pg = open_page()
+    # No browser here has a notch: put the numbers in where the styles ask for them.
+    css = pg.evaluate("(async () => (await fetch(document.querySelector('link[href*=\"app.css\"]').href)).text())()")
+    pg.add_style_tag(content=css.replace("env(safe-area-inset-top)", f"{INSET}px").replace("env(safe-area-inset-top, 0px)", f"{INSET}px"))
+    pg.evaluate("mod('settings').then((m) => m.openSettings())")
+    pg.locator(".set-nav-head").wait_for()
+    pg.wait_for_timeout(500)
+    assert pg.locator(".set-nav-head").bounding_box()["y"] >= INSET
+    pg.locator(".set-nav [data-section=general]").first.click()
+    pg.wait_for_timeout(600)
+    assert pg.locator(".set-main button:visible").first.bounding_box()["y"] >= INSET
