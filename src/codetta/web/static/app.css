@@ -7560,3 +7560,227 @@ html.look-lite { --lg: color-mix(in oklab, var(--surface-raised) 94%, transparen
 .look-lite .look-edge::after { opacity: 1; }
 html.look-lite :is(.toast, .tools-menu) { background: var(--surface-raised); -webkit-backdrop-filter: none; backdrop-filter: none; }
 html.look-lite :is(.look-tiles, .yours-album-cover) { animation: none !important; }
+
+/* ---- The same look on a computer --------------------------------------------------------------------------
+   The page fills the whole window. The sidebar, the search and bell, the player, Up next and the tag editor
+   float over it as the same glass, and the page scrolls behind them. js/desk.js draws the parts. */
+.look-hero-row { position: relative; z-index: 1; display: flex; gap: 10px; }
+#look-bar { display: flex; }
+@media (min-width: 1100px) {
+  html.look.desk { --pl: 290px; --pr: 28px; --gap: 14px; --foot: 112px; --lg: color-mix(in oklab, var(--surface-raised) 66%, transparent); }
+  html.look.desk.panel-open { --pr: 368px; }
+  html.look.desk.st-editor { --pr: 494px; }
+  html.look.desk .app { display: block; position: relative; height: 100dvh; }
+  html.look.desk .layout { position: absolute; inset: 0; }
+  html.look.desk .browser { padding: 92px var(--pr) 60px var(--pl); scroll-padding: 90px 0 var(--foot); }
+  html.look.desk.st-player .browser { padding-bottom: var(--foot); }
+  html.look.desk:is(.look-home, .look-album) .browser { padding-top: 0; }
+  html.look.desk .look-edge-bottom { display: none; }
+  html.look.desk { --look-top: 58px; }
+  html.look.desk .look-edge-top { height: 104px; }
+
+  /* The sidebar */
+  html.look.desk .side { position: fixed; z-index: 30; left: var(--gap); top: var(--gap); bottom: var(--gap); width: 232px; box-sizing: border-box; padding: 18px 12px 10px; gap: 12px;
+    border: 0; border-radius: 28px; background: var(--lg); -webkit-backdrop-filter: var(--lg-blur); backdrop-filter: var(--lg-blur); box-shadow: var(--lg-edge); }
+  html.look.desk .side-brand { padding: 0 13px 4px; }
+  html.look.desk .side-brand .wordmark { font-size: 24px; font-weight: 800; letter-spacing: -0.045em; }
+  html.look.desk .side-brand .spot-dot { background: currentColor; }
+  html.look.desk .side-link { min-height: 40px; gap: 13px; padding: 0 13px; border-radius: 13px; color: var(--text); font-size: 15px; font-weight: 550; }
+  html.look.desk .side-link svg { width: 20px; height: 20px; stroke-width: 1.6; }
+  html.look.desk .side-link:hover { background: color-mix(in oklab, var(--text) 6%, transparent); }
+  html.look.desk .side-link[aria-current="page"] { background: color-mix(in oklab, var(--text) 10%, transparent); color: var(--text); font-weight: 700; }
+  html.look.desk .side-count { background: var(--text); color: var(--bg); }
+  html.look.desk .side-head { color: var(--text); font-size: 14px; letter-spacing: 0; text-transform: none; }
+  html.look.desk .side-nav { padding-bottom: 14px; border-bottom: 1px solid color-mix(in oklab, var(--text) 11%, transparent); }
+  html.look.desk .side-foot { padding-top: 0; border: 0; }
+  html.look.desk .side-lists { scrollbar-width: none; -webkit-mask-image: linear-gradient(#000 calc(100% - 22px), transparent); mask-image: linear-gradient(#000 calc(100% - 22px), transparent); }
+  html.look.desk .side-list { border-radius: 13px; }
+  html.look.desk .side-list-text i { color: var(--muted); }
+  html.look.desk .side-cover { border-radius: 6px; }
+  html.look.desk .side-art-cover { border-radius: 16px; width: clamp(96px, calc(100dvh - 690px), 100%); }
+  @media (max-height: 860px) {
+    html.look.desk .side { padding-top: 14px; gap: 8px; }
+    html.look.desk .side-link { min-height: 34px; }
+    html.look.desk .side-nav { padding-bottom: 8px; }
+  }
+
+  /* The top: where you are on the left, everything you can press in one piece of glass on the right */
+  html.look.desk .topbar { position: absolute; z-index: 20; left: var(--pl); right: calc(var(--pr) - 4px); top: 20px; min-height: 52px; padding: 0; flex-wrap: nowrap; pointer-events: none;
+    border: 0; background: none; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+  html.look.desk .topbar > * { pointer-events: auto; }
+  html.look.desk .topbar .bar-title, html.look.desk .topbar .brand { display: none !important; }
+  html.look.desk .topbar .topbar-actions { display: flex; gap: 2px; margin-inline-start: auto; padding: 4px 5px 4px 4px; border-radius: 27px; color: var(--text); background: color-mix(in oklab, var(--surface-raised) 78%, transparent);
+    -webkit-backdrop-filter: var(--lg-blur); backdrop-filter: var(--lg-blur); box-shadow: var(--lg-edge); }
+  html.look.desk .topbar .topbar-actions > .icon-btn.icon-btn:not(#yours-btn, #inbox-btn, [hidden]) { display: inline-grid !important; place-items: center; width: 42px; height: 42px; border: 0; border-radius: 50%; background: none; box-shadow: none; color: var(--text); }
+  html.look.desk .topbar .topbar-actions > .icon-btn.icon-btn:hover { background: var(--flat); }
+  html.look.desk.look-music .topbar #tagfilter-btn.icon-btn.icon-btn { display: none !important; }
+  html.look.desk .search { width: 250px; height: 44px; border-radius: 22px; padding: 0 14px; background: none; }
+  html.look.desk .search-wrap.active .search { width: 340px; }
+  html.look.desk .topbar:has(.search-wrap.active)::before { content: none !important; }
+  html.look.desk .search-wrap .bang-suggest { position: absolute; top: calc(100% + 14px); left: auto; right: 0; bottom: auto; width: 460px; max-height: min(72vh, 640px); padding: 14px 16px; border-radius: 24px;
+    background: color-mix(in oklab, var(--surface-raised) 86%, transparent); -webkit-backdrop-filter: blur(34px) saturate(1.8); backdrop-filter: blur(34px) saturate(1.8); box-shadow: var(--lg-edge); }
+  html.look.desk .topbar .crumbs { order: 0; flex: 0 1 auto; width: auto; min-width: 0; margin: 0; padding: 0 6px; overflow-x: auto; }
+  html.look.desk .topbar .crumbs > * { display: revert; }
+  html.look.desk .topbar .crumbs a.crumb-back { display: none; }
+  html.look.desk:is(.look-music, .look-root) .topbar .crumbs { visibility: hidden; }
+
+  /* The player */
+  html.look.desk .now-playing { left: calc(var(--pl) - 28px); right: 24px; bottom: var(--gap); height: 74px; border: 0; border-radius: 26px; background: var(--lg); -webkit-backdrop-filter: var(--lg-blur); backdrop-filter: var(--lg-blur); box-shadow: var(--lg-edge); }
+  html.look.desk .np-inner { padding: 0 16px 0 12px; }
+  html.look.desk .np-art { width: 50px; height: 50px; border-radius: 15px; }
+  html.look.desk .np-play { width: 50px; height: 50px; border-radius: 50%; background: var(--text); color: var(--bg); }
+  html.look.desk .np-play svg { color: var(--bg); }
+  html.look.desk .np-more.np-toggle, html.look.desk .np-more.np-prev { width: 40px; height: 40px; color: var(--text); }
+  html.look.desk .np-more svg { width: 20px; height: 20px; }
+  html.look.desk .np-more.np-toggle.on { color: var(--text); background: color-mix(in oklab, var(--text) 13%, transparent); }
+  html.look.desk .np-seek { top: auto; bottom: 0; left: 26px; right: 26px; }
+  html.look.desk .np-seek::-webkit-slider-runnable-track { height: 3px; }
+
+  /* Up next and the tag editor: a card of glass on the right */
+  html.look.desk .rpanel:not([hidden]), html.look.desk .editor { position: fixed; z-index: 25; right: 24px; top: 20px; bottom: var(--foot); box-sizing: border-box; border: 0; border-radius: 28px; overflow: hidden;
+    background: var(--lg); -webkit-backdrop-filter: var(--lg-blur); backdrop-filter: var(--lg-blur); box-shadow: var(--lg-edge); }
+  html.look.desk:not(.st-player) .editor { bottom: var(--gap); }
+  html.look.desk .rpanel:not([hidden]) { width: 320px; padding: 16px 18px 0; }
+  html.look.desk .rpanel h2 { font-size: 20px; font-weight: 800; letter-spacing: -0.03em; }
+  html.look.desk .editor { width: 446px; background: color-mix(in oklab, var(--surface-raised) 82%, transparent); }
+  html.look.desk .editor :is(.editor-head, .editor-toolbar) { background: none; border-color: color-mix(in oklab, var(--text) 10%, transparent); }
+  html.look.desk .editor-title h2 { font-size: 22px; }
+  html.look.desk .editor :is(input:not([type="checkbox"], [type="radio"]), textarea, select) { border-color: transparent; padding-inline: 12px; border-radius: 12px; background: color-mix(in oklab, var(--text) 8%, transparent); box-shadow: none; }
+
+  /* Home */
+  html.look.desk .look-hero { min-height: 488px; margin: 0 calc(-1 * var(--pr)) 24px calc(-1 * var(--pl)); padding: 84px var(--pr) 26px var(--pl); }
+  html.look.desk .look-hero h1 { max-width: 62%; margin: 0; font-size: clamp(76px, 9.6vw, 150px); line-height: 0.89; overflow-wrap: normal; }
+  html.look.desk .look-hero h1.mid { font-size: clamp(72px, 9.4vw, 146px); }
+  html.look.desk .look-hero h1.long { font-size: clamp(54px, 6.4vw, 100px); }
+  html.look.desk.panel-open .look-hero h1 { font-size: clamp(64px, 7.4vw, 124px); }
+  html.look.desk .folder-head .look-hero p { width: 380px; padding-top: 22px; margin-bottom: 20px; font-size: 18px; line-height: 25px; }
+  html.look.desk .look-tiles { left: calc(var(--pl) + (100% - var(--pl)) * 0.6); right: auto; top: -150px; bottom: auto; grid-template-columns: repeat(3, 236px); gap: 14px; }
+  html.look.desk .look-tiles img { width: 236px; height: 236px; border-radius: 5px; }
+  html.look.desk .look-play { height: 54px; padding: 0 30px 0 24px; border-radius: 8px; font-size: 18px; }
+  html.look.desk .look-play.look-hero-shuffle { width: 54px; padding: 0; justify-content: center; background: rgb(0 0 0 / 0.13); color: inherit; }
+  html.look.desk .look-hero[data-ink="light"] .look-hero-shuffle { background: rgb(255 255 255 / 0.2); }
+  .look-hero-shuffle svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+  html.look.desk.look-parts .yours-quick { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-bottom: 32px; }
+  html.look.desk.look-parts .yours-quick-btn, html.look.desk.look-parts .yours-quick-art { height: 68px; }
+  html.look.desk.look-parts .yours-quick-art { width: 68px; }
+  html.look.desk.look-parts :is(.yours-sec, .yours-pls) { margin-bottom: 34px; }
+  html.look.desk :is(.yours-sec-head h2, .yours-pl-head h2) { font-size: 26px; line-height: 30px; }
+  html.look.desk.look-parts .yours-shelf { grid-auto-columns: 196px; gap: 16px; margin: 0 calc(-1 * var(--pr)) 0 0; padding: 4px var(--pr) 4px 0; scrollbar-width: none; }
+
+  /* An album: its cover fades into its colour, the songs beside it (or under it, in a smaller window) */
+  html.look.desk.look-album .folder-head { position: relative; min-height: 460px; margin: 0 calc(-1 * var(--pr)) 0 calc(-1 * var(--pl)); }
+  html.look.desk.look-album .yours-album-head { position: absolute; inset: 0; margin: 0; }
+  html.look.desk.look-album .yours-album-head > .yours-album-cover.yours-album-cover { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; aspect-ratio: auto; animation: none; }
+  html.look.desk.look-album:not(.look-center) .yours-album-cover :is(img, video) { object-position: 50% 32%; }
+  html.look.desk.look-album .yours-album-text { position: absolute; left: var(--pl); right: calc(var(--pr) + 20px); bottom: 22px; margin: 0; padding: 0; }
+  html.look.desk.look-album .yours-album-text h1 { font-size: clamp(52px, 5.8vw, 92px); line-height: 0.95; letter-spacing: -0.055em; padding-bottom: 0.05em; }
+  html.look.desk.look-album .yours-album-text h1.long { font-size: clamp(36px, 3.6vw, 56px); line-height: 1; letter-spacing: -0.045em; }
+  html.look.desk.look-album .yours-album-artist { font-size: 21px; font-weight: 650; }
+  html.look.desk.look-album .yours-album-meta { font-size: 15.5px; }
+  html.look.desk.look-album .yours-album-text .album-tags { margin: 14px 0 0; padding: 0; }
+  html.look.desk.look-album #look-bar { gap: 10px; margin: 0; padding-bottom: 20px; }
+  html.look.desk.look-album #look-bar :is(.btn, .icon-btn) { width: 54px; height: 54px; border-radius: 8px; }
+  html.look.desk.look-album #look-bar .btn.look-main { width: auto; font-size: 18px; }
+  html.look.desk.look-album #look-bar .tool-more { display: inline-grid; place-items: center; }
+  html.look.desk.look-album .track-row.head { display: none; }
+  html.look.desk.look-album .track-row:not(.head) { min-height: 58px; }
+  html.look.desk.look-album .track-row .main-text { font-size: 16.5px; }
+  html.look.desk.look-album.look-split .browser { display: grid; grid-template-columns: minmax(0, 55fr) minmax(0, 45fr); grid-auto-rows: auto; grid-template-rows: auto auto auto 1fr; align-content: start; padding-left: 0; }
+  html.look.desk.look-album.look-split .browser > * { grid-column: 1 / -1; margin-inline-start: var(--pl); }
+  html.look.desk.look-album.look-split .browser > .folder-head { grid-column: 1; grid-row: 1 / 5; position: sticky; top: 0; align-self: start; height: 100dvh; margin: 0; }
+  html.look.desk.look-album.look-split .browser > :is(#look-bar, .tracks, .look-foot) { grid-column: 2; margin-inline: 30px 8px; }
+  html.look.desk.look-album.look-split .browser > #look-bar { grid-row: 1; padding-top: 104px; }
+  html.look.desk.look-album.look-split .browser > .tracks { grid-row: 2; }
+  html.look.desk.look-album.look-split .browser > .look-foot { grid-row: 3; }
+  html.look.desk.look-album.look-split:not(.look-center) .yours-album-head > .yours-album-cover {
+    -webkit-mask-image: linear-gradient(90deg, #000 34%, rgb(0 0 0 / 0.92) 46%, rgb(0 0 0 / 0.7) 60%, rgb(0 0 0 / 0.36) 76%, rgb(0 0 0 / 0.1) 90%, transparent 98%); mask-image: linear-gradient(90deg, #000 34%, rgb(0 0 0 / 0.92) 46%, rgb(0 0 0 / 0.7) 60%, rgb(0 0 0 / 0.36) 76%, rgb(0 0 0 / 0.1) 90%, transparent 98%); }
+  html.look.desk.look-album.look-split:not(.look-center) .yours-album-cover :is(img, video) { -webkit-mask-image: linear-gradient(#000 46%, transparent 90%); mask-image: linear-gradient(#000 46%, transparent 90%); }
+  html.look.desk.look-album.look-split .yours-album-text { right: 0; bottom: calc(var(--foot) + 8px); }
+  html.look.desk.look-center .yours-album-head > .yours-album-cover.yours-album-cover { inset: auto; left: var(--pl); right: 0; top: 96px; width: min(46vh, calc(100% - var(--pl) - 20px)); height: auto; aspect-ratio: 1; margin: 0 auto; }
+  html.look.desk.look-center:not(.look-split) .folder-head { min-height: calc(46vh + 270px); }
+
+  /* The Library: artists as big picture cards, an album's files under its cover */
+  html.look.desk.look-page .folder-head h1 { font-size: clamp(44px, 5.2vw, 76px); line-height: 1.03; letter-spacing: -0.055em; }
+  html.look.desk.look-page .folder-head h1:has(+ .album-meta), html.look.desk.look-page .look-files h1 { font-size: clamp(36px, 3.9vw, 56px); line-height: 1; }
+  html.look.desk .look-files { grid-template-columns: 184px minmax(0, 1fr); gap: 24px; }
+  html.look.desk .look-files > .album-cover-btn { width: 184px; }
+  html.look.desk .folder-actions .btn { min-height: 44px; }
+  html.look.desk .folders.look-people { grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 14px; }
+  html.look.desk .look-people .folder { position: relative; display: block; height: 248px; padding: 0; overflow: hidden; border: 0; border-radius: 6px; background: var(--flat); box-shadow: none; color: #fff; }
+  html.look.desk .look-people .folder-cover { display: grid; place-items: center; width: 100%; height: 100%; margin: 0; aspect-ratio: auto; border: 0; border-radius: 0; box-shadow: none; }
+  html.look.desk .look-people .folder::after { content: ""; position: absolute; inset: 40% 0 0; background: linear-gradient(transparent, rgb(10 12 16 / 0.86)); }
+  html.look.desk .look-people .folder > :not(.folder-cover) { position: absolute; z-index: 1; bottom: 16px; }
+  html.look.desk .look-people .folder > :not(.folder-cover, .folder-text) { left: 18px; }
+  html.look.desk .look-people .folder-text { left: 76px; right: 14px; bottom: 17px; }
+  html.look.desk .look-people .folder-name { font-size: 21px; line-height: 25px; font-weight: 800; letter-spacing: -0.03em; }
+  html.look.desk .look-people .folder-meta { color: #e2e4e8; font-size: 14px; }
+
+  /* Words over a picture: the cover deepens into its colour behind them */
+  html.look.desk.look-album .folder-head { max-width: none; }
+  html.look.desk.look-album:not(.look-center) .yours-album-head::after { content: ""; position: absolute; inset: 0; background: linear-gradient(transparent 30%, color-mix(in oklab, var(--abg-page, #1b1e24) 74%, transparent) 64%, transparent 100%); }
+  html.look.desk.look-album:not(.look-center) .yours-album-head > .yours-album-cover { -webkit-mask-image: linear-gradient(#000 40%, transparent 97%); mask-image: linear-gradient(#000 40%, transparent 97%); }
+  html.look.desk.look-album.look-split:not(.look-center) .yours-album-head::after { -webkit-mask-image: linear-gradient(90deg, #000 62%, transparent 96%); mask-image: linear-gradient(90deg, #000 62%, transparent 96%); }
+  html.look.desk.look-album .yours-album-text { z-index: 1; }
+  html.look.desk.look-album .yours-album-text :is(.yours-album-artist, .yours-album-artist *) { color: #fff; }
+  html.look.desk.look-album .yours-album-text .yours-album-meta { color: rgb(255 255 255 / 0.84); }
+  html.look.desk.look-album .yours-album-text .q-badge { color: #fff; border-color: rgb(255 255 255 / 0.4); }
+
+  /* The tools say what they are */
+  html.look.desk.look-page .folder-actions .icon-expand.tool-labelled { width: auto; padding: 0 16px; }
+  html.look.desk.look-page .folder-actions .icon-expand.tool-labelled .icon-expand-label { max-width: none; opacity: 1; margin-inline-start: 8px; }
+  html.look.desk .look-wide-row { margin-top: 10px; }
+  html.look.desk .look-wide-row .yours-link:not([hidden]) { width: max-content; padding: 0 18px; min-height: 44px; }
+  html.look.desk .folder-actions .mb-find:not(.sk-find) { flex: 0 1 auto; }
+  /* Quiet until pointed at */
+  html.look.desk .np-seek::-webkit-slider-thumb { background: var(--text); opacity: 0; }
+  html.look.desk .now-playing:hover .np-seek::-webkit-slider-thumb, html.look.desk .np-seek:focus-visible::-webkit-slider-thumb { opacity: 1; }
+  html.look.desk .np-seek::-moz-range-thumb { background: var(--text); }
+}
+@media (min-width: 1100px) and (hover: hover) {
+  html.look.desk.look-album:not(.st-selection) .tracks:not(.selecting) .track-row:not(:hover, :focus-within, .selected) .check-cell { opacity: 0; }
+}
+/* A smaller window: the player's parts sit closer, and the sidebar is only its icons while you edit tags. */
+@media (min-width: 1100px) {
+  html.look.desk .rpanel:not([hidden]) { background: color-mix(in oklab, var(--surface-raised) 82%, transparent); }
+}
+@media (min-width: 1100px) and (max-width: 1379px) {
+  html.look.desk .np-inner { gap: 10px; }
+  html.look.desk .np-mid, html.look.desk .np-right { gap: 4px; }
+  html.look.desk .np-inner { grid-template-columns: minmax(0, 1fr) auto auto; }
+  html.look.desk .np-fmt { display: none; }
+  html.look.desk .np-vol { width: 64px; }
+  html.look.desk.panel-open.look-parts .yours-quick { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  html.look.desk.st-editor { --pl: 118px; }
+  html.look.desk.st-editor .side { width: 68px; padding-inline: 10px; }
+  html.look.desk.st-editor .side :is(.side-brand, .side-link span, .side-list-text, .side-head-row, .side-count, .side-art) { display: none; }
+  html.look.desk.st-editor .side-link { justify-content: center; padding: 0; }
+  html.look.desk.st-editor .side-list { justify-content: center; padding: 5px 0; }
+  html.look.desk.st-editor .topbar .crumbs { display: none; }
+}
+@media (min-width: 1100px) { html.look.desk.look-page .folder-head:has(> .look-files) > .folder-actions { flex-wrap: wrap; } }
+/* Settings and the other windows: flat, in ink instead of teal, their parts under one line each */
+@media (min-width: 1100px) {
+  html.look.desk.look-album .yours-album-text h1.mid { font-size: clamp(44px, 4.7vw, 76px); }
+  html.look.desk :is(dialog.sheet:not(.player-sheet), dialog.settings) { --spot: var(--text); --accent: var(--text); --on-color: var(--bg); border: 0; border-radius: 28px; }
+  html.look.desk #settings-dialog :is(.set-card, .set-section > [id$="-box"] > *) { border: 0; border-radius: 0; background: none; box-shadow: none; }
+  html.look.desk #settings-dialog .set-group { padding-bottom: 8px; border-bottom: 1.5px solid var(--text); color: var(--text); font-size: 20px; line-height: 24px; font-weight: 800; letter-spacing: -0.03em; text-transform: none; }
+  html.look.desk #settings-dialog .set-title { font-size: 30px; line-height: 1.1; font-weight: 800; letter-spacing: -0.04em; }
+  html.look.desk #settings-dialog .set-nav-head h2 { font-size: 30px; font-weight: 800; letter-spacing: -0.045em; }
+  html.look.desk #settings-dialog .set-nav-head-line { color: var(--muted); }
+  html.look.desk #settings-dialog .set-nav-item { border-radius: 13px; }
+  html.look.desk #settings-dialog .set-search input { height: 42px; border: 0; border-radius: 13px; background: var(--flat); box-shadow: none; }
+  html.look.desk #settings-dialog .look-card { border-color: transparent; border-radius: 8px; background: var(--flat); box-shadow: none; }
+  html.look.desk #settings-dialog .look-card[aria-pressed="true"] { background: var(--text); color: var(--bg); }
+  html.look.desk #settings-dialog .look-card[aria-pressed="true"] :is(.look-ico, svg, .look-text span) { color: inherit; }
+  html.look.desk #settings-dialog .set-nav-item[aria-current="page"] .set-nav-title { font-weight: 700; }
+  /* An artist's page: the picture and the name, clear of the search */
+  html.look.desk.look-page .artist-hero { margin-top: 0; align-items: center; }
+  html.look.desk.look-page:has(.artist-hero):not(.look-scrolled) .look-edge-top { opacity: 0; }
+  html.look.desk.look-page:has(.artist-hero) .artist-hero-edit { top: auto; }
+  html.look.desk .folder-head:has(> .yours-head > .yours-title-row) > .folder-actions { align-self: flex-start; margin-top: clamp(1px, calc(2.7vw - 22px), 17px); } /* level with the title and its sorting */
+  html.look.desk .yours-sec .st-moments.st-moments { border-top: 0; margin-top: -8px; }
+  html.look.desk[data-theme="dark"] dialog input[role="switch"]:checked::after { background: var(--bg); }
+  /* The search stays where it is when you type; what it finds is nearly solid (glass can't blur through glass) */
+  html.look.desk .topbar.topbar:has(.search-wrap:is(.active, .shown)) { left: var(--pl); right: calc(var(--pr) - 4px); top: 20px; }
+  html.look.desk .topbar .search-wrap .bang-suggest { background: color-mix(in oklab, var(--surface-raised) 97%, transparent); }
+}

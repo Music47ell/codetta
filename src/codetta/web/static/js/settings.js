@@ -110,8 +110,8 @@ function drawGeneral() {
           (v) => { setTheme(v); syncAccountTiles(); }), { keys: "theme dark light mode appearance" }),
       row("Pure black", "Dark turns truly black and flat, for OLED screens.",
         toggle(pureBlack(), setPureBlack), { keys: "theme dark black oled amoled flat true pure appearance" }),
-      inIphoneApp ? null : row("Design on a phone", "New has the big mix on Home, album pages in their cover's colour, and glass. Classic is how it looked before.",
-        pickOne("Design on a phone", [["new", "New"], ["classic", "Classic"]], newDesign() ? "new" : "classic", setDesign),
+      inIphoneApp ? null : row("Design", "New has the big mix on Home, album pages in their cover's colour, and glass. Classic is how it looked before.",
+        pickOne("Design", [["new", "New"], ["classic", "Classic"]], newDesign() ? "new" : "classic", setDesign),
         { keys: "design look style redesign new classic old glass phone theme appearance" }),
       row("Album colours", "Album pages in the colours of their cover. Fluid moves, and uses a little more battery.",
         pickOne("Album colours", appLook() ? ALBUM_BG.filter(([id]) => id !== "off") : ALBUM_BG, appLook() && albumBgChoice() === "off" ? "solid" : albumBgChoice(), (v) => {

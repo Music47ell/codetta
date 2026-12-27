@@ -13,6 +13,7 @@ import { artUrlFor } from "./editor.js";
 import { animate } from "./motion.js";
 import { t as tr } from "./i18n.js";
 import { heardCard } from "./heard.js";
+import { deskLook } from "./appmode.js";
 
 const wide = window.matchMedia("(min-width: 1100px)");
 const PANEL_KEY = "codetta-desk-panel"; // "0": the right panel is closed (it's open unless you close it)
@@ -48,19 +49,19 @@ function drawSide() {
   const side = $("#side");
   if (!side || sideBusy()) return; // a row being dragged: drawn when it lands
   const at = placeOf(state.path || "");
-  const place = ([ico, label, id, to]) => h("a", { class: "side-link", "data-place": id, href: hashFor(to()), "aria-current": to() === at ? "page" : null }, icon(ico), h("span", {}, label));
+  const place = ([ico, label, id, to]) => h("a", { class: "side-link", title: label, "data-place": id, href: hashFor(to()), "aria-current": to() === at ? "page" : null }, icon(ico), h("span", {}, label));
   const inboxCount = $("#inbox-count");
   setKids(side,
     h("a", { class: "side-brand", href: "#/", "aria-label": "Codetta" }, h("span", { class: "wordmark", "aria-hidden": "true" }, "codetta", h("span", { class: "spot-dot" }))),
     h("nav", { class: "side-nav", "aria-label": "Places" },
       PLACES.map(place),
-      h("button", { class: "side-link owner-only", type: "button", "data-place": "inbox", onclick: () => $("#inbox-btn").click() }, icon("inbox"), h("span", {}, "Inbox"),
+      h("button", { class: "side-link owner-only", type: "button", "data-place": "inbox", title: "Inbox", onclick: () => $("#inbox-btn").click() }, icon("inbox"), h("span", {}, "Inbox"),
         inboxCount && !inboxCount.hidden ? h("em", { class: "side-count" }, inboxCount.textContent) : null),
-      h("a", { class: "side-link owner-only", "data-place": "activity", href: hashFor(yoursKey("activity")), "aria-current": at === yoursKey("activity") ? "page" : null }, icon("history"), h("span", {}, "Activity"))),
+      h("a", { class: "side-link owner-only", "data-place": "activity", title: "Activity", href: hashFor(yoursKey("activity")), "aria-current": at === yoursKey("activity") ? "page" : null }, icon("history"), h("span", {}, "Activity"))),
     sideLists(lists || {}, drawSide),
-    heardCard("side"),
+    deskLook() ? null : heardCard("side"), // the new design has it at the foot of Home: the glass is for your music
     h("div", { class: "side-foot" },
-      h("button", { class: "side-link", type: "button", "data-place": "settings", onclick: () => openSettings() }, icon("gear"), h("span", {}, "Settings"))),
+      h("button", { class: "side-link", type: "button", "data-place": "settings", title: "Settings", onclick: () => openSettings() }, icon("gear"), h("span", {}, "Settings"))),
     sideArt());
 }
 
@@ -114,6 +115,13 @@ async function loadLists() {
   drawSide();
 }
 
+/** The new design: whether an album's page has room for its songs beside the cover (app.css .look-split). */
+function syncSplit() {
+  const root = document.documentElement;
+  const taken = 262 + (state.editor ? 470 : root.classList.contains("panel-open") ? 344 : 0);
+  root.classList.toggle("look-split", deskLook() && innerWidth - taken >= 900);
+}
+
 /** Show or hide the right panel: there while something plays, unless it was closed. */
 function syncPanel() {
   const panel = $("#rpanel");
@@ -131,6 +139,7 @@ function syncPanel() {
   const was = !panel.hidden;
   panel.hidden = !show;
   document.documentElement.classList.toggle("panel-open", show);
+  syncSplit();
   document.querySelector(".np-panel-btn")?.classList.toggle("on", show);
   if (was !== show || (show && !hosting)) { hosting = show; hostPanel(show ? { queue: $("#rpanel-queue"), lyrics: $("#rpanel-lyrics") } : null); }
 }
@@ -155,6 +164,7 @@ function apply() {
 export function setupDesk() {
   setupSideLists();
   wide.addEventListener("change", apply);
+  window.addEventListener("resize", syncSplit);
   document.addEventListener("codetta:navigated", () => { if (deskMode()) drawSide(); syncPanel(); });
   document.addEventListener("codetta:yours-changed", () => { if (deskMode()) loadLists(); });
   document.addEventListener("codetta:player", syncPanel);

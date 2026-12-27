@@ -3,6 +3,7 @@
 
 import { keepItems, phoneMark } from "./onphone.js";
 import { albumFoot, appLook, markLook } from "./applook.js";
+import { deskLook } from "./appmode.js";
 import { ripChip } from "./rip.js";
 import { renderYoursArtist } from "./artistpage.js";
 import { dragScroll, $, ask, closeDialog, coverRatio, drawInBatches, fitCover, floatMenu, h, icon, openDialog, replay, setKids } from "./dom.js";
@@ -530,6 +531,7 @@ export function renderFolderHead() {
   markLook();
   const covered = appLook() && f.yours?.view === "album" && f.yours.album?.cover;
   albumFoot(...covered ? albumExtras(f) : []);
+  document.querySelector("#look-bar")?.remove();
   if (f.yours) {
     // An album's page also has "Scrobbling…" (everyone's, listeners too: it's about their own plays).
     const album = f.yours.view === "album" ? f.yours.album : null;
@@ -564,6 +566,7 @@ export function renderFolderHead() {
     // A genre's buttons, and on a computer an album's: all in one row, with Play.
     const row = els.folderHead.querySelector(covered ? ".yours-album-actions" : isPhone() ? ".genre-foot" : ".genre-actions, .yours-album-head .yours-album-actions"), actions = els.folderHead.querySelector(":scope > .folder-actions");
     if (row && actions) row.append(actions);
+    if (covered && deskLook()) { row.id = "look-bar"; els.tracks.before(row); } // a computer: over the songs, beside the cover
     els.tracks.classList.toggle("selecting", state.selectMode);
     return;
   }
@@ -675,9 +678,11 @@ export function toggleSelectAllVisible() {
   selectAll(!allVisibleSelected());
 }
 
-// Folders show as a list by default (clean with hundreds of artists), or as a grid.
+// Folders show as a list by default (clean with hundreds of artists), or as a grid. The new design on a
+// computer has room for pictures: a grid there, until you choose.
 export function folderView() {
-  try { return localStorage.getItem("codetta-folder-view") === "grid" ? "grid" : "list"; } catch { return "list"; }
+  const usual = deskLook() ? "grid" : "list";
+  try { return localStorage.getItem("codetta-folder-view") || usual; } catch { return usual; }
 }
 
 export function setFolderView(view) {
@@ -723,6 +728,7 @@ let folderCoverGen = 0;
 export function renderFolders() {
   const coverGen = ++folderCoverGen;
   els.foldersHead.hidden = true;
+  els.folders.classList.remove("look-people");
   const artistPage = state.folder?.yours?.view === "artist" ? state.folder.yours.artist : null;
   if (state.folder && isArtistFolder(state.folder) && !isListener()) showMissing(state.folder.path);
   else if (artistPage?.folder && !isListener()) showMissing(artistPage.folder, false, state.folder.path); // their page in Home
@@ -753,6 +759,7 @@ export function renderFolders() {
   const folders = (state.folder?.folders || []).filter((f) => !q || fold(f.name).includes(q));
   const list = folderView() === "list";
   els.folders.classList.toggle("as-list", list);
+  els.folders.classList.toggle("look-people", appLook() && !list && !!state.folder && foldersTitle(state.folder) === "Artists"); // big picture cards (a computer)
   const f = state.folder;
   if (f && !f.search && folders.length) {
     const title = foldersTitle(f);
@@ -779,7 +786,7 @@ export function renderFolders() {
     const slot = h("span", { class: "folder-cover" }, folderCoverImg(sub.path) || icon("folder"));
     coverSlots.set(sub.path, slot);
     return h("a", { class: "folder", href: hashFor(sub.path), title: sub.name, "data-path": sub.path },
-      slot, h("span", { class: "folder-text" }, h("span", { class: "folder-name", translate: "no" }, sub.name),
+      slot, app && title === "Artists" && sub.folders > 0 ? artistAvatar({ name: sub.name, folder: sub.name }, 46) : null, h("span", { class: "folder-text" }, h("span", { class: "folder-name", translate: "no" }, sub.name),
         h("span", { class: "folder-meta" }, folderSummary(sub))));
   });
   if (coverSlots) loadFolderCovers(folders.filter((f) => !isPerson(f)).map((f) => f.path), coverGen, coverSlots, list ? 250 : TILE);

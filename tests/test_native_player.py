@@ -375,11 +375,97 @@ def test_the_big_mixs_name_never_breaks_inside_a_word(open_page, width):
         assert rows == 1, word
 
 
-def test_a_wide_window_keeps_its_pages(open_page):
-    pg = open_page(0)
-    pg.locator("#tab-yours").click()
+BOX = "(q) => { const r = document.querySelector(q).getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom]; }"
+
+
+def desk(open_page, width=1440, height=900, n=0):
+    pg = open_page(n)
+    pg.set_viewport_size({"width": width, "height": height})
+    pg.locator('.side-link[data-place="home"]').click()
     pg.locator(".look-hero h1").wait_for()
-    pg.set_viewport_size({"width": 1200, "height": 800})
+    return pg
+
+
+@pytest.mark.parametrize("width", [1100, 1440, 1920])
+def test_a_computer_has_the_look_as_floating_glass(open_page, width):
+    pg = desk(open_page, width)
+    side, top = pg.evaluate(BOX, "#side"), pg.evaluate(BOX, ".topbar-actions")
+    assert side[0] > 0 and side[1] > 0 and side[3] < 900  # floats clear of the window's edges
+    assert pg.evaluate(BOX, ".look-hero")[0] == 0 and pg.evaluate(BOX, ".look-hero h1")[0] > side[2]  # the mix runs under it, its name beside it
+    pg.locator("#filter").click()
+    pg.wait_for_timeout(400)
+    assert pg.evaluate(BOX, ".topbar-actions")[1:3] == top[1:3]  # the search doesn't jump
+    pg.keyboard.press("Escape")
+    pg.locator(".look-play").first.click()
+    pg.wait_for_timeout(500)
+    bar = pg.evaluate(BOX, ".now-playing")
+    assert bar[0] > side[2] and bar[2] < width and bar[3] < 900
+    rows = pg.evaluate("[...document.querySelectorAll('.np-left, .np-mid, .np-right')].map((e) => e.getBoundingClientRect()).map((r) => [r.left, r.right])")
+    assert all(a[1] <= b[0] + 1 for a, b in zip(rows, rows[1:])) and rows[-1][1] <= bar[2]
+    if pg.evaluate("!document.querySelector('#rpanel').hidden"):
+        panel = pg.evaluate(BOX, "#rpanel")
+        assert panel[3] <= bar[1] and pg.evaluate(BOX, ".topbar-actions")[2] <= panel[0]
+    assert pg.evaluate("document.documentElement.scrollWidth <= innerWidth")
+
+
+def test_an_albums_songs_are_beside_its_cover_when_theres_room(open_page):
+    pg = desk(open_page, 1600)
+
+    def with_cover(route):  # the test's songs have none
+        r = route.fetch()
+        d = r.json()
+        d["album"]["cover"] = {"path": d["tracks"][0]["path"], "hash": ""}
+        route.fulfill(response=r, json=d)
+    pg.route(lambda u: "/api/yours" in u and "view=album&" in u, with_cover)
+    pg.locator('.yours-shelf a[href*="/album/"]').first.click()
+    pg.locator("#look-bar .look-main").wait_for()
+    pg.wait_for_timeout(500)
+    text, songs = pg.evaluate(BOX, ".yours-album-text"), pg.evaluate(BOX, "#tracks")
+    assert text[2] <= songs[0] and pg.evaluate(BOX, "#look-bar")[3] <= songs[1] + 1
+    pg.set_viewport_size({"width": 1100, "height": 800})
+    pg.wait_for_timeout(500)
+    text, songs = pg.evaluate(BOX, ".yours-album-text"), pg.evaluate(BOX, "#tracks")
+    assert text[3] <= songs[1]  # a smaller window: under it
+    # Another page has no leftover buttons, and no picture cards from the Library.
+    pg.locator('.side-link[data-place="home"]').click()
+    pg.locator(".look-hero h1").wait_for()
+    assert pg.locator("#look-bar").count() == 0 and pg.locator(".look-people").count() == 0
+
+
+def test_the_library_on_a_computer_has_picture_cards_and_room_to_edit(open_page):
+    pg = desk(open_page, 1100, 760)
+
+    def artists_only(route):  # the test's library also has loose folders
+        r = route.fetch()
+        d = r.json()
+        if not d.get("path"):
+            d["folders"] = [f for f in d["folders"] if f.get("folders")]
+        route.fulfill(response=r, json=d)
+    pg.route(lambda u: "/api/browse" in u, artists_only)
+    pg.locator('.side-link[data-place="library"]').click()
+    pg.locator("#folders.look-people .folder").first.wait_for()
+    pg.evaluate("(p) => { location.hash = '#' + encodeURI(p); }", ALBUM)
+    pg.locator(".track-row:not(.head) .col-title").first.click()
+    pg.locator("#editor:not([hidden])").wait_for()
+    pg.wait_for_timeout(700)
+    side, songs, editor = (pg.evaluate(BOX, q) for q in ("#side", "#tracks", "#editor"))
+    assert side[2] <= songs[0] and songs[2] <= editor[0] + 1 and songs[2] - songs[0] > 300
+    assert pg.evaluate("[...document.querySelectorAll('.side-link')].every((e) => e.title || e.textContent)")
+
+
+def test_classic_on_a_computer_is_the_old_pages(open_page):
+    pg = desk(open_page)
+    pg.evaluate("mod('appmode').then((m) => m.setDesign('classic'))")
+    pg.locator(".look-hero").wait_for(state="detached")
+    assert not pg.evaluate("document.documentElement.classList.contains('look')")
+    assert pg.evaluate(BOX, "#side")[:2] == [0, 0] and pg.locator(".yours-tiles").count() == 1
+    pg.evaluate("mod('appmode').then((m) => m.setDesign('new'))")
+    pg.locator(".look-hero h1").wait_for()
+
+
+def test_a_window_between_a_phone_and_a_computer_keeps_the_classic_pages(open_page):
+    pg = desk(open_page)
+    pg.set_viewport_size({"width": 900, "height": 800})
     pg.locator(".look-hero").wait_for(state="detached")
     assert not pg.evaluate("document.documentElement.classList.contains('look')")
 

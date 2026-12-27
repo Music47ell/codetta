@@ -28,7 +28,7 @@ import { coverMenu, describePlaylist, playlistCover, playlistHead } from "./play
 import { sharedHead, sharedShelf } from "./sharing.js";
 import { statsHead, statsQuery } from "./stats.js";
 import { activityHead, activityQuery } from "./activitypage.js";
-import { appMode, onLayoutChange } from "./appmode.js";
+import { deskLook, appMode, onLayoutChange } from "./appmode.js";
 import { festiveHello } from "./festive.js";
 import { descriptionParts, genrePath, linkHelper } from "./genretext.js";
 import { scrubber } from "./scrubber.js";
@@ -226,7 +226,7 @@ function coverHead(f) {
   return h("div", { class: "yours-album-head" },
     albumPageCover(a),
     h("div", { class: "yours-album-text" },
-      h("h1", { dir: "auto", translate: "no" }, a.name, a.folder != null ? heartButton("album", a.folder, a.name, { cls: "in-title" }) : null),
+      h("h1", { dir: "auto", translate: "no", class: a.name.length > 24 ? "long" : /\S{9}/.test(a.name) ? "mid" : null }, a.name, a.folder != null ? heartButton("album", a.folder, a.name, { cls: "in-title" }) : null),
       h("p", { class: "yours-album-artist", dir: "auto", translate: "no" },
         a.artist ? artistButton(a.artist, albumCredits(a.artist, list), { pictures: false, faces: [], plain: true }) : ""),
       h("p", { class: "yours-album-meta" }, h("span", { class: "album-line" }, [(facts.date && longDate(facts.date)) || a.year, plural(a.songs, "song"), a.duration ? fmtMinutes(Math.round(a.duration / 60)) : ""].filter(Boolean).join("\u00a0· ")),
@@ -1252,7 +1252,7 @@ export function renderYoursBody(f) {
   const many = (n) => (n ? n.toLocaleString() : "Nothing yet");
   const app = appLook(), hero = app ? heroMix(y) : null;
   const parts = {
-    quick: () => (appMode() ? h("div", { class: "yours-quick" },
+    quick: () => (appMode() || app ? h("div", { class: "yours-quick" },
       ...((a) => (app ? [a[2], a[3], a[0], a[1]] : a))([ // the app: what you love first
         quick("albums", "Albums", "disc", many(y.albums)), quick("songs", "Songs", "note", many(y.songs)),
         quick("starred", "Favourites", "heart", many((y.starred || 0) + (y.starred_albums || 0) + (y.starred_artists || 0))),
@@ -1299,7 +1299,7 @@ export function renderYoursBody(f) {
   setKids(els.folders,
     deskMode() || hero ? null : heardCard("home"), // right under the greeting, until it's closed (a desktop has it in the sidebar)
     drawn,
-    hero ? heardCard("home") : null,
+    hero || deskLook() ? heardCard("home") : null,
     h("div", { class: "home-arrange" }, drawn.some(Boolean) ? null : h("p", { class: "hint" }, "Every part of Home is hidden."),
       h("button", { class: "home-arrange-btn", type: "button", onclick: arrange }, icon("eye"), h("span", {}, "Arrange Home"))));
 }

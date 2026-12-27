@@ -1,6 +1,7 @@
-// Codetta's look on a phone: a Home that opens on today's mix, edge to edge, and album pages that
-// open on the cover, which fades into its own colour. The iPhone app always has it; a phone's browser and the Home
-// Screen app have it unless Settings → General → Design says Classic. Only in the listening layout.
+// Codetta's look: a Home that opens on today's mix, edge to edge, and album pages that
+// open on the cover, which fades into its own colour. The iPhone app always has it; a browser and the Home
+// Screen app have it unless Settings → General → Design says Classic. On phones in the listening layout, and on
+// a computer's wide window.
 // Part of Codetta's page; app.js is the entry point (see the note at its top).
 
 import { h, icon, setKids } from "./dom.js";
@@ -9,11 +10,11 @@ import { api } from "./api.js";
 import { t as tr } from "./i18n.js";
 import { YOURS, hashFor } from "./browse.js";
 import { playAll } from "./player.js";
-import { appMode, newDesign, onLayoutChange } from "./appmode.js";
+import { appMode, deskLook, newDesign, onLayoutChange } from "./appmode.js";
 import { inIphoneApp } from "./nativeaudio.js";
 import { albumCover, shows } from "./shown.js";
 
-export const appLook = () => appMode() && (inIphoneApp || newDesign());
+export const appLook = () => deskLook() || (appMode() && (inIphoneApp || newDesign()));
 
 /** Which kind of page is showing, on <html>, for app.css. Called with every page drawn. */
 export function markLook() {
@@ -64,7 +65,7 @@ function easeOff(root) {
 /** The small player has no ✕ here: a swipe down puts it away. */
 function swipeAway(bar) {
   let from = null;
-  bar.addEventListener("touchstart", (e) => { from = e.target.closest("input") ? null : e.touches[0].clientY; }, { passive: true });
+  bar.addEventListener("touchstart", (e) => { from = deskLook() || e.target.closest("input") ? null : e.touches[0].clientY; }, { passive: true });
   bar.addEventListener("touchmove", (e) => {
     if (from === null) return;
     const down = Math.max(0, e.touches[0].clientY - from);
@@ -92,12 +93,12 @@ export function heroMix(y) {
 }
 
 /** Play a mix from Home, without opening its page. */
-export async function playMix(m, btn) {
+export async function playMix(m, btn, shuffled = false) {
   if (btn?.disabled) return;
   if (btn) btn.disabled = true;
   try {
     const d = await api("GET", `/api/yours?view=mix&album=${encodeURIComponent(m.id)}`);
-    if (d.tracks?.length) playAll(d.tracks); else toast("Nothing in this mix today", "error");
+    if (d.tracks?.length) playAll(d.tracks, shuffled); else toast("Nothing in this mix today", "error");
   } catch (err) { toast(err.message, "error"); } finally { if (btn) btn.disabled = false; }
 }
 
@@ -108,14 +109,16 @@ const brief = (note) => { const one = tr(note).split(/(?<=[.!?。])\s/)[0]; retu
 
 export function homeHero(m) {
   const [bold, light] = m.lines;
-  const tiles = m.art.length ? Array.from({ length: 4 }, (_, i) => m.art[i % m.art.length]) : [];
+  const tiles = m.art.length ? Array.from({ length: deskLook() ? 9 : 4 }, (_, i) => m.art[i % m.art.length]) : [];
   return h("div", { class: "look-hero", "data-ink": m.ink },
     h("div", { class: "look-tiles", "aria-hidden": "true" }, tiles.map((a) => h("img", { alt: "", decoding: "async",
       src: `/api/art?path=${encodeURIComponent(a.path)}${a.hash ? `&v=${a.hash}` : ""}&size=300`, onerror: (e) => e.currentTarget.remove() }))),
     h("h1", { dir: "auto", translate: m.subject ? "no" : null, class: bold.length > 11 || /\S{10}/.test(bold) ? "long" : /\S{8}/.test(bold) ? "mid" : null },
       h("a", { href: mixHref(m) }, tr(bold), light ? h("span", {}, tr(light)) : null)),
     h("p", {}, brief(m.note)),
-    h("button", { class: "look-play", type: "button", onclick: (e) => playMix(m, e.currentTarget) }, icon("play"), "Play"));
+    h("div", { class: "look-hero-row" },
+      h("button", { class: "look-play", type: "button", onclick: (e) => playMix(m, e.currentTarget) }, icon("play"), "Play"),
+      deskLook() ? h("button", { class: "look-play look-hero-shuffle", type: "button", "aria-label": "Shuffle", title: "Shuffle", onclick: (e) => playMix(m, e.currentTarget, true) }, icon("shuffle")) : null));
 }
 
 /** Every part of the app's Home is made the same way: a title, See all, and one row of covers to swipe. */
