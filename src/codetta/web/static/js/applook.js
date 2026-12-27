@@ -22,6 +22,9 @@ export function markLook() {
   root.classList.toggle("look", on);
   root.classList.toggle("look-home", home);
   root.classList.toggle("look-album", album);
+  root.classList.toggle("look-page", on && !home && !album); // every other page: the same bar, big title and lists
+  root.classList.toggle("look-root", on && !state.path);
+  root.classList.toggle("look-music", on && (!!y || !!state.folder?.search)); // music, not files: no file names under the songs
   if (home) root.style.setProperty("--hero", heroMix(y).colour);
   if (on && !watching) {
     watching = true;

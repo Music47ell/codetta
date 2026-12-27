@@ -87,15 +87,17 @@ export function setKids(el, ...kids) {
 
 export const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-/** Play an exit animation (CSS class ``cls``), then call ``done``. Instant with reduced motion. */
+/** Play an exit animation (CSS class ``cls``), then call ``done``. Instant with reduced motion.
+    ``done(true)``: it was called back meanwhile (someone took the class off), so it shouldn't be hidden now. */
 export function playOut(el, cls, done) {
   if (reducedMotion() || el.hidden) { done(); return; }
   let finished = false;
   const finish = () => {
     if (finished) return;
     finished = true;
+    const back = !el.classList.contains(cls);
     el.classList.remove(cls);
-    done();
+    done(back);
   };
   el.classList.add(cls);
   el.addEventListener("animationend", finish, { once: true });

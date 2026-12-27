@@ -204,7 +204,7 @@ export function hideSuggestPanel() { hidePanel(); }
 
 function hidePanel() {
   const box = panel();
-  if (box && !box.hidden && !box.classList.contains("closing")) playOut(box, "closing", () => { box.hidden = true; box.classList.remove("live"); });
+  if (box && !box.hidden && !box.classList.contains("closing")) playOut(box, "closing", (back) => { if (back) return; box.hidden = true; box.classList.remove("live"); });
 }
 
 /** Show what the library has for ``q`` under the search box (called as you type, after a short pause). */
@@ -223,7 +223,8 @@ export async function showLiveSuggestions(q) {
   const byTag = /(^|\s)[a-z0-9_]{2,}:/i.test(q);
   setKids(box, found.length ? found : byTag ? null : h("p", { class: "sg-none" }, "Nothing in your library matches that yet."), all);
   box.classList.add("live");
-  if (box.hidden) { box.classList.remove("closing"); box.hidden = false; replay(box, "opening"); }
+  box.classList.remove("closing");
+  if (box.hidden) { box.hidden = false; replay(box, "opening"); }
 }
 
 /** Typing changed: forget a pending answer that no longer applies. */

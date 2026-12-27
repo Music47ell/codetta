@@ -322,7 +322,7 @@ export function renderBangSuggestions() {
   const library = value === "" ? librarySuggestions() : [];
   const show = focused && !bang.kind && (items.length || library.length) && (value === "" || typed !== null);
   if (!show) {
-    if (!box.hidden && !box.classList.contains("closing")) playOut(box, "closing", () => { box.hidden = true; });
+    if (!box.hidden && !box.classList.contains("closing")) playOut(box, "closing", (back) => { if (!back) box.hidden = true; });
     return;
   }
   const recent = value === "" ? recentSearches({ bangs: BANGS, redraw: renderBangSuggestions,
@@ -341,7 +341,8 @@ export function renderBangSuggestions() {
     h("span", { class: "lib-suggest-icon" }, icon(s.icon)),
     h("span", { class: "lib-suggest-label" }, s.label),
     s.example ? h("span", { class: "lib-suggest-example", dir: "auto" }, s.example) : null)));
-  if (box.hidden) { box.classList.remove("closing"); box.hidden = false; replay(box, "opening"); }
+  box.classList.remove("closing");
+  if (box.hidden) { box.hidden = false; replay(box, "opening"); }
 }
 
 // ---- Search ideas: real names from the library, rolling through the idle search bar ------------------

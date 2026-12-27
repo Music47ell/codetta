@@ -7254,7 +7254,7 @@ html.st-player .look-edge-bottom { height: calc(max(14px, env(safe-area-inset-bo
 .look-edge-bottom i:nth-child(3) { -webkit-mask-image: linear-gradient(transparent 55%, #000 92%); mask-image: linear-gradient(transparent 55%, #000 92%); }
 .look-edge-bottom::after { --look-foot: var(--bg); background: linear-gradient(transparent 10%, var(--look-foot)); opacity: 0.8; }
 html.look-album .look-edge-bottom::after { --look-foot: var(--abg-page, var(--bg)); }
-html.look .look-edge-bottom, html:is(.look-home, .look-album) .look-edge-top { display: block; }
+html.look .look-edge { display: block; }
 html.look-scrolled .look-edge-top { opacity: 1; }
 html:is(.st-selection, .st-editor) .look-edge { display: none; }
 
@@ -7276,7 +7276,7 @@ html.look .np-seek::-webkit-slider-runnable-track { height: 2px; margin-top: 7px
 
 /* The top of Home: the name, you, and the switch. The inbox and the bell come out when there's something in them
    (they're always there in Library). */
-html.look-home .topbar .icon-btn:is(#inbox-btn, #notif-btn):not(:has(.badge-count:not([hidden]))) { display: none !important; }
+html.look:not(.look-root) .topbar .icon-btn:is(#inbox-btn, #notif-btn):not(:has(.badge-count:not([hidden]))) { display: none !important; }
 html.look .preview-tag { display: none; }
 html.look-home .brand .wordmark { display: block; font-size: 22px; font-weight: 800; }
 html.look-home .brand .brand-icon, html.look-home .brand::after { display: none !important; }
@@ -7310,4 +7310,104 @@ html.look .now-playing { transition: translate 420ms var(--spring); }
   html.look { --lg: var(--surface-raised); --lg-blur: none; }
   .look-edge i { display: none; }
   .look-edge::after { opacity: 1; }
+}
+
+/* ---- The app's other pages, made the way Home is: one bar, one big title, flat lists under one line ------ */
+html.look-page .topbar { position: absolute; top: 0; left: 0; right: 0; flex-wrap: nowrap; background: none; border-color: transparent; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+html.look-page .status-strip { background: none; }
+html.look-page .browser { padding-top: calc(var(--look-top) + 6px); }
+html.look-page .brand .wordmark { display: block; font-size: 22px; font-weight: 800; }
+html.look-page .brand .brand-icon, html.look-page .brand::after { display: none !important; }
+html.look-page .topbar:is(:has(.crumb-back), :has(.bar-title.shown)) .brand { display: none; }
+html.look-page .topbar .crumbs { order: -1; flex: none; width: 44px; margin: 0; overflow: visible; }
+html.look-page .topbar .crumbs:not(:has(.crumb-back)) { display: none; }
+html.look-page .topbar .crumbs > :not(.crumb-back) { display: none; }
+html.look-page .topbar .crumbs a.crumb-back { position: relative; display: block; max-width: none; min-height: 0; width: 44px; height: 44px; padding: 0; border-radius: 50%; font-size: 0;
+  color: var(--text); background: var(--lg); -webkit-backdrop-filter: var(--lg-blur); backdrop-filter: var(--lg-blur); box-shadow: var(--lg-edge); }
+html.look-page .topbar .crumbs a.crumb-back::before { position: absolute; left: 19px; top: 17px; width: 9px; height: 9px; border-width: 0 0 2.2px 2.2px; }
+html.look-page .folder-head h1 { font-size: clamp(34px, 10.4vw, 44px); line-height: 1.08; padding-bottom: 0.06em; font-weight: 800; letter-spacing: -0.045em; text-wrap: balance; }
+html.look-page .folder-head p { margin-top: 8px; }
+
+/* Controls lie flat: a tint, not a raised key; what's chosen is dark, not teal. */
+html.look { --flat: color-mix(in oklab, var(--text) 8%, transparent); }
+html.look .btn:not(.danger) { background: var(--flat); border-color: transparent; border-radius: 8px; box-shadow: none; }
+html.look .btn.primary:not(.danger) { background: var(--text); color: var(--bg); }
+html.look .folder-actions .icon-btn { background: var(--flat); border: 0; border-radius: 8px; box-shadow: none; color: var(--text); }
+html.look .sort-chip { background: var(--flat); border-radius: 8px; box-shadow: none; }
+html.look .view-toggle { gap: 0; }
+html.look .view-toggle .icon-btn { width: 40px; background: none; border: 0; box-shadow: none; color: var(--text); opacity: 0.4; }
+html.look .view-toggle .icon-btn[aria-pressed="true"] { opacity: 1; }
+html.look .health-card { background: var(--flat); border: 0; border-radius: 3px; box-shadow: none; }
+html.look .folder > svg:first-child, html.look .folder-ico { color: var(--muted); }
+html.look .yours-all { color: var(--muted); }
+html.look .track-row .play-btn { background: none; border-color: transparent; box-shadow: none; }
+html.look .track-row .col-art, html.look .track-row .col-art img { border-radius: 3px; }
+html.look .track-row .main-text { font-weight: 650; letter-spacing: -0.01em; }
+html.look-music .track-row .fname { display: none; }
+
+/* Search is a page of its own: the field at the top, what it finds from edge to edge. */
+html.look .topbar:has(.search-wrap:is(.active, .shown)) { position: absolute; top: 0; left: 0; right: 0; flex-wrap: nowrap; }
+html.look .topbar:has(.search-wrap:is(.active, .shown)) > :is(.brand, .bar-title), html.look .topbar:has(.search-wrap:is(.active, .shown)) .topbar-actions > :not(.search-wrap) { display: none !important; }
+html.look .topbar:has(.search-wrap.active) > .crumbs { display: none; }
+html.look .topbar:has(.search-wrap.active) { background: none; border-color: transparent; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+html.look .topbar:has(.search-wrap.active):not(:has(.search-wrap.shown))::before, html.look .topbar:has(.bang-suggest:not([hidden]))::before { content: ""; position: fixed; inset: 0; background: var(--bg); z-index: -1; }
+html.look .search-wrap { order: 0; flex: 1 1 auto; }
+html.look .search-wrap.active { animation: look-search 200ms ease both; }
+@keyframes look-search { from { opacity: 0; } }
+html.look .search { height: 44px; border: 0; border-radius: 12px; background: var(--flat); box-shadow: none; color: var(--text); }
+html.look .search:focus-within { box-shadow: none; }
+html.look .search-cancel { color: var(--text); }
+html.look .search-wrap .bang-suggest { position: fixed; top: var(--look-top); left: 0; right: 0; bottom: 0; max-height: none; min-width: 0; padding: 10px 16px calc(max(14px, env(safe-area-inset-bottom)) + 190px);
+  border: 0; border-radius: 0; background: none; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; overflow-y: auto; }
+html.look .search-wrap .bang-suggest.opening { animation: look-search 160ms ease both; }
+html.look .search-wrap .bang-suggest.closing { animation: look-search 120ms ease reverse both; }
+html.look .bang-suggest-head { margin: 22px 0 4px; padding-bottom: 8px; border-bottom: 1.5px solid var(--text); color: var(--text); font-size: 20px; line-height: 24px; font-weight: 800; letter-spacing: -0.03em; text-transform: none; }
+html.look .bang-suggest-head:first-child { margin-top: 4px; }
+html.look :is(.sg-row, .bang-suggest-item) { min-height: 56px; padding: 6px 0; border-radius: 3px; }
+html.look .sg-name { font-size: 15.5px; }
+html.look .sg-sub { font-size: 13.5px; }
+html.look .sg-row .sg-thumb:not(.sg-artist .sg-thumb) { width: 44px; height: 44px; }
+html.look .sg-top { padding: 12px; border-radius: 3px; background: var(--flat); margin-top: 12px; }
+html.look .sg-top .sg-thumb { width: 76px; height: 76px; border-radius: 3px; }
+html.look .sg-top .sg-name { font-size: 22px; letter-spacing: -0.03em; }
+html.look .sg-play { border: 0; }
+
+/* Settings: a list under each heading instead of boxes in boxes. */
+@media (max-width: 760px) {
+  html.look .set-nav-head { padding: 0; }
+  html.look .set-nav-head h2 { font-size: 40px; line-height: 1.1; font-weight: 800; letter-spacing: -0.045em; }
+  html.look .set-title { font-size: 34px; line-height: 1.05; font-weight: 800; letter-spacing: -0.04em; }
+  html.look .set-search input { height: 44px; border-radius: 12px; background: var(--flat); }
+  html.look .set-nav-items { border: 0; border-radius: 0; background: none; }
+  html.look .set-nav-head-line { margin: 0; padding-bottom: 8px; border-bottom: 1.5px solid var(--text); color: var(--text); font-size: 20px; line-height: 24px; font-weight: 800; letter-spacing: -0.03em; }
+  html.look .set-nav-group + .set-nav-group { margin-top: 28px; }
+  html.look .set-nav-item { min-height: 58px; padding: 6px 0; }
+  html.look .set-nav-item + .set-nav-item::before { inset-inline: 36px 0; }
+  html.look .set-nav-ico, html.look .look-ico { color: var(--text); }
+  html.look .set-back { color: var(--text); font-weight: 600; }
+  html.look :is(.set-card, .set-card.set-pad, .set-section > [id$="-box"] > *) { padding-inline: 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
+  html.look .set-section > .set-card + .set-card { border-top: 1px solid var(--border); }
+  html.look .set-group { margin: 24px 0 0; padding-bottom: 8px; border-bottom: 1.5px solid var(--text); color: var(--text); font-size: 20px; line-height: 24px; font-weight: 800; letter-spacing: -0.03em; text-transform: none; }
+  html.look .set-rows > .set-group { margin: 0; padding: 24px 0 8px; }
+  html.look .look-card { border-color: transparent; border-radius: 8px; background: var(--flat); box-shadow: none; }
+  html.look .look-card[aria-pressed="true"] { background: var(--text); color: var(--bg); }
+  html.look .look-card[aria-pressed="true"] :is(.look-ico, svg, .look-text span) { color: inherit; }
+}
+
+/* The full player: its tools share one piece of glass, like the tab bar. */
+html.look .ps-app .ps-foot { padding: 4px; border-radius: 30px; background: rgb(255 255 255 / 0.12); box-shadow: inset 0 0.5px 0 rgb(255 255 255 / 0.28), inset 0 0 0 0.5px rgb(255 255 255 / 0.08); }
+html.look .ps-app .ps-foot .ps-btn { flex: 1; border-radius: 26px; background: none; }
+html.look .ps-app .ps-foot .ps-btn.on { background: rgb(255 255 255 / 0.2); }
+html.look .ps-app .ps-heart { background: none; }
+html.look .ps-app .ps-controls .ps-btn:is(.ps-shuffle, .ps-autoplay) { background: none; }
+html.look .ps-app .ps-controls .ps-btn:is(.ps-shuffle, .ps-autoplay):is(.on, [aria-pressed="true"]) { color: #fff; }
+
+/* An artist's picture runs up under the bar and the clock, blurred there so both stay readable. */
+html.look-page .artist-hero { margin-top: calc(-1 * (var(--look-top) + 6px)); }
+html.look-page:has(.artist-hero) .look-edge-top { opacity: 1; }
+html.look-page:has(.artist-hero) .artist-hero-edit { top: calc(var(--look-top) + 10px); }
+html.look #folders-head h2 { font-size: 24px; line-height: 28px; font-weight: 800; letter-spacing: -0.03em; }
+@media (max-width: 760px) {
+  html.look .set-section .see-fold { border-bottom: 1px solid var(--border); }
+  html.look .set-section > .hint { margin-inline: 0; padding-inline: 0; }
 }

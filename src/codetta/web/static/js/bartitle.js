@@ -44,7 +44,7 @@ export function setupBarTitle() {
   };
   // In the iPhone app the bar floats over the picture: the title has gone once it's behind the bar.
   let seen = null;
-  const under = () => (document.documentElement.matches(".look-home, .look-album") ? Math.round(document.querySelector(".topbar").offsetHeight) : 0);
+  const under = () => (document.documentElement.matches(".look") ? Math.round(document.querySelector(".topbar").offsetHeight) : 0);
 
   const watch = () => {
     const now = els.folderHead.querySelector("h1");

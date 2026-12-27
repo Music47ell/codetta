@@ -407,3 +407,27 @@ def test_the_small_player_swipes_away_in_the_app(open_page):
     pg.evaluate(swipe, 90)
     pg.wait_for_timeout(700)
     assert pg.evaluate("document.querySelector('#now-playing').hidden")
+
+
+def test_the_apps_other_pages_share_homes_look(open_page):
+    pg = open_page(3, APP)
+    pg.evaluate("location.hash = '#yours/artists'")
+    pg.reload()  # an address of its own: it used to be taken for a folder
+    pg.locator("html.look-page #folder-head h1", has_text="Artists").wait_for()
+    assert pg.locator(".topbar .crumb-back").is_visible() and not pg.locator(".topbar .brand").is_visible()
+    head, bar = pg.locator("#folder-head h1").bounding_box(), pg.locator(".topbar").bounding_box()
+    assert head["y"] >= bar["y"] + bar["height"] - 8  # the page starts under the bar that floats over it
+
+
+def test_search_in_the_app_keeps_what_it_found(open_page):
+    pg = open_page(3, APP)
+    pg.locator("#tab-search").click()
+    pg.locator("#bang-suggest").wait_for()
+    pg.keyboard.type("so", delay=40)
+    pg.locator("#bang-suggest.live .sg-row, #bang-suggest.live .sg-top").first.wait_for()
+    pg.wait_for_timeout(900)  # closing the ideas used to hide the results that took their place
+    assert pg.locator("#bang-suggest").is_visible()
+    assert not pg.locator(".topbar .lib-toggle").is_visible()
+    pg.locator("#search-cancel").click()
+    pg.wait_for_timeout(600)
+    assert not pg.locator("#bang-suggest").is_visible() and pg.locator(".topbar .lib-toggle").is_visible()
