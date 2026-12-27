@@ -2,6 +2,7 @@
 // on a phone, and a search box that finds any setting by name.
 // Part of Codetta's page; app.js is the entry point (see the note at its top).
 
+import { appLook } from "./applook.js";
 import { canKeep, levelling, openPhoneSongs, setLevelling } from "./onphone.js";
 import { $, closeDialog, h, icon, openDialog, setKids } from "./dom.js";
 import { api } from "./api.js";
@@ -16,7 +17,7 @@ import { azBar, setAzBar } from "./scrubber.js";
 import { EXTRA_COLS, isPhone, folderView, setFolderView } from "./tools.js";
 import { setAdvanced, stopLogPolling } from "./editor.js";
 import { consoleLook, openConsole, setConsoleLook } from "./console.js";
-import { HOME_PARTS, MARK_PLACES, homeOrder, lookNow, markPlace, setHomeOrder, setLook, setMarkPlace, setShows, shows } from "./shown.js";
+import { ALBUM_COVERS, albumCover, setAlbumCover, HOME_PARTS, MARK_PLACES, homeOrder, lookNow, markPlace, setHomeOrder, setLook, setMarkPlace, setShows, shows } from "./shown.js";
 import { qualityBadge } from "./yours.js";
 import { folderCache } from "./browse.js";
 import { AUTOPLAY_MODES, autoplayMode, autoplayModes, autoplayOn, setAutoplay, setAutoplayMode } from "./player.js";
@@ -347,12 +348,17 @@ function drawShown() {
   const where = place("badge", "Badges", "In an album's song list.", "quality badge lossless hi-res atmos"); // no badges at all: nowhere to put them
   const sides = SIDE_PLACES.filter(([id]) => owner || !["inbox", "activity"].includes(id));
   const players = [["format", "Format and bitrate", "The line under the song's progress.", "flac kbps wifi"], ["lyrics", "Lyrics under the title", "The line being sung. The Lyrics button stays.", "lyric line"],
-    ["learn", "Learn more", "Who made the song, below the player.", "credits story arrow"], ["heart", "Heart", "", "favourite"],
+    ["learn", "Learn more", "Who made the song, below the player.", "credits story arrow"], ["heart", "Heart", "", "favourite"], ["shuffle", "Shuffle button", "", "shuffle"], ["from", "Album name", "The line that says which album it's from.", "from album"],
     ["autoplay", "Autoplay button", "Autoplay itself keeps its setting in Listening.", "infinity"], ["sleep", "Sleep timer", "While one is running, it stays in sight.", "moon"]];
+  const albums = [["facts", "Year, songs and length", "The line under the artist.", "date runtime duration"], ["heart", "Heart", "Beside the album's name.", "favourite"],
+    ...appLook() ? [["shuffle", "Shuffle button", "", "shuffle"], ["download", "Download button", "", "download offline"], ["edit", "Edit tags button", "", "edit pencil"]]
+      : [["edit", "Show in Library button", "", "library folder"]],
+    ["numbers", "Track numbers", "", "number"], ["times", "Song lengths", "", "time duration"], ["bio", "About the album", "The text under the songs.", "bio about wikipedia"]];
   setKids($("#set-shown"),
     looks,
     h("p", { class: "hint set-lead" }, "Start from a look, then change anything below. It's the same on all your devices."),
-    fold("home", "Home", hidden(...HOME_PARTS.map(([id]) => `home:${id}`)), homeParts(again)),
+    fold("home", "Home", hidden(...appLook() ? ["home:hero"] : [], ...HOME_PARTS.map(([id]) => `home:${id}`)),
+      appLook() ? sw("home:hero", "Big mix at the top", "The mix for this time of day. Hidden, it's with the other mixes.", "home hero mix large top") : null, homeParts(again)),
     fold("side", "Sidebar", hidden(...sides.map(([id]) => `side:${id}`)),
       sides.map(([id, name]) => sw(`side:${id}`, name, id === "inbox" ? "On a phone, from the bar at the bottom too." : "", "sidebar place menu navigation"))),
     fold("player", "Player", hidden(...players.map(([id]) => `player:${id}`)), players.map(([id, name, sub, keys]) => sw(`player:${id}`, name, sub, `player button ${keys}`))),
@@ -363,9 +369,11 @@ function drawShown() {
       where,
       place("heart", "Hearts", "When off, you can still favourite from a song's menu.", "heart favourite"),
       place("star", "Popular stars", "On an album's most played songs.", "popular star")),
-    fold("albums", "Album pages in Home", hidden("ratings", "tags"),
-      sw("ratings", "Your star ratings", "In song menus too. Hidden, they're still kept.", "rate rating stars five"),
+    fold("albums", "Album pages in Home", hidden("ratings", "tags", ...albums.map(([id]) => `album:${id}`)),
+      appLook() ? row("Cover", "Big, or in the middle with round corners.", pickOne("Cover", ALBUM_COVERS, albumCover(), (v) => { setAlbumCover(v); again(); }), { keys: "album page cover art style layout classic standard center rounded edge" }) : null,
+      sw("ratings", "Your star ratings", appLook() ? "In the ⋯ menu of an album or a song. Hidden, they're still kept." : "In song menus too. Hidden, they're still kept.", "rate rating stars five"),
       sw("tags", "Genres and details", "The row with the genres, edition and discs.", "tags chips genre release type edition explicit discs media"),
+      albums.map(([id, name, sub, keys]) => sw(`album:${id}`, name, sub, `album page ${keys}`)),
       h("div", { id: "set-share-ratings", "data-keys": "share album ratings stars household family people average" })),
     fold("library", "Library and song lists", hidden("filenames", "formats", ...owner ? ["library:health", "library:match"] : []),
       owner ? sw("library:health", "Library health", "The card at the top of the Library.", "health check card") : null,

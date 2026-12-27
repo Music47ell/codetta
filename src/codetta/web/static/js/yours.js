@@ -229,17 +229,20 @@ function coverHead(f) {
       h("h1", { dir: "auto", translate: "no" }, a.name, a.folder != null ? heartButton("album", a.folder, a.name, { cls: "in-title" }) : null),
       h("p", { class: "yours-album-artist", dir: "auto", translate: "no" },
         a.artist ? artistButton(a.artist, albumCredits(a.artist, list), { pictures: false, faces: [], plain: true }) : ""),
-      h("p", { class: "yours-album-meta" }, [(facts.date && longDate(facts.date)) || a.year, plural(a.songs, "song"), a.duration ? fmtMinutes(Math.round(a.duration / 60)) : ""].filter(Boolean).join("\u00a0· "),
+      h("p", { class: "yours-album-meta" }, h("span", { class: "album-line" }, [(facts.date && longDate(facts.date)) || a.year, plural(a.songs, "song"), a.duration ? fmtMinutes(Math.round(a.duration / 60)) : ""].filter(Boolean).join("\u00a0· ")),
         qualityBadge(a.quality, { album: true })),
+      albumTags(a),
       h("div", { class: "yours-album-actions" },
         h("button", { class: "btn look-main", type: "button", disabled: !list.length, onclick: () => playAll(list) }, icon("play"), "Play"),
-        round("shuffle", "Shuffle", { disabled: list.length < 2, onclick: () => playAll(list, true) }),
+        round("shuffle", "Shuffle", { class: "btn look-shuffle", disabled: list.length < 2, onclick: () => playAll(list, true) }),
         downloadButton(list),
-        a.folder != null ? round("pencil", "Edit tags", { href: hashFor(a.folder) }) : null)));
+        a.folder != null ? round("pencil", "Edit tags", { class: "btn look-edit", href: hashFor(a.folder) }) : null)));
 }
 
-/** An album's tags, stars and bio: under its songs in the app. */
-export const albumExtras = (f) => { const a = f.yours.album; return [shows("ratings") ? albumStars(a, f.yours.rating, f.yours.household) : null, albumTags(a), a.folder != null ? albumBio(a.folder) : null]; };
+/** An album's bio: under its songs in the app. */
+export const albumExtras = (f) => { const a = f.yours.album; return [a.folder != null ? albumBio(a.folder) : null]; };
+/** Its stars: in the app they're in the album's ⋯ menu. */
+export const albumMenuStars = (f) => (shows("ratings") ? [{ node: albumStars(f.yours.album, f.yours.rating, f.yours.household) }, "-"] : []);
 
 function albumHead(f) {
   const a = f.yours.album;
@@ -258,7 +261,7 @@ function albumHead(f) {
         a.folder != null ? heartButton("album", a.folder, a.name, { cls: "in-title" }) : null), // the same favourite as on its Library page
       h("p", { class: "yours-album-artist", dir: "auto", translate: "no" },
         a.artist ? artistButton(a.artist, albumCredits(a.artist, f.tracks), { pictures: true, faces: albumCredits(a.artist, f.tracks).slice(1), plain: true }) : ""),
-      h("p", { class: "yours-album-meta" }, [(facts.date && longDate(facts.date)) || a.year, plural(a.songs, "song"), mins ? fmtMinutes(mins) : ""].filter(Boolean).join("\u00a0· "),
+      h("p", { class: "yours-album-meta" }, h("span", { class: "album-line" }, [(facts.date && longDate(facts.date)) || a.year, plural(a.songs, "song"), mins ? fmtMinutes(mins) : ""].filter(Boolean).join("\u00a0· ")),
         phone ? null : from, qualityBadge(a.quality, { album: true })),
       phone ? from : null,
       phone ? albumTags(a) : rating || shows("tags") ? h("div", { class: "yours-album-facts" }, albumTags(a), rating) : null,
@@ -1245,10 +1248,10 @@ export function renderYoursBody(f) {
       h("span", { class: "yours-quick-text" }, h("span", { class: "yours-quick-name" }, label), h("span", { class: "yours-quick-sub" }, sub)));
   };
   const many = (n) => (n ? n.toLocaleString() : "Nothing yet");
-  const hero = appLook() ? heroMix(y) : null;
+  const app = appLook(), hero = app ? heroMix(y) : null;
   const parts = {
     quick: () => (appMode() ? h("div", { class: "yours-quick" },
-      ...((a) => (hero ? [a[2], a[3], a[0], a[1]] : a))([ // the app: what you love first
+      ...((a) => (app ? [a[2], a[3], a[0], a[1]] : a))([ // the app: what you love first
         quick("albums", "Albums", "disc", many(y.albums)), quick("songs", "Songs", "note", many(y.songs)),
         quick("starred", "Favourites", "heart", many((y.starred || 0) + (y.starred_albums || 0) + (y.starred_artists || 0))),
         quick("most", "Most played", "pulse", y.played ? "Your top 100" : "Nothing yet")]))
@@ -1273,7 +1276,7 @@ export function renderYoursBody(f) {
     playlists: () => homePlaylists(y),
     shared: () => sharedShelf(y.shared),
   };
-  if (hero) { // the app's Home: the same kind of row for everything, your own music before the rest
+  if (app) { // the app's Home: the same kind of row for everything, your own music before the rest
     const played = y.played_albums?.length ? y.played_albums.map(albumCard) : (y.played_songs || []).map((t) => songCard(t, y.played_songs));
     Object.assign(parts, {
       played: () => lookShelf("Recently played", "recent", played),

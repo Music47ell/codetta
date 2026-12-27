@@ -11,6 +11,7 @@ import { YOURS, hashFor } from "./browse.js";
 import { playAll } from "./player.js";
 import { appMode, onLayoutChange } from "./appmode.js";
 import { inIphoneApp } from "./nativeaudio.js";
+import { albumCover, shows } from "./shown.js";
 
 export const appLook = () => inIphoneApp && appMode();
 
@@ -21,7 +22,9 @@ export function markLook() {
   const home = on && !!y && !y.view && !!heroMix(y);
   root.classList.toggle("look", on);
   root.classList.toggle("look-home", home);
+  root.classList.toggle("look-parts", on && !!y && !y.view); // Home, with or without the big mix on top
   root.classList.toggle("look-album", album);
+  root.classList.toggle("look-center", album && albumCover() === "center");
   root.classList.toggle("look-page", on && !home && !album); // every other page: the same bar, big title and lists
   root.classList.toggle("look-root", on && !state.path);
   root.classList.toggle("look-music", on && (!!y || !!state.folder?.search)); // music, not files: no file names under the songs
@@ -60,6 +63,7 @@ onLayoutChange(markLook);
 const TIMES = [["morning", 5, 12], ["afternoon", 12, 17], ["evening", 17, 22], ["night", 22, 29]];
 /** Home's big one: the mix for this time of day, or the first there is. */
 export function heroMix(y) {
+  if (!shows("home:hero")) return null;
   const hour = (new Date().getHours() + 19) % 24 + 5; // 5 to 28: the small hours belong to the night before
   const now = TIMES.find(([, from, to]) => hour >= from && hour < to)?.[0];
   const mixes = (y.mixes || []).filter((m) => m.lines && m.family !== "smart");
@@ -101,7 +105,7 @@ export function lookShelf(title, all, cards) {
     h("div", { class: "yours-shelf" }, cards));
 }
 
-/** What an album's page has under its songs here: tags, stars and the bio, out of the way of Play. */
+/** What an album's page has under its songs here: the bio, out of the way of Play. */
 export function albumFoot(...parts) {
   document.querySelector("#look-foot")?.remove();
   const some = parts.filter(Boolean);

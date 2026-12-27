@@ -14,7 +14,7 @@ const SHOWN = {
 
 // Whole parts of the page, as "home:mixes": each group keeps a list of the ones switched off. The columns are
 // the other way round: extras, so the list is of the ones switched on.
-const OFF_LISTS = { home: "codetta-home-off", side: "codetta-side-off", player: "codetta-player-off", library: "codetta-library-off" };
+const OFF_LISTS = { home: "codetta-home-off", side: "codetta-side-off", player: "codetta-player-off", album: "codetta-album-off", library: "codetta-library-off" };
 const ON_LISTS = { column: "codetta-columns" };
 const ORDER_KEY = "codetta-home-order";
 
@@ -52,6 +52,12 @@ export function setMarkPlace(kind, place) {
   try { place === "title" ? localStorage.removeItem(MARK_KEYS[kind]) : localStorage.setItem(MARK_KEYS[kind], place); } catch { /* private mode */ }
   changed();
 }
+
+// An album's page in the iPhone app: its cover from edge to edge, or in the middle with round corners.
+export const ALBUM_COVERS = [["wide", "Edge to edge"], ["center", "Centered"]];
+const COVER_KEY = "codetta-album-cover";
+export function albumCover() { try { return localStorage.getItem(COVER_KEY) === "center" ? "center" : "wide"; } catch { return "wide"; } }
+export function setAlbumCover(v) { save(COVER_KEY, v === "center" ? v : ""); changed(); }
 
 // ---- Home's parts, in your order ----------------------------------------------------------------------
 
@@ -105,7 +111,7 @@ export function setLook(id) {
 
 /** The parts CSS hides (the sidebar, the player, the Library's cards), as words on the page's root. */
 export function applyShown() {
-  const off = ["side", "player", "library"].flatMap((group) => list(OFF_LISTS[group]).map((id) => `${group}:${id}`));
+  const off = ["side", "player", "album", "library"].flatMap((group) => list(OFF_LISTS[group]).map((id) => `${group}:${id}`));
   if (off.length) document.documentElement.dataset.off = off.join(" "); else delete document.documentElement.dataset.off;
 }
 document.addEventListener("codetta:shown-changed", applyShown);

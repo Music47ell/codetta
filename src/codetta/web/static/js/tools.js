@@ -36,7 +36,7 @@ import { pickImport, quickImportFolder } from "./files.js";
 import { scrubber } from "./scrubber.js";
 import { loadPopular, popularStar } from "./popular.js";
 import { markPlace, shows } from "./shown.js";
-import { albumExtras, openRecreateMenu, qualityBadge, scrobbleItem, yoursLink, renderYoursBody, renderYoursFavourites, renderYoursLibrary, reorderGrip, yoursHead, yoursView, playlistTools, reordering, setReorder } from "./yours.js";
+import { albumExtras, albumMenuStars, openRecreateMenu, qualityBadge, scrobbleItem, yoursLink, renderYoursBody, renderYoursFavourites, renderYoursLibrary, reorderGrip, yoursHead, yoursView, playlistTools, reordering, setReorder } from "./yours.js";
 import { moreSongs, renderYoursGenre, songsShown } from "./genrepage.js";
 import { playlistCoverUrl } from "./playlistpage.js";
 import { openAddSongs } from "./addsongs.js";
@@ -547,7 +547,7 @@ export function renderFolderHead() {
       ...tools.filter((t) => t.primary).map((t) => iconButton(t.icon, t.label, t.run, { title: t.title, cls: "tool-desktop tool-labelled" })),
       tools.some((t) => !t.primary) ? iconButton("more", "More", (e) => openToolsMenu(e.currentTarget, tuckAway([...tools.filter((t) => !t.primary), ...motionTools(f)])),
         { title: "More for these songs", cls: "tool-desktop tool-labelled" }) : null,
-      tools.length ? iconButton("more", "More", (e) => openToolsMenu(e.currentTarget, tuckAway([...renameHere(), ...tools, ...motionTools(f)])), { cls: "tool-more" }) : null,
+      tools.length ? iconButton("more", "More", (e) => openToolsMenu(e.currentTarget, [...covered ? albumMenuStars(f) : [], ...tuckAway([...renameHere(), ...tools, ...motionTools(f)])]), { cls: "tool-more" }) : null,
       playlist ? iconButton("more", "More", openPlaylistMenu, { title: "More for this playlist", cls: "tool-labelled pl-more" }) : null,
       reordering() ? h("button", { class: "btn primary", type: "button", onclick: () => setReorder(false) }, icon("check"), "Done")
         : playlist && f.tracks.length ? h("button", { class: "btn pl-add", type: "button", onclick: () => openAddSongs(f) }, icon("plus"), "Add songs") : null,
@@ -963,7 +963,8 @@ let extraCols = [];
 const badgesShown = () => shows("quality") || shows("surround");
 document.addEventListener("codetta:shown-changed", () => {
   if (!state.folder) return;
-  if (state.folder.yours?.view === "album") renderFolderHead();
+  const y = state.folder.yours;
+  if (y?.view === "album" || (y && !y.view && appLook())) renderFolderHead(); // the app's Home: with or without its big mix
   if (state.folder.tracks?.length) renderTracks();
 });
 

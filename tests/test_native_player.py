@@ -415,6 +415,7 @@ def test_the_apps_other_pages_share_homes_look(open_page):
     pg.reload()  # an address of its own: it used to be taken for a folder
     pg.locator("html.look-page #folder-head h1", has_text="Artists").wait_for()
     assert pg.locator(".topbar .crumb-back").is_visible() and not pg.locator(".topbar .brand").is_visible()
+    pg.wait_for_timeout(600)  # the page is drawn once more as the library answers
     head, bar = pg.locator("#folder-head h1").bounding_box(), pg.locator(".topbar").bounding_box()
     assert head["y"] >= bar["y"] + bar["height"] - 8  # the page starts under the bar that floats over it
 
@@ -431,3 +432,48 @@ def test_search_in_the_app_keeps_what_it_found(open_page):
     pg.locator("#search-cancel").click()
     pg.wait_for_timeout(600)
     assert not pg.locator("#bang-suggest").is_visible() and pg.locator(".topbar .lib-toggle").is_visible()
+
+
+def test_an_albums_tags_sit_under_its_badge_and_its_stars_in_the_menu(open_page):
+    pg = open_page(3, APP)
+    pg.locator("#tab-yours").click()
+    pg.locator(".look-hero").wait_for()
+    def with_cover(route):  # the test's songs have none
+        r = route.fetch()
+        d = r.json()
+        d["album"]["cover"] = {"path": d["tracks"][0]["path"], "hash": ""}
+        route.fulfill(response=r, json=d)
+    pg.route(lambda u: "/api/yours" in u and "view=album&" in u, with_cover)
+    pg.evaluate("[...document.querySelectorAll('#folders a[href*=\"/album/\"]')][0].click()")
+    head = pg.locator("html.look-album .yours-album-text")
+    head.wait_for()
+    assert not pg.locator("#browser .rate").count()  # not on the page any more
+    pg.locator(".yours-album-actions .tool-more").click()
+    stars = pg.locator(".tools-menu .rate-star")
+    stars.first.wait_for()
+    assert stars.count() == 5
+    pg.keyboard.press("Escape")
+    shown = "([what, on]) => import(new URL('js/shown.js', document.querySelector('script[type=module]').src).href).then((m) => m.setShows(what, on))"
+    for what, where in (("facts", ".album-line"), ("shuffle", ".look-shuffle"), ("edit", ".look-edit"), ("heart", "h1 .heart-btn")):
+        assert head.locator(where).is_visible(), what
+        pg.evaluate(shown, [f"album:{what}", False])
+        head.locator(where).wait_for(state="hidden")
+    # The cover: from edge to edge, or in the middle with round corners.
+    cover = "(() => { const e = document.querySelector('.yours-album-cover'), r = e.getBoundingClientRect(); return [r.left, r.right, parseFloat(getComputedStyle(e).borderRadius)]; })()"
+    assert pg.evaluate(cover)[:2] == [0, 390]
+    pg.evaluate("import(new URL('js/shown.js', document.querySelector('script[type=module]').src).href).then((m) => m.setAlbumCover('center'))")
+    pg.locator("html.look-center").wait_for()
+    left, right, corner = pg.evaluate(cover)
+    assert left > 40 and abs(left + right - 390) < 1 and corner >= 10
+
+
+def test_the_big_mix_can_be_switched_off(open_page):
+    pg = open_page(3, APP)
+    pg.locator("#tab-yours").click()
+    pg.locator(".look-hero").wait_for()
+    shown = "(on) => import(new URL('js/shown.js', document.querySelector('script[type=module]').src).href).then((m) => m.setShows('home:hero', on))"
+    pg.evaluate(shown, False)
+    pg.locator(".look-hero").wait_for(state="detached")
+    assert pg.locator("html.look-parts.look-page").count() and pg.locator(".topbar .brand").is_visible() and pg.locator(".yours-shelf").count()
+    pg.evaluate(shown, True)
+    pg.locator("html.look-home .look-hero").wait_for()
