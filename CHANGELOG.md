@@ -38,6 +38,8 @@ All notable changes to Codetta. Versions follow [Semantic Versioning](https://se
 - **Fixed:** reloading the Artists page, or opening a link to it, said "Couldn't open this folder".
 - **Another way to see an album on a computer:** its cover small beside the title, with the songs across the page under it. Choose it in **Settings → What you see → Album pages in Home → Cover**.
 - **An album's page on a computer** has its story from Wikipedia over the buttons, and Shuffle is as wide as Play.
+- **An album's footer on a computer** is in the bottom right corner, so a short album no longer scrolls.
+- **Fixed:** typing in the search emptied the album, artist or Home page behind it. They now stay as they are; lists still narrow down to what you type.
 - **Fixed on a computer:** the stars in an album's ⋯ menu were small and pushed to the left, and the holiday lights stopped halfway along the bar at the top.
 
 - **Listen before you file it.** Every album in the Inbox has a play button on its cover. **Hold for a listen** keeps one there until you've made up your mind, and nothing you play from the Inbox counts in your stats. (#69)

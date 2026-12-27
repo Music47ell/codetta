@@ -7839,6 +7839,10 @@ html.look-lite :is(.look-tiles, .yours-album-cover) { animation: none !important
   html.look.desk.look-album.look-split .browser > #look-top { grid-row: 1; padding-top: 104px; }
   html.look.desk.look-album.look-split .browser > .tracks { grid-row: 2; }
   html.look.desk.look-album.look-split .browser > .look-foot { grid-row: 3; }
+  html.look.desk.look-album.look-split .browser { padding-bottom: 0; } /* the footer has it, so a short album fits the window and doesn't scroll */
+  html.look.desk.look-album.look-split .browser > .credit { grid-column: 2; grid-row: 4; align-self: end; justify-content: flex-end; margin: 0 8px 0 30px; padding: 40px 0 24px; } /* the bottom right corner */
+  html.look.desk.look-album.look-split .browser:has(> .album-more:not([hidden], :empty)) > .credit { grid-row: auto; }
+  html.look.desk.look-album.look-split.st-player .browser > .credit { padding-bottom: var(--foot); }
   html.look.desk.look-album.look-split:not(.look-center) .yours-album-head > .yours-album-cover {
     -webkit-mask-image: linear-gradient(90deg, #000 34%, rgb(0 0 0 / 0.92) 46%, rgb(0 0 0 / 0.7) 60%, rgb(0 0 0 / 0.36) 76%, rgb(0 0 0 / 0.1) 90%, transparent 98%); mask-image: linear-gradient(90deg, #000 34%, rgb(0 0 0 / 0.92) 46%, rgb(0 0 0 / 0.7) 60%, rgb(0 0 0 / 0.36) 76%, rgb(0 0 0 / 0.1) 90%, transparent 98%); }
   html.look.desk.look-album.look-split:not(.look-center) .yours-album-cover :is(img, video) { -webkit-mask-image: linear-gradient(#000 46%, transparent 90%); mask-image: linear-gradient(#000 46%, transparent 90%); }

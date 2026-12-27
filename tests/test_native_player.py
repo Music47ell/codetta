@@ -480,6 +480,53 @@ def test_an_albums_cover_can_sit_beside_its_title(open_page, width):
     assert pg.evaluate("document.documentElement.classList.contains('look-split')") == (width >= 1600)
 
 
+@pytest.mark.parametrize("cover", ["wide", "center"])
+def test_an_albums_footer_is_in_the_bottom_right_corner(open_page, cover):
+    """Beside the cover, not under it: a short album fits the window, with nothing to scroll."""
+    pg = desk(open_page, 1600, 900)
+
+    def two_songs(route):
+        r = route.fetch()
+        d = r.json()
+        d["album"]["cover"] = {"path": d["tracks"][0]["path"], "hash": ""}
+        d["tracks"] = d["tracks"][:2]
+        route.fulfill(response=r, json=d)
+    pg.route(lambda u: "/api/yours" in u and "view=album&" in u, two_songs)
+    pg.evaluate("async (v) => (await mod('shown')).setAlbumCover(v)", cover)
+    pg.locator('.yours-shelf a[href*="/album/"]').first.click()
+    pg.locator("html.look-split #look-bar .look-main").wait_for()
+    pg.wait_for_timeout(500)
+    if os.environ.get("CODETTA_SHOTS"):
+        pg.screenshot(path=f"{os.environ['CODETTA_SHOTS']}/foot-{cover}-{pg.context.browser.browser_type.name}.png")
+    foot, news, songs = (pg.evaluate(BOX, q) for q in ("#browser > .credit", "#browser .credit-news", "#tracks"))
+    assert foot[0] >= songs[0] - 1 and abs(news[2] - songs[2]) <= 1 and 850 < news[3] <= 900
+    assert pg.evaluate("(() => { const b = document.querySelector('#browser'); return b.scrollHeight - b.clientHeight; })()") <= 1
+    # Something playing: the footer ends above the player.
+    pg.locator("#look-bar .look-main").click()
+    pg.locator(".now-playing:not([hidden])").wait_for()
+    pg.wait_for_timeout(500)
+    pg.evaluate("document.querySelector('#browser').scrollTo(0, 1e6)")
+    assert pg.evaluate(BOX, "#browser .credit-news")[3] <= pg.evaluate(BOX, ".now-playing")[1]
+
+
+def test_typing_in_the_search_leaves_an_album_as_it_is(open_page):
+    """The results show in the menu; the album behind keeps its songs. A list still narrows down to what you type."""
+    pg = desk(open_page)
+    pg.locator('.yours-shelf a[href*="/album/"]').first.click()
+    rows = pg.locator("#tracks .track-row:not(.head)")
+    rows.first.wait_for()
+    n = rows.count()
+    pg.locator("#filter").fill("zzz")
+    pg.wait_for_timeout(600)
+    assert rows.count() == n and "No matches" not in pg.locator("#browser").inner_text()
+    pg.locator("#filter").fill("")
+    pg.locator('.side-link[data-place="albums"]').click()
+    pg.locator("#folders").get_by_text("Quiet Harbour").first.wait_for()
+    pg.locator("#filter").fill("zzz")
+    pg.wait_for_timeout(600)
+    assert "Quiet Harbour" not in pg.locator("#folders").inner_text()
+
+
 def test_an_albums_songs_are_beside_its_cover_when_theres_room(open_page):
     pg = desk(open_page, 1600)
 

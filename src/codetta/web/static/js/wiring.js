@@ -99,6 +99,10 @@ export function bindEvents() {
       }, 350);
       return;
     }
+    // An album, an artist and Home stay as they are: what you type looks through the whole library there, and
+    // a page emptied behind the results reads as if its songs were gone. Lists narrow down to what you type.
+    const y = state.folder?.yours;
+    if (y && (!y.view || y.view === "album" || y.view === "artist")) return;
     filterTimer = setTimeout(() => {
       state.filter = els.filter.value.trim();
       renderFolders();
