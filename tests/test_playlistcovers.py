@@ -1,6 +1,7 @@
 """Playlist covers: the mosaic, a picture of your own, and where they show (core/playlistcovers.py)."""
 
 import io
+import os
 import shutil
 import time
 
@@ -14,6 +15,7 @@ from codetta.web.app import Settings, create_app
 from tests.conftest import FIXTURES_DIR
 from tests.test_musicbrainz import PASSWORD
 
+RED, GREEN, TEAL, PLUM = (200, 20, 20), (20, 200, 20), (10, 120, 130), (120, 20, 120)
 COLOURS = [(200, 20, 20), (20, 200, 20), (20, 20, 200), (200, 200, 20), (200, 20, 200)]
 
 
@@ -49,6 +51,7 @@ def client(tmp_path):
             if len(c.get("/api/yours", params={"view": "albums"}).json()["albums"]) == len(COLOURS):
                 break
             time.sleep(0.05)
+        c.music = tmp_path / "music"
         yield c
 
 
@@ -162,3 +165,86 @@ def test_songs_already_in_a_playlist_arent_added_twice_unless_asked(client):
     assert d["added"] == [{"at": 3, "path": song(0)}] and seen() == [song(0), song(1), song(2), song(0)]
     assert c.put(f"/api/playlists/{pid}", json={"take": d["added"]}).status_code == 200  # Undo: only the new copy
     assert seen() == [song(0), song(1), song(2)]
+
+
+def app(c):
+    """Ask as a music app does."""
+    pw = c.put("/api/subsonic", json={"enabled": True}).json()["password"]
+    ask = {"u": "owner", "p": pw, "f": "json"}
+    return lambda what, **kw: c.get(f"/rest/{what}", params={**ask, **kw})
+
+
+def shows(res, rgb):
+    assert res.status_code == 200
+    with Image.open(io.BytesIO(res.content)) as im:
+        return all(abs(a - b) < 24 for a, b in zip(im.convert("RGB").getpixel((im.width // 2, im.height // 2)), rgb, strict=True))
+
+
+def test_a_picture_beside_its_saved_file(client):
+    """Navidrome's way (issue #72): Playlists/Rock.jpeg is the cover of Playlists/Rock.m3u8."""
+    c, folder = client, client.music / "Playlists"
+    pid = c.post("/api/playlists", json={"name": "Rock", "paths": [song(0)]}).json()["id"]
+    c.put("/api/playlist-files/settings", json={"folder": "Playlists"})
+    mosaic = listed(c, pid)["cover"]
+    assert (folder / "Rock.m3u8").is_file() and mosaic.startswith("pl")
+    (folder / "rock.JPEG").write_bytes(picture(TEAL))
+    beside, url = listed(c, pid)["cover"], f"/api/playlists/{pid}/cover"
+    assert beside != mosaic and shows(c.get(url), TEAL) and c.get("/api/yours", params={"view": "playlist", "id": pid}).json()["own_cover"] is False
+    (folder / "rock.JPEG").write_bytes(picture(PLUM, size=(500, 500)))  # another picture, same name
+    assert listed(c, pid)["cover"] != beside and shows(c.get(url), PLUM)
+    c.put(url, content=picture(GREEN))  # one chosen in Codetta wins, and the file stays as it is
+    assert shows(c.get(url), GREEN) and (folder / "rock.JPEG").read_bytes() == picture(PLUM, size=(500, 500))
+    c.delete(url)
+    assert shows(c.get(url), PLUM)
+    (folder / "rock.JPEG").write_bytes(b"not a picture")
+    assert shows(c.get(url), RED) and shows(app(c)("getCoverArt", id=f"pl-{pid}~x", size=300), RED)
+    (folder / "rock.JPEG").unlink()
+    assert listed(c, pid)["cover"] == mosaic
+
+
+def test_the_picture_of_a_file_another_player_wrote(client):
+    c, folder = client, client.music / "Playlists"
+    folder.mkdir()
+    (folder / "Rock.m3u8").write_text("#EXTM3U\n../Artist/Album 0/01.flac\n")
+    (folder / "Rock.png").write_bytes(picture(TEAL, fmt="PNG"))
+    # Imported: the picture comes along, and one chosen since stays when it's imported again.
+    pid = c.post("/api/playlist-files/import", json={"paths": ["Playlists/Rock.m3u8"]}).json()["playlists"][0]["id"]
+    url = f"/api/playlists/{pid}/cover"
+    assert shows(c.get(url), TEAL)
+    c.put(url, content=picture(GREEN))
+    c.post("/api/playlist-files/import", json={"paths": ["Playlists/Rock.m3u8"]})
+    assert shows(c.get(url), GREEN)
+    c.delete(url)
+    # Saved to the same folder as "Rock (2).m3u8", it still finds the picture by its own name.
+    c.put("/api/playlist-files/settings", json={"folder": "Playlists"})
+    assert (folder / "Rock (2).m3u8").is_file() and shows(c.get(url), TEAL)
+
+
+def test_a_picture_that_leads_outside_the_library_isnt_read(client, tmp_path):
+    c = client
+    secret = tmp_path / "secret.jpg"
+    secret.write_bytes(picture(TEAL))
+    pid = c.post("/api/playlists", json={"name": "Rock", "paths": [song(0)]}).json()["id"]
+    c.put("/api/playlist-files/settings", json={"folder": "Playlists"})
+    os.symlink(secret, c.music / "Playlists" / "Rock.jpg")
+    assert shows(c.get(f"/api/playlists/{pid}/cover"), RED)
+
+
+def test_the_files_are_the_owners_and_sharing_passes_the_picture_on(client):
+    c = client
+    pid = c.post("/api/playlists", json={"name": "Rock", "paths": [song(0)]}).json()["id"]
+    c.put("/api/playlist-files/settings", json={"folder": "Playlists"})
+    (c.music / "Playlists" / "Rock.jpg").write_bytes(picture(TEAL))
+    c.post("/api/people", json={"username": "sam", "password": "correct horse 2"})
+    sam = TestClient(c.app)
+    sam.post("/api/auth/login", json={"username": "sam", "password": "correct horse 2"})
+    url = f"/api/playlists/{pid}/cover"
+    assert sam.get(url).status_code == 404 and sam.put(url, content=picture(RED)).status_code == 404 and sam.delete(url).status_code == 404
+    theirs = sam.post("/api/playlists", json={"name": "Rock", "paths": [song(1)]}).json()["id"]
+    assert theirs == pid and shows(sam.get(url), GREEN)  # the same number, and not the owner's picture
+    assert sam.put(url, content=picture(RED)).status_code == 200 and shows(sam.get(url), RED) and shows(c.get(url), TEAL)
+    # Shared, it goes along: on the page, in music apps' address, and into a copy of their own.
+    assert c.put(f"/api/lists/{pid}/sharing", json={"shared": True}).status_code == 200
+    assert shows(sam.get(f"/api/shared/owner/{pid}/cover"), TEAL)
+    copy = sam.post(f"/api/shared/owner/{pid}/copy").json()["id"]
+    assert shows(sam.get(f"/api/playlists/{copy}/cover"), TEAL)

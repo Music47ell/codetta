@@ -3,6 +3,7 @@ player), ListenBrainz scrobbling, and plays reported by Codetta's player."""
 
 from __future__ import annotations
 
+import contextlib
 import dataclasses
 import heapq
 import json
@@ -788,7 +789,8 @@ def register(app, shared) -> None:
             out.append({"id": aid, "name": name, "folder": folder, "page": aid if aid in pages else None})
         return out
 
-    # ---- Playlist covers (core/playlistcovers.py): the albums inside, or a picture of their own -----------
+    # ---- Playlist covers (core/playlistcovers.py): the albums inside, a picture of their own, or the
+    # one beside its saved file (routes/playlists.py).
 
     def playlist_songs(pl) -> list:
         from codetta.core.subsonic import make_id
@@ -798,10 +800,13 @@ def register(app, shared) -> None:
             return []
         return [s for p in pl.paths[:playlistcovers.LOOK_AT] if (s := songs.get(make_id("s", p)))]
 
+    def mosaic_key(pl) -> str:
+        return playlistcovers.key_of(playlistcovers.pick(playlist_songs(pl)))
+
     def playlist_cover_key(pl, own: dict[int, str] | None = None) -> str:
         """What the cover's address carries: it changes when the cover does. "" for none (an empty playlist)."""
         own = listening.playlist_cover_keys() if own is None else own
-        return own.get(pl.id) or playlistcovers.key_of(playlistcovers.pick(playlist_songs(pl)))
+        return own.get(pl.id) or shared.playlist_file_cover(pl)[0] or mosaic_key(pl)
 
     def art_bytes(path: str) -> bytes | None:
         """A song's cover: the one inside it, else its folder's."""
@@ -813,7 +818,13 @@ def register(app, shared) -> None:
 
     def playlist_cover(pl, size: int | None) -> bytes | None:
         """A playlist's cover as a JPEG (None: it has none), kept until it changes."""
-        key = playlist_cover_key(pl)
+        key = listening.playlist_cover_keys().get(pl.id)
+        if not key:
+            key, file = shared.playlist_file_cover(pl)
+            if key:
+                with contextlib.suppress(OSError, playlistcovers.CoverError):  # not a picture after all: the mosaic
+                    return cover_store.get(key, size, lambda: playlistcovers.own(file.read_bytes()))
+            key = mosaic_key(pl)
         if not key:
             return None
 
@@ -2110,7 +2121,7 @@ def register(app, shared) -> None:
 
     @app.delete("/api/playlists/{pid}/cover")
     def delete_playlist_cover(pid: int) -> dict:
-        """Back to the mosaic of the albums inside."""
+        """Without the picture you chose: the one beside its file, or the mosaic of the albums inside."""
         if not listening.set_playlist_cover(pid, None):
             raise HTTPException(404, "That playlist is gone")
         return summary()

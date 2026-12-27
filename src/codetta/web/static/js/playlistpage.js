@@ -67,7 +67,7 @@ export function coverMenu(anchor, f) {
   const menu = h("div", { class: "tools-menu", role: "menu" }, h("div", { class: "tools-head", role: "presentation" }, "Cover"),
     item("upload", "Choose a photo…", () => choosePhoto(f)),
     f.tracks.some((t) => t.art) ? item("note", "Use a song's cover…", () => chooseSong(f)) : null,
-    f.yours.own_cover ? item("grid", "Back to the mosaic", () => save(() => api("DELETE", `/api/playlists/${f.yours.id}/cover`), "Back to the albums inside")) : null);
+    f.yours.own_cover ? item("trash", "Remove this cover", () => save(() => api("DELETE", `/api/playlists/${f.yours.id}/cover`), "Cover removed")) : null);
   popMenu(anchor, menu);
 }
 

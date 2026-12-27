@@ -227,7 +227,7 @@ def register(app, shared) -> None:
         pid = listening.create_playlist(x.name, x.paths[:MOST])
         if x.comment and not x.smart:
             listening.update_playlist(pid, comment=x.comment)
-        if (x.smart or x.cover_key.startswith("pw")) and (art := x.cover(None)):  # a picture of its own; a mosaic draws itself again
+        if (x.smart or x.cover_key.startswith(("pw", "pf"))) and (art := x.cover(None)):  # a picture of its own; a mosaic draws itself again
             with contextlib.suppress(playlistcovers.CoverError):
                 listening.set_playlist_cover(pid, playlistcovers.own(art))
         return {"id": pid}
