@@ -35,6 +35,7 @@ from codetta.core.loudness import find_ffmpeg
 from codetta.core.subsonic import (
     CONTENT_TYPES,
     EXTENSIONS,
+    GENERIC,
     MISSING,
     NOT_AUTHORIZED,
     NOT_FOUND,
@@ -759,6 +760,9 @@ def register(app, shared) -> None:
                     try:
                         listing = library.list_folder(base).folders
                     except (LibraryPathError, OSError):
+                        if base == "" or scope is not None:
+                            # An unplugged drive isn't an empty library: an app would clear its list.
+                            raise SubsonicError(GENERIC, "The music folder can't be read right now.") from None
                         continue
                     for f in listing:
                         if is_special(f) or (base == "" and f in own_set):

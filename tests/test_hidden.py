@@ -236,3 +236,29 @@ def test_each_view_keeps_its_own_copy():
     finally:
         music_only.reset(token)
     assert c["cat"] == "whole"
+
+
+def test_a_library_hidden_whole_keeps_its_name_to_itself(env, tmp_path):
+    """Another drive or share inside the music folder, hidden: not even its name reaches a listener, as a
+    music folder in their app or in what the page asks about Codetta."""
+    name = f"{SECRET} Library"
+    for lib in (name, "Second"):
+        (tmp_path / lib / "Someone").mkdir(parents=True)
+        (env["music"] / lib).symlink_to(tmp_path / lib)
+    env["owner"].put("/api/subsonic", json={"enabled": True})
+
+    def seen(who="sam"):
+        return env[who].get("/api/status").text + "".join(rest(env, m).text for m in ("getMusicFolders", "getUser", "getIndexes"))
+
+    assert name in seen()
+    folders = {f["name"]: f["id"] for f in rest(env, "getMusicFolders").json()["subsonic-response"]["musicFolders"]["musicFolder"]}
+    r = env["owner"].post("/api/hidden", json={"paths": [name], "hidden": True})
+    assert r.status_code == 200, r.text
+    assert SECRET not in seen().replace(f"{SECRET} Band", "")  # (that one isn't hidden here)
+    assert "Second" in seen()
+    # An app that kept its number gets the same answer as for one that never was.
+    for m in ("getIndexes", "getArtists", "getRandomSongs"):
+        gone, never = (rest(env, m, musicFolderId=i).json()["subsonic-response"] for i in (folders[name], 99))
+        assert gone["error"] == never["error"]
+    for who in ("owner", "manager"):
+        assert name in env[who].get("/api/status").text

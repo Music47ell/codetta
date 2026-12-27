@@ -165,7 +165,8 @@ class Library:
             discovered = tuple(found)
             with self._own_lock:
                 self._own_cache = (root_st.st_mtime_ns, limit, discovered)
-        return [{"name": name, "kind": kind, "writable": os.access(path, os.W_OK)} for name, kind, path in discovered]
+        return [{"name": name, "kind": kind, "writable": os.access(path, os.W_OK)} for name, kind, path in discovered
+                if self.hidden is None or not self.hidden.hides(name)]
 
     def library_roots(self) -> set[str]:
         """Names of mounted or linked sub-libraries directly inside the music folder."""
