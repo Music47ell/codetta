@@ -385,7 +385,25 @@ def test_every_part_of_the_apps_home_is_the_same_kind_of_row(open_page):
     assert parts[0] == "quick" and "songs" not in parts
     assert pg.locator(".yours-quick-name").first.inner_text() == "Favourites"
     assert pg.evaluate("[...document.querySelectorAll('#folders .yours-sec')].every((s) => s.querySelector('.yours-shelf') && !s.querySelector('.view-toggle, .order-toggle'))")
-    # Scrolled a little, the big title goes under a filled bar, never under the bare clock.
+    # Scrolled a little, the big title blurs away before it reaches the clock.
+    edge = "getComputedStyle(document.querySelector('.look-edge-top')).opacity"
+    assert pg.evaluate(edge) == "0"
     pg.evaluate("document.querySelector('#browser').scrollTop = 40")
     pg.locator("html.look-scrolled").wait_for()
-    assert pg.evaluate("getComputedStyle(document.querySelector('.topbar')).backgroundColor") == pg.evaluate("getComputedStyle(document.querySelector('.look-hero')).backgroundColor")
+    pg.wait_for_timeout(400)
+    assert pg.evaluate(edge) == "1"
+
+
+def test_the_small_player_swipes_away_in_the_app(open_page):
+    pg = open_page(3, APP)
+    play(pg)
+    pg.wait_for_timeout(700)
+    swipe = """(dy) => { const bar = document.querySelector('#now-playing');
+      const go = (type, y) => { const e = new Event(type, { bubbles: true }); e.touches = e.changedTouches = [{ clientY: y }]; bar.querySelector('.np-info').dispatchEvent(e); };
+      go('touchstart', 700); go('touchmove', 700 + dy); go('touchend', 700 + dy); }"""
+    pg.evaluate(swipe, 20)
+    pg.wait_for_timeout(500)
+    assert not pg.evaluate("document.querySelector('#now-playing').hidden") # a small slip isn't a swipe
+    pg.evaluate(swipe, 90)
+    pg.wait_for_timeout(700)
+    assert pg.evaluate("document.querySelector('#now-playing').hidden")

@@ -7149,10 +7149,7 @@ html.look #tagfilter-btn { display: none; } /* it's in Library's own tools */
 .lib-toggle span { display: grid; place-items: center; width: 40px; height: 38px; border-radius: 7px; }
 .lib-toggle span:first-child { background: var(--surface-raised); box-shadow: 0 1px 3px rgb(0 0 0 / 0.18); }
 .lib-toggle svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
-html.look .tabbar, html.look .now-playing { border-radius: 14px; }
 html.look .tabbar { left: 12px; right: 12px; width: auto; max-width: none; transform: none; }
-html:is(.look-home, .look-album) .topbar:has(.bar-title.shown) { background: color-mix(in oklab, var(--abg-page, var(--bg)) 94%, transparent); }
-html.look .tabbar button { flex: 1; min-width: 0; border-radius: 9px; }
 html.look .yours-sec-head { border-bottom: 1.5px solid var(--text); padding-bottom: 8px; margin-bottom: 12px; }
 html.look .yours-sec-head h2 { font-size: 24px; line-height: 28px; font-weight: 800; letter-spacing: -0.03em; }
 html.look .yours-sec-sub { display: none; }
@@ -7172,20 +7169,19 @@ html.look-home .yours-pl-head :is(.view-toggle, .sort-chip) { display: none; }
 html.look-home .yours-pl-actions { display: flex; gap: 14px; width: auto; margin: 0; }
 html.look-home .yours-pl-actions .btn { flex: none; width: auto; min-height: 28px; padding: 0; border: 0; background: none; box-shadow: none; color: var(--muted); font-size: 14px; }
 html.look-home .yours-pl-actions .btn svg { display: none; }
-html.look-home.look-scrolled .topbar:not(:has(.bar-title.shown)):not(:has(.search-wrap:is(.active, .shown))) { background: var(--hero); }
 html.look-home .topbar:not(:has(.bar-title.shown)) .brand-icon { background: #1b1e24; color: #fff; }
 html.look :is(.folder-cover, .yours-thumb, .yours-thumb img, .folder-cover img, .mix-cover, .mix-cover img, .yours-quick-btn) { border-radius: 3px; }
 html.look .folder-name, html.look .yours-row-name { font-weight: 700; letter-spacing: -0.01em; }
 
 html:is(.look-home, .look-album) .topbar { position: absolute; top: 0; left: 0; right: 0; flex-wrap: nowrap; }
-html:is(.look-home, .look-album) .topbar:not(:has(.bar-title.shown)):not(:has(.search-wrap:is(.active, .shown))) { background: none; border-color: transparent; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+html:is(.look-home, .look-album) .topbar:not(:has(.search-wrap:is(.active, .shown))) { background: none; border-color: transparent; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
 html:is(.look-home, .look-album) .topbar:has(.search-wrap:is(.active, .shown)) { flex-wrap: wrap; }
 html:is(.look-home, .look-album) .status-strip { background: none; }
 html:is(.look-home, .look-album) .browser { padding-top: 0; }
 html:is(.look-home, .look-album) .folder-head { margin: 0; }
 
 .look-hero { position: relative; flex: 1 1 100%; box-sizing: border-box; min-height: calc(max(10px, env(safe-area-inset-top)) + 400px); margin: 0 -16px 16px; padding: var(--look-top) 20px 20px;
-  display: flex; flex-direction: column; align-items: flex-start; overflow: hidden; background: var(--hero); color: #1b1e24; }
+  display: flex; flex-direction: column; align-items: flex-start; overflow: clip; background: var(--hero); color: #1b1e24; }
 .look-hero[data-ink="light"] { color: #fff; }
 .look-hero h1 { position: relative; z-index: 1; margin: 14px 0 0 -2px; font-size: clamp(56px, 20vw, 82px); line-height: 0.9; font-weight: 800; letter-spacing: -0.055em; overflow-wrap: anywhere; }
 .look-hero h1.long { font-size: clamp(40px, 13.5vw, 56px); line-height: 0.96; }
@@ -7228,3 +7224,90 @@ html.look-album .lib-toggle span:first-child { background: rgb(255 255 255 / 0.9
 .look-foot { display: grid; gap: 14px; margin-top: 20px; }
 .look-foot .rate { justify-content: flex-start; }
 html:not(.look-album) .look-foot { display: none; }
+
+/* ---- The app's glass: what floats is one material, and the page blurs away under it ------------------- */
+html.look {
+  --lg: color-mix(in oklab, var(--surface-raised) 58%, transparent);
+  --lg-blur: blur(26px) saturate(1.8);
+  --lg-edge: inset 0 0.5px 0 rgb(255 255 255 / 0.3), inset 0 0 0 0.5px rgb(255 255 255 / 0.12), 0 0 0 0.5px rgb(0 0 0 / 0.06), 0 12px 32px -10px rgb(0 0 0 / 0.38);
+  --spring: linear(0, 0.26 8%, 0.72 20%, 0.95 30%, 1.035 40%, 1.04 48%, 1.01 64%, 1);
+  --look-tint: var(--bg);
+}
+html.look-home:not(:has(.bar-title.shown)) { --look-tint: var(--hero); }
+html.look-album { --look-tint: var(--abg-page, var(--bg)); }
+
+.look-edge { display: none; position: fixed; left: 0; right: 0; pointer-events: none; }
+.look-edge i { position: absolute; inset: 0; }
+.look-edge::after { content: ""; position: absolute; inset: 0; }
+.look-edge i:nth-child(1) { -webkit-backdrop-filter: blur(2px); backdrop-filter: blur(2px); }
+.look-edge i:nth-child(2) { -webkit-backdrop-filter: blur(7px); backdrop-filter: blur(7px); }
+.look-edge i:nth-child(3) { -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); }
+.look-edge-top { top: 0; height: calc(var(--look-top) + 34px); z-index: 4; opacity: 0; transition: opacity 260ms ease; }
+.look-edge-top i:nth-child(1) { -webkit-mask-image: linear-gradient(#000 62%, transparent); mask-image: linear-gradient(#000 62%, transparent); }
+.look-edge-top i:nth-child(2) { -webkit-mask-image: linear-gradient(#000 42%, transparent 82%); mask-image: linear-gradient(#000 42%, transparent 82%); }
+.look-edge-top i:nth-child(3) { -webkit-mask-image: linear-gradient(#000 24%, transparent 62%); mask-image: linear-gradient(#000 24%, transparent 62%); }
+.look-edge-top::after { background: linear-gradient(var(--look-tint) 20%, transparent); opacity: 0.86; }
+.look-edge-bottom { bottom: 0; height: calc(max(14px, env(safe-area-inset-bottom)) + 100px); z-index: 70; }
+html.st-player .look-edge-bottom { height: calc(max(14px, env(safe-area-inset-bottom)) + 176px); }
+.look-edge-bottom i:nth-child(1) { -webkit-mask-image: linear-gradient(transparent, #000 45%); mask-image: linear-gradient(transparent, #000 45%); }
+.look-edge-bottom i:nth-child(2) { -webkit-mask-image: linear-gradient(transparent 28%, #000 66%); mask-image: linear-gradient(transparent 28%, #000 66%); }
+.look-edge-bottom i:nth-child(3) { -webkit-mask-image: linear-gradient(transparent 55%, #000 92%); mask-image: linear-gradient(transparent 55%, #000 92%); }
+.look-edge-bottom::after { --look-foot: var(--bg); background: linear-gradient(transparent 10%, var(--look-foot)); opacity: 0.8; }
+html.look-album .look-edge-bottom::after { --look-foot: var(--abg-page, var(--bg)); }
+html.look .look-edge-bottom, html:is(.look-home, .look-album) .look-edge-top { display: block; }
+html.look-scrolled .look-edge-top { opacity: 1; }
+html:is(.st-selection, .st-editor) .look-edge { display: none; }
+
+/* The two bars at the bottom: the same glass, the same width. */
+html.look :is(.tabbar, .now-playing) { background: var(--lg); -webkit-backdrop-filter: var(--lg-blur); backdrop-filter: var(--lg-blur); border: 0; box-shadow: var(--lg-edge); }
+html.look .tabbar { padding: 4px; border-radius: 30px; }
+html.look .tabbar button { flex: 1; min-width: 0; border-radius: 26px; color: var(--muted); font-weight: 600; }
+html.look .tabbar button.active { color: var(--text); background: color-mix(in oklab, var(--text) 10%, transparent); }
+html.look .tabbar button.active svg.only-app { fill: currentColor; }
+html.look .now-playing { --np-w: calc(100vw - 24px); height: 62px; border-radius: 22px; }
+html.look .np-inner { padding: 0 8px 0 9px; }
+html.look .np-art { width: 44px; height: 44px; border-radius: 13px; }
+html.look :is(.np-play, .np-next) { width: 46px; height: 46px; color: var(--text); }
+html.look .np-play svg { width: 24px; height: 24px; }
+html.look .np-next svg { width: 22px; height: 22px; }
+html.look .np-close:not(:focus-visible) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+html.look .np-seek { left: 22px; right: 22px; bottom: 1px; width: auto; height: 10px; }
+html.look .np-seek::-webkit-slider-runnable-track { height: 2px; margin-top: 7px; border-radius: 2px; background: linear-gradient(var(--text), var(--text)) left / var(--pos, 0%) 100% no-repeat, color-mix(in oklab, var(--text) 16%, transparent); }
+
+/* The top of Home: the name, you, and the switch. The inbox and the bell come out when there's something in them
+   (they're always there in Library). */
+html.look-home .topbar .icon-btn:is(#inbox-btn, #notif-btn):not(:has(.badge-count:not([hidden]))) { display: none !important; }
+html.look .preview-tag { display: none; }
+html.look-home .brand .wordmark { display: block; font-size: 22px; font-weight: 800; }
+html.look-home .brand .brand-icon, html.look-home .brand::after { display: none !important; }
+html.look-home .topbar:not(:has(.bar-title.shown)) .brand { color: inherit; }
+html.look-home .topbar:not(:has(.bar-title.shown)) .wordmark .spot-dot { background: currentColor; }
+html.look-home .topbar:has(.bar-title.shown) .brand { display: none; }
+html.look .bar-title { font-size: 19px; font-weight: 800; letter-spacing: -0.03em; }
+html.look .lib-toggle { border-radius: 22px; -webkit-backdrop-filter: var(--lg-blur); backdrop-filter: var(--lg-blur); }
+html.look .lib-toggle span { border-radius: 19px; }
+html.look-album .topbar .crumbs a.crumb-back { -webkit-backdrop-filter: var(--lg-blur); backdrop-filter: var(--lg-blur); background: rgb(12 14 20 / 0.34); }
+html.look-album .lib-toggle { background: rgb(12 14 20 / 0.34); }
+html.look-home .yours-quick-btn { background: color-mix(in oklab, var(--text) 6%, transparent); }
+html.look-home .yours-quick-btn::after { border: 0; }
+
+/* It gives under your finger, and the pictures move a little behind the page. */
+html.look :is(.yours-card, .yours-quick-btn, .look-play, .yours-album-actions .btn, .tabbar button, .lib-toggle, .np-play, .np-next) { transition: transform 420ms var(--spring); }
+html.look :is(.yours-card, .yours-quick-btn, .look-play, .yours-album-actions .btn, .lib-toggle):active { transform: scale(0.96); transition-duration: 120ms; }
+html.look :is(.tabbar button, .np-play, .np-next):active { transform: scale(0.9); transition-duration: 120ms; }
+html.look .now-playing { transition: translate 420ms var(--spring); }
+@supports (animation-timeline: scroll()) {
+  .look-tiles { animation: look-tiles linear both; animation-timeline: scroll(nearest block); animation-range: 0 460px; }
+  html.look-album .yours-album-head > .yours-album-cover { animation: look-cover linear both; animation-timeline: scroll(nearest block); animation-range: 0 420px; }
+}
+@keyframes look-tiles { from { transform: rotate(-12deg); } to { transform: translateY(70px) rotate(-7deg) scale(1.08); } }
+@keyframes look-cover { from { transform: none; } to { transform: translateY(110px) scale(1.05); opacity: 0.35; } }
+@media (prefers-reduced-motion: reduce) {
+  .look-tiles, html.look-album .yours-album-head > .yours-album-cover { animation: none; }
+  html.look :is(.yours-card, .yours-quick-btn, .look-play, .btn, .tabbar button, .lib-toggle, .np-play, .np-next, .now-playing) { transition: none; }
+}
+@media (prefers-reduced-transparency: reduce) {
+  html.look { --lg: var(--surface-raised); --lg-blur: none; }
+  .look-edge i { display: none; }
+  .look-edge::after { opacity: 1; }
+}

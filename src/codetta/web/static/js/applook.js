@@ -23,12 +23,35 @@ export function markLook() {
   root.classList.toggle("look-home", home);
   root.classList.toggle("look-album", album);
   if (home) root.style.setProperty("--hero", heroMix(y).colour);
-  if (on && !watching) { // the big title mustn't slide under the clock and the buttons: the bar fills in as soon as you scroll
+  if (on && !watching) {
     watching = true;
+    // The page blurs away towards the clock and behind the bars at the bottom, more the closer it gets (app.css).
+    const edge = (side) => h("div", { class: `look-edge look-edge-${side}`, "aria-hidden": "true" }, h("i"), h("i"), h("i"));
+    document.body.append(edge("top"), edge("bottom"));
+    swipeAway(document.querySelector("#now-playing"));
     els.browser.addEventListener("scroll", () => root.classList.toggle("look-scrolled", els.browser.scrollTop > 6), { passive: true });
   }
 }
 let watching = false;
+
+/** The small player has no ✕ here: a swipe down puts it away. */
+function swipeAway(bar) {
+  let from = null;
+  bar.addEventListener("touchstart", (e) => { from = e.target.closest("input") ? null : e.touches[0].clientY; }, { passive: true });
+  bar.addEventListener("touchmove", (e) => {
+    if (from === null) return;
+    const down = Math.max(0, e.touches[0].clientY - from);
+    bar.style.translate = down > 6 ? `0 ${down * 0.6}px` : "";
+  }, { passive: true });
+  const end = (e) => {
+    const down = from === null ? 0 : e.changedTouches[0].clientY - from;
+    from = null;
+    bar.style.translate = "";
+    if (e.type === "touchend" && down > 56) bar.querySelector(".np-close")?.click();
+  };
+  bar.addEventListener("touchend", end);
+  bar.addEventListener("touchcancel", end);
+}
 onLayoutChange(markLook);
 
 const TIMES = [["morning", 5, 12], ["afternoon", 12, 17], ["evening", 17, 22], ["night", 22, 29]];
