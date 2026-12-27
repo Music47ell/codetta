@@ -3,9 +3,9 @@
 // Part of Codetta's page; app.js is the entry point (see the note at its top).
 
 import { $, h, icon, setKids } from "./dom.js";
-import { state } from "./state.js";
+import { isListener, state } from "./state.js";
 import { YOURS, hashFor } from "./browse.js";
-import { yoursKey, yoursSummary } from "./yours.js";
+import { yours, yoursKey, yoursSummary } from "./yours.js";
 import { setupSideLists, sideBusy, sideLists } from "./sidemenu.js";
 import { openSettings } from "./settings.js";
 import { hostPanel } from "./player.js";
@@ -52,14 +52,14 @@ function drawSide() {
   const place = ([ico, label, id, to]) => h("a", { class: "side-link", title: label, "data-place": id, href: hashFor(to()), "aria-current": to() === at ? "page" : null }, icon(ico), h("span", {}, label));
   const inboxCount = $("#inbox-count");
   setKids(side,
-    h("a", { class: "side-brand", href: "#/", "aria-label": "Codetta" }, h("span", { class: "wordmark", "aria-hidden": "true" }, "codetta", h("span", { class: "spot-dot" }))),
+    h("a", { class: "side-brand", href: isListener() ? hashFor(YOURS) : "#/", "aria-label": "Codetta" }, h("span", { class: "wordmark", "aria-hidden": "true" }, "codetta", h("span", { class: "spot-dot" }))),
     h("nav", { class: "side-nav", "aria-label": "Places" },
       PLACES.map(place),
       h("button", { class: "side-link owner-only", type: "button", "data-place": "inbox", title: "Inbox", onclick: () => $("#inbox-btn").click() }, icon("inbox"), h("span", {}, "Inbox"),
         inboxCount && !inboxCount.hidden ? h("em", { class: "side-count" }, inboxCount.textContent) : null),
       h("a", { class: "side-link owner-only", "data-place": "activity", title: "Activity", href: hashFor(yoursKey("activity")), "aria-current": at === yoursKey("activity") ? "page" : null }, icon("history"), h("span", {}, "Activity"))),
     sideLists(lists || {}, drawSide),
-    deskLook() ? null : heardCard("side"), // the new design has it at the foot of Home: the glass is for your music
+    deskLook() || (isListener() && !yours.summary?.played) ? null : heardCard("side"), // the new design has it at the foot of Home; and it's not the first thing someone new sees
     h("div", { class: "side-foot" },
       h("button", { class: "side-link", type: "button", "data-place": "settings", title: "Settings", onclick: () => openSettings() }, icon("gear"), h("span", {}, "Settings"))),
     sideArt());

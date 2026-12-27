@@ -2,6 +2,7 @@
 // Part of Codetta's page; app.js is the entry point (see the note at its top).
 
 import { keepItem, keepItems } from "./onphone.js";
+import { hideItem } from "./hidden.js";
 import { fact, flatRow } from "./flatrow.js";
 import { $, ask, closeDialog, floatMenu, h, icon, replay, setKids } from "./dom.js";
 import { api } from "./api.js";
@@ -367,6 +368,7 @@ function playerAlbumMenu(path, albumId = null, name = "") {
     ...keepItems(run, null, { folder: path }),
     "-",
     { icon: "download", label: "Download as .zip", run: () => downloadZip(path) },
+    hideItem(albumId ? { album: albumId } : { path }, name || path.split("/").pop()),
     scrobble && { ...scrobble, group: undefined }, // no heading for one item
     ...isListener() ? [] : ["-",
       { icon: "pencil", label: "Edit tags", run: run((list) => editSongs(list.map((t) => t.path), albumId ? `${YOURS}album:${albumId}` : path)) },
@@ -428,6 +430,7 @@ function folderMenu(path) {
       { icon: "info", label: "Get info", run: () => showInfo(path) },
       isRoot ? null : { icon: "chart", label: "Check quality", run: () => openQuality({ folder: path }) },
       { icon: "download", label: "Download as .zip", run: () => downloadZip(path) },
+      isRoot ? null : hideItem({ path }, name),
       skReady() ? { icon: "slskd", label: "Find in slskd", run: () => slskdFor(parts.slice(-2).join(" ").replace(/\s*[([]\d{4}[)\]]\s*/g, " ").trim()) } : null,
     ] },
     "-",

@@ -384,3 +384,43 @@ def test_household_ratings_are_an_average_of_those_who_share(env):
     pid = next(p["id"] for p in owner.get("/api/people").json()["people"] if p["username"] == "alex")
     assert owner.delete(f"/api/people/{pid}").status_code == 200
     assert page("robin")["household"] is None
+
+
+def test_addresses_and_an_invite_for_someone(env):
+    owner, sam, pid = env["owner"], env["sam"], env["person"]["id"]
+    assert owner.get("/api/addresses").json() == {"page": "", "apps": ""}
+    saved = owner.put("/api/addresses", json={"page": "music.example.com/", "apps": "https://music.example.com/rest"}).json()
+    assert saved == {"page": "https://music.example.com", "apps": "https://music.example.com"}  # a public name is https; /rest is added by the app
+    assert owner.put("/api/addresses", json={"page": "192.168.0.5:8111"}).json()["page"] == "http://192.168.0.5:8111"
+    for bad in ("javascript:alert(1)", "https://", "ftp://music.example.com"):
+        assert owner.put("/api/addresses", json={"apps": bad}).status_code == 422, bad
+    assert owner.get("/api/addresses").json()["apps"] == "https://music.example.com"
+
+    off = owner.post(f"/api/people/{pid}/invite").json()
+    assert off["enabled"] is False and off["app_password"] == ""
+    owner.put("/api/subsonic", json={"enabled": True})
+    d = owner.post(f"/api/people/{pid}/invite").json()
+    assert d["username"] == "sam" and d["page"] == "http://192.168.0.5:8111"
+    assert rest(sam, "ping", "sam", d["app_password"])["status"] == "ok"  # the one in the message works
+    assert sam.get("/api/me/music-apps").json()["address"] == "https://music.example.com"  # and they copy the same address
+    assert owner.post("/api/people/nobody/invite").status_code == 404
+    # An address can be cleared again.
+    assert owner.put("/api/addresses", json={"page": ""}).json() == {"page": "", "apps": "https://music.example.com"}
+
+
+def test_using_a_music_app_counts_as_active(env):
+    from codetta.core import people
+    owner, pid = env["owner"], env["person"]["id"]
+    owner.put("/api/subsonic", json={"enabled": True})
+    pw = owner.post(f"/api/people/{pid}/invite").json()["app_password"]
+    env["app"].state.people.by_id(pid).last_seen = time.time() - people.SEEN_EVERY - 60
+    assert rest(owner, "ping", "sam", pw)["status"] == "ok"
+    assert time.time() - owner.get("/api/people").json()["people"][0]["last_seen"] < 60
+
+
+def test_someone_news_mixes_start_from_the_artists_they_like(env):
+    owner, sam = env["owner"], env["sam"]
+    name = sam.get("/api/yours", params={"view": "artists"}).json()["artists"][0]["name"]
+    assert sam.post("/api/yours/favourite", json={"kind": "artist", "name": name, "on": True}).status_code == 200
+    assert sam.get("/api/yours").json()["starred_artists"] == 1
+    assert owner.get("/api/yours").json()["starred_artists"] == 0

@@ -39,6 +39,10 @@ All notable changes to Codetta. Versions follow [Semantic Versioning](https://se
 
 - **It feels like an app on your phone.** The four buttons on Home wear covers of your own: your most played song, your newest favourite. Pages slide in and back, sheets drag down to close, and songs and buttons press in under your finger. Swipe a song right to play it next, or left to add it to the queue. Once a page's title scrolls away it stays small at the top. Reduce Motion keeps things still.
 
+- **A music app for the people you share with.** Someone you add gets a short welcome (a photo, a theme, a few artists they like, and how to put Codetta on their Home Screen), and then it opens on Home, with mixes made from those artists. Library has their favourites, artists, albums, songs, genres and playlists, with folders one tap away, and Settings only shows what's theirs.
+- **Hide an album from listeners.** In an album's or folder's ⋯ menu. It's gone for them everywhere: Home, folders, search, mixes, shared playlists and their music apps. You and library managers still see it, and Settings → People lists what's hidden, with a way back.
+- **Invite people with one message.** Add someone in Settings → People and Codetta writes what to send them: the address, their sign-in and how to connect a music app. If they reach Codetta at another address than you do, set it once under **Addresses for others**. People is easier to read too, and "last active" now counts music apps.
+
 - **Notifications that keep up with everything.** The bell shows what Codetta is working on right now, with how far it is: lyrics, credits, Auto-match, downloads, imports and the quiet checks in the background. Pause or stop them right there. When one's done, it says what came of it, with one Undo for the whole run.
 - **Library health tells you what it finds.** A notification lists it, and you can fix or ignore things right there, one at a time or all at once. Auto-match does the same for the albums it wasn't sure about, and the Inbox lets you file from the bell. Swipe a notification away when you're done with it.
 
@@ -80,6 +84,7 @@ All notable changes to Codetta. Versions follow [Semantic Versioning](https://se
 - **Fix:** a playlist's songs say who they're by instead of showing their file names, and menus close with Escape and when you go to another page.
 - **Up next, easier to shape.** Hold a song and move it anywhere (or just drag it with a mouse), or swipe it on a phone: left takes it out, right plays it next. Anything you take out comes back with **Undo**, and the new **⋯** saves the whole list as a playlist or clears it.
 - **Fix:** a song added to the queue is saved straight away, so it's still there if you leave Codetta right after.
+- **Fix:** opening the Artists page from a link or bookmark, or reloading it, said "No such folder".
 - **Shorter menus.** Hold a song, album or playlist (or right-click it), and playing and queueing are a row of buttons on top, with the rarer things under **More**. On a phone the menu opens beside the song where there's room, and the song stays lit.
 - **Playlists in your own order.** Drag them where you want them, in the sidebar on a computer or on Home (on a phone, hold one and move it), or sort by last played, most played or name. Home shows them as covers or a list. Right-click or hold one to play, rename, share or select it, and pick several to play together, combine or delete.
 - **Quick actions.** Right-click a place, or hold it on a phone, for shortcuts: play all your songs, undo the last change, rescan the library and more. You can turn them off in Settings → General.
@@ -140,7 +145,13 @@ All notable changes to Codetta. Versions follow [Semantic Versioning](https://se
 
 - **Quicker everywhere, above all on a phone.** In a library of 5,000 songs, the Songs page draws ten times faster, and tapping a song there answers in a fifth of a second instead of one and a half. Home downloads less, and mix covers are ready before you open it.
 
-## Unreleased
+## 0.25.4 (2026-12-27)
+
+- **Fix: tools on a big page stopped at 1,000 songs** without saying so. Fill a tag, Find & replace, Actions and the others under **More** now do every song on the page, or just the ones you ticked, and show how far they are. Run tagger scripts does your whole library at once too, where it used to refuse more than 5,000 songs. A big job is saved in groups of up to about 1,000 songs, each with its own Undo in Activity.
+
+## 0.25.3 (2026-12-27)
+
+- **Your libraries, one by one, in music apps.** With more than one library in your music folder, each is a music folder of its own in apps that can switch between them, and artists, albums, search, favourites and random songs all follow the one you pick. If you also have folders beside your libraries, “Music” is now just those, so pick “all” in the app to see everything. Thanks to [jpjpjunior](https://github.com/jpjpjunior) ([#42](https://github.com/gavndev/codetta/pull/42)).
 
 - **Fix: Settings sat under the clock and battery** on an iPhone, in the installed app and the iPhone app.
 

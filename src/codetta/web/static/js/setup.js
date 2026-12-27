@@ -128,6 +128,7 @@ export function renderConnections() {
   if (isPerson()) { // their own; the rest is the owner's
     loadListenBrainz().then(renderListenBrainzSettings);
     loadLastfm().then(renderLastfmSettings);
+    renderHeardSettings();
     return;
   }
   intro.textContent = conn.offline_locked

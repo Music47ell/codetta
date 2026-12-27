@@ -1436,6 +1436,7 @@ html:has(#player-dialog[open]) .toasts[popover] .toast { background: #2a2b30; bo
 html.st-player .toasts[popover], html.desk.st-player .toasts[popover] { bottom: max(16px, env(safe-area-inset-bottom)); }
 .toast-icon { display: inline-flex; vertical-align: -3px; margin-right: 8px; color: var(--success); }
 .toast-icon svg { width: 16px; height: 16px; stroke-width: 2.2; }
+.toast .spinner { margin-right: 10px; vertical-align: -2px; }
 .act-icon svg { width: 11px; height: 11px; stroke-width: 2.6; }
 
 /* ---- Motion ---------------------------------------------------------------------------------------- */
@@ -4695,7 +4696,7 @@ button.sc-person { cursor: pointer; }
    buttons, what you played last, your mixes) and Home / Library / Search along the bottom. The
    library manager is all still there under Library; the inbox moves to the top bar. */
 .only-app, .tabbar .only-app { display: none; }
-html.app-mode .only-lib, html.app-mode #tab-inbox { display: none; }
+html.app-mode #tab-inbox { display: none; }
 html.app-mode .tabbar button.only-app { display: grid; }
 html.app-mode .tabbar svg.only-app, html.app-mode .tabbar span.only-app { display: block; }
 html.app-mode #tab-yours { order: -1; }
@@ -4975,14 +4976,17 @@ html:not([data-role="listener"]):not([data-role="manager"]) .listener-only { dis
 /* Settings → People: one card of people (each with their "Manages the library" switch), then "Add someone". */
 .people-box { display: grid; gap: 10px; }
 .people-box > .set-group { margin-top: 18px; }
-.people-person { padding: 12px 0 4px; }
-.people-top { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
-.people-top .switch-text { flex: 1; min-width: 8em; }
-.people-avatar { flex: none; width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center;
-  background: var(--accent-soft); color: var(--spot); font-weight: 650; font-size: 15px; }
-.people-actions { display: flex; gap: 8px; margin-left: auto; }
-.people-role { padding: 2px 0 4px 48px; }
-.people-role .switch-title { font-weight: 500; }
+.people-avatar { flex: none; width: 44px; height: 44px; margin: auto; border-radius: 50%; display: grid; place-items: center;
+  background: var(--accent-soft); color: var(--spot); font-weight: 650; font-size: 17px; }
+.people-list > .inbox-item:last-child { border-bottom: 0; }
+.people-list .inbox-title { font-weight: 600; }
+.people-list > .inbox-item + .inbox-item { border-top: 0; } /* the row's own line is enough */
+.people-add .people-go { border: 0; box-shadow: none; background: var(--accent-soft); color: var(--spot); font-weight: 650; min-width: 96px; justify-content: center; }
+.people-addresses > * + * { border-top: 0; }
+.invite-body { display: grid; gap: 12px; }
+.invite-body .hint { margin: 0; }
+.invite-how { justify-self: start; }
+.invite-text { margin: 0; padding: 14px; border-radius: 12px; background: var(--hover); color: var(--text); font: inherit; font-size: 14px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; -webkit-user-select: text; }
 .people-add { display: grid; gap: 12px; padding: 14px 16px; }
 .people-add > * + * { border-top: 0; }
 .people-add-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
@@ -4991,10 +4995,13 @@ html:not([data-role="listener"]):not([data-role="manager"]) .listener-only { dis
 .people-add-foot .hint { margin: 0; }
 @media (max-width: 640px) {
   .people-add-row { grid-template-columns: 1fr; }
-  .people-actions { margin-left: 48px; }
   .people-add-foot { flex-direction: column; align-items: stretch; }
 }
-.my-apps { display: grid; gap: 12px; padding: 14px 16px; }
+#set-my-apps { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+.my-apps { display: grid; gap: 14px; padding: 16px; }
+.my-apps > * + * { border-top: 0; }
+.my-apps .field, .my-apps .hint { margin: 0; }
+.my-apps .link-btn { justify-self: start; padding: 0; }
 .my-apps dl { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; margin: 0; }
 .my-apps dt { color: var(--muted); }
 .my-apps dd { margin: 0; overflow-wrap: anywhere; }
@@ -7151,6 +7158,59 @@ body:has(#notif-panel:not([hidden])) :is(#toasts, .tools-menu) { z-index: 130; }
 .notif-item.unread .notif-text strong::after { content: none; }
 .notif-item.unread .notif-icon::after { content: ""; position: absolute; top: -1px; inset-inline-end: -1px; width: 9px; height: 9px; border-radius: 50%; background: var(--spot); box-shadow: 0 0 0 2px var(--surface-raised); }
 
+/* ---- A listener's Library on a phone (yours.js) ---------------------------------------------------- */
+.lib-rows { display: grid; margin: 0 0 26px; }
+.lib-rows + .yours-pls { margin-bottom: 30px; }
+.lib-row { display: flex; align-items: center; gap: 14px; min-height: 52px; color: var(--text); text-decoration: none; border-bottom: 1px solid var(--rule); }
+.lib-ico { display: grid; place-items: center; width: 26px; color: var(--spot); }
+.lib-ico svg { width: 23px; height: 23px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.lib-name { flex: 1; font-size: 18px; font-weight: 550; }
+.lib-n { color: var(--muted); font-size: 14px; font-variant-numeric: tabular-nums; }
+.lib-row > svg { width: 16px; height: 16px; color: var(--faint); fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+/* ---- The welcome for someone new here (hello.js) ----------------------------------------------------- */
+.hello-page .setup-count { margin: 0 0 10px; }
+.hello-step { display: flex; flex-direction: column; }
+.hello-step h1 { font-size: 30px; letter-spacing: -0.03em; line-height: 1.15; overflow-wrap: anywhere; outline: none; }
+.hello-step .auth-sub { font-size: 15px; line-height: 1.5; }
+.hello-photo, .hello-row { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 68px; padding: 0; border: 0; border-top: 1px solid var(--rule); background: none; color: var(--text); font: inherit; font-weight: 550; text-align: start; }
+.hello-photo { cursor: pointer; }
+.hello-photo > span:not(.hello-face) { flex: 1; min-width: 0; }
+.hello-photo > svg { width: 16px; height: 16px; color: var(--faint); fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.hello-row { border-bottom: 1px solid var(--rule); }
+.hello-row > span { flex: 1; }
+.hello-step .hello-photo + .hello-foot { border-top: 1px solid var(--rule); padding-top: 22px; margin-top: 0; }
+.hello-face { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; overflow: hidden; background: var(--accent-soft); color: var(--spot); font-size: 18px; font-weight: 650; }
+.hello-face img { width: 100%; height: 100%; object-fit: cover; }
+.hello-face svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.hello-two { display: grid; gap: 1px; }
+.hello-two small { font-size: 13.5px; font-weight: 400; color: var(--muted); }
+.hello-foot { display: flex; flex-direction: column; margin-top: 24px; }
+.hello-go { height: 50px; border: 0; border-radius: 14px; background: var(--accent); color: var(--on-accent); font: inherit; font-size: 16px; font-weight: 650; cursor: pointer; }
+.hello-go:disabled { background: var(--hover); color: var(--muted); cursor: default; }
+.hello-find { height: 44px; margin-bottom: 14px; padding: 0 14px; border: 0; border-radius: 12px; background: var(--hover); color: var(--text); font: inherit; font-size: 16px; }
+.hello-artists { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px 12px; }
+.hello-artists .hint { grid-column: 1 / -1; }
+.hello-artist { display: grid; gap: 8px; justify-items: center; align-content: start; padding: 0; border: 0; background: none; color: var(--text); font: inherit; font-size: 13.5px; font-weight: 550; line-height: 1.25; cursor: pointer; }
+.hello-pic { position: relative; width: 100%; max-width: 112px; aspect-ratio: 1; }
+.hello-pic .artist-av { width: 100%; height: 100%; }
+.hello-tick { position: absolute; right: 2px; bottom: 2px; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--accent); color: var(--on-accent); transform: scale(0); transition: transform 180ms var(--ease-out); }
+.hello-tick svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.hello-artist[aria-pressed="true"] .hello-tick { transform: scale(1); }
+.hello-artist[aria-pressed="true"] .artist-av { outline: 3px solid var(--accent); outline-offset: 2px; }
+.hello-name { max-width: 100%; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: anywhere; }
+.hello-page:has(.hello-artists) .auth-card { padding-bottom: 0; }
+.hello-page:has(.hello-artists) .hello-foot { position: sticky; bottom: calc(-1 * max(24px, env(safe-area-inset-bottom))); margin-top: 12px; padding: 14px 0 max(12px, env(safe-area-inset-bottom)); background: linear-gradient(transparent, var(--bg) 14px); } /* Continue stays in reach under a long list */
+.hello-steps { margin: 0 0 22px; padding: 0; list-style: none; counter-reset: step; display: grid; gap: 14px; }
+.hello-steps li { counter-increment: step; display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: 12px; align-items: center; line-height: 1.4; }
+.hello-steps li::before { content: counter(step); display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--accent-soft); color: var(--spot); font-weight: 700; font-size: 14px; }
+@media (prefers-reduced-motion: reduce) { .hello-tick { transition: none; } }
+
+/* "Hidden from listeners" on an album's page (hidden.js) */
+.hidden-mark { display: inline-flex; align-items: center; gap: 6px; width: fit-content; margin-top: 8px; font-size: 13px; font-weight: 550; color: var(--muted); }
+.hidden-mark svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+@media (max-width: 760px) { .yours-album-text > .hidden-mark { margin-inline: auto; } }
+
 /* ---- The iPhone app's look (js/applook.js): Home opens on today's mix, an album on its cover ----------
    Only inside the app. The top bar floats over the picture, clear until the title has scrolled under it. */
 html.look { --look-top: calc(max(10px, env(safe-area-inset-top)) + 53px); }
@@ -7784,3 +7844,9 @@ html.look-lite :is(.look-tiles, .yours-album-cover) { animation: none !important
   html.look.desk .topbar.topbar:has(.search-wrap:is(.active, .shown)) { left: var(--pl); right: calc(var(--pr) - 4px); top: 20px; }
   html.look.desk .topbar .search-wrap .bang-suggest { background: color-mix(in oklab, var(--surface-raised) 97%, transparent); }
 }
+/* What a listener sees first (hello.js) and their Library's rows: ink, like the rest */
+html.look .lib-ico { color: var(--text); }
+html.look .lib-row { min-height: 58px; }
+html.look .hello-page { --spot: var(--text); --accent: var(--text); --on-accent: var(--bg); }
+html.look .hello-step h1 { font-weight: 800; letter-spacing: -0.04em; }
+html.look .hello-go { border-radius: 8px; }

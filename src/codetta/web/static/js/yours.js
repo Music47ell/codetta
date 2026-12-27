@@ -9,13 +9,14 @@ import { $, ask, dragScroll, drawInBatches, fitCover, h, icon, lookingFor, ownSh
 import { openCoverView } from "./coverview.js";
 import { animate, animateLater } from "./motion.js";
 import { api } from "./api.js";
-import { TILE, els, first, fmtDuration, fmtMinutes, plural, state, toast } from "./state.js";
+import { TILE, els, first, fmtDuration, fmtMinutes, isListener, plural, state, toast } from "./state.js";
 import { albumStars } from "./ratings.js";
 import { SEARCH, YOURS, fold, folderCache, hashFor, loadFolder, navigate, visibleTracks } from "./browse.js";
 import { isPhone, openToolsMenu, popMenu, renderFolderHead, renderFolders, renderTracks } from "./tools.js";
 import { artistPageHead } from "./artistpage.js";
 import { heardCard } from "./heard.js";
 import { deskMode } from "./desk.js";
+import { hiddenMark } from "./hidden.js";
 import { exportItem, folderItem, homePlaylists, listKnown } from "./sidemenu.js";
 import { addToPlaylist } from "./addsongs.js";
 import { playAll, queueTracks, togglePlay } from "./player.js";
@@ -43,15 +44,16 @@ const parse = (key) => {
   const rest = at < 0 ? "" : key.slice(at + 1);
   return { view, id: Number(rest) || 0, genre: rest, album: rest };
 };
-const crumbs = () => [{ name: "Library", path: "" }, { name: "Home", path: YOURS, ui: true }]; // a function: YOURS isn't there yet while modules load
+const crumbs = () => [...isListener() ? [] : [{ name: "Library", path: "" }], { name: "Home", path: YOURS, ui: true }]; // a function: YOURS isn't there yet while modules load
 
 /** The folder-shaped answer browse.js shows for a Your music "path". */
 export async function fetchYours(path) {
   const { view, id, genre, album } = parse(path);
-  if (!view) {
+  if (!view || view === "library") {
     sendTimezone();
     const d = await api("GET", "/api/yours");
     yours.summary = d;
+    if (view === "library") return { path, name: "Library", breadcrumbs: [...crumbs(), { name: "Library", path, ui: true }], folders: [], tracks: [], skipped: 0, yours: { view, ...d } };
     return { path, name: "Home", breadcrumbs: crumbs(), folders: [], tracks: [], skipped: 0, yours: { view: "", ...d } };
   }
   if (view === "activity") { // not music: it's listed beside Home, not in it
@@ -236,15 +238,15 @@ function coverHead(f) {
         h("button", { class: "btn look-main", type: "button", disabled: !list.length, onclick: () => playAll(list) }, icon("play"), "Play"),
         round("shuffle", "Shuffle", { class: "btn look-shuffle", disabled: list.length < 2, onclick: () => playAll(list, true) }),
         downloadButton(list),
-        a.folder != null ? round("pencil", "Edit tags", { class: "btn look-edit", href: hashFor(a.folder) }) : null)));
+        a.folder != null && !isListener() ? round("pencil", "Edit tags", { class: "btn look-edit", href: hashFor(a.folder) }) : null)));
 }
 
 /** An album's bio: under its songs in the app. */
 export const albumExtras = (f) => { const a = f.yours.album; return [a.folder != null ? albumBio(a.folder) : null,
-  a.folder != null ? h("a", { class: "btn look-wide look-lib", href: hashFor(a.folder), title: "Open the album's folder, to edit its tags" }, icon("folder"), "Show in Library") : null]; };
+  a.folder != null && !isListener() ? h("a", { class: "btn look-wide look-lib", href: hashFor(a.folder), title: "Open the album's folder, to edit its tags" }, icon("folder"), "Show in Library") : null]; };
 /** Its stars and the way to its files: in the app they're in the album's ⋯ menu. */
 export const albumMenuStars = (f) => (shows("ratings") ? [{ node: albumStars(f.yours.album, f.yours.rating, f.yours.household) }, "-"] : [])
-  .concat(f.yours.album.folder != null ? [{ icon: "folder", label: "Show in Library", run: () => navigate(f.yours.album.folder) }] : []);
+  .concat(f.yours.album.folder != null && !isListener() ? [{ icon: "folder", label: "Show in Library", run: () => navigate(f.yours.album.folder) }] : []);
 
 function albumHead(f) {
   const a = f.yours.album;
@@ -265,12 +267,13 @@ function albumHead(f) {
         a.artist ? artistButton(a.artist, albumCredits(a.artist, f.tracks), { pictures: true, faces: albumCredits(a.artist, f.tracks).slice(1), plain: true }) : ""),
       h("p", { class: "yours-album-meta" }, h("span", { class: "album-line" }, [(facts.date && longDate(facts.date)) || a.year, plural(a.songs, "song"), mins ? fmtMinutes(mins) : ""].filter(Boolean).join("\u00a0· ")),
         phone ? null : from, qualityBadge(a.quality, { album: true })),
+      hiddenMark(a.id),
       phone ? from : null,
       phone ? albumTags(a) : rating || shows("tags") ? h("div", { class: "yours-album-facts" }, albumTags(a), rating) : null,
       h("div", { class: "yours-album-actions" },
         h("button", { class: "btn primary", type: "button", disabled: !f.tracks.length, onclick: () => playAll(f.tracks) }, icon("play"), "Play"),
         h("button", { class: "btn", type: "button", disabled: f.tracks.length < 2, onclick: () => playAll(f.tracks, true) }, icon("shuffle"), "Shuffle"),
-        a.folder != null ? h("a", { class: "btn show-in-lib", href: hashFor(a.folder), title: "Open the album's folder, to edit its tags" }, icon("folder"), "Show in Library") : null),
+        a.folder != null ? h("a", { class: "btn show-in-lib owner-only", href: hashFor(a.folder), title: "Open the album's folder, to edit its tags" }, icon("folder"), "Show in Library") : null),
       phone ? rating : null), // under Play there: above it, they'd push Play behind the player
     a.folder != null ? albumBio(a.folder) : null);
 }
@@ -589,6 +592,7 @@ export function yoursHead(f) {
       h("p", {}, "Favourites, plays, your albums, songs and genres, and playlists, shared with your music apps."),
       wrappedCard(y.wrapped));
   }
+  if (y.view === "library") return h("div", { class: "yours-head" }, h("h1", {}, "Library"));
   if (y.view === "genres") {
     const n = y.genres.length;
     return h("div", { class: "yours-head" },
@@ -789,6 +793,7 @@ export function yoursView(section) {
     const v = localStorage.getItem(VIEW_KEYS[section]);
     if (v === "grid" || v === "list") return v;
   } catch { /* private mode */ }
+  if (isListener() && section !== "songs") return "grid"; // a music app shows covers
   return section === "albums" || section === "genrealbums" || section === "playlists" || section.startsWith("artist") ? "grid" : "list";
 }
 
@@ -1234,9 +1239,24 @@ export function renderYoursLibrary(f) {
 
 document.addEventListener("codetta:shown-changed", () => { if (state.path === YOURS && state.folder?.yours) renderFolders(); });
 
+/** A listener's Library on a phone: the ways into the music, their playlists, and what's new. (Everyone else's
+ *  Library is the folders, which are the last row here.) */
+function renderListenerLibrary(y) {
+  const place = (ico, label, view, n, path = yoursKey(view)) => h("a", { class: "lib-row", href: hashFor(path), "data-place": view || null, "data-path": path || null },
+    h("span", { class: "lib-ico" }, icon(ico)), h("span", { class: "lib-name" }, label), h("span", { class: "lib-n" }, n ? n.toLocaleString() : ""), icon("chevron"));
+  const hearts = (y.starred || 0) + (y.starred_albums || 0) + (y.starred_artists || 0);
+  setKids(els.folders,
+    h("nav", { class: "lib-rows", "aria-label": "Library" },
+      place("heart", "Favourites", "starred", hearts), place("user", "Artists", "artists", y.artists), place("disc", "Albums", "albums", y.albums),
+      place("note", "Songs", "songs", y.songs), place("tag", "Genres", "genres", y.genres), place("folder", "Folders", "", 0, "")),
+    homePlaylists(y),
+    section("albums", "New albums", y.albums || 0, y.recent_albums || [], y.updated_albums || y.recent_albums || [], NO_ALBUMS));
+}
+
 /** The overview: three lists, your albums and songs, then every playlist with the cover of its first song. */
 export function renderYoursBody(f) {
   const y = f.yours;
+  if (y.view === "library") { renderListenerLibrary(y); return; }
   const tile = (view, label, ico, sub) => h("a", { class: "yours-tile", "data-place": view, href: hashFor(yoursKey(view)), "data-path": yoursKey(view) },
     h("span", { class: "yours-ico", "data-kind": view }, icon(ico)), h("span", { class: "folder-text" },
       h("span", { class: "folder-name" }, label), h("span", { class: "folder-meta" }, sub)));
@@ -1297,9 +1317,9 @@ export function renderYoursBody(f) {
     return el;
   });
   setKids(els.folders,
-    deskMode() || hero ? null : heardCard("home"), // right under the greeting, until it's closed (a desktop has it in the sidebar)
+    deskMode() || hero || (isListener() && !y.played) ? null : heardCard("home"), // right under the greeting, until it's closed (a desktop has it in the sidebar)
     drawn,
-    hero || deskLook() ? heardCard("home") : null,
+    (hero || deskLook()) && !(isListener() && !y.played) ? heardCard("home") : null,
     h("div", { class: "home-arrange" }, drawn.some(Boolean) ? null : h("p", { class: "hint" }, "Every part of Home is hidden."),
       h("button", { class: "home-arrange-btn", type: "button", onclick: arrange }, icon("eye"), h("span", {}, "Arrange Home"))));
 }
@@ -1363,11 +1383,21 @@ export async function openAddTo(anchor, given = null) {
 
 // ---- The pill at the bottom of a phone's screen ------------------------------------------------------
 
+let listenerTab = "yours";
+/** Which tab the open page belongs to. A listener's Library and Home lead to the same pages: those stay with the tab they came from. */
+function tabAt() {
+  const home = state.path.startsWith(YOURS) && state.path !== yoursKey("activity");
+  if (!isListener()) return home ? "yours" : "library";
+  if (state.path === YOURS) listenerTab = "yours";
+  else if (!home || state.path === yoursKey("library")) listenerTab = "library";
+  return listenerTab;
+}
+
 export function syncTabbar() {
   const bar = $("#tabbar");
   if (!bar) return;
-  const at = state.path.startsWith(YOURS) && state.path !== yoursKey("activity") ? "yours" : "library";
-  document.documentElement.classList.toggle("at-home", state.path === YOURS); // the listening layout's home has no way "back"
+  const at = tabAt();
+  document.documentElement.classList.toggle("at-home", state.path === YOURS || state.path === yoursKey("library")); // the listening layout's home has no way "back"
   document.dispatchEvent(new CustomEvent("codetta:navigated")); // the desktop sidebar marks where you are
   for (const b of bar.querySelectorAll("[data-tab]")) {
     b.classList.toggle("active", b.dataset.tab === at);
@@ -1396,13 +1426,13 @@ function syncSearchTab() {
   }
   const out = searching || wrap.classList.contains("active");
   $("#tab-search").classList.toggle("active", out);
-  const at = state.path.startsWith(YOURS) && state.path !== yoursKey("activity") ? "yours" : "library";
+  const at = tabAt();
   for (const b of bar.querySelectorAll("[data-tab]")) b.classList.toggle("active", !out && b.dataset.tab === at);
 }
 
 export function setupYours() {
   setupPlaylistSongs();
-  $("#tab-library").addEventListener("click", () => navigate("", { fresh: true }));
+  $("#tab-library").addEventListener("click", () => navigate(isListener() ? yoursKey("library") : "", { fresh: true }));
   $("#tab-yours").addEventListener("click", () => navigate(YOURS, { fresh: true }));
   $("#yours-btn").addEventListener("click", () => navigate(YOURS));
   $("#tab-inbox").addEventListener("click", () => $("#inbox-btn").click());

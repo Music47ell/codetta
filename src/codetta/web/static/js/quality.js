@@ -4,6 +4,7 @@
 
 import { $, h, icon, openDialog, setKids } from "./dom.js";
 import { api } from "./api.js";
+import { apiInParts } from "./inparts.js";
 import { t as tr } from "./i18n.js";
 import { plural, toast } from "./state.js";
 
@@ -139,9 +140,9 @@ export async function openQuality(target, after = null) {
   setKids($("#cq-body"), h("p", { class: "loading" }, "Loading…"));
   setKids($("#cq-foot"), h("span", { class: "spacer" }), h("button", { class: "btn", type: "button", "data-close": true }, "Close"));
   let d;
-  try { d = await api("POST", "/api/quality/songs", target); }
+  try { d = await apiInParts("POST", "/api/quality/songs", target, { stopped: () => token !== cq.token }); }
   catch (err) { if (token === cq.token) setKids($("#cq-body"), h("div", { class: "error-box" }, err.message)); return; }
-  if (token !== cq.token) return;
+  if (!d || token !== cq.token) return;
   cq.songs = d.songs;
   const waiting = cq.songs.filter((s) => s.lossless && !s.result);
   cq.left = waiting.length;

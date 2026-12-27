@@ -526,3 +526,14 @@ def test_ratings_lean_the_mixes_and_one_star_stays_out():
     assert share(rated) > share({}) * 1.5
     # "Only favourites" still means favourites, not anything rated highly.
     assert custom_mix(Recipe.read({"slot": 1, "title": "Mine", "favour": "only"}), songs, rated, NOW).paths == []
+
+
+def test_someone_news_mixes_start_from_the_artists_they_like():
+    songs = library()
+    mixes = build(songs, {}, [], NOW, taste={"r3", "r4"})
+    artists = [m.subject for m in mixes if m.family == "artist"]
+    assert set(artists[:2]) == {"Artist 3", "Artist 4"}  # theirs first, then the library's strongest
+    theirs = {s.genres[0] for s in songs if s.artist_key in ("r3", "r4")}
+    genres = [m.subject for m in mixes if m.family == "genre"]
+    assert set(genres[:len(theirs)]) <= theirs | set(genres) and genres[0] in theirs
+    assert ids(build(songs, {}, [], NOW, taste=())) == ids(build(songs, {}, [], NOW))

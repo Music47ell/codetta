@@ -122,7 +122,7 @@ function drawGeneral() {
         pickOne("Player colours", PLAYER_BG, playerBgChoice(), setPlayerBg),
         { keys: "player colours colors now playing background gradient solid fluid cover" })),
     group("Layout",
-      row("On a phone", "What opens first. Automatic picks Listening, or Library in a browser tab with the Classic design.",
+      isListener() ? null : row("On a phone", "What opens first. Automatic picks Listening, or Library in a browser tab with the Classic design.",
         pickOne("Layout on a phone", [["auto", "Automatic"], ["app", "Listening"], ["library", "Library"]], layoutChoice(), setLayout),
         { keys: "layout phone app home screen listening mode installed pwa" }),
       row("Folders", "How the Library shows them.",
@@ -131,13 +131,13 @@ function drawGeneral() {
       row("A–Z bar", "The letters beside a long list. They can appear as you scroll, or stay.",
         pickOne("A–Z bar", [["scroll", "While scrolling"], ["always", "Always"]], azBar(), setAzBar),
         { keys: "alphabet letters az a-z scrubber index jump scroll sidebar" }),
-      row("Menus in Home", "Player keeps them short: playing, queueing, and the way to the Library.",
+      isListener() ? null : row("Menus in Home", "Player keeps them short: playing, queueing, and the way to the Library.",
         pickOne("Menus in Home", [["player", "Player"], ["full", "Everything"]], yoursMenu(), setYoursMenu),
         { keys: "menu context right click long press your music player simple full" }),
       row("Quick actions", "Right-click a place, like Songs or Library, for shortcuts. On a phone, press and hold it.",
         toggle(quickActions(), setQuickActions),
         { keys: "quick actions right click context menu long press hold sidebar shortcuts places play all" }),
-      row("Advanced", "Shows how each tag is stored, the server log (under About) and the console.",
+      isListener() ? null : row("Advanced", "Shows how each tag is stored, the server log (under About) and the console.",
         toggle(state.advanced, (on) => { setAdvanced(on); syncAccountTiles(); drawGeneral(); toast(on ? "Advanced mode on" : "Advanced mode off"); }),
         { keys: "advanced raw tags native names log debug console terminal" })),
     state.advanced && !isPerson() ? group("Console",
@@ -355,12 +355,14 @@ function drawShown() {
     ["learn", "Learn more", "Who made the song, below the player.", "credits story arrow"], ["heart", "Heart", "", "favourite"], ["shuffle", "Shuffle button", "", "shuffle"], ["from", "Album name", "The line that says which album it's from.", "from album"],
     ["autoplay", "Autoplay button", "Autoplay itself keeps its setting in Listening.", "infinity"], ["sleep", "Sleep timer", "While one is running, it stays in sight.", "moon"]];
   const albums = [["facts", "Year, songs and length", "The line under the artist.", "date runtime duration"], ["heart", "Heart", "Beside the album's name.", "favourite"],
-    ...appLook() ? [["shuffle", "Shuffle button", "", "shuffle"], ...canKeep ? [["download", "Download button", "", "download offline"]] : [], ["edit", "Edit tags button", "", "edit pencil"], ["library", "Show in Library button", "Under the songs. It's in the ⋯ menu too.", "library folder files"]]
+    ...appLook() ? [["shuffle", "Shuffle button", "", "shuffle"], ...canKeep ? [["download", "Download button", "", "download offline"]] : [], ...isListener() ? [] : [["edit", "Edit tags button", "", "edit pencil"], ["library", "Show in Library button", "Under the songs. It's in the ⋯ menu too.", "library folder files"]]]
       : [["edit", "Show in Library button", "", "library folder"]],
     ["numbers", "Track numbers", "", "number"], ["times", "Song lengths", "", "time duration"], ["bio", "About the album", "The text under the songs.", "bio about wikipedia"]];
+  const listener = isListener(); // the looks weigh files against music, and the last part is all about files
   setKids($("#set-shown"),
-    looks,
-    h("p", { class: "hint set-lead" }, "Start from a look, then change anything below. It's the same on all your devices."),
+    listener ? null : looks,
+    h("p", { class: "hint set-lead" }, listener ? "Show only what you want. It's the same on all your devices."
+      : "Start from a look, then change anything below. It's the same on all your devices."),
     fold("home", "Home", hidden(...appLook() ? ["home:hero"] : [], ...HOME_PARTS.map(([id]) => `home:${id}`)),
       appLook() ? sw("home:hero", "Big mix at the top", "The mix for this time of day. Hidden, it's with the other mixes.", "home hero mix large top") : null, homeParts(again)),
     fold("side", "Sidebar", hidden(...sides.map(([id]) => `side:${id}`)),
@@ -379,7 +381,7 @@ function drawShown() {
       sw("tags", "Genres and details", "The row with the genres, edition and discs.", "tags chips genre release type edition explicit discs media"),
       albums.map(([id, name, sub, keys]) => sw(`album:${id}`, name, sub, `album page ${keys}`)),
       h("div", { id: "set-share-ratings", "data-keys": "share album ratings stars household family people average" })),
-    fold("library", "Library and song lists", hidden("filenames", "formats", ...owner ? ["library:health", "library:match"] : []),
+    listener ? null : fold("library", "Library and song lists", hidden("filenames", "formats", ...owner ? ["library:health", "library:match"] : []),
       owner ? sw("library:health", "Library health", "The card at the top of the Library.", "health check card") : null,
       owner ? sw("library:match", "Auto-match", "Its card, while it's on. It goes on working.", "care card") : null,
       sw("filenames", "File names", "Under each song's title.", "file name path"),

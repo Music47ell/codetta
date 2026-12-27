@@ -6,7 +6,7 @@ import { $, ask, closeDialog, h, icon, openDialog, replay, setKids } from "./dom
 import { api } from "./api.js";
 import { els, state, toast, isListener, isManager, isPerson } from "./state.js";
 import { applyTheme, getTheme, THEME_ICON } from "./theme.js";
-import { isSearch, loadFolder, navigate, pathFromHash, prefetchFolder, renderFilterChips } from "./browse.js";
+import { YOURS, hashFor, isSearch, loadFolder, navigate, pathFromHash, prefetchFolder, renderFilterChips } from "./browse.js";
 import { forgetSearches } from "./suggest.js";
 import { bang, loadSearchIdeas, renderBangSuggestions, setBang, syncRoll } from "./search.js";
 import { isPhone, renderFolderHead, renderFolders, renderTracks } from "./tools.js";
@@ -20,7 +20,9 @@ import { closeNotifications, openNotifications, pollNotifications, showStatus } 
 import { bindEvents } from "./wiring.js";
 import { openSettings } from "./settings.js";
 import { renderProfileLinks, renderProfileLinkSettings, setupProfileLinks } from "./profilelinks.js";
-import { appMode } from "./appmode.js";
+import { appMode, applyLayout } from "./appmode.js";
+import { welcomePerson } from "./hello.js";
+import { loadHidden } from "./hidden.js";
 import { resumeQueue } from "./player.js";
 import { setupDesk } from "./desk.js";
 
@@ -90,7 +92,7 @@ async function submitAuth(e) {
 
 const AVATAR_SIZE = 256;
 
-function avatarUrl() {
+export function avatarUrl() {
   const v = state.auth?.avatar;
   return v ? `/api/account/avatar?v=${v}` : null;
 }
@@ -130,7 +132,7 @@ export function canvasToBlob(canvas, type, quality) {
 }
 
 /** Crop to a centred square, scale to 256px and upload as WebP (or JPEG). */
-async function uploadAvatar(file) {
+export async function uploadAvatar(file) {
   const looksHeic = /image\/hei[cf]/i.test(file.type) || /\.(heic|heif)$/i.test(file.name);
   if (file.size > 60 * 1024 * 1024) { toast("That image is too large", "error"); return; }
   let image;
@@ -472,14 +474,20 @@ function showNoServer(err) {
 async function startApp() {
   appStarted = true;
   document.documentElement.dataset.role = isListener() ? "listener" : isManager() ? "manager" : "owner";
+  applyLayout(); // a listener gets the music app, in a browser too
+  if (isListener()) {
+    state.advanced = false; // how tags are stored, the server's log: not theirs
+    $(".brand").href = hashFor(YOURS); // the logo goes home, and theirs isn't the folders
+  }
+  if (isPerson()) $("#cc-settings-sub").textContent = "Theme, what you see, mixes, music apps";
   loadSearchIdeas();
   document.addEventListener("visibilitychange", syncRoll);
   $("#app").hidden = false;
   $("#account-btn").hidden = false; // with sign-in off it opens Settings (connections, advanced mode)
   if (!state.auth?.auth_enabled) { $("#account-btn").title = "Settings"; $("#account-btn").setAttribute("aria-label", "Settings"); }
   renderAvatar();
-  // The listening layout opens on its home, unless a link asked for somewhere else.
-  if (appMode() && !location.hash.replace(/^#\/?/, "")) history.replaceState(null, "", "#yours");
+  // The listening layout opens on its home (a listener's page does on any screen), unless a link asked for somewhere else.
+  if ((appMode() || isListener()) && !location.hash.replace(/^#\/?/, "")) history.replaceState(null, "", "#yours");
   // Ask for the first page now, alongside the settings below, not after them: one wait less before
   // there's something on screen (it matters most on a phone's connection).
   prefetchFolder(pathFromHash());
@@ -496,8 +504,12 @@ async function startApp() {
     toast(`Can't reach the Codetta server: ${err.message}`, "error");
   }
   // First run (or first start after an update that adds a setup step).
+  loadHidden(); // what listeners don't see (the owner's page)
   if (!isPerson()) runSetup(); // a listener or library manager has nothing to set up: that's the owner's
-  else loadConnections().then(() => renderFolderHead()); // which lookups are on (Match on MusicBrainz)
+  else {
+    loadConnections().then(() => renderFolderHead()); // which lookups are on (Match on MusicBrainz)
+    welcomePerson(); // their own short welcome, once
+  }
   setupDesk();
   await loadFolder(pathFromHash());
   resumeQueue(); // what was last playing, here or on another device, ready to carry on

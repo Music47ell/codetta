@@ -174,7 +174,7 @@ class PersonRoleIn(BaseModel):
 # walks every route against this list, and pins it, so widening it is always on purpose.
 LISTENER_ROUTES = frozenset({
     # The library, to look at and play
-    ("GET", "/api/status"), ("GET", "/api/changelog"), ("GET", "/api/connections"), ("GET", "/api/browse"), ("GET", "/api/folders"),
+    ("GET", "/api/status"), ("GET", "/api/changelog"), ("GET", "/api/connections"), ("GET", "/api/browse"), ("GET", "/api/folders"), ("POST", "/api/folder-covers"),
     ("GET", "/api/track"), ("GET", "/api/fields"), ("GET", "/api/tagnames"), ("GET", "/api/art"),
     ("GET", "/api/stream"), ("GET", "/api/lyrics"), ("GET", "/api/lyrics/lookup"), ("GET", "/api/search/lyrics"),
     ("GET", "/api/search"), ("GET", "/api/search/ideas"), ("GET", "/api/search/suggest"),
@@ -220,7 +220,7 @@ MANAGER_ROUTES = LISTENER_ROUTES | frozenset({
     ("GET", "/api/presets"), ("POST", "/api/presets"), ("POST", "/api/presets/apply"), ("DELETE", "/api/presets/{name}"),
     ("PUT", "/api/art"), ("DELETE", "/api/art"), ("GET", "/api/art/file"), ("GET", "/api/art/folder"),
     ("DELETE", "/api/motion"), ("PUT", "/api/motion"), ("POST", "/api/motion/file"),
-    ("POST", "/api/folder-covers"), ("POST", "/api/covers/export"),
+    ("POST", "/api/covers/export"),
     ("PUT", "/api/genres/info"), ("POST", "/api/genres/rename"),
     # Matching
     ("GET", "/api/matching"), ("GET", "/api/editions"), ("GET", "/api/catalog/search"),
@@ -335,8 +335,9 @@ STREAM_TYPES = {
     ".wv": "audio/x-wavpack", ".dsf": "audio/x-dsf", ".tta": "audio/x-tta",
     ".ape": "audio/x-ape", ".mpc": "audio/x-musepack", ".mp+": "audio/x-musepack", ".dff": "audio/x-dff",
 }
-MAX_IDENTIFY = 200
-MAX_ORGANIZE = 5000  # files planned/moved in one request  # files fingerprinted in one request (each takes a moment to decode)
+MAX_IDENTIFY = 200  # files fingerprinted in one request (each takes a moment to decode)
+MAX_ORGANIZE = 5000  # files planned/moved in one request
+MAX_IN_PARTS = 1_000_000  # files listed for a job that's then done a part at a time
 
 
 def _unique(paths: list[str]) -> list[str]:
@@ -439,6 +440,8 @@ class TaggerRunIn(BaseModel):
     paths: list[str] = Field(default=[], max_length=MAX_PATHS_PER_REQUEST)  # these files...
     folder: str | None = Field(default=None, max_length=MAX_PATH_CHARS)  # ...or the audio files in this folder
     recursive: bool = False
+    # A folder too big for one request: where in it to start. The answer's ``next`` is where to go on.
+    start: int | None = Field(default=None, ge=0)
     dry_run: bool = True
 
 
@@ -505,6 +508,18 @@ class SubsonicSettingsIn(BaseModel):
     format: Literal["mp3", "opus", "aac"] | None = None
 
 
+class HiddenIn(BaseModel):
+    paths: list[Annotated[str, Field(min_length=1, max_length=MAX_PATH_CHARS)]] = Field(default=[], max_length=1000)
+    album: str = Field(default="", max_length=2000)
+    hidden: bool = True
+
+
+class PublicAddressesIn(BaseModel):
+    """Where other people reach this Codetta ("" = the address the owner uses)."""
+    apps: str | None = Field(None, max_length=300)  # their music apps (None: keep as it is)
+    page: str | None = Field(None, max_length=300)  # their browser
+
+
 class ListenBrainzIn(BaseModel):
     token: str = Field("", max_length=200)  # "" removes it
 
@@ -549,7 +564,7 @@ class LyricsSaveIn(BaseModel):
 class LyricsFillIn(BaseModel):
     where: Literal["tag", "lrc", "txt", "both"] = "tag"
     folder: str = Field("", max_length=MAX_PATH_CHARS)  # only the songs in it...
-    paths: list[str] = Field(default_factory=list, max_length=5000)  # ...or only these; neither: the whole library
+    paths: list[str] = Field(default_factory=list, max_length=50_000)  # ...or only these; neither: the whole library
 
 
 class LyricsReviewIn(BaseModel):

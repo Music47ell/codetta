@@ -14,13 +14,14 @@ import logging
 import re
 import time
 from collections import Counter
-from urllib.parse import urlencode
+from urllib.parse import urlencode, urlsplit
 
 from fastapi import HTTPException, Request
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import FileResponse, Response, StreamingResponse
 from starlette.background import BackgroundTask
 
+from codetta.core.addresses import address_problem, with_scheme
 from codetta.core.artists import top_folders
 from codetta.core.artwork import sniff_image_type
 from codetta.core.auth import AuthError, LoginRateLimiter
@@ -28,11 +29,13 @@ from codetta.core.genres import genre_key
 from codetta.core.people import current_person
 from codetta.core.covers import CoverCache
 from codetta.core.index import sfold
+from codetta.core.hidden import PerView
 from codetta.core.library import LibraryPathError, is_special, music_only, read_lrc
 from codetta.core.loudness import find_ffmpeg
 from codetta.core.subsonic import (
     CONTENT_TYPES,
     EXTENSIONS,
+    GENERIC,
     MISSING,
     NOT_AUTHORIZED,
     NOT_FOUND,
@@ -53,7 +56,7 @@ from codetta.core.subsonic import (
 )
 from codetta.core import surround
 from codetta.core.transcode import Transcoder
-from codetta.web.common import VERSION, SubsonicSettingsIn
+from codetta.web.common import VERSION, PublicAddressesIn, SubsonicSettingsIn
 
 IGNORED_ARTICLES = "The El La Los Las Le Les"
 MAX_LIST = 500
@@ -106,6 +109,7 @@ def register(app, shared) -> None:
         added=shared.added_dates.all,
         scanning=lambda: lib_index._scanning,
         whole=lambda: lib_index._ready,
+        hidden=shared.hidden,
     )
     app.state.music_catalog = cache  # tests wait for it
     shared.share(music_catalog=cache)  # Your music's Albums and Songs come from it too
@@ -158,7 +162,7 @@ def register(app, shared) -> None:
 
     def settings_out() -> dict:
         s = store.settings
-        return {"enabled": s.enabled, "password": s.password if s.enabled else "", "username": owner_name(), "path": "/rest",
+        return {"enabled": s.enabled, "password": s.password if s.enabled else "", "username": owner_name(), "path": "/rest", "address": s.address,
                 "transcode": s.transcode, "format": s.format, "formats": transcoder.formats(),
                 "clients": [{"name": n, "last_seen": t} for n, t in listening.clients()]}
 
@@ -184,7 +188,7 @@ def register(app, shared) -> None:
         person = people.by_id(current_person.get() or "")
         if person is None:  # the owner's are in /api/subsonic
             raise HTTPException(404, "Your music-app password is in Settings → Music apps & server.")
-        return {"enabled": store.settings.enabled, "username": person.username, "path": "/rest",
+        return {"enabled": store.settings.enabled, "username": person.username, "path": "/rest", "address": store.settings.address,
                 "password": person.app_password if store.settings.enabled else ""}
 
     @app.get("/api/me/music-apps")
@@ -203,6 +207,36 @@ def register(app, shared) -> None:
         except (AuthError, OSError) as exc:
             raise HTTPException(500, f"Could not save the new password: {exc}") from exc
         return mine_out()
+
+    @app.get("/api/addresses")
+    def get_addresses() -> dict:
+        """The addresses to give other people: for the page, and for music apps ("" = the owner's own)."""
+        return {"page": store.settings.page, "apps": store.settings.address}
+
+    @app.put("/api/addresses")
+    def put_addresses(body: PublicAddressesIn) -> dict:
+        def tidy(typed: str) -> str:
+            url = with_scheme(typed) if typed.strip() else ""
+            if url and "://" not in typed and re.search(r"[a-z]", urlsplit(url).hostname or "") and "." in (urlsplit(url).hostname or ""):
+                url = "https" + url[4:]  # "music.example.com": a public name is behind https, an address at home isn't
+            if url and address_problem(url):
+                raise HTTPException(422, "That isn't an address. It looks like https://music.example.com.")
+            return re.sub(r"/rest$", "", url.rstrip("/"))
+        new = {k: tidy(v) for k, v in (("page", body.page), ("address", body.apps)) if v is not None}
+        for k, v in new.items():  # both are fine: only now is anything changed
+            setattr(store.settings, k, v)
+        store.save()
+        return get_addresses()
+
+    @app.post("/api/people/{pid}/invite")
+    def invite(pid: str) -> dict:
+        """What the owner passes on to someone they added: where to go, and their music-app sign-in (the
+        owner can set their password anyway). A POST, so it's never cached or opened by a link."""
+        person = people.by_id(pid)
+        if person is None:
+            raise HTTPException(404, "That person isn't on the list any more.")
+        return {"username": person.username, "enabled": store.settings.enabled, **get_addresses(),
+                "app_password": person.app_password if store.settings.enabled else ""}
 
     @app.post("/api/subsonic/password")
     def new_subsonic_password() -> dict:
@@ -310,9 +344,9 @@ def register(app, shared) -> None:
             return out
         raise SubsonicError(NOT_FOUND, "Folder not found")
 
-    def albums_list(cat, params: dict, marks) -> list:
+    def albums_list(cat, params: dict, marks, keep=None) -> list:
         kind = params.get("type", "alphabeticalByName")
-        albums = list(cat.albums.values())
+        albums = [a for a in cat.albums.values() if keep is None or keep(a)]
         amarks = marks.get("a", {})
         if kind == "random":
             random.shuffle(albums)
@@ -344,17 +378,18 @@ def register(app, shared) -> None:
     def song_genres(s) -> list[str]:
         return _split(_all(s.track.get("tags") or {}, "genre"))
 
-    def random_songs(cat, params: dict, marks) -> list:
+    def random_songs(cat, params: dict, marks, keep=None) -> list:
         genre = genre_key(params.get("genre", "")) if params.get("genre", "").strip() else ""
         years = "fromYear" in params or "toYear" in params
         lo, hi = number(params, "fromYear", 0, 9999), number(params, "toYear", 9999, 9999)
         pool = [s for s in cat.songs.values()
-                if (not genre or any(genre_key(g) == genre for g in song_genres(s)))
+                if (keep is None or keep(s))
+                and (not genre or any(genre_key(g) == genre for g in song_genres(s)))
                 and (not years or ((yr := _year(s.track.get("tags") or {})) and lo <= yr <= hi))]
         size = number(params, "size", 10)
         return [cat.song_out(s, marks) for s in random.sample(pool, min(size, len(pool)))]
 
-    genres_cache: dict = {"cat": None, "out": []}
+    genres_cache = PerView({"cat": None, "out": []})
 
     def genres(cat) -> list:
         """One genre however its songs spell it ("Hip-Hop", "Hip Hop"), named the way most of them do."""
@@ -639,8 +674,48 @@ def register(app, shared) -> None:
             return {"license": {"valid": True}}
         if m == "getOpenSubsonicExtensions":
             return {"openSubsonicExtensions": EXTENSIONS}
+        def music_folders() -> list[tuple[int, str, str]]:
+            """Music folders as ``(id, name, root_rel)``: ``Music`` is always 1 (single-library
+            installs and any loose top-level folders), and each mounted/linked library gets a
+            stable positive 32-bit ID derived from its name so clients don't jump libraries when
+            other mounts or loose folders appear."""
+            own = sorted(f["name"] for f in library.own_folders() if not is_special(f["name"]))
+            if not own:
+                return [(1, "Music", "")]
+            own_set = set(own)
+            try:
+                has_loose = any(f not in own_set and not is_special(f) for f in library.list_folder("").folders)
+            except (LibraryPathError, OSError):
+                has_loose = False
+            out: list[tuple[int, str, str]] = [(1, "Music", "")] if has_loose else []
+            used = {1}
+            for name in own:
+                fid = 2 + (int.from_bytes(hashlib.blake2b(name.encode("utf-8"), digest_size=4).digest(), "big") % 0x7FFF_FFFD)
+                while fid in used:
+                    fid = 2 + ((fid - 1) % 0x7FFF_FFFD)
+                used.add(fid)
+                out.append((fid, name, name))
+            return out
+
+        def folder_scope() -> tuple[str | None, set[str]]:
+            """Return ``(chosen_root_rel, mounted_names)`` for ``musicFolderId``, or ``(None, set())`` when unfiltered."""
+            raw_fid = str(params.get("musicFolderId", "")).strip()
+            if raw_fid == "":
+                return None, set()
+            folders = music_folders()
+            try:
+                want_id = int(raw_fid)
+            except ValueError:
+                raise SubsonicError(NOT_FOUND, "Music folder not found") from None
+            chosen = next((rel for fid, _, rel in folders if fid == want_id), None)
+            if chosen is None:
+                if want_id == 1:  # existing clients may still have the old single-folder ID 1 saved
+                    return None, set()
+                raise SubsonicError(NOT_FOUND, "Music folder not found")
+            return chosen, {rel for _, _, rel in folders if rel}
+
         if m == "getMusicFolders":
-            return {"musicFolders": {"musicFolder": [{"id": 1, "name": "Music"}]}}
+            return {"musicFolders": {"musicFolder": [{"id": fid, "name": name} for fid, name, _ in music_folders()]}}
         if m in ("getInternetRadioStations", "getPodcasts", "getNewestPodcasts", "getShares"):
             key = {"getInternetRadioStations": "internetRadioStations", "getPodcasts": "podcasts",
                    "getNewestPodcasts": "newestPodcasts", "getShares": "shares"}[m]
@@ -651,7 +726,7 @@ def register(app, shared) -> None:
                              "adminRole": owner, "settingsRole": owner, "downloadRole": True, "uploadRole": False,
                              "playlistRole": True, "coverArtRole": True, "commentRole": False, "podcastRole": False,
                              "streamRole": True, "jukeboxRole": False, "shareRole": False, "videoConversionRole": False,
-                             "folder": [1]}}
+                             "folder": [fid for fid, _, _ in music_folders()]}}
         if m in ("getScanStatus", "startScan"):
             if m == "startScan":
                 if current_person.get() is not None:
@@ -670,23 +745,29 @@ def register(app, shared) -> None:
 
         cat = cache.get()
         if m == "getIndexes":
+            scope, own_set = folder_scope()
+            if scope is not None:
+                roots = [scope]
+            else:
+                folders = music_folders()
+                own_set = {rel for _, _, rel in folders if rel}
+                roots = [rel for _, _, rel in folders]
             modified = int(cat.built * 1000)
             out = {"lastModified": modified, "ignoredArticles": IGNORED_ARTICLES}
             if number(params, "ifModifiedSince", 0, 2**63) < modified:
-                own = {f["name"] for f in library.own_folders()}
                 entries: list[tuple[str, str]] = []
-                for f in library.list_folder("").folders:
-                    if is_special(f):
+                for base in roots:
+                    try:
+                        listing = library.list_folder(base).folders
+                    except (LibraryPathError, OSError):
+                        if base == "" or scope is not None:
+                            # An unplugged drive isn't an empty library: an app would clear its list.
+                            raise SubsonicError(GENERIC, "The music folder can't be read right now.") from None
                         continue
-                    if f in own:
-                        try:
-                            for sub in library.list_folder(f).folders:
-                                if not is_special(sub):
-                                    entries.append((sub, sub.rsplit("/", 1)[-1]))
-                        except (LibraryPathError, OSError):
+                    for f in listing:
+                        if is_special(f) or (base == "" and f in own_set):
                             continue
-                    else:
-                        entries.append((f, f))
+                        entries.append((f, f.rsplit("/", 1)[-1]))
                 groups: dict[str, list] = {}
                 for rel, name in sorted(entries, key=lambda x: sfold(x[1])):
                     letter = (sfold(name)[:1] or "#").upper()
@@ -801,11 +882,43 @@ def register(app, shared) -> None:
             size = number(params, "size", 0, 10_000) or None
             return cover(cat, need(params, "id"), size)
 
+        def path_in_scope(path: str, scope: str, own_set: set[str]) -> bool:
+            if scope == "":
+                return path.split("/", 1)[0] not in own_set
+            return path == scope or path.startswith(scope + "/")
+
+        def album_in_scope(a, scope: str, own_set: set[str]) -> bool:
+            return any(sid in cat.songs and path_in_scope(cat.songs[sid].path, scope, own_set) for sid in a.songs)
+
+        def artist_in_scope(r, scope: str, own_set: set[str], *, include_appears: bool = False) -> bool:
+            aids = (*r.albums, *r.appears) if include_appears else r.albums
+            return any(aid in cat.albums and album_in_scope(cat.albums[aid], scope, own_set) for aid in aids)
+
         marks = listening.marks()
         if m == "getMusicDirectory":
             return {"directory": directory(cat, need(params, "id"), marks)}
         if m == "getArtists":
-            index = cat.indexes(marks)
+            scope, own_set = folder_scope()
+            if scope is None:
+                index = cat.indexes(marks)
+            else:
+                groups: dict[str, list] = {}
+                for r in cat.artists.values():
+                    if not r.albums:
+                        continue
+                    scoped_albums = [aid for aid in r.albums if aid in cat.albums and album_in_scope(cat.albums[aid], scope, own_set)]
+                    if not scoped_albums:
+                        continue
+                    letter = (sfold(r.sort or r.name)[:1] or "#").upper()
+                    groups.setdefault(letter if letter.isalpha() else "#", []).append((r, len(scoped_albums)))
+                index = []
+                for k, items in sorted(groups.items()):
+                    row = []
+                    for r, cnt in sorted(items, key=lambda x: sfold(x[0].sort or x[0].name)):
+                        out_a = cat.artist_out(r, marks=marks)
+                        out_a["albumCount"] = cnt
+                        row.append(out_a)
+                    index.append({"name": k, "artist": row})
             for group in index:
                 for a in group["artist"]:
                     if "artistImageUrl" in a:
@@ -824,16 +937,28 @@ def register(app, shared) -> None:
         if m == "getSong":
             return {"song": cat.song_out(song_of(cat, need(params, "id")), marks)}
         if m in ("getAlbumList2", "getAlbumList"):
-            return {"albumList2" if m.endswith("2") else "albumList": {"album": albums_list(cat, params, marks)}}
+            scope, own_set = folder_scope()
+            keep = None if scope is None else (lambda a: album_in_scope(a, scope, own_set))
+            return {"albumList2" if m.endswith("2") else "albumList": {"album": albums_list(cat, params, marks, keep=keep)}}
         if m == "getRandomSongs":
-            return {"randomSongs": {"song": random_songs(cat, params, marks)}}
+            scope, own_set = folder_scope()
+            keep = None if scope is None else (lambda s: path_in_scope(s.path, scope, own_set))
+            return {"randomSongs": {"song": random_songs(cat, params, marks, keep=keep)}}
         if m == "getSongsByGenre":
+            scope, own_set = folder_scope()
             want = genre_key(need(params, "genre"))
-            songs = [s for s in cat.songs.values() if any(genre_key(g) == want for g in song_genres(s))]
+            songs = [s for s in cat.songs.values()
+                     if (scope is None or path_in_scope(s.path, scope, own_set))
+                     and any(genre_key(g) == want for g in song_genres(s))]
             off = number(params, "offset", 0, 10**9)
             return {"songsByGenre": {"song": [cat.song_out(s, marks) for s in songs[off:off + number(params, "count", 10)]]}}
         if m in ("search3", "search2"):
+            scope, own_set = folder_scope()
             artists, albums, songs = cat.search(params.get("query", ""))
+            if scope is not None:
+                artists = [r for r in artists if artist_in_scope(r, scope, own_set, include_appears=True)]
+                albums = [a for a in albums if album_in_scope(a, scope, own_set)]
+                songs = [s for s in songs if path_in_scope(s.path, scope, own_set)]
 
             def page(items, key, default):
                 off = number(params, key + "Offset", 0, 10**9)
@@ -843,13 +968,19 @@ def register(app, shared) -> None:
                 "album": [cat.album_out(a, marks=marks) for a in page(albums, "album", 20)],
                 "song": [cat.song_out(s, marks) for s in page(songs, "song", 20)]}}
         if m in ("getStarred2", "getStarred"):
-            def starred(kind, lookup, out):
-                got = [(mk, v) for k, mk in marks.get(kind, {}).items() if mk.starred and (v := lookup(k)) is not None]
+            scope, own_set = folder_scope()
+
+            def starred(kind, lookup, out, keep=None):
+                got = [(mk, v) for k, mk in marks.get(kind, {}).items()
+                       if mk.starred and (v := lookup(k)) is not None and (keep is None or keep(v))]
                 return [out(v) for _, v in sorted(got, key=lambda x: -x[0].starred)]
             return {"starred2" if m.endswith("2") else "starred": {
-                "artist": starred("r", cat.artists.get, lambda r: artist_out(cat, r, request, params, marks)),
-                "album": starred("a", cat.albums.get, lambda a: cat.album_out(a, marks=marks)),
-                "song": starred("s", lambda p: cat.songs.get(make_id("s", p)), lambda s: cat.song_out(s, marks))}}
+                "artist": starred("r", cat.artists.get, lambda r: artist_out(cat, r, request, params, marks),
+                                  None if scope is None else (lambda r: artist_in_scope(r, scope, own_set, include_appears=True))),
+                "album": starred("a", cat.albums.get, lambda a: cat.album_out(a, marks=marks),
+                                 None if scope is None else (lambda a: album_in_scope(a, scope, own_set))),
+                "song": starred("s", lambda p: cat.songs.get(make_id("s", p)), lambda s: cat.song_out(s, marks),
+                                None if scope is None else (lambda s: path_in_scope(s.path, scope, own_set)))}}
         if m == "getNowPlaying":
             now = time.time()
             entries = []
@@ -969,6 +1100,8 @@ def register(app, shared) -> None:
                     pid = sign_in(params)
                     current_person.set(pid)
                     person = people.by_id(pid) if pid else None
+                    if person:
+                        people.touch(pid)  # "last active" in Settings → People: music apps count
                     music_only.set(person is not None and not person.manager)
             except SubsonicError as exc:
                 if exc.code != MISSING:

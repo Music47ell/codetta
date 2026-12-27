@@ -308,11 +308,12 @@ def _mix(mix_id: str, family: str, name: str, note: str, updated: str, paths: li
 
 def build(songs: list[SongInfo], marks: dict[str, Mark], history: list[tuple[str, float]], now: float,
           offset_minutes=0, off: Iterable[str] = (), length: Length | None = None,
-          recipes: Iterable[Recipe] = (), tweaks: dict[str, Tweak] | None = None) -> list[Mix]:
+          recipes: Iterable[Recipe] = (), tweaks: dict[str, Tweak] | None = None, taste: Iterable[str] = ()) -> list[Mix]:
     """Every mix with something in it, in the order they're shown. ``history``: (path, when) plays,
     oldest first (``history_since`` is far enough back). ``offset_minutes``: the listener's clock (see
     ``zone``). ``off``: families switched off. ``length``: how long Codetta's own mixes are.
-    ``recipes``: their custom mixes. ``tweaks``: what Recreate changed, by mix id."""
+    ``recipes``: their custom mixes. ``tweaks``: what Recreate changed, by mix id. ``taste``: artists
+    (IDs) someone new said they like: their songs count as liked, until there are plays to go by."""
     off = set(off)
     tweaks = tweaks or {}
     tw = lambda mid: tweaks.get(mid) or Tweak()  # noqa: E731
@@ -374,7 +375,9 @@ def build(songs: list[SongInfo], marks: dict[str, Mark], history: list[tuple[str
             out.append(_mix("gems", "gems", "Forgotten Gems", NOTES["gems"], "weekly", _spread(gems, album_of, size_of("gems"))))
 
     plays_of = {p: m.plays for p, m in marks.items()}
-    starred = liked(marks)
+    taste = set(taste)
+    fits = {s.path for s in songs if taste and not taste.isdisjoint(s.artist_keys or (s.artist_key,))}
+    starred = liked(marks) | fits
 
     if "daily" not in off:
         # What it says: mostly favourites and your most played, some you've played only once or twice,
@@ -406,13 +409,18 @@ def build(songs: list[SongInfo], marks: dict[str, Mark], history: list[tuple[str
             out.append(_mix("daily", "daily", "Daily Mix", NOTES["daily"], "daily", _no_neighbours(picked, {s.path: s.artist_key for s in songs})))
     out += _tops(history, by_path, album_of, now, tz, off, size_of)
 
+    leaning: set[str] = set()  # with ``taste``: the subjects it reaches, which then fill the places first
+
     def strength(key_of) -> list[str]:
         """Subjects (genres, artists) strongest first: by plays, then by how much music you have."""
         played, have = Counter(), Counter()
         for s in songs:
             for k in key_of(s):
-                played[k] += plays_of.get(s.path, 0)
+                played[k] += plays_of.get(s.path, 0) + (s.path in fits)
                 have[k] += 1
+        leaning.clear()
+        if fits:
+            leaning.update(k for k in have if played[k])
         return sorted(have, key=lambda k: (-played[k], -have[k], str(k)))
 
     def rotating(kind: str, ranked: list, members_of) -> list:
@@ -424,6 +432,11 @@ def build(songs: list[SongInfo], marks: dict[str, Mark], history: list[tuple[str
                 pool.append(k)
                 if len(pool) == POOL[kind]:
                     break
+        mine = [k for k in pool if k in leaning]
+        if len(mine) >= slots:
+            pool = mine
+        elif mine:  # fewer than there are places: all of them, then the library's strongest
+            return (mine + [k for k in pool if k not in leaning])[:slots]
         if len(pool) <= slots:
             return pool
         windows = -(-len(pool) // slots)

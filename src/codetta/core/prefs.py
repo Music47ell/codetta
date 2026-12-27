@@ -25,7 +25,7 @@ SYNCED = frozenset({
     "codetta-festive", "codetta-festive-snow", "codetta-festive-bank",
     "codetta-stats-period", "codetta-yours-played",
     "codetta-missing-off", "codetta-missing-show", "codetta-acoustid-notice", "codetta-heard-card", "codetta-side-sort", "codetta-quick-actions", "codetta-sort-albums", "codetta-sort-songs", "codetta-sort-genrealbums",
-    "codetta-links", "codetta-link-musicbrainz", "codetta-link-listenbrainz", "codetta-link-rym", "codetta-link-aoty", "codetta-link-discogs",
+    "codetta-welcomed", "codetta-links", "codetta-link-musicbrainz", "codetta-link-listenbrainz", "codetta-link-rym", "codetta-link-aoty", "codetta-link-discogs",
 })
 MAX_VALUE = 64
 LISTS = {"codetta-home-off", "codetta-home-order", "codetta-side-off", "codetta-player-off", "codetta-album-off", "codetta-library-off", "codetta-columns"}

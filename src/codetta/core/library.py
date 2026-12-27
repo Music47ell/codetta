@@ -23,6 +23,10 @@ class LibraryPathError(ValueError):
     """A requested path is invalid or outside the music folder."""
 
 
+class HiddenPathError(LibraryPathError):
+    """Music the owner hides from listeners (core/hidden.py): to them it isn't there."""
+
+
 @dataclass
 class FolderListing:
     path: str  # relative to the library root, "" for the root itself
@@ -85,6 +89,7 @@ class Library:
         self.inbox = Path(os.path.abspath(inbox)) if inbox else None
         self.replaced = Path(os.path.abspath(replaced)) if replaced else None
         self.deleted = Path(os.path.abspath(deleted)) if deleted else None
+        self.hidden = None  # core/hidden.py: what listeners don't see
         self._own_lock = threading.Lock()
         self._own_cache: tuple[int, int, tuple[tuple[str, str, str], ...]] | None = None
 
@@ -120,6 +125,8 @@ class Library:
             return self.deleted.joinpath(*parts[1:])
         if parts and parts[0] in SPECIAL:  # an area that isn't set up here
             raise LibraryPathError(f"Unknown folder: {parts[0]}")
+        if self.hidden is not None and self.hidden.hides("/".join(parts)):
+            raise HiddenPathError("That isn't in the library")
         return self.root.joinpath(*parts)
 
     def own_folders(self, limit: int = 50) -> list[dict]:
@@ -158,7 +165,8 @@ class Library:
             discovered = tuple(found)
             with self._own_lock:
                 self._own_cache = (root_st.st_mtime_ns, limit, discovered)
-        return [{"name": name, "kind": kind, "writable": os.access(path, os.W_OK)} for name, kind, path in discovered]
+        return [{"name": name, "kind": kind, "writable": os.access(path, os.W_OK)} for name, kind, path in discovered
+                if self.hidden is None or not self.hidden.hides(name)]
 
     def library_roots(self) -> set[str]:
         """Names of mounted or linked sub-libraries directly inside the music folder."""
@@ -232,6 +240,8 @@ class Library:
                     continue  # e.g. a broken symlink
         prefix = self.relative(folder)
         join = (lambda name: f"{prefix}/{name}") if prefix else (lambda name: name)
+        if self.hidden is not None and self.hidden.active:
+            folders, files = ([n for n in names if not self.hidden.hides(join(n))] for names in (folders, files))
         return FolderListing(
             path=prefix,
             folders=[join(n) for n in sorted(folders, key=natural_key)],
@@ -275,14 +285,14 @@ def read_lrc(song: Path, limit: int = 512 * 1024, suffix: str = ".lrc") -> str:
         return data.decode("cp1252", errors="replace").strip()
 
 
-def count_contents(folder: Path) -> tuple[int, int] | None:
+def count_contents(folder: Path, leave_out=None) -> tuple[int, int] | None:
     """(subfolders, audio files) directly inside ``folder``, without reading
-    any tags. None if the folder can't be read."""
+    any tags. None if the folder can't be read. ``leave_out(name)``: what not to count."""
     folders = files = 0
     try:
         with os.scandir(folder) as entries:
             for entry in entries:
-                if is_skipped(entry.name):
+                if is_skipped(entry.name) or (leave_out is not None and leave_out(entry.name)):
                     continue
                 try:
                     if entry.is_dir():

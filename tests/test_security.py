@@ -883,7 +883,7 @@ def test_listeners_reach_only_what_they_may(music, tmp_path):
     from tests.test_attacks import PUBLIC
 
     assert LISTENER_ROUTES == {
-        ("GET", "/api/status"), ("GET", "/api/changelog"), ("GET", "/api/connections"), ("GET", "/api/browse"), ("GET", "/api/folders"),
+        ("GET", "/api/status"), ("GET", "/api/changelog"), ("GET", "/api/connections"), ("GET", "/api/browse"), ("GET", "/api/folders"), ("POST", "/api/folder-covers"),
         ("GET", "/api/track"), ("GET", "/api/fields"), ("GET", "/api/tagnames"), ("GET", "/api/art"),
         ("GET", "/api/stream"), ("GET", "/api/lyrics"), ("GET", "/api/lyrics/lookup"), ("GET", "/api/search/lyrics"),
         ("GET", "/api/search"), ("GET", "/api/search/ideas"), ("GET", "/api/search/suggest"),
@@ -957,7 +957,7 @@ def test_library_managers_reach_the_library_and_nothing_of_the_owners(music, tmp
         ("GET", "/api/files/download"), ("GET", "/api/files/info"), ("POST", "/api/files/move"),
         ("PUT", "/api/files/replacement"), ("DELETE", "/api/files/replacement/{token}"), ("POST", "/api/files/replace"),
         ("POST", "/api/files/rename"), ("POST", "/api/files/zip"), ("GET", "/api/files/zip/{token}"),
-        ("POST", "/api/folder-covers"), ("POST", "/api/folders/new"), ("POST", "/api/folders/rename"),
+        ("POST", "/api/folders/new"), ("POST", "/api/folders/rename"),
         ("GET", "/api/folders/zip"), ("PUT", "/api/genres/info"), ("POST", "/api/genres/rename"),
         ("POST", "/api/harmony"), ("GET", "/api/harmony/open"), ("PUT", "/api/import"), ("POST", "/api/import/start"), ("POST", "/api/import/done"),
         ("GET", "/api/inbox"), ("POST", "/api/inbox/accept"), ("POST", "/api/inbox/accept-ready"),
@@ -1003,6 +1003,7 @@ def test_library_managers_reach_the_library_and_nothing_of_the_owners(music, tmp
             checked += 1
         assert checked > 50
         for method, path in (("GET", "/api/people"), ("PUT", f"/api/people/{pid}"), ("GET", "/api/subsonic"),
+                             ("POST", f"/api/people/{pid}/invite"), ("GET", "/api/addresses"), ("PUT", "/api/addresses"),
                              ("PUT", "/api/connections"), ("GET", "/api/logs"), ("PUT", "/api/organize/settings")):
             assert partner.request(method, path, json={"manager": True}).status_code == 403, path
         # Only their own password, never the owner's

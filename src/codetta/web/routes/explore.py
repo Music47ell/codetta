@@ -6,6 +6,7 @@ from typing import Literal
 
 from fastapi import HTTPException, Query
 
+from codetta.core.hidden import PerView
 from codetta.core.health import EDITION_RE
 from codetta.core.health import _base_artist as base_artist
 from codetta.core.health import fold as health_fold
@@ -26,12 +27,12 @@ def register(app, shared) -> None:
     mb = shared.mb
     require_connection = shared.require_connection
 
-    owned_cache: dict = {"key": None, "albums": {}}
+    owned_cache = PerView({"key": None, "albums": {}})
 
     def owned_albums() -> dict[str, dict[str, str]]:
         """Albums in the library: artist (folded) -> album name (folded, also without
         "(Deluxe)"-style suffixes) -> folder. From the index, rebuilt when it changes."""
-        key = lib_index.version
+        key = (lib_index.version, shared.hidden.version)
         if owned_cache["key"] != key:
             albums: dict[str, dict[str, str]] = {}
             for path, track in lib_index.iter_tracks(include_folder_art=False):

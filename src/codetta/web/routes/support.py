@@ -7,6 +7,7 @@ from pathlib import Path
 
 from fastapi import HTTPException, Query
 
+from codetta.core.hidden import PerView
 from codetta.core.library import is_special
 from codetta.core.logbuffer import shared_buffer
 from codetta.core.musicbrainz import clean_title
@@ -21,19 +22,19 @@ def register(app, shared) -> None:
     library = shared.library
     require_library = shared.require_library
 
-    ideas_cache: dict = {"at": -1e9, "data": None}
+    ideas_cache = PerView({"at": -1e9, "data": None, "hidden": 0})
 
     @app.get("/api/search/ideas")
     def search_ideas() -> dict:
         """Real artists, albums, genres and moods from your library, for the search bar's rolling
         examples. A fresh random handful every 10 minutes; read from the index only."""
         require_library()
-        if ideas_cache["data"] is None or time.monotonic() - ideas_cache["at"] > 600:
+        if ideas_cache["data"] is None or ideas_cache["hidden"] != shared.hidden.version or time.monotonic() - ideas_cache["at"] > 600:
             v = lib_index.sample_values(("albumartist", "artist", "album", "genre", "mood"))
             artists = list(dict.fromkeys(v["albumartist"] + v["artist"]))[:12]
             albums = list(dict.fromkeys(a for a in (clean_title(x) for x in v["album"]) if a))  # "Rumours (2004 Remaster)" -> "Rumours"
             ideas_cache["data"] = {"artist": artists, "album": albums, "genre": v["genre"], "mood": v["mood"]}
-            ideas_cache["at"] = time.monotonic()
+            ideas_cache["at"], ideas_cache["hidden"] = time.monotonic(), shared.hidden.version
         return ideas_cache["data"]
 
     log_buffer = shared_buffer()

@@ -15,7 +15,7 @@
   <link rel="icon" href="/static/icon.svg?v=3" type="image/svg+xml"> <!-- bump ?v= when the icon changes: browsers cache favicons hard -->
   <link rel="apple-touch-icon" href="/static/apple-touch-icon.png?v=3">
   <link rel="preload" href="/static/fonts/schibsted-grotesk.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="/static/app.css?v=89">
+  <link rel="stylesheet" href="/static/app.css?v=90">
   <script src="/static/theme.js?v=3"></script>
 </head>
 <body>
@@ -122,7 +122,7 @@
           <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3.5 11.5 5.6 5a1.5 1.5 0 0 1 1.4-1h6a1.5 1.5 0 0 1 1.4 1l2.1 6.5v3A1.5 1.5 0 0 1 15 16H5a1.5 1.5 0 0 1-1.5-1.5z"/><path d="M3.5 11.5h3.5l1 2h4l1-2h3.5"/></svg>
           <span class="badge-count" id="inbox-count" hidden></span>
         </button>
-        <button class="icon-btn" id="tagfilter-btn" type="button" aria-label="Filter by tag" title="Filter by tag">
+        <button class="icon-btn owner-only" id="tagfilter-btn" type="button" aria-label="Filter by tag" title="Filter by tag">
           <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 4.5h14l-5.5 6.5v5l-3-1.5V11z"/></svg>
         </button>
         <button class="icon-btn" id="theme-btn" type="button" aria-label="Theme"></button>
@@ -200,11 +200,11 @@
     <!-- A desktop, while something plays: Up next and the lyrics (drawn by desk.js and player.js) -->
     <aside class="rpanel" id="rpanel" aria-label="Up next and lyrics" hidden></aside>
 
-    <!-- Phones: Library, Your music and the inbox, in a pill at the bottom (drawn by yours.js). In the listening
+    <!-- Phones: Library, Home and the inbox, in a pill at the bottom (drawn by yours.js). In the listening
          layout (appmode.js) it's Home, Library and Search. -->
     <nav class="tabbar" id="tabbar" aria-label="Sections">
       <button type="button" id="tab-library" data-tab="library" data-place="library"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3.5 5.5A1.5 1.5 0 0 1 5 4h3l1.5 1.5H15a1.5 1.5 0 0 1 1.5 1.5v7.5A1.5 1.5 0 0 1 15 16H5a1.5 1.5 0 0 1-1.5-1.5z"/></svg><span>Library</span></button>
-      <button type="button" id="tab-yours" data-tab="yours" data-place="home"><svg class="only-lib" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 16.5s-6.5-3.9-6.5-8.6A3.6 3.6 0 0 1 10 6a3.6 3.6 0 0 1 6.5 1.9c0 4.7-6.5 8.6-6.5 8.6z"/></svg><svg class="only-app" viewBox="0 0 20 20" aria-hidden="true"><path d="M3.5 9.2 10 3.6l6.5 5.6v6.3A1.5 1.5 0 0 1 15 17h-2.6v-4.6H7.600V17H5a1.5 1.5 0 0 1-1.5-1.5z"/></svg><span class="only-lib">Your music</span><span class="only-app">Home</span></button>
+      <button type="button" id="tab-yours" data-tab="yours" data-place="home"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3.5 9.2 10 3.6l6.5 5.6v6.3A1.5 1.5 0 0 1 15 17h-2.6v-4.6H7.600V17H5a1.5 1.5 0 0 1-1.5-1.5z"/></svg><span>Home</span></button>
       <button type="button" class="owner-only" id="tab-inbox" data-tab="inbox" data-place="inbox"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3.5 11.5 5.6 5a1.5 1.5 0 0 1 1.4-1h6a1.5 1.5 0 0 1 1.4 1l2.1 6.5v3A1.5 1.5 0 0 1 15 16H5a1.5 1.5 0 0 1-1.5-1.5z"/><path d="M3.5 11.5h3.5l1 2h4l1-2h3.5"/></svg><span>Inbox</span><span class="badge-count" id="tab-inbox-count" hidden></span></button>
       <button type="button" class="only-app" id="tab-search"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="9" cy="9" r="5.2"/><path d="m13 13 3.5 3.5"/></svg><span>Search</span></button>
     </nav>
@@ -328,7 +328,7 @@
       <div class="cc-tile cc-list">
         <div class="cc-row"><button class="conn-toggle cc-settings" id="open-settings" type="button">
           <span class="cc-ico" id="cc-settings-icon" aria-hidden="true"></span>
-          <span class="switch-text"><span class="switch-title">Settings</span><span class="switch-sub">Naming, Auto-match, inbox, music apps, connections and more</span></span>
+          <span class="switch-text"><span class="switch-title">Settings</span><span class="switch-sub" id="cc-settings-sub">Naming, Auto-match, inbox, music apps, connections and more</span></span>
           <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m8 5 5 5-5 5"/></svg></button></div>
         <div class="cc-row" id="cc-update-row" hidden><button class="conn-toggle cc-settings" id="cc-update" type="button">
           <span class="cc-ico" id="cc-update-icon" aria-hidden="true"></span>
@@ -886,6 +886,7 @@
   <link rel="modulepreload" href="/static/js/editor.js">
   <link rel="modulepreload" href="/static/js/files.js">
   <link rel="modulepreload" href="/static/js/inbox.js">
+  <link rel="modulepreload" href="/static/js/inparts.js">
   <link rel="modulepreload" href="/static/js/library.js">
   <link rel="modulepreload" href="/static/js/listenbrainz.js">
   <link rel="modulepreload" href="/static/js/lastfm.js">
@@ -960,6 +961,8 @@
   <link rel="modulepreload" href="/static/js/theme.js">
   <link rel="modulepreload" href="/static/js/coverview.js">
   <link rel="modulepreload" href="/static/js/people.js">
+  <link rel="modulepreload" href="/static/js/hello.js">
+  <link rel="modulepreload" href="/static/js/hidden.js">
   <link rel="modulepreload" href="/static/js/push.js">
   <link rel="modulepreload" href="/static/js/tools.js">
   <link rel="modulepreload" href="/static/js/wiring.js">

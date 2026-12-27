@@ -38,6 +38,7 @@ from xml.sax.saxutils import quoteattr as _quoteattr
 
 from codetta.core.atomicwrite import atomic_write
 from codetta.core.index import sfold
+from codetta.core.library import music_only
 
 log = logging.getLogger("codetta")
 
@@ -47,6 +48,7 @@ EXTENSIONS = [{"name": "apiKeyAuthentication", "versions": [1]}, {"name": "formP
               {"name": "indexBasedQueue", "versions": [1]}]
 
 # Error codes from the Subsonic API.
+GENERIC = 0  # anything without a code of its own
 MISSING = 10  # required parameter is missing
 WRONG_LOGIN = 40  # wrong username or password
 TOKEN_NOT_SUPPORTED = 41
@@ -530,6 +532,9 @@ class SubsonicSettings:
     password: str = ""
     transcode: bool = True  # convert when an app asks (format=… / maxBitRate=…)
     format: str = "mp3"  # what to convert to when an app only gives a bitrate
+    # Where other people reach this Codetta, when it isn't the address the owner uses ("": it is).
+    address: str = ""  # their music apps
+    page: str = ""  # their browser
 
 
 class SubsonicStore:
@@ -545,7 +550,8 @@ class SubsonicStore:
                 fmt = str(data.get("format") or "mp3")
                 self.settings = SubsonicSettings(enabled=bool(data.get("enabled")), password=str(data.get("password") or ""),
                                                  transcode=bool(data.get("transcode", True)),
-                                                 format=fmt if fmt in FORMATS else "mp3")
+                                                 format=fmt if fmt in FORMATS else "mp3",
+                                                 address=str(data.get("address") or ""), page=str(data.get("page") or ""))
         except (OSError, ValueError):
             pass
 
@@ -557,7 +563,8 @@ class SubsonicStore:
         with self.lock:
             s = self.settings
             atomic_write(self.file, json.dumps({"enabled": s.enabled, "password": s.password,
-                                                "transcode": s.transcode, "format": s.format}), private=True)
+                                                "transcode": s.transcode, "format": s.format,
+                                                "address": s.address, "page": s.page}), private=True)
 
 
 def check_login(params: dict, username: str, password: str) -> None:
@@ -654,9 +661,12 @@ class CatalogCache:
     asks while Codetta is still starting gets the music as soon as it's found, not seconds later."""
 
     def __init__(self, rows, signature, every: float = 5.0, on_build=None, added=None,
-                 scanning=None, scan_every: float = 30.0, whole=lambda: True) -> None:
+                 scanning=None, scan_every: float = 30.0, whole=lambda: True, hidden=None) -> None:
         """``added``: a function giving path -> when it was added (core/added.py), read on every rebuild.
         ``whole``: whether the index has read the whole library."""
+        self.hidden = hidden  # core/hidden.py: a listener gets a catalogue without what's hidden from them
+        self._theirs: tuple[object, int, Catalog] | None = None  # (made from, hidden.version, it)
+        self._theirs_lock = threading.Lock()
         self.whole = whole
         self.rows, self.signature, self.every, self.on_build, self.added = rows, signature, every, on_build, added
         self.scanning, self.scan_every = scanning, scan_every
@@ -668,6 +678,13 @@ class CatalogCache:
         self._init_lock = threading.Lock()
 
     def _build(self, sig) -> Catalog | None:
+        token = music_only.set(False)  # the whole library, even when a listener is the first to ask
+        try:
+            return self._build_whole(sig)
+        finally:
+            music_only.reset(token)
+
+    def _build_whole(self, sig) -> Catalog | None:
         try:
             whole = self.whole()  # asked first: what's read after it is all there
             cat = Catalog(self.rows(), self.added() if self.added is not None else None)
@@ -687,6 +704,24 @@ class CatalogCache:
         return cat
 
     def get(self) -> Catalog:
+        """The catalogue for whoever is being answered."""
+        cat = self.get_whole()
+        h = self.hidden
+        if h is None or not h.active:
+            return cat
+        with self._theirs_lock:
+            version = h.version  # read first: a change while this is made means it's made again
+            if self._theirs is None or self._theirs[0] is not cat.key or self._theirs[1] != version:
+                theirs = Catalog((s.path, s.size, round(s.mtime * 1e9), s.track) for s in cat.songs.values() if not h.covers(s.path))
+                for s in theirs.songs.values():
+                    s.added = cat.songs[s.id].added
+                for a in theirs.albums.values():
+                    a.created = max((theirs.songs[i].added for i in a.songs), default=a.created)
+                theirs.whole = cat.whole
+                self._theirs = (cat.key, version, theirs)
+            return self._theirs[2]
+
+    def get_whole(self) -> Catalog:
         interval = self.scan_every if (self.scanning is not None and self.scanning()) else self.every
         with self._lock:
             cat, now = self._catalog, time.monotonic()

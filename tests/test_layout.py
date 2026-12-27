@@ -207,7 +207,16 @@ def covered(locator) -> str:
 
 
 def rect(locator) -> dict:
-    return locator.evaluate("(el) => { const r = el.getBoundingClientRect(); return {top: r.top, bottom: r.bottom, left: r.left, right: r.right, h: innerHeight}; }")
+    """Where it is once it has stopped moving: on a slow machine a sheet can still be sliding in after any
+    fixed wait. (One that never stops, like a spinner, isn't waited for, and nothing longer than 5 s.)"""
+    return locator.evaluate("""async (el) => {
+      const moving = [];
+      for (let e = el; e; e = e.parentElement)
+        moving.push(...e.getAnimations().filter((a) => a.playState !== "paused" && a.effect?.getComputedTiming().endTime < Infinity));
+      await Promise.race([Promise.allSettled(moving.map((a) => a.finished)), new Promise((ok) => setTimeout(ok, 5000))]);
+      const r = el.getBoundingClientRect();
+      return {top: r.top, bottom: r.bottom, left: r.left, right: r.right, h: innerHeight};
+    }""")
 
 
 def overlap(a: dict, b: dict) -> bool:
@@ -377,6 +386,53 @@ def test_make_a_mix_fits_the_screen_with_its_buttons_in_reach(page):
     page.wait_for_timeout(200)
     assert covered(save) == "", "Save, scrolled to the end"
     page.keyboard.press("Escape")
+
+
+def test_page_tools_do_every_song_or_the_ticked_ones(page):
+    """The tools in a page's menu work on the songs that are ticked, or else all of them, however many: a
+    big job goes in parts with its albums whole, says how far it is, and is one answer in the end."""
+    page.goto(page.url.split("#")[0] + "#yours/songs")
+    page.locator("#folder-head h1", has_text="Songs").wait_for()
+    head = page.locator(".folder-actions button:visible", has_text="More").or_(page.locator(".folder-actions .tool-more:visible")).first
+
+    def lead():
+        head.click()
+        page.locator(".tools-menu .tools-item", has_text="Fill a tag").click()
+        text = page.locator("#filltag-body .mb-lead").inner_text()
+        page.locator("#filltag-dialog [data-close]").last.click()
+        page.locator("#filltag-dialog[open]").wait_for(state="detached")
+        return text
+
+    count = page.evaluate("""async () => {
+      const state = performance.getEntriesByType("resource").map((e) => e.name).find((n) => n.includes("/js/state.js"));
+      window.stateOf = (await import(state)).state;
+      return stateOf.folder.tracks.length;
+    }""")
+    assert f"{count} songs" in lead()
+    page.evaluate("stateOf.folder.tracks.slice(0, 2).forEach((t) => stateOf.selected.add(t.path))")
+    assert "2 selected songs" in lead()
+
+    asked = []
+
+    def answer(route):
+        body = route.request.post_data_json
+        asked.append(body["paths"])
+        route.fulfill(json={"tracks": len(body["paths"]), "changing": len(body["paths"]), "empty": 0,
+                            "preview": [{"path": p, "changes": [{"key": "title", "old": "a", "new": "b"}]} for p in body["paths"][:200]]})
+
+    page.route("**/api/tracks/format", answer)
+    page.evaluate("""() => { stateOf.selected.clear();
+      for (let i = 0; i < 2500; i++) stateOf.selected.add(`Artist/Album ${Math.floor(i / 300)}/CD${1 + Math.floor((i % 300) / 150)}/${i}.flac`); }""")
+    head.click()
+    page.locator(".tools-menu .tools-item", has_text="Fill a tag").click()
+    page.locator("#filltag-body .ft-tag").fill("title")
+    page.locator("#filltag-body .ft-grid input").last.fill("$caps2({title})")
+    page.locator("#filltag-apply", has_text="Fill 2500 songs").wait_for()
+    assert sum(map(len, asked)) == 2500 and max(map(len, asked)) <= 1000
+    albums = [{p.split("/")[1] for p in part} for part in asked]
+    assert not any(a & b for i, a in enumerate(albums) for b in albums[i + 1:]), "an album was split over two parts"
+    assert page.locator("#filltag-preview .rep-list li").count() == 200
+    assert "2300 more" in page.locator("#filltag-preview").inner_text()
 
 
 def test_the_strip_behind_the_clock_never_gets_in_the_way(page):
@@ -4369,3 +4425,105 @@ def test_arrange_home_is_a_button_clear_of_whats_around_it(page):
     assert btn.evaluate("(b) => getComputedStyle(b).backgroundColor") not in ("rgba(0, 0, 0, 0)", "transparent")
     gap = page.evaluate("() => { const a = document.querySelector('.home-arrange-btn').getBoundingClientRect(), p = document.querySelector('.home-arrange').previousElementSibling; return p ? a.top - p.getBoundingClientRect().bottom : 99; }")
     assert gap >= 40
+
+
+# ---- Someone the owner added ----------------------------------------------------------------------------
+
+@pytest.fixture(scope="module")
+def household(tmp_path_factory):
+    """A Codetta with sign-in and ten artists: its address, and a way to add someone."""
+    import urllib.request
+
+    import uvicorn
+
+    from codetta.web.app import Settings, create_app
+    root = tmp_path_factory.mktemp("household")
+    for n in range(10):
+        dest = root / "music" / f"Singer {n}" / "First"
+        dest.mkdir(parents=True)
+        shutil.copy2(FIXTURES_DIR / "sample.flac", dest / "01.flac")
+        MetadataEngine().update_tags(dest / "01.flac", {"title": f"Song {n}", "artist": f"Singer {n}", "albumartist": f"Singer {n}", "album": f"First {n}", "tracknumber": "1"})
+    app = create_app(Settings(music_dir=root / "music", config_dir=root / "config"))
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0))
+        port = s.getsockname()[1]
+    srv = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=port, log_level="warning"))
+    thread = threading.Thread(target=srv.run, daemon=True)
+    thread.start()
+    end = time.time() + 20
+    while not srv.started:
+        assert time.time() < end, "the test server didn't start"
+        time.sleep(0.05)
+    url = f"http://127.0.0.1:{port}"
+    opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor())
+
+    def send(path, body):
+        opener.open(urllib.request.Request(url + path, data=json.dumps(body).encode(), headers={"Content-Type": "application/json", "Origin": url}), timeout=10).read()
+    send("/api/auth/setup", {"username": "sam", "password": "owner-pass-1"})
+    yield url, lambda name: send("/api/people", {"username": name, "password": "listener-1"})
+    srv.should_exit = True
+    thread.join(10)
+
+
+def signed_in(browser, household, layout, name, welcomed):
+    from codetta import __version__
+    url, add = household
+    name = f"{name}-{browser.browser_type.name}-{layout}"  # someone new each time: the welcome comes once
+    add(name)
+    viewport, touch, _ = LAYOUTS[layout]
+    ctx = browser.new_context(viewport=viewport, has_touch=touch)
+    ctx.add_init_script(f"localStorage.setItem('codetta-seen-version', '{__version__}');" + ("localStorage.setItem('codetta-welcomed', '1');" if welcomed else ""))
+    pg = ctx.new_page()
+    pg.goto(url)
+    pg.fill("#auth-user", name)
+    pg.fill("#auth-pass", "listener-1")
+    pg.press("#auth-pass", "Enter")
+    return pg, name
+
+
+@pytest.mark.parametrize("layout", ["phone", "desktop"])
+def test_a_listener_gets_a_welcome_and_a_music_app(browser, household, layout):
+    expect = sync_api.expect
+    pg, name = signed_in(browser, household, layout, "robin", welcomed=False)
+    try:
+        expect(pg.locator("#setup-step h1")).to_have_text(f"Welcome, {name}")
+        box = pg.locator("#welcome").bounding_box()
+        assert box["y"] == 0 and box["height"] == pg.viewport_size["height"]  # nothing of the page behind shows
+        pg.click(".hello-go")
+        expect(pg.locator(".hello-go")).to_be_disabled()
+        pg.locator(".hello-artist").nth(2).click()
+        expect(pg.locator(".hello-artist").nth(2)).to_have_attribute("aria-pressed", "true")
+        pg.click(".hello-go")
+        expect(pg.locator("#setup-step h1")).to_have_text("You're all set")
+        pg.click(".hello-go")
+        expect(pg.locator("#welcome")).to_be_hidden()
+        assert pg.evaluate("location.hash") == "#yours"
+        expect(pg.locator("#tagfilter-btn")).to_be_hidden()
+        assert pg.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        pg.reload()
+        expect(pg.locator("#folder-head h1")).to_be_visible()
+        expect(pg.locator("#welcome")).to_be_hidden()  # once is enough
+    finally:
+        pg.context.close()
+
+
+def test_a_listeners_library_is_their_music_first(browser, household):
+    expect = sync_api.expect
+    pg, _ = signed_in(browser, household, "phone", "kim", welcomed=True)
+    try:
+        expect(pg.locator("html.app-mode")).to_have_count(1)
+        pg.locator("#tab-library").click()
+        expect(pg.locator(".lib-name")).to_have_text(["Favourites", "Artists", "Albums", "Songs", "Genres", "Folders"])
+        assert min(b["height"] for b in (r.bounding_box() for r in pg.locator(".lib-row").all())) >= 44
+        pg.locator(".lib-row").nth(1).click()
+        expect(pg.locator("#folder-head h1")).to_have_text("Artists")
+        expect(pg.locator("#tab-library")).to_have_class(re.compile("active"))  # still the tab it came from
+        pg.reload()  # its address opens it again
+        expect(pg.locator("#folder-head h1")).to_have_text("Artists")
+        pg.locator("#tab-yours").click()
+        expect(pg.locator("#tab-yours")).to_have_class(re.compile("active"))
+        pg.locator("#tab-library").click()
+        pg.locator(".lib-row").last.click()
+        pg.wait_for_function("location.hash === '#/'")  # the folders
+    finally:
+        pg.context.close()
