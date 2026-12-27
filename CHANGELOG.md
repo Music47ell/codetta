@@ -133,7 +133,7 @@ All notable changes to Codetta. Versions follow [Semantic Versioning](https://se
 
 - **Quicker everywhere, above all on a phone.** In a library of 5,000 songs, the Songs page draws ten times faster, and tapping a song there answers in a fifth of a second instead of one and a half. Home downloads less, and mix covers are ready before you open it.
 
-## Unreleased
+## 0.25.4 (2026-12-27)
 
 - **Fix: tools on a big page stopped at 1,000 songs** without saying so. Fill a tag, Find & replace, Actions and the others under **More** now do every song on the page, or just the ones you ticked, and show how far they are. Run tagger scripts does your whole library at once too, where it used to refuse more than 5,000 songs. A big job is saved in groups of up to about 1,000 songs, each with its own Undo in Activity.
 
