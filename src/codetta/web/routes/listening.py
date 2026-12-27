@@ -11,14 +11,15 @@ import time
 from collections import Counter
 from typing import Literal
 
-from fastapi import HTTPException, Query, Response
+from fastapi import HTTPException, Query, Request, Response
+from fastapi.concurrency import run_in_threadpool
 
 from codetta.core.library import LibraryPathError
 from codetta.core.lastfm import HEX32, LastfmApp, LastfmError, LastfmScrobbler
 from codetta.core.listenbrainz import ListenBrainzError, Scrobbler
 from codetta.core.listening import Listening, moves_in
 from codetta.core.people import ForPerson, PerPerson, current_person
-from codetta.core import mixcovers
+from codetta.core import mixcovers, playlistcovers
 from codetta.core.albumfacts import album_facts
 from codetta.core import mixes as mixes_mod
 from codetta.core import smartplaylists as smart
@@ -603,9 +604,40 @@ def register(app, shared) -> None:
             out.append({"id": aid, "name": name, "folder": folder})
         return out
 
+    # ---- Playlist covers (core/playlistcovers.py): a picture of your own, or the one beside its saved
+    # file (routes/playlists.py). Without either, the page and music apps show its first song's.
+
+    def playlist_cover_key(pl, own: dict[int, str] | None = None) -> str:
+        """What the cover's address carries: it changes when the cover does. "" when it has none of its own."""
+        own = listening.playlist_cover_keys() if own is None else own
+        return own.get(pl.id) or shared.playlist_file_cover(pl)[0]
+
+    def art_bytes(path: str) -> bytes | None:
+        """A song's cover: the one inside it, else its folder's."""
+        try:
+            found = shared.engine.read_artwork(library.resolve(path))
+        except Exception:  # noqa: BLE001 - a file that went away
+            return None
+        return found.data if found is not None else shared.folder_cover(path)[0]
+
+    def playlist_cover(pl, size: int | None) -> bytes | None:
+        """A playlist's own cover as a JPEG (None: it has none, or its file isn't a picture)."""
+        mine = listening.playlist_cover_keys().get(pl.id)
+        key, file = (mine, None) if mine else shared.playlist_file_cover(pl)
+        if not key:
+            return None
+        try:
+            return cover_store.get(key, size, lambda: playlistcovers.own(file.read_bytes()) if file else listening.playlist_cover(pl.id))
+        except (OSError, playlistcovers.CoverError):
+            return None
+
+    shared.share(playlist_cover=playlist_cover, playlist_cover_key=playlist_cover_key)
+
     def summary() -> dict:
         songs = listening.marks().get("s", {})
-        lists = [{"id": pl.id, "name": pl.name, "tracks": len(pl.paths), "changed": pl.changed, "first": pl.paths[0] if pl.paths else None}
+        own_covers = listening.playlist_cover_keys()
+        lists = [{"id": pl.id, "name": pl.name, "tracks": len(pl.paths), "changed": pl.changed, "first": pl.paths[0] if pl.paths else None,
+                  "cover": playlist_cover_key(pl, own_covers)}
                  for pl in listening.playlists()]
         return {"starred": sum(1 for m in songs.values() if m.starred), "played": sum(1 for m in songs.values() if m.plays),
                 "starred_albums": len(favourite_albums()), "starred_artists": len(starred_ids("r")), "playlists": lists}
@@ -1286,6 +1318,7 @@ def register(app, shared) -> None:
             if pl is None:
                 raise HTTPException(404, "That playlist is gone")
             paths, name = pl.paths, pl.name
+            extra = {"cover": playlist_cover_key(pl), "own_cover": pl.id in listening.playlist_cover_keys()}
         else:
             raise HTTPException(404, "Nothing here")
         paths = existing(paths)
@@ -1440,6 +1473,42 @@ def register(app, shared) -> None:
             listening.replace_playlist(pid, body.order + list(missing.elements()), name=body.name)
             return summary()
         listening.update_playlist(pid, name=body.name, add=checked(body.add), remove_paths=body.remove)
+        return summary()
+
+    @app.get("/api/playlists/{pid}/cover")
+    def get_playlist_cover(pid: int, size: int = Query(600, ge=16, le=2000), v: str = Query("", max_length=40)) -> Response:
+        """A playlist's cover. ``v`` is its key from the overview: another when it changes, so the browser
+        can keep each one."""
+        pl = listening.playlist(pid)
+        data = playlist_cover(pl, size) if pl else None
+        if data is None:
+            raise HTTPException(404, "That playlist has no cover")
+        return Response(data, media_type="image/jpeg", headers={"Cache-Control": "private, max-age=604800, immutable" if v else "private, no-cache"})
+
+    @app.put("/api/playlists/{pid}/cover")
+    async def put_playlist_cover(pid: int, request: Request, path: str = Query("", max_length=MAX_PATH_CHARS)) -> dict:
+        """A cover of your own: the body is a picture (the page crops and shrinks it first), or ``path``
+        names a song whose cover to use."""
+        data = await request.body()  # its size is capped by GuardMiddleware
+
+        def save() -> dict:
+            if listening.playlist(pid) is None:
+                raise HTTPException(404, "That playlist is gone")
+            picture = art_bytes(checked([path])[0]) if path else data
+            if not picture:
+                raise HTTPException(422, "That song has no cover." if path else "Send a picture.")
+            try:
+                listening.set_playlist_cover(pid, playlistcovers.own(picture))
+            except playlistcovers.CoverError as exc:
+                raise HTTPException(422, str(exc)) from exc
+            return summary()
+        return await run_in_threadpool(save)
+
+    @app.delete("/api/playlists/{pid}/cover")
+    def delete_playlist_cover(pid: int) -> dict:
+        """Without the picture you chose: the one beside its file, or its first song's."""
+        if not listening.set_playlist_cover(pid, None):
+            raise HTTPException(404, "That playlist is gone")
         return summary()
 
     @app.delete("/api/playlists/{pid}")

@@ -404,6 +404,13 @@ def register(app, shared) -> None:
                 raise SubsonicError(NOT_FOUND, "No cover art")
             return Response(shared.mix_cover(m, cat, size), media_type="image/jpeg",
                             headers={**CORS, "Cache-Control": "private, max-age=86400"})
+        if raw.startswith("pl-"):  # a playlist's own ("pl-3~<key>"), or else its first song's
+            raw = raw.split("~")[0]
+            pl = listening.playlist(int(raw[3:])) if raw[3:].isdigit() else None
+            data = shared.playlist_cover(pl, size) if pl else None
+            if data is not None:
+                return Response(data, media_type="image/jpeg", headers={**CORS, "Cache-Control": "private, max-age=86400"})
+            raw = make_id("s", pl.paths[0]) if pl and pl.paths else raw
         kind, value = read_id(raw) if raw else ("", "")
         if kind == "r" and raw in cat.artists:
             name = cat.artists[raw].name
@@ -415,9 +422,6 @@ def register(app, shared) -> None:
                 found = None
             if found:
                 return image(found[0], f"artist\x1f{sfold(name)}\x1f{len(found[0])}", size)
-        if kind == "pl":
-            pl = listening.playlist(int(value)) if value.isdigit() else None
-            raw = make_id("s", pl.paths[0]) if pl and pl.paths else raw
         try:
             songs = songs_of(cat, raw)
         except SubsonicError:
@@ -488,7 +492,9 @@ def register(app, shared) -> None:
         out = {"id": str(pl.id), "name": pl.name, "comment": pl.comment, "owner": username() or "codetta",
                "public": pl.public, "songCount": len(songs), "duration": sum(int(s.track.get("duration") or 0) for s in songs),
                "created": _iso(pl.created), "changed": _iso(pl.changed)}
-        if songs and cat.albums[songs[0].album_id].cover:
+        if (key := shared.playlist_cover_key(pl)):  # the key changes with the cover, so apps that keep covers by ID fetch the new one
+            out["coverArt"] = f"pl-{pl.id}~{key}"
+        elif songs and cat.albums[songs[0].album_id].cover:
             out["coverArt"] = songs[0].album_id
         if with_songs:
             out["entry"] = [cat.song_out(s, marks) for s in songs]

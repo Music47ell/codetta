@@ -4030,6 +4030,14 @@
   "Looking… {done} of {total} songs": "Buscando… {done} de {total} canciones",
   "Writing… {done} of {total}": "Escribiendo… {done} de {total}",
   "Measuring loudness… {done} of {total} songs": "Midiendo el volumen… {done} de {total} canciones",
-  "Stopped after {done} of {total} songs: {error} What's done is in Activity.": "Se detuvo tras {done} de {total} canciones: {error} Lo que ya está hecho aparece en Actividad."
+  "Stopped after {done} of {total} songs: {error} What's done is in Activity.": "Se detuvo tras {done} de {total} canciones: {error} Lo que ya está hecho aparece en Actividad.",
+  "Remove this cover": "Quitar esta portada",
+  "Cover removed": "Portada quitada",
+  "Choose a photo…": "Elegir una foto…",
+  "Use a song's cover…": "Usar la portada de una canción…",
+  "Use a song's cover": "Usar la portada de una canción",
+  "Covers in this playlist": "Portadas de esta lista",
+  "Use this cover": "Usar esta portada",
+  "Cover changed": "Portada cambiada"
  }
 }

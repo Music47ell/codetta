@@ -15,6 +15,7 @@ import { currentLanguage, t as tr } from "./i18n.js";
 import { heartButton, markSongs, seedSongs } from "./hearts.js";
 import { albumBio, albumCredits, artistAvatar, artistButton, bioTop } from "./artists.js";
 import { openPlaylistImport } from "./playlistfiles.js";
+import { coverButton, playlistCover } from "./playlistcover.js";
 import { statsHead, statsQuery } from "./stats.js";
 import { activityHead, activityQuery } from "./activitypage.js";
 import { appMode, onLayoutChange } from "./appmode.js";
@@ -81,7 +82,8 @@ export async function fetchYours(path) {
       tracks: d.tracks, skipped: 0, yours: { view, genre: d.name, albums: d.albums, plays: d.plays, starred: d.starred, total: d.total } };
   }
   return { path, name: d.name, breadcrumbs: [...crumbs(), { name: d.name, path, ui: view !== "playlist" }], folders: [], tracks: d.tracks, skipped: 0,
-    yours: { view, id, plays: d.plays, starred: d.starred, total: d.total, albums: d.albums || [], artists: d.artists || [] } };
+    yours: { view, id, plays: d.plays, starred: d.starred, total: d.total, albums: d.albums || [], artists: d.artists || [],
+      cover: d.cover || "", own_cover: !!d.own_cover } }; // a playlist's own
 }
 
 export const yours = { summary: null };
@@ -517,9 +519,13 @@ export function yoursHead(f) {
     tools.push(h("button", { class: "btn", type: "button", onclick: () => renamePlaylist(y.id, f.name) }, icon("rename"), "Rename"),
       h("button", { class: "btn danger", type: "button", onclick: () => deletePlaylist(y.id, f.name) }, icon("trash"), "Delete"));
   }
-  return h("div", { class: "yours-head" },
-    y.view === "playlist" ? h("h1", { dir: "auto" }, f.name) : h("h1", {}, f.name), // a playlist's name is the user's; Favourites, Most played are Codetta's
-    h("p", {}, n ? plural(n, "song") : y.view === "playlist" ? "This playlist is empty. Select songs anywhere and use Add to…" : "Nothing played yet."),
+  if (y.view === "playlist") {
+    return h("div", { class: "yours-album-head yours-pl-page" }, coverButton(f), h("div", { class: "yours-album-text" },
+      h("h1", { dir: "auto", translate: "no" }, f.name),
+      h("p", { class: "yours-album-meta" }, n ? plural(n, "song") : "This playlist is empty. Select songs anywhere and use Add to…"),
+      h("div", { class: "yours-tools" }, tools)));
+  }
+  return h("div", { class: "yours-head" }, h("h1", {}, f.name), h("p", {}, n ? plural(n, "song") : "Nothing played yet."),
     tools.length ? h("div", { class: "yours-tools" }, tools) : null);
 }
 
@@ -1051,7 +1057,7 @@ export function renderYoursLibrary(f) {
   drawInBatches(els.folders, songs, (t) => songCard(t, songs));
 }
 
-/** The overview: three lists, your albums and songs, then every playlist with the cover of its first song. */
+/** The overview: three lists, your albums and songs, then every playlist with its cover. */
 export function renderYoursBody(f) {
   const y = f.yours;
   const tile = (view, label, ico, sub) => h("a", { class: "yours-tile", href: hashFor(yoursKey(view)), "data-path": yoursKey(view) },
@@ -1084,9 +1090,7 @@ export function renderYoursBody(f) {
         h("button", { class: "btn small", type: "button", onclick: () => newPlaylist([]) }, icon("plus"), "New playlist"))),
     y.playlists.length ? h("div", { class: "yours-playlists" }, y.playlists.map((p) => h("a", {
       class: "folder yours-pl", href: hashFor(yoursKey("playlist", p.id)), "data-path": yoursKey("playlist", p.id) },
-    h("span", { class: "folder-cover" }, p.first
-      ? h("img", { src: `/api/art?path=${encodeURIComponent(p.first)}&size=${TILE}`, alt: "", loading: "lazy", decoding: "async",
-        onerror: (e) => e.currentTarget.replaceWith(icon("note")) }) : icon("note")),
+    h("span", { class: "folder-cover" }, playlistCover(p, TILE)),
     h("span", { class: "folder-text" }, h("span", { class: "folder-name", dir: "auto" }, p.name),
       h("span", { class: "folder-meta" }, plural(p.tracks, "song"))))))
       : h("p", { class: "hint yours-empty" }, "No playlists yet. Make one here, or in any music app connected to Codetta."));
