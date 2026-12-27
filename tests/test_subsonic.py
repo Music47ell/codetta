@@ -884,3 +884,20 @@ def test_mounted_libraries_are_music_folders_and_indexes_filter_by_id(tmp_path, 
         ]
         _, loose_idx = call(c, "getIndexes", pw, musicFolderId=1)
         assert index_map(loose_idx) == {"C": ["Cara Diaz"]}
+
+
+def test_a_missing_music_folder_isnt_an_empty_library(tmp_path):
+    """The drive is unplugged: getIndexes says so, instead of "ok" with no artists (which an app that keeps
+    its own list would take as everything being gone)."""
+    music = tmp_path / "music"
+    (music / "Ana Lund").mkdir(parents=True)
+    with TestClient(create_app(Settings(music_dir=music, config_dir=tmp_path / "config", auth=False))) as c:
+        pw = turn_on(c)
+        for asked in ({}, {"musicFolderId": 1}):
+            assert call(c, "getIndexes", pw, **asked)[1]["status"] == "ok"
+        music.rename(tmp_path / "unplugged")
+        for asked in ({}, {"musicFolderId": 1}):
+            _, body = call(c, "getIndexes", pw, **asked)
+            assert body["status"] == "failed" and "index" not in body.get("indexes", {})
+        (tmp_path / "unplugged").rename(music)
+        assert call(c, "getIndexes", pw)[1]["status"] == "ok"

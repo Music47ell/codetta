@@ -47,6 +47,7 @@ EXTENSIONS = [{"name": "apiKeyAuthentication", "versions": [1]}, {"name": "formP
               {"name": "indexBasedQueue", "versions": [1]}]
 
 # Error codes from the Subsonic API.
+GENERIC = 0  # anything without a code of its own
 MISSING = 10  # required parameter is missing
 WRONG_LOGIN = 40  # wrong username or password
 TOKEN_NOT_SUPPORTED = 41

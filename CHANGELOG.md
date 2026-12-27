@@ -4,6 +4,8 @@ All notable changes to Codetta. Versions follow [Semantic Versioning](https://se
 
 ## Unreleased
 
+- **Your libraries, one by one, in music apps.** With more than one library in your music folder, each is a music folder of its own in apps that can switch between them, and artists, albums, search, favourites and random songs all follow the one you pick. If you also have folders beside your libraries, “Music” is now just those, so pick “all” in the app to see everything. Thanks to [jpjpjunior](https://github.com/jpjpjunior) ([#42](https://github.com/gavndev/codetta/pull/42)).
+
 - **Fix: two quick taps zoomed the page in** on a phone, in the installed app too. They're just two taps now. Pinching still zooms.
 
 - **Hours for long music.** Albums, playlists and mixes over an hour say “1 hr 39 min” now, not “99 min”.
