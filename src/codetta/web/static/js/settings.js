@@ -21,7 +21,7 @@ import { consoleLook, openConsole, setConsoleLook } from "./console.js";
 import { ALBUM_COVERS, albumCover, setAlbumCover, HOME_PARTS, MARK_PLACES, homeOrder, lookNow, markPlace, setHomeOrder, setLook, setMarkPlace, setShows, setTasksAtHome, shows, tasksAtHome } from "./shown.js";
 import { qualityBadge } from "./yours.js";
 import { folderCache } from "./browse.js";
-import { AUTOPLAY_MODES, autoplayMode, autoplayModes, autoplayOn, setAutoplay, setAutoplayMode } from "./player.js";
+import { AUTOPLAY_MODES, autoplayMode, autoplayModes, autoplayOn, bringBackPlays, setAutoplay, setAutoplayMode, setBringBackPlays } from "./player.js";
 import { MOTION_MODES, motionMode, motionModes, setMotionMode } from "./motion.js";
 import { syncAccountSettings, syncAccountTiles } from "./account.js";
 import { confidenceChooser, connectionOn, loadConnections, renderConnections } from "./setup.js";
@@ -213,6 +213,9 @@ function drawListening() {
       row("How Autoplay picks", "Codetta Mix weighs artist, era and genre together. Smart shuffle picks the same way.",
         pickOne("How Autoplay picks", autoplayModes().map((m) => [m, AUTOPLAY_MODES[m]]), autoplayMode(), setAutoplayMode),
         { keys: "autoplay mode codetta mix audiomuse same artist same genre smart shuffle radio" })),
+    appLook() ? group("The small player",
+      row("Play when it's brought back", "Swipe the player down to close it, and up from the bar at the bottom to bring it back. It comes back paused.",
+        toggle(bringBackPlays(), setBringBackPlays), { keys: "swipe up down close bring back resume pill mini player paused" })) : null,
     canKeep ? group("This iPhone",
       row("Downloads", "The next songs are saved while you listen, and any song, album or playlist can be downloaded from its menu.",
         h("button", { class: "btn small", type: "button", onclick: openPhoneSongs }, "Open"), { keys: "offline download cache saved kept storage iphone app" }),

@@ -35,6 +35,7 @@ import { openReport, openTrash, pickImport, quickImportFolder, quickImportName, 
 import { applyFestive } from "./festive.js";
 import { setupBarTitle } from "./bartitle.js";
 import { setupPress } from "./press.js";
+import { setupTabGlide } from "./glide.js";
 import { setupRowSwipes } from "./swiperows.js";
 import { activityKey } from "./activitypage.js";
 import { setupMultiSelect } from "./multiselect.js";
@@ -159,6 +160,7 @@ export function bindEvents() {
   setupArtistNames();
   setupBarTitle(); // a phone: the page's title goes small into the bar as you scroll
   setupPress(); // rows and cards give a little under a finger
+  setupTabGlide();
   setupRowSwipes(); // Home's songs: right plays it next, left adds it to the queue
   setupDropImport();
   watchLayoutState();

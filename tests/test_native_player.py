@@ -742,6 +742,74 @@ def test_the_full_player_gives_a_phone_the_cover_first(open_page):
     pg.wait_for_function("() => !document.querySelector('#player-dialog').open")
 
 
+def test_the_players_views_glide_into_each_other(open_page):
+    pg = open_page(0, APP + HELD)
+    play(pg)
+    pg.evaluate("document.querySelector('.np-info').click()")
+    pg.locator(".ps-queue").wait_for(state="attached")
+    pg.wait_for_timeout(700)
+    big = pg.evaluate(BOX, ".ps-cover")
+    tap = "document.querySelector('#player-dialog .ps-tabbtn[aria-label=\"Up next\"]').click()"
+    start = pg.evaluate("""() => { %s; const f = document.querySelector('.ps-fly'); f.getAnimations()[0].currentTime = 0;
+      const r = f.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom, document.querySelector('.ps-queue').getAnimations().length]; }""" % tap)
+    assert all(abs(a - b) < 2 for a, b in zip(start, big, strict=False)) and start[4] == 1  # from where the cover was
+    assert pg.evaluate("(() => { const r = document.querySelector('.ps-fly').getBoundingClientRect(); return Math.abs(r.width - r.height) < 2; })()")
+    pg.wait_for_timeout(120)
+    pg.evaluate(tap)  # back again before it got there
+    pg.evaluate(tap)
+    settled = """() => !document.querySelector('.ps-fly, .ps-going') && !document.querySelector('.ps-cover').style.visibility"""
+    pg.wait_for_function(settled)
+    small = pg.evaluate(BOX, ".ps-cover")
+    assert small[2] - small[0] < 80 and pg.locator(".ps-queue").is_visible()
+    pg.evaluate(tap)
+    pg.wait_for_function(settled)
+    assert pg.evaluate(BOX, ".ps-cover") == big and pg.locator(".ps-queue").is_hidden()
+    pg.emulate_media(reduced_motion="reduce")
+    pg.evaluate(tap)
+    assert pg.evaluate(settled.replace("() =>", "")) and pg.locator(".ps-queue").is_visible()  # at once
+
+
+SWIPE = """([q, y, dy]) => { const el = document.querySelector(q);
+  const go = (type, at) => { const t = { identifier: 1, target: el, clientX: 190, clientY: at }, e = new Event(type, { bubbles: true, cancelable: true });
+    for (const k of ['touches', 'changedTouches', 'targetTouches']) Object.defineProperty(e, k, { value: k === 'touches' && type === 'touchend' ? [] : [t] }); el.dispatchEvent(e); };
+  go('touchstart', y); go('touchmove', y + dy / 2); go('touchmove', y + dy); go('touchend', y + dy); }"""
+
+
+@pytest.mark.parametrize("plays", [False, True])
+def test_a_swipe_up_on_the_bar_brings_the_small_player_back(open_page, plays):
+    pg = open_page(0, APP + HELD + (";localStorage.setItem('codetta-bring-back-play', '1');" if plays else ""))
+    play(pg)
+    song = pg.locator(".np-title").text_content()
+    pg.evaluate("window.at = 0.5")
+    pg.evaluate(SWIPE, [".now-playing", 700, 90])
+    pg.wait_for_function("() => document.querySelector('.now-playing').hidden")
+    pg.locator(".toast", has_text="Swipe up on the bar").wait_for()
+    pg.evaluate(SWIPE, ["#tabbar", 800, -10])  # hardly a swipe
+    assert pg.evaluate("document.querySelector('.now-playing').hidden")
+    pg.evaluate(SWIPE, ["#tabbar", 800, -60])
+    pg.wait_for_function("() => !document.querySelector('.now-playing').hidden")
+    assert pg.locator(".toast", has_text="Swipe up on the bar").count() == 0  # you know now
+    pg.wait_for_timeout(700)
+    assert pg.locator(".np-title").text_content() == song
+    state = pg.evaluate("(async () => { const { player } = await mod('player'); return [player.audio.paused, player.resumeAt, localStorage.getItem('codetta-queue-closed')]; })()")
+    assert state[0] is not plays and state[2] is None
+    if not plays:
+        assert state[1] == 0.5  # where it was
+    # Put away and the page opened again: still there to bring back, and not before you ask.
+    if not plays:
+        pg.locator(".np-play").evaluate("(b) => b.click()")
+    pg.wait_for_timeout(1600)  # the queue is kept a moment after it changes
+    pg.evaluate(SWIPE, [".now-playing", 700, 90])
+    pg.wait_for_function("() => document.querySelector('.now-playing').hidden && localStorage.getItem('codetta-queue-closed')")
+    pg.reload()
+    pg.locator("#tabbar button.active").wait_for()
+    pg.wait_for_timeout(1200)
+    assert pg.evaluate("document.querySelector('.now-playing').hidden")
+    pg.evaluate(SWIPE, ["#tabbar", 800, -60])
+    pg.wait_for_function("() => !document.querySelector('.now-playing').hidden")
+    assert pg.locator(".np-title").text_content() == song
+
+
 # Sound that stands still where it's put: the test songs last a second or two, and the next one would start.
 HELD = """(() => { const P = HTMLMediaElement.prototype, get = (k, f) => Object.defineProperty(P, k, { get: f, set() {}, configurable: true });
   window.at = 0; get('currentTime', () => window.at); get('duration', () => 240); get('paused', function () { return !this.on; }); get('ended', () => false);

@@ -29,6 +29,7 @@ import { t as tr } from "./i18n.js";
 import { showPill } from "./multiselect.js";
 import { openTapTime } from "./taptime.js";
 import { pillLyric } from "./pilllyric.js";
+import { easeIn, feels, glideViews, swapIcon } from "./glide.js";
 import { shows } from "./shown.js";
 
 /** Is Autoplay on (in this browser)? */
@@ -1005,7 +1006,7 @@ function saveQueue(now = false) {
 
 /** Bring back what was last playing (here or on another device), paused where it was. Only when
  *  nothing is playing here; a queue brought back but not yet played is refreshed the same way. */
-export async function resumeQueue() {
+export async function resumeQueue({ closed = false } = {}) {
   const busy = () => !!player.audio && !player.audio.paused; // playing here: nothing to pick up
   if (busy()) return;
   await saved.closing; // a × pressed a moment ago is noted first
@@ -1015,7 +1016,7 @@ export async function resumeQueue() {
   let mine = false;
   try {
     mine = localStorage.getItem(SAVED_KEY) === String(d.changed);
-    if (localStorage.getItem(CLOSED_KEY) === String(d.changed)) return; // closed here, and nothing has played since
+    if (!closed && localStorage.getItem(CLOSED_KEY) === String(d.changed)) return; // closed here, and nothing has played since
   } catch { /* private mode */ }
   if (player.track && !player.restored && mine) return; // paused here, and nothing has played elsewhere since
   if (Date.now() / 1000 - d.changed > 14 * 86400) return; // a fortnight old: not "where you left off" any more
@@ -1026,11 +1027,19 @@ export async function resumeQueue() {
   if (!t) return;
   const position = t === wanted ? d.position : 0;
   if (player.restored && player.path === t.path && Math.abs((player.audio?.currentTime || 0) - position) < 2) return; // already showing it
-  const a = playerAudio();
-  const live = inIphoneApp ? await phoneStatus() : null; // the app plays on while its page is loaded again
+  playerAudio();
+  const live = inIphoneApp && !closed ? await phoneStatus() : null; // the app plays on while its page is loaded again
   if (live && (live.playing || live.tracks) && carryOn(live, live.tracks ? live.tracks.map(fromPhone) : tracks)) return;
-  player.queue = tracks; player.order = tracks.map((_, i) => i); player.pos = at;
-  player.track = t; player.path = t.path; player.reported = inIphoneApp && countedBy(t, position) ? t.path : null; player.played = [t.path]; player.restored = true;
+  // From another device: one small pill ("Resume playing from Narjo") stands in for the player until
+  // it plays. Brought back on this same device: the paused player, as it was.
+  showPaused(tracks, tracks.map((_, i) => i), at, t, position, inIphoneApp && countedBy(t, position) ? t.path : null, mine || closed ? null : (d.device || "another device"));
+}
+
+/** This queue in the player, paused at ``position`` in ``t``, its song number ``pos``. */
+function showPaused(queue, order, pos, t, position, reported, from = null) {
+  const a = playerAudio();
+  player.queue = queue; player.order = order; player.pos = pos;
+  player.track = t; player.path = t.path; player.reported = reported; player.played = [t.path]; player.restored = true;
   lyr.path = null;
   a.preload = "metadata";
   a.dataset.path = t.path;
@@ -1042,9 +1051,7 @@ export async function resumeQueue() {
   lockScreen(t);
   syncPlayer();
   renderPlayerSheet();
-  // From another device: one small pill ("Resume playing from Narjo") stands in for the player until
-  // it plays. Brought back on this same device: the paused player, as it was.
-  player.handoff = mine ? null : (d.device || "another device");
+  player.handoff = from;
   npRender(false);
 }
 /** A song picked up this far in was counted before the page was closed. */
@@ -1104,15 +1111,39 @@ document.addEventListener("visibilitychange", () => {
   if (player.audio?.paused !== false) resumeQueue();
 });
 
+let putAway = null; // what was in the player when it was closed: a swipe up on the bar at the bottom brings it back
+
+const BRING_KEY = "codetta-bring-back-play";
+export const bringBackPlays = () => { try { return localStorage.getItem(BRING_KEY) === "1"; } catch { return false; } };
+export const setBringBackPlays = (on) => { try { on ? localStorage.setItem(BRING_KEY, "1") : localStorage.removeItem(BRING_KEY); } catch { /* private mode */ } };
+
+/** The player you closed, back where it was: the same song, queue and place. Paused, unless you'd rather it played
+ *  (Settings → Listening). After a reload it's the queue the server kept. */
+export async function bringBack() {
+  if (player.track) return;
+  const reopen = () => { try { localStorage.removeItem(CLOSED_KEY); } catch { /* private mode */ } };
+  reopen();
+  saved.closing?.then(reopen); // closed a moment ago: that may still be on its way
+  $("#now-playing").classList.add("by-swipe"); // it rises out of the bar (app.css)
+  const was = putAway;
+  if (was) showPaused(was.queue, was.order, was.pos, was.track, was.at, was.reported);
+  else await resumeQueue({ closed: true });
+  if (!player.track) $("#now-playing").classList.remove("by-swipe"); // nothing to bring back
+  if (player.track && bringBackPlays() && player.audio.paused) togglePlay(player.track);
+}
+
 function stopPlayer() {
   if (!player.audio) return;
   clearTimeout(gap.timer); gap.armed = null; player.resumeAt = 0;
   clearTimeout(trouble.timer); trouble.tries = 0; trouble.at = 0;
+  const at = player.audio.currentTime || 0, long = player.audio.duration || 0;
+  if (player.track) putAway = { queue: player.queue, order: player.order, pos: player.pos, track: player.track, reported: player.reported, at: long && at > long - 3 ? 0 : at };
   if (sleepOn()) { clearInterval(sleep.timer); restoreVolume(); sleep.until = 0; sleep.endOfSong = false; phoneSleep(); showSleep(); } // nothing left to stop
   for (const a of [player.audio, player.spare]) { a.pause(); delete a.dataset.path; a.removeAttribute("src"); a.load(); }
   player.path = null;
   player.track = null;
   player.queue = []; player.order = []; player.pos = -1;
+  if (np.built) np.els.sing.show(null); // no old line on it when it comes back
   if ($("#player-dialog").open) closeDialog($("#player-dialog"));
   syncPlayer();
   closeSaved();
@@ -1258,12 +1289,14 @@ function npBuild() {
     e.vol.style.setProperty("--pos", `${e.vol.value}%`);
     try { localStorage.setItem("codetta-volume", e.vol.value); } catch { /* private mode */ }
   });
-  e.sing = pillLyric(() => { openPlayerSheet(); if (ps.tab !== "lyrics") psTab("lyrics"); }); // the line being sung, above the pill
+  e.sing = pillLyric(() => { openPlayerSheet(); if (ps.tab !== "lyrics") showTab("lyrics"); }); // the line being sung, above the pill
   // Clipped to the bar's round ends here, not on the bar itself: snow can sit on top of that (festive.js).
   box.replaceChildren(h("div", { class: "np-clip" }, h("div", { class: "np-inner" },
     h("div", { class: "np-left" }, e.expand, e.art, e.info, e.heart),
     h("div", { class: "np-mid" }, e.shuffle, e.prev, e.play, e.next, e.auto, e.time),
     h("div", { class: "np-right" }, e.fmt, e.sleep, e.panel, h("span", { class: "np-more np-volico", "aria-hidden": "true" }, icon("volume")), e.vol, e.close)), e.seek), e.sing.el);
+  feels(e.prev, -1); feels(e.next, 1);
+  for (const b of [e.shuffle, e.auto, e.panel]) feels(b);
   box.setAttribute("role", "region");
   box.setAttribute("aria-label", "Now playing");
   npSwipes(box);
@@ -1313,7 +1346,7 @@ function npRender(playing) {
   player.handoff = null;
   const swapping = hideHandoff();
   if (!t) {
-    if (!box.hidden && !box.classList.contains("np-leave")) playOut(box, "np-leave", () => { box.hidden = true; document.dispatchEvent(new CustomEvent("codetta:player")); });
+    if (!box.hidden && !box.classList.contains("np-leave")) playOut(box, "np-leave", () => { if (player.track) return; box.hidden = true; box.classList.remove("by-swipe"); document.dispatchEvent(new CustomEvent("codetta:player")); });
     if (np.path) { np.path = null; document.dispatchEvent(new CustomEvent("codetta:track", { detail: null })); }
     return;
   }
@@ -1324,12 +1357,12 @@ function npRender(playing) {
   aimAtArtist(e.artist, t.tags.artist);
   setKids(e.art, t.art ? h("img", { src: artUrlFor(t, THUMB), alt: "" }) : icon("note"));
   animate(e.art, t.path); // with Animated covers set to Everywhere
-  if (np.path !== t.path) { np.path = t.path; document.dispatchEvent(new CustomEvent("codetta:track", { detail: t })); } // the sidebar's big cover follows
+  if (np.path !== t.path) { if (np.path) easeIn(e.title, e.artist); np.path = t.path; document.dispatchEvent(new CustomEvent("codetta:track", { detail: t })); } // the sidebar's big cover follows
   if (e.heart.dataset.path !== t.path) { // the same button while the song plays, so its pop isn't cut short
     e.heart.dataset.path = t.path;
     setKids(e.heart, heartButton("song", t.path, first(t, "title") || t.name, { cls: "in-bar" }));
   }
-  setKids(e.play, icon(playing ? "pause" : "play"));
+  swapIcon(e.play, playing ? "pause" : "play");
   e.play.setAttribute("aria-label", playing ? "Pause" : "Play");
   e.next.disabled = !canGoOn();
   e.shuffle.classList.toggle("on", player.shuffle); e.shuffle.setAttribute("aria-pressed", String(player.shuffle));
@@ -1339,7 +1372,7 @@ function npRender(playing) {
   const facts = [(t.format || "").toUpperCase(), t.bitrate ? `${Math.round(t.bitrate / 1000)} kbps` : ""].filter(Boolean);
   setKids(e.fmt, facts.length ? [sourceIcon(t.path), ...facts.flatMap((f) => [" \u00b7 ", f])] : null);
   box.classList.toggle("is-playing", playing);
-  if (box.hidden) {
+  if (box.hidden || box.classList.contains("np-leave")) {
     box.classList.remove("np-leave");
     box.hidden = false;
     replay(box, swapping ? "np-swap" : "np-enter"); // from the pill: a quick crossfade, not the grow
@@ -1539,7 +1572,8 @@ function psLyricsTick() {
         // Scroll the lyrics panel only (scrollIntoView would move the whole sheet too).
         const panel = ps.els.lyrics;
         const top = el.offsetTop - (panel.clientHeight - el.offsetHeight) / 2; // the panel is the lines' offsetParent
-        panel.scrollTo({ top: Math.max(0, top), behavior: reducedMotion() ? "auto" : "smooth" });
+        panel.scrollTo({ top: Math.max(0, top), behavior: lyr.jump || reducedMotion() ? "auto" : "smooth" });
+        lyr.jump = false;
       }
     }
   }
@@ -1631,6 +1665,8 @@ function psBuild() {
   // Closing the player hands the two lists back to the desktop panel.
   $("#player-dialog").addEventListener("close", () => { dockPanel(); renderPlayerSheet(); });
   psSwipes($("#player-dialog"));
+  feels(e.prev, -1); feels(e.next, 1);
+  for (const b of [e.shuffle, e.autoplay, e.lyricsBtn, e.queueBtn, e.sleep, e.more]) feels(b);
   ps.els = e;
   if (lyr.path) renderLyrics(); // loaded already, for the line above the small player
   showSleep();
@@ -1660,11 +1696,15 @@ function dockPanel() {
   }
 }
 
-function psTab(tab) {
+/** Another view, with the player open: it glides there (js/glide.js). */
+const psTab = (tab) => glideViews(ps.els, () => showTab(tab));
+
+function showTab(tab) {
   ps.tab = tab;
   $("#player-body").scrollTop = 0;
   renderPlayerSheet();
   if (tab === "lyrics") {
+    lyr.jump = true; // straight to the line being sung, not scrolling down to it
     loadLyrics();
     findLyrics(); // already loaded with nothing in the file: now that they're on screen, look them up
     lyr.current = -1; lyr.userScroll = 0; // now that the panel shows, bring the line being sung into view
@@ -1704,6 +1744,7 @@ function renderPlayerSheet() {
   e.cover.classList.toggle("playing", !!playing);
   e.title.textContent = first(t, "title") || t.name;
   if (e.heart.dataset.path !== t.path) { // the same button while the song plays, so its pop isn't cut short
+    if (e.heart.dataset.path) easeIn(e.title, e.artist, e.from);
     e.heart.dataset.path = t.path;
     setKids(e.heart, heartButton("song", t.path, first(t, "title") || t.name));
   }
@@ -1714,9 +1755,9 @@ function renderPlayerSheet() {
   const from = player.track ? first(player.track, "album") || (trackFolder(player.track) || "").split("/").pop() : "";
   e.from.textContent = from ? `From ${from}` : "";
   e.from.hidden = !from;
-  setKids(e.play, icon(playing ? "pause" : "play"));
+  swapIcon(e.play, playing ? "pause" : "play");
   e.play.setAttribute("aria-label", playing ? "Pause" : "Play");
-  setKids(e.miniPlay, icon(playing ? "pause" : "play"));
+  swapIcon(e.miniPlay, playing ? "pause" : "play");
   e.miniPlay.setAttribute("aria-label", playing ? "Pause" : "Play");
   e.miniTitle.textContent = first(t, "title") || t.name;
   e.miniArtist.textContent = credit;

@@ -4,12 +4,12 @@
 // a computer's wide window.
 // Part of Codetta's page; app.js is the entry point (see the note at its top).
 
-import { h, icon, setKids } from "./dom.js";
+import { h, icon, onSwipe, setKids } from "./dom.js";
 import { els, state, toast } from "./state.js";
 import { api } from "./api.js";
 import { t as tr } from "./i18n.js";
 import { YOURS, hashFor } from "./browse.js";
-import { playAll } from "./player.js";
+import { bringBack, playAll, player } from "./player.js";
 import { appMode, deskLook, newDesign, onLayoutChange } from "./appmode.js";
 import { inIphoneApp } from "./nativeaudio.js";
 import { albumCover, shows } from "./shown.js";
@@ -38,6 +38,7 @@ export function markLook() {
     document.querySelector("#app").append(edge("top"), edge("bottom"));
     if (!inIphoneApp) easeOff(root);
     swipeAway(document.querySelector("#now-playing"));
+    swipeBack(document.querySelector("#tabbar"));
     els.browser.addEventListener("scroll", () => root.classList.toggle("look-scrolled", els.browser.scrollTop > 6), { passive: true });
   }
 }
@@ -63,6 +64,29 @@ function easeOff(root) {
   els.browser.addEventListener("scroll", watch, { passive: true });
 }
 
+/** A swipe up on the bar at the bottom brings the player you put away back up. The bar follows a little, so it
+ *  feels like pulling something out of it. */
+function swipeBack(bar) {
+  onSwipe(bar, {
+    take: (s) => s.axis === "y" && s.dy < 0 && !player.track,
+    move: (s) => { bar.style.translate = `0 ${-14 * (1 - Math.exp(Math.min(0, s.dy) / 60))}px`; },
+    end: (s, { speed, cancelled }) => {
+      bar.style.translate = "";
+      if (!cancelled && (s.dy < -34 || (s.dy < -16 && speed > 0.4))) { hint?.remove(); bringBack(); }
+    },
+  });
+}
+
+/** Said once: where the player went, and how to get it back. */
+let hint = null;
+function sayOnce() {
+  try {
+    if (localStorage.getItem("codetta-told-bring-back")) return;
+    localStorage.setItem("codetta-told-bring-back", "1");
+  } catch { return; }
+  hint = toast("Swipe up on the bar at the bottom to bring the player back.");
+}
+
 /** The small player has no ✕ here: a swipe down puts it away. */
 function swipeAway(bar) {
   let from = null;
@@ -76,7 +100,10 @@ function swipeAway(bar) {
     const down = from === null ? 0 : e.changedTouches[0].clientY - from;
     from = null;
     bar.style.translate = "";
-    if (e.type === "touchend" && down > 56) bar.querySelector(".np-close")?.click();
+    if (e.type !== "touchend" || down <= 56) return;
+    bar.classList.add("by-swipe"); // it sinks into the bar (app.css)
+    bar.querySelector(".np-close")?.click();
+    sayOnce();
   };
   bar.addEventListener("touchend", end);
   bar.addEventListener("touchcancel", end);
