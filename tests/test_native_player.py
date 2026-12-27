@@ -408,6 +408,78 @@ def test_a_computer_has_the_look_as_floating_glass(open_page, width):
     assert pg.evaluate("document.documentElement.scrollWidth <= innerWidth")
 
 
+@pytest.mark.parametrize("width", [1100, 1600])
+def test_an_albums_bio_is_over_play_on_a_computer(open_page, width):
+    """The bio, then Play and Shuffle as wide as each other, then the songs, and Show in Library under them."""
+    pg = desk(open_page, width)
+
+    def with_cover(route):  # the test's songs have none
+        r = route.fetch()
+        d = r.json()
+        d["album"]["cover"] = {"path": d["tracks"][0]["path"], "hash": ""}
+        route.fulfill(response=r, json=d)
+    pg.route(lambda u: "/api/yours" in u and "view=album&" in u, with_cover)
+    pg.route("**/api/albums/info**", lambda r: r.fulfill(json={"bio": {"text": "An album about a harbour. " * 12, "url": "https://en.wikipedia.org/wiki/X", "lang": "en"}}))
+    pg.locator('.yours-shelf a[href*="/album/"]').first.click()
+    pg.locator("#look-top .bio-card").wait_for()
+    pg.wait_for_timeout(500)
+    if os.environ.get("CODETTA_SHOTS"):
+        pg.screenshot(path=f"{os.environ['CODETTA_SHOTS']}/album-{width}-{pg.context.browser.browser_type.name}.png")
+    bio, play, shuffle, songs, lib, top = (pg.evaluate(BOX, q) for q in ("#look-top .bio-card", "#look-bar .look-main", "#look-bar .look-shuffle", "#tracks", "#look-foot .look-lib", ".topbar-actions"))
+    assert top[3] <= bio[1] and bio[3] <= play[1] and play[3] <= songs[1] and songs[3] <= lib[1]
+    assert abs((play[2] - play[0]) - (shuffle[2] - shuffle[0])) <= 1 and play[1] == shuffle[1]
+    assert pg.locator("#look-bar .look-shuffle").inner_text() == "Shuffle"
+    assert pg.locator(".album-extra").count() == 1
+    pg.locator('.side-link[data-place="home"]').click()
+    pg.locator(".look-hero h1").wait_for()
+    assert pg.locator("#look-top").count() == 0
+
+
+@pytest.mark.parametrize("width", [800, 1100, 1600, 2560])
+def test_an_albums_cover_can_sit_beside_its_title(open_page, width):
+    """Settings → Cover → Beside the title: cover, words and buttons in one row, the songs under them across the page."""
+    from io import BytesIO
+
+    from PIL import Image
+    pic = BytesIO()
+    Image.linear_gradient("L").convert("RGB").resize((600, 600)).point(lambda v: v // 2 + 20).save(pic, "JPEG")
+    pg = desk(open_page, width)
+
+    def with_cover(route):  # the test's songs have none
+        r = route.fetch()
+        d = r.json()
+        d["album"]["cover"] = {"path": d["tracks"][0]["path"], "hash": ""}
+        route.fulfill(response=r, json=d)
+    pg.route(lambda u: "/api/yours" in u and "view=album&" in u, with_cover)
+    pg.route("**/api/art?**", lambda r: r.fulfill(body=pic.getvalue(), content_type="image/jpeg"))
+    pg.route("**/api/albums/info**", lambda r: r.fulfill(json={"bio": {"text": "An album about a harbour. " * 20, "url": "https://en.wikipedia.org/wiki/X", "lang": "en"}}))
+    pg.locator('.yours-shelf a[href*="/album/"]').first.click()
+    pg.locator("#look-top .bio-card").wait_for()
+    shots = os.environ.get("CODETTA_SHOTS")
+    name = f"{width}-{pg.context.browser.browser_type.name}.png"
+    if shots:
+        pg.wait_for_timeout(500)
+        pg.screenshot(path=f"{shots}/real-{name}")
+    choose = "async (v) => (await mod('shown')).setAlbumCover(v)"
+    pg.evaluate(choose, "beside")
+    pg.locator("html.look-beside:not(.look-split) .yours-album-text .bio-card").wait_for()
+    pg.wait_for_timeout(500)
+    if shots:
+        pg.screenshot(path=f"{shots}/beside-{name}")
+    side, top, cover, title, play, shuffle, songs, lib = (pg.evaluate(BOX, q) for q in ("#side", ".topbar-actions", ".yours-album-cover", ".yours-album-text h1",
+                                                                                       "#look-bar .look-main", "#look-bar .look-shuffle", "#tracks", "#look-foot .look-lib"))
+    assert side[2] < cover[0] and top[3] <= cover[1] and abs((cover[2] - cover[0]) - (cover[3] - cover[1])) <= 1
+    assert cover[2] < title[0] and cover[2] < play[0] and play[2] <= shuffle[0] and pg.evaluate(BOX, '#look-bar .tool-more')[1] == play[1]
+    assert songs[1] >= max(cover[3], play[3]) and songs[0] <= cover[0] + 12 and songs[3] <= lib[1]
+    assert pg.locator("#look-top").count() == 0 and pg.locator(".album-extra").count() == 1
+    assert pg.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    pg.locator(".artist-bio-more").click()  # all of it: still clear of the songs
+    assert pg.evaluate(BOX, ".yours-album-text")[3] <= pg.evaluate(BOX, "#tracks")[1]
+    pg.evaluate(choose, "wide")
+    pg.locator("html:not(.look-center):not(.look-beside) #look-top .bio-card").wait_for()
+    assert pg.evaluate("document.documentElement.classList.contains('look-split')") == (width >= 1600)
+
+
 def test_an_albums_songs_are_beside_its_cover_when_theres_room(open_page):
     pg = desk(open_page, 1600)
 
@@ -1013,6 +1085,29 @@ def test_an_albums_tags_sit_under_its_badge_and_its_stars_in_the_menu(open_page)
     pg.locator("html.look-center").wait_for()
     left, right, corner = pg.evaluate(cover)
     assert left > 40 and abs(left + right - 390) < 1 and corner >= 10
+
+
+@pytest.mark.parametrize("width", [1100, 1440])
+def test_the_menus_stars_and_the_holiday_lights_line_up(open_page, width):
+    """The stars in an album's ⋯ menu fill its width, in line with the icons under them, and the holiday
+    lights go along the whole bar at the top, not only the search in it."""
+    pg = desk(open_page, width)
+    pg.evaluate("() => { document.documentElement.dataset.festive = ''; location.hash = '#/' + encodeURI('" + ALBUM + "'); }")
+    pg.locator(".yours-album-head, .track-row:not(.head)").first.wait_for()
+    pg.evaluate("""async () => { const at = document.querySelector('script[type=module]').src.replace(/app\\.js.*/, 'js/');
+      const [tools, ratings] = await Promise.all([import(at + 'tools.js'), import(at + 'ratings.js')]);
+      tools.openToolsMenu(document.getElementById('notif-btn'), [{ node: ratings.albumStars({ id: 'x' }, 3, null) }, '-',
+        { icon: 'folder', label: 'Show in Library', run: () => {} }]); }""")
+    pg.wait_for_timeout(600)
+    if os.environ.get("CODETTA_SHOTS"):
+        pg.screenshot(path=f"{os.environ['CODETTA_SHOTS']}/menu-{width}-{pg.context.browser.browser_type.name}.png")
+    first, last, ico, menu = pg.evaluate("""() => ['.rate-star:first-child svg', '.rate-star:last-child svg', '.tools-item svg', null]
+      .map((s) => { const r = (s ? document.querySelector('.tools-menu ' + s) : document.querySelector('.tools-menu')).getBoundingClientRect(); return [r.left, r.right]; })""")
+    assert abs(first[0] - ico[0]) <= 1.5
+    assert abs((menu[1] - last[1]) - (first[0] - menu[0])) <= 1.5  # as far from the right edge as from the left
+    lights = pg.evaluate("""() => { const bar = document.querySelector('.topbar-actions'), s = getComputedStyle(bar, '::before');
+      return { gap: bar.offsetWidth - parseFloat(s.width), search: getComputedStyle(document.querySelector('.search'), '::before').content }; }""")
+    assert 0 <= lights["gap"] <= 60 and lights["search"] == "none"
 
 
 def test_the_big_mix_can_be_switched_off(open_page):

@@ -12,7 +12,7 @@ import { LYRICS_FOUND, LYRICS_SAVE, lyricsFound, lyricsSave, setLyricsFound, set
 import { t as tr } from "./i18n.js";
 import { getTheme, pureBlack, setPureBlack, setTheme } from "./theme.js";
 import { ALBUM_BG, PLAYER_BG, albumBgChoice, playerBgChoice, setAlbumBg, setPlayerBg } from "./albumbg.js";
-import { layoutChoice, newDesign, setDesign, setLayout } from "./appmode.js";
+import { deskLook, layoutChoice, newDesign, setDesign, setLayout } from "./appmode.js";
 import { setYoursMenu, yoursMenu } from "./files.js";
 import { azBar, setAzBar } from "./scrubber.js";
 import { EXTRA_COLS, isPhone, folderView, setFolderView } from "./tools.js";
@@ -382,7 +382,8 @@ function drawShown() {
       place("heart", "Hearts", "When off, you can still favourite from a song's menu.", "heart favourite"),
       place("star", "Popular stars", "On an album's most played songs.", "popular star")),
     fold("albums", "Album pages in Home", hidden("ratings", "tags", ...albums.map(([id]) => `album:${id}`)),
-      appLook() ? row("Cover", "Big, or in the middle with round corners.", pickOne("Cover", ALBUM_COVERS, albumCover(), (v) => { setAlbumCover(v); again(); }), { keys: "album page cover art style layout classic standard center rounded edge" }) : null,
+      appLook() ? row("Cover", deskLook() ? "Big, in the middle, or small beside the title with the songs under it." : "Big, or in the middle with round corners.",
+        pickOne("Cover", deskLook() ? ALBUM_COVERS : ALBUM_COVERS.slice(0, 2), !deskLook() && albumCover() === "beside" ? "center" : albumCover(), (v) => { setAlbumCover(v); again(); }), { keys: "album page cover art style layout classic standard streaming beside center rounded edge" }) : null,
       sw("ratings", "Your star ratings", appLook() ? "In the ⋯ menu of an album or a song. Hidden, they're still kept." : "In song menus too. Hidden, they're still kept.", "rate rating stars five"),
       sw("tags", "Genres and details", "The row with the genres, edition and discs.", "tags chips genre release type edition explicit discs media"),
       albums.map(([id, name, sub, keys]) => sw(`album:${id}`, name, sub, `album page ${keys}`)),

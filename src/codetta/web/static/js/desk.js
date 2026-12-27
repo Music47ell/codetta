@@ -13,6 +13,7 @@ import { artUrlFor } from "./editor.js";
 import { animate } from "./motion.js";
 import { t as tr } from "./i18n.js";
 import { heardCard } from "./heard.js";
+import { albumCover } from "./shown.js";
 import { deskLook, deskMode, onLayoutChange, snug } from "./appmode.js";
 
 const PANEL_KEY = "codetta-desk-panel"; // "0": the right panel is closed (it's open unless you close it)
@@ -117,7 +118,7 @@ async function loadLists() {
 function syncSplit() {
   const root = document.documentElement;
   const taken = 262 + (state.editor ? 470 : root.classList.contains("panel-open") ? 344 : 0);
-  root.classList.toggle("look-split", deskLook() && innerWidth - taken >= 900);
+  root.classList.toggle("look-split", deskLook() && albumCover() !== "beside" && innerWidth - taken >= 900);
 }
 
 /** Show or hide the right panel: there while something plays, unless it was closed. */
@@ -164,6 +165,7 @@ export function setupDesk() {
   setupSideLists();
   onLayoutChange(apply);
   window.addEventListener("resize", syncSplit);
+  document.addEventListener("codetta:shown-changed", syncSplit); // the album cover's place
   document.addEventListener("codetta:navigated", () => { if (deskMode()) drawSide(); syncPanel(); });
   document.addEventListener("codetta:yours-changed", () => { if (deskMode()) loadLists(); });
   document.addEventListener("codetta:player", syncPanel);

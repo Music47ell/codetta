@@ -25,7 +25,8 @@ export function markLook() {
   root.classList.toggle("look-home", home);
   root.classList.toggle("look-parts", on && !!y && !y.view); // Home, with or without the big mix on top
   root.classList.toggle("look-album", album);
-  root.classList.toggle("look-center", album && albumCover() === "center");
+  root.classList.toggle("look-center", album && albumCover() !== "wide");
+  root.classList.toggle("look-beside", album && deskLook() && albumCover() === "beside");
   root.classList.toggle("look-page", on && !home && !album); // every other page: the same bar, big title and lists
   root.classList.toggle("look-root", on && !state.path);
   root.classList.toggle("look-music", on && (!!y || !!state.folder?.search)); // music, not files: no file names under the songs

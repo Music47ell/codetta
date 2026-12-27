@@ -54,11 +54,12 @@ export function setMarkPlace(kind, place) {
   changed();
 }
 
-// An album's page in the iPhone app: its cover from edge to edge, or in the middle with round corners.
-export const ALBUM_COVERS = [["wide", "Edge to edge"], ["center", "Centered"]];
+// An album's page: its cover from edge to edge, in the middle with round corners, or (a computer) small beside
+// the title with the songs under both. A phone has no room beside it: there that one is the middle too.
+export const ALBUM_COVERS = [["wide", "Edge to edge"], ["center", "Centered"], ["beside", "Beside the title"]];
 const COVER_KEY = "codetta-album-cover";
-export function albumCover() { try { return localStorage.getItem(COVER_KEY) === "center" ? "center" : "wide"; } catch { return "wide"; } }
-export function setAlbumCover(v) { save(COVER_KEY, v === "center" ? v : ""); changed(); }
+export function albumCover() { try { const v = localStorage.getItem(COVER_KEY); return v === "center" || v === "beside" ? v : "wide"; } catch { return "wide"; } }
+export function setAlbumCover(v) { save(COVER_KEY, v === "wide" ? "" : v); changed(); }
 
 // Library health and Auto-match on Home while they need you, instead of in the Library (js/library.js).
 const TASKS_KEY = "codetta-tasks-home";

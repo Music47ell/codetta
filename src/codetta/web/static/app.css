@@ -5750,11 +5750,12 @@ html[data-festive] .credit > .festive-greeting::before { content: none; }
 
 /* A string of lights along the search bar's top and bottom edges, on a green garland of a border. */
 html[data-festive] .search { position: relative; border-color: #2f7a47; }
-html[data-festive] .search::before, html[data-festive] .search::after {
+html.look.desk[data-festive] .topbar-actions { position: relative; } /* a computer's search shares one piece of glass with the buttons: the lights go along all of it */
+html[data-festive] .search::before, html[data-festive] .search::after, html.look.desk[data-festive] .topbar-actions::before, html.look.desk[data-festive] .topbar-actions::after {
   content: ""; position: absolute; top: -7px; bottom: -7px; left: 12px; right: 12px; pointer-events: none;
   -webkit-mask-image: linear-gradient(90deg, transparent, #000 10px, #000 calc(100% - 10px), transparent); mask-image: linear-gradient(90deg, transparent, #000 10px, #000 calc(100% - 10px), transparent);
 }
-html[data-festive] .search::before {
+html[data-festive] .search::before, html.look.desk[data-festive] .topbar-actions::before {
   background:
     radial-gradient(ellipse 3.4px 4.4px at 50% 50%, #ff3b4e 0 92%, transparent) 0px 0 / 64px 14px repeat-x,
     radial-gradient(circle at 50% 50%, color-mix(in srgb, #ff3b4e 40%, transparent) 0 3px, transparent 7px) 0px 0 / 64px 14px repeat-x,
@@ -5766,7 +5767,7 @@ html[data-festive] .search::before {
     radial-gradient(circle at 50% 50%, color-mix(in srgb, #ff3b4e 40%, transparent) 0 3px, transparent 7px) 48px 100% / 64px 14px repeat-x;
   animation: festive-twinkle 2.6s ease-in-out infinite alternate;
 }
-html[data-festive] .search::after {
+html[data-festive] .search::after, html.look.desk[data-festive] .topbar-actions::after {
   background:
     radial-gradient(ellipse 3.4px 4.4px at 50% 50%, #3ddc7a 0 92%, transparent) 16px 0 / 64px 14px repeat-x,
     radial-gradient(circle at 50% 50%, color-mix(in srgb, #3ddc7a 40%, transparent) 0 3px, transparent 7px) 16px 0 / 64px 14px repeat-x,
@@ -5778,6 +5779,8 @@ html[data-festive] .search::after {
     radial-gradient(circle at 50% 50%, color-mix(in srgb, #3ddc7a 40%, transparent) 0 3px, transparent 7px) 32px 100% / 64px 14px repeat-x;
   animation: festive-twinkle 2.6s ease-in-out -1.3s infinite alternate;
 }
+html.look.desk[data-festive] .search::before, html.look.desk[data-festive] .search::after { content: none; }
+html.look.desk[data-festive] .topbar-actions::before, html.look.desk[data-festive] .topbar-actions::after { left: 20px; right: 20px; }
 @keyframes festive-twinkle { from { opacity: 1; } to { opacity: 0.4; } }
 
 /* A wreath beside the wordmark; on a phone, around the round "c". */
@@ -5818,7 +5821,7 @@ html[data-festive] .ps-app .ps-seek::-moz-range-progress { height: 6px; backgrou
 .np-leave .festive-bank { opacity: 0; transition: opacity 120ms ease; }
 
 @media (prefers-reduced-motion: reduce) {
-  html[data-festive] .search::before, html[data-festive] .search::after { animation: none; }
+  html[data-festive] .search::before, html[data-festive] .search::after, html.look.desk[data-festive] .topbar-actions::before, html.look.desk[data-festive] .topbar-actions::after { animation: none; }
   .festive-snow { display: none; }
 }
 
@@ -6375,20 +6378,24 @@ html.desk.side-art-open .heard-side { display: none; }
 .rate-star.on { color: var(--accent); }
 .rate-star.on svg { fill: currentColor; }
 .rate-star:active svg { scale: 1.2; }
-.ctx-menu .rate { display: flex; justify-content: space-between; margin: 0; padding: 2px 6px; }
-.ctx-menu .rate-star { width: 38px; height: 40px; }
+/* In a menu (a song's, or an album's ⋯) they fill its width, the first one in line with the icons under it. */
+:is(.ctx-menu, .tools-menu) .rate { display: flex; justify-content: space-between; margin: 0; padding: 2px 6px; }
+html.look :is(.ctx-menu, .tools-menu) .rate { padding-inline: 4px; }
+:is(.ctx-menu, .tools-menu) .rate-star { width: 38px; height: 40px; }
 @media (hover: hover) { .rate-star:hover { color: var(--accent); } }
 @media (max-width: 760px) {
   .rate { margin-left: 0; }
   .rate-star { width: 44px; height: 44px; }
   .rate-star svg { width: 24px; height: 24px; }
   .yours-album-text .rate { justify-content: center; }
-  .ctx-menu .rate-star { width: 40px; height: 44px; }
+  :is(.ctx-menu, .tools-menu) .rate-star { width: 40px; height: 44px; }
 }
 @media (prefers-reduced-motion: reduce) { .rate-star svg { transition: none; } .rate-star:active svg { scale: none; } }
 .rate-album { display: flex; flex-direction: column; align-items: flex-start; }
 .rate-here { color: var(--muted); font-size: 13px; margin: 2px 0 0; }
 @media (max-width: 760px) { .rate-album { align-items: center; } }
+.tools-menu .rate-album { align-items: stretch; }
+.tools-menu .rate-here { padding: 0 13px 4px; }
 #set-share-ratings > .set-row { padding: 8px 0; }
 /* The iPhone's setup (js/heard.js iphoneSteps): two things to copy, one button, and how to build it by hand. */
 .heard-copy code { min-width: 0; }
@@ -6997,7 +7004,7 @@ html[data-off~="album:shuffle"] .yours-album-actions .look-shuffle { display: no
 html[data-off~="album:download"] .yours-album-actions .look-get { display: none; }
 html[data-off~="album:library"] .look-lib { display: none; }
 html[data-off~="album:edit"] .yours-album-actions :is(.look-edit, .show-in-lib) { display: none; }
-html[data-off~="album:bio"] :is(.yours-album-head, .look-foot) .album-extra { display: none; }
+html[data-off~="album:bio"] :is(.yours-album-head, .look-foot, #look-top) .album-extra { display: none; }
 html[data-off~="album:numbers"] .tracks.album-page .track-row .col-num { visibility: hidden; }
 html[data-off~="album:times"] .tracks.album-page .dur-text { display: none; }
 html[data-off~="library:health"] #health-slot { display: none !important; }
@@ -7702,6 +7709,7 @@ html.look-lite :is(.look-tiles, .yours-album-cover) { animation: none !important
    float over it as the same glass, and the page scrolls behind them. js/desk.js draws the parts. */
 .look-hero-row { position: relative; z-index: 1; display: flex; gap: 10px; }
 #look-bar { display: flex; }
+.look-shuffle-name { display: none; }
 @media (min-width: 761px) {
   html.look.desk { --pl: 290px; --pr: 28px; --gap: 14px; --foot: 112px; --lg: color-mix(in oklab, var(--surface-raised) 66%, transparent); }
   html.look.desk.panel-open { --pr: 368px; }
@@ -7817,7 +7825,9 @@ html.look-lite :is(.look-tiles, .yours-album-cover) { animation: none !important
   html.look.desk.look-album .yours-album-text .album-tags { margin: 14px 0 0; padding: 0; }
   html.look.desk.look-album #look-bar { gap: 10px; margin: 0; padding-bottom: 20px; }
   html.look.desk.look-album #look-bar :is(.btn, .icon-btn) { width: 54px; height: 54px; border-radius: 8px; }
-  html.look.desk.look-album #look-bar .btn.look-main { width: auto; font-size: 18px; }
+  html.look.desk.look-album #look-bar .btn:is(.look-main, .look-shuffle) { flex: 1 1 0; width: auto; font-size: 18px; font-weight: 700; } /* half each */
+  html.look.desk.look-album .look-shuffle-name { display: inline; }
+  html.look.desk.look-album #look-top .album-extra { max-width: none; margin: 0 0 16px; }
   html.look.desk.look-album #look-bar .tool-more { display: inline-grid; place-items: center; }
   html.look.desk.look-album .track-row.head { display: none; }
   html.look.desk.look-album .track-row:not(.head) { min-height: 58px; }
@@ -7825,8 +7835,8 @@ html.look-lite :is(.look-tiles, .yours-album-cover) { animation: none !important
   html.look.desk.look-album.look-split .browser { display: grid; grid-template-columns: minmax(0, 55fr) minmax(0, 45fr); grid-auto-rows: auto; grid-template-rows: auto auto auto 1fr; align-content: start; padding-left: 0; }
   html.look.desk.look-album.look-split .browser > * { grid-column: 1 / -1; margin-inline-start: var(--pl); }
   html.look.desk.look-album.look-split .browser > .folder-head { grid-column: 1; grid-row: 1 / 5; position: sticky; top: 0; align-self: start; height: 100dvh; margin: 0; }
-  html.look.desk.look-album.look-split .browser > :is(#look-bar, .tracks, .look-foot) { grid-column: 2; margin-inline: 30px 8px; }
-  html.look.desk.look-album.look-split .browser > #look-bar { grid-row: 1; padding-top: 104px; }
+  html.look.desk.look-album.look-split .browser > :is(#look-top, .tracks, .look-foot) { grid-column: 2; margin-inline: 30px 8px; }
+  html.look.desk.look-album.look-split .browser > #look-top { grid-row: 1; padding-top: 104px; }
   html.look.desk.look-album.look-split .browser > .tracks { grid-row: 2; }
   html.look.desk.look-album.look-split .browser > .look-foot { grid-row: 3; }
   html.look.desk.look-album.look-split:not(.look-center) .yours-album-head > .yours-album-cover {
@@ -7835,6 +7845,24 @@ html.look-lite :is(.look-tiles, .yours-album-cover) { animation: none !important
   html.look.desk.look-album.look-split .yours-album-text { right: 0; bottom: calc(var(--foot) + 8px); }
   html.look.desk.look-center .yours-album-head > .yours-album-cover.yours-album-cover { inset: auto; left: var(--pl); right: 0; top: 96px; width: min(46vh, calc(100% - var(--pl) - 20px)); height: auto; aspect-ratio: 1; margin: 0 auto; }
   html.look.desk.look-center:not(.look-split) .folder-head { min-height: calc(46vh + 270px); }
+
+  /* …or small beside its title, with the songs under both, the way streaming apps do it */
+  html.look.desk.look-album.look-center.look-beside .browser > * { max-width: none; } /* the songs start where the cover does, however wide the window */
+  html.look.desk.look-album.look-center.look-beside .folder-head { min-height: 0; padding: 96px calc(var(--pr) + 8px) 30px var(--pl); }
+  html.look.desk.look-album.look-center.look-beside .yours-album-head { position: relative; inset: auto; display: flex; align-items: center; gap: 34px; }
+  html.look.desk.look-album.look-center.look-beside .yours-album-head:has(.bio-open) { align-items: flex-start; }
+  html.look.desk.look-album.look-center.look-beside .yours-album-head > .yours-album-cover.yours-album-cover { position: relative; inset: auto; flex: none; width: clamp(200px, 23vw, 320px); height: auto; margin: 0; aspect-ratio: 1; }
+  html.look.desk.look-album.look-center.look-beside .yours-album-text { position: static; flex: 1; min-width: 0; text-align: start; }
+  html.look.desk.look-album.look-center.look-beside .yours-album-text h1 { font-size: clamp(32px, 3.3vw, 54px); line-height: 1.05; letter-spacing: -0.04em; }
+  html.look.desk.look-album.look-center.look-beside .yours-album-text h1.long { font-size: clamp(26px, 2.4vw, 38px); }
+  html.look.desk.look-album.look-center.look-beside :is(.yours-album-meta, .album-tags) { justify-content: flex-start; }
+  html.look.desk.look-album.look-center.look-beside .album-extra { max-width: 720px; margin: 14px 0 0; }
+  html.look.desk.look-album.look-center.look-beside .bio-card { padding: 0; border: 0; background: none; box-shadow: none; }
+  html.look.desk.look-album.look-center.look-beside .bio-card-top { display: none; }
+  html.look.desk.look-album.look-center.look-beside .album-extra:not(.bio-open) .artist-bio-text { -webkit-line-clamp: 2; line-clamp: 2; }
+  html.look.desk.look-album.look-center.look-beside #look-bar { flex-wrap: nowrap; margin-top: 20px; padding-bottom: 0; }
+  html.look.desk.look-album.look-center.look-beside #look-bar :is(.btn, .icon-btn) { width: 46px; height: 46px; min-height: 46px; }
+  html.look.desk.look-album.look-center.look-beside #look-bar .btn:is(.look-main, .look-shuffle) { flex: 0 1 160px; width: auto; font-size: 16px; }
 
   /* The Library: artists as big picture cards, an album's files under its cover */
   html.look.desk.look-page .folder-head h1 { font-size: clamp(44px, 5.2vw, 76px); line-height: 1.03; letter-spacing: -0.055em; }

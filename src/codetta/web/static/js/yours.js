@@ -237,12 +237,13 @@ function coverHead(f) {
       albumTags(a),
       h("div", { class: "yours-album-actions" },
         h("button", { class: "btn look-main", type: "button", disabled: !list.length, onclick: () => playAll(list) }, icon("play"), "Play"),
-        round("shuffle", "Shuffle", { class: "btn look-shuffle", disabled: list.length < 2, onclick: () => playAll(list, true) }),
+        h("button", { class: "btn look-shuffle", type: "button", "aria-label": "Shuffle", title: "Shuffle", disabled: list.length < 2, onclick: () => playAll(list, true) },
+          icon("shuffle"), h("span", { class: "look-shuffle-name" }, "Shuffle")), // its name shows on a computer, where it's as wide as Play
         downloadButton(list),
         a.folder != null && !isListener() ? round("pencil", "Edit tags", { class: "btn look-edit", href: hashFor(a.folder) }) : null)));
 }
 
-/** An album's bio: under its songs in the app. */
+/** An album's bio, and the way to its files: under its songs in the app (on a computer the bio is over Play). */
 export const albumExtras = (f) => { const a = f.yours.album; return [a.folder != null ? albumBio(a.folder) : null,
   a.folder != null && !isListener() ? h("a", { class: "btn look-wide look-lib", href: hashFor(a.folder), title: "Open the album's folder, to edit its tags" }, icon("folder"), "Show in Library") : null]; };
 /** Its stars and the way to its files: in the app they're in the album's ⋯ menu. */

@@ -38,7 +38,7 @@ import { albumBackdrop } from "./albumbg.js";
 import { pickImport, quickImportFolder } from "./files.js";
 import { scrubber } from "./scrubber.js";
 import { loadPopular, popularStar } from "./popular.js";
-import { markPlace, shows } from "./shown.js";
+import { albumCover as coverPlace, markPlace, shows } from "./shown.js";
 import { albumExtras, albumMenuStars, openRecreateMenu, qualityBadge, scrobbleItem, yoursLink, renderYoursBody, renderYoursFavourites, renderYoursLibrary, reorderGrip, yoursHead, yoursView, playlistTools, reordering, setReorder } from "./yours.js";
 import { moreSongs, renderYoursGenre, songsShown } from "./genrepage.js";
 import { playlistCoverUrl } from "./playlistpage.js";
@@ -549,8 +549,9 @@ export function renderFolderHead() {
   updateHealthSlot(); // only on the Library page itself
   markLook();
   const covered = appLook() && f.yours?.view === "album" && f.yours.album?.cover;
-  albumFoot(...covered ? albumExtras(f) : []);
-  document.querySelector("#look-bar")?.remove();
+  const [bio, inLibrary] = covered ? albumExtras(f) : [], onTop = covered && deskLook(); // a computer has room for the bio over Play
+  albumFoot(onTop ? null : bio, inLibrary);
+  document.querySelector("#look-top")?.remove();
   if (f.yours) {
     // An album's page also has "Scrobbling…" (everyone's, listeners too: it's about their own plays).
     const album = f.yours.view === "album" ? f.yours.album : null;
@@ -586,7 +587,8 @@ export function renderFolderHead() {
     // A genre's buttons, and on a computer an album's: all in one row, with Play.
     const row = els.folderHead.querySelector(covered ? ".yours-album-actions" : isPhone() ? ".genre-foot" : ".genre-actions, .yours-album-head .yours-album-actions"), actions = els.folderHead.querySelector(":scope > .folder-actions");
     if (row && actions) row.append(actions);
-    if (covered && deskLook()) { row.id = "look-bar"; els.tracks.before(row); } // a computer: over the songs, beside the cover
+    if (onTop && coverPlace() === "beside") { row.id = "look-bar"; if (bio) row.before(bio); } // everything beside the cover
+    else if (onTop) { row.id = "look-bar"; els.tracks.before(h("section", { id: "look-top" }, bio, row)); } // a computer: over the songs, beside the cover
     els.tracks.classList.toggle("selecting", state.selectMode);
     return;
   }
