@@ -7195,6 +7195,7 @@ html:is(.look-home, .look-album) .folder-head { margin: 0; }
   display: flex; flex-direction: column; align-items: flex-start; overflow: clip; background: var(--hero); color: #1b1e24; }
 .look-hero[data-ink="light"] { color: #fff; }
 .look-hero h1 { position: relative; z-index: 1; margin: 14px 0 0 -2px; font-size: clamp(56px, 20vw, 82px); line-height: 0.9; font-weight: 800; letter-spacing: -0.055em; overflow-wrap: anywhere; }
+.look-hero h1.mid { font-size: clamp(46px, 17vw, 70px); }
 .look-hero h1.long { font-size: clamp(40px, 13.5vw, 56px); line-height: 0.96; }
 .look-hero h1 a { color: inherit; text-decoration: none; }
 .look-hero h1 span { display: block; font-weight: 400; }
@@ -7548,3 +7549,14 @@ html.look-page.album-bg .topbar { background: none; }
 html.look-page.album-bg { --look-tint: var(--abg-page, var(--bg)); }
 html.look-page.album-bg .look-edge-bottom::after { --look-foot: var(--abg-page, var(--bg)); }
 html.look .track-row .play-btn svg { color: var(--text); }
+
+/* ---- The same look in a phone's browser ------------------------------------------------------------------ */
+@media (hover: hover) { html.look .np-close:not(:focus-visible) { position: static; width: 40px; height: 40px; clip-path: none; } } /* no finger to swipe it away with */
+html.look .np-seek::-moz-range-track { height: 2px; border-radius: 2px; background: color-mix(in oklab, var(--text) 16%, transparent); }
+html.look .np-seek::-moz-range-progress { height: 2px; border-radius: 2px; background: var(--text); }
+/* A phone that can't keep up: the same shapes, nearly solid, and no blur (js/applook.js easeOff). */
+html.look-lite { --lg: color-mix(in oklab, var(--surface-raised) 94%, transparent); --lg-blur: none; }
+.look-lite .look-edge i { display: none; }
+.look-lite .look-edge::after { opacity: 1; }
+html.look-lite :is(.toast, .tools-menu) { background: var(--surface-raised); -webkit-backdrop-filter: none; backdrop-filter: none; }
+html.look-lite :is(.look-tiles, .yours-album-cover) { animation: none !important; }

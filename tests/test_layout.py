@@ -127,7 +127,7 @@ def page(request, browser, server):
     viewport, touch, app_mode = LAYOUTS[name]
     ctx = browser.new_context(viewport=viewport, has_touch=touch)
     from codetta import __version__  # What's new already seen: it would open over everything
-    ctx.add_init_script(f"try {{ localStorage.setItem('codetta-seen-version', '{__version__}') }} catch {{}}")
+    ctx.add_init_script(f"try {{ localStorage.setItem('codetta-seen-version', '{__version__}'); localStorage.setItem('codetta-design', 'classic') }} catch {{}}")  # the new design: test_native_player.py
     if app_mode:
         ctx.add_init_script("try { localStorage.setItem('codetta-layout', 'app') } catch {}")
     # Where things sit, not how they slide: pages switch at once here (no view transitions, whose overlay
@@ -801,7 +801,7 @@ def test_screens_slide_in_and_back_on_a_phone(browser, server, where):
     vp = {"width": 1440, "height": 900} if where == "desktop" else {"width": 390, "height": 844}
     ctx = browser.new_context(viewport=vp, has_touch=where != "desktop", reduced_motion="reduce" if where == "reduced" else "no-preference")
     from codetta import __version__
-    ctx.add_init_script(f"try {{ localStorage.setItem('codetta-seen-version', '{__version__}') }} catch {{}}")
+    ctx.add_init_script(f"try {{ localStorage.setItem('codetta-seen-version', '{__version__}'); localStorage.setItem('codetta-design', 'classic') }} catch {{}}")  # the new design: test_native_player.py
     ctx.route("**/api/account/prefs", lambda route: route.fulfill(json={"prefs": {}}))
     pg = ctx.new_page()
     errors = []
@@ -832,7 +832,7 @@ def test_sheets_drag_down_to_close_on_a_phone(browser, server, where):
     vp = {"width": 1440, "height": 900} if where == "desktop" else {"width": 390, "height": 844}
     ctx = browser.new_context(viewport=vp, has_touch=where == "phone")
     from codetta import __version__
-    ctx.add_init_script(f"try {{ localStorage.setItem('codetta-seen-version', '{__version__}') }} catch {{}}")
+    ctx.add_init_script(f"try {{ localStorage.setItem('codetta-seen-version', '{__version__}'); localStorage.setItem('codetta-design', 'classic') }} catch {{}}")  # the new design: test_native_player.py
     ctx.route("**/api/account/prefs", lambda route: route.fulfill(json={"prefs": {}}))
     pg = ctx.new_page()
     errors = []

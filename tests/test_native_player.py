@@ -346,11 +346,41 @@ def test_the_app_opens_home_on_a_mix_and_has_the_switch(open_page):
     assert all(a[1] <= b[0] for a, b in zip(boxes, boxes[1:])) and boxes[-1][1] == 374
 
 
-def test_a_browser_and_the_home_screen_keep_their_pages(open_page):
-    pg = open_page(0, APP)
+@pytest.mark.parametrize("installed", [False, True], ids=["tab", "home-screen"])
+def test_a_phones_browser_has_the_look_without_the_apps_parts(open_page, installed):
+    pg = open_page(0, APP if installed else "")
     pg.locator("#tab-yours").click()
-    pg.locator(".yours-hello h1").wait_for()
-    assert pg.locator(".look-hero").count() == 0 and not pg.locator("#lib-toggle").is_visible()
+    pg.locator(".look-hero h1").wait_for()
+    assert not pg.locator("#lib-toggle").is_visible() and pg.locator(".look-get").count() == 0
+    pg.locator(".look-play").click()
+    pg.wait_for_timeout(400)
+    assert not pg.evaluate("document.querySelector('.now-playing').hidden")
+    # Classic puts the old pages back at once, and New brings these back.
+    pg.evaluate("mod('appmode').then((m) => m.setDesign('classic'))")
+    pg.locator(".look-hero").wait_for(state="detached")
+    assert not pg.evaluate("document.documentElement.classList.contains('look')")
+    pg.evaluate("mod('appmode').then((m) => m.setDesign('new'))")
+    pg.locator(".look-hero h1").wait_for()
+
+
+@pytest.mark.parametrize("width", [320, 390, 430])
+def test_the_big_mixs_name_never_breaks_inside_a_word(open_page, width):
+    pg = open_page(3, APP)
+    pg.set_viewport_size({"width": width, "height": 844})
+    pg.locator("#tab-yours").click()
+    pg.locator(".look-hero h1").wait_for()
+    for word in ("Morning", "Afternoon", "Evening", "Night"):
+        rows = pg.evaluate("""(word) => mod('applook').then((m) => { const e = m.homeHero({ id: 'x', lines: [word, 'Mix'], art: [], ink: 'dark', note: 'x' });
+          document.querySelector('.look-hero').replaceWith(e); const a = e.querySelector('h1 a').firstChild, r = document.createRange(); r.selectNodeContents(a); return r.getClientRects().length; })""", word)
+        assert rows == 1, word
+
+
+def test_a_wide_window_keeps_its_pages(open_page):
+    pg = open_page(0)
+    pg.locator("#tab-yours").click()
+    pg.locator(".look-hero h1").wait_for()
+    pg.set_viewport_size({"width": 1200, "height": 800})
+    pg.locator(".look-hero").wait_for(state="detached")
     assert not pg.evaluate("document.documentElement.classList.contains('look')")
 
 

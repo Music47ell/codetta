@@ -3,6 +3,7 @@
 // manager. Settings → General can choose either way for this browser.
 
 const KEY = "codetta-layout"; // "auto" (follow how it was opened), "app" or "library"
+const DESIGN = "codetta-design"; // "classic": the pages from before the redesign
 const phone = window.matchMedia("(max-width: 760px)");
 const standalone = window.matchMedia("(display-mode: standalone)");
 
@@ -13,16 +14,26 @@ export function layoutChoice() {
   try { const v = localStorage.getItem(KEY); return v === "app" || v === "library" ? v : "auto"; } catch { return "auto"; }
 }
 
-/** Whether the listening layout is showing: phones only, by choice or because Codetta is installed. */
-export const appMode = () => phone.matches && (layoutChoice() === "app" || (layoutChoice() === "auto" && installed()));
+/** The design phones get (js/applook.js): the new one, or the one from before it. The iPhone app always has the new one. */
+export function newDesign() {
+  if (window.codettaNative) return true;
+  try { return localStorage.getItem(DESIGN) !== "classic"; } catch { return true; }
+}
+export function setDesign(choice) {
+  try { choice === "classic" ? localStorage.setItem(DESIGN, choice) : localStorage.removeItem(DESIGN); } catch { /* private mode */ }
+  applyLayout(true);
+}
+
+/** Whether the listening layout is showing: phones only, by choice, because Codetta is installed, or with the new design. */
+export const appMode = () => phone.matches && (layoutChoice() === "app" || (layoutChoice() === "auto" && (installed() || newDesign())));
 
 const watchers = [];
 /** Put the layout on the page (a class on <html>), and tell whoever draws by it. */
-export function applyLayout() {
+export function applyLayout(redraw = false) {
   const on = appMode();
   const changed = document.documentElement.classList.contains("app-mode") !== on;
   document.documentElement.classList.toggle("app-mode", on);
-  if (changed) for (const fn of watchers) fn(on);
+  if (changed || redraw) for (const fn of watchers) fn(on);
 }
 export const onLayoutChange = (fn) => { watchers.push(fn); };
 
@@ -31,5 +42,5 @@ export function setLayout(choice) {
   applyLayout();
 }
 
-for (const q of [phone, standalone]) q.addEventListener("change", applyLayout);
+for (const q of [phone, standalone]) q.addEventListener("change", () => applyLayout());
 applyLayout();

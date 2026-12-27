@@ -7,7 +7,7 @@
 // The same names as core/prefs.py SYNCED. Where you left off on a device (volume, the queue) isn't here.
 export const SYNCED = new Set([
   "codetta-theme", "codetta-black", "codetta-lang", "codetta-folder-view", "codetta-layout", "codetta-yours-menu", "codetta-az",
-  "codetta-advanced", "codetta-console-look", "codetta-album-bg", "codetta-album-cover", "codetta-player-bg", "codetta-mark-heart", "codetta-mark-star", "codetta-mark-badge", "codetta-lyrics-found", "codetta-lyrics-save", "codetta-motion", "codetta-autoplay", "codetta-autoplay-mode",
+  "codetta-advanced", "codetta-console-look", "codetta-album-bg", "codetta-album-cover", "codetta-design", "codetta-player-bg", "codetta-mark-heart", "codetta-mark-star", "codetta-mark-badge", "codetta-lyrics-found", "codetta-lyrics-save", "codetta-motion", "codetta-autoplay", "codetta-autoplay-mode",
   "codetta-smart-shuffle", "codetta-quality-badges", "codetta-show-surround", "codetta-show-ratings", "codetta-show-tags", "codetta-show-filenames", "codetta-show-formats",
   "codetta-home-off", "codetta-home-order", "codetta-side-off", "codetta-player-off", "codetta-album-off", "codetta-library-off", "codetta-columns",
   "codetta-festive", "codetta-festive-snow", "codetta-festive-bank",

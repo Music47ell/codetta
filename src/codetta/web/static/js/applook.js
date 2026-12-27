@@ -1,6 +1,6 @@
-// The look of Codetta's iPhone app: a Home that opens on today's mix, edge to edge, and album pages that
-// open on the cover, which fades into its own colour. Only inside the app (``window.codettaNative``) and only
-// in the listening layout; a browser and the Home Screen app keep the pages they have.
+// Codetta's look on a phone: a Home that opens on today's mix, edge to edge, and album pages that
+// open on the cover, which fades into its own colour. The iPhone app always has it; a phone's browser and the Home
+// Screen app have it unless Settings → General → Design says Classic. Only in the listening layout.
 // Part of Codetta's page; app.js is the entry point (see the note at its top).
 
 import { h, icon, setKids } from "./dom.js";
@@ -9,11 +9,11 @@ import { api } from "./api.js";
 import { t as tr } from "./i18n.js";
 import { YOURS, hashFor } from "./browse.js";
 import { playAll } from "./player.js";
-import { appMode, onLayoutChange } from "./appmode.js";
+import { appMode, newDesign, onLayoutChange } from "./appmode.js";
 import { inIphoneApp } from "./nativeaudio.js";
 import { albumCover, shows } from "./shown.js";
 
-export const appLook = () => inIphoneApp && appMode();
+export const appLook = () => appMode() && (inIphoneApp || newDesign());
 
 /** Which kind of page is showing, on <html>, for app.css. Called with every page drawn. */
 export function markLook() {
@@ -34,11 +34,32 @@ export function markLook() {
     // The page blurs away towards the clock and behind the bars at the bottom, more the closer it gets (app.css).
     const edge = (side) => h("div", { class: `look-edge look-edge-${side}`, "aria-hidden": "true" }, h("i"), h("i"), h("i"));
     document.body.append(edge("top"), edge("bottom"));
+    if (!inIphoneApp) easeOff(root);
     swipeAway(document.querySelector("#now-playing"));
     els.browser.addEventListener("scroll", () => root.classList.toggle("look-scrolled", els.browser.scrollTop > 6), { passive: true });
   }
 }
 let watching = false;
+
+/** Blur is the dear part of the glass. A phone that can't keep up while it scrolls gets a plainer kind (app.css .look-lite). */
+function easeOff(root) {
+  try { if (sessionStorage.getItem("codetta-lite") === "1") { root.classList.add("look-lite"); return; } } catch { /* private mode */ }
+  let last = 0, timer = 0, frames = [];
+  const tick = (now) => { if (last) frames.push(now - last); last = now; timer = requestAnimationFrame(tick); };
+  const judge = () => {
+    cancelAnimationFrame(timer); timer = 0; last = 0;
+    if (frames.length < 60) return; // too little scrolling to say, so far
+    const usual = frames.sort((a, b) => a - b)[frames.length >> 1];
+    frames = [];
+    if (usual < 30) return; // over 33 frames a second
+    root.classList.add("look-lite");
+    els.browser.removeEventListener("scroll", watch);
+    try { sessionStorage.setItem("codetta-lite", "1"); } catch { /* private mode */ }
+  };
+  let still = 0;
+  const watch = () => { if (!timer) timer = requestAnimationFrame(tick); clearTimeout(still); still = setTimeout(judge, 160); };
+  els.browser.addEventListener("scroll", watch, { passive: true });
+}
 
 /** The small player has no ✕ here: a swipe down puts it away. */
 function swipeAway(bar) {
@@ -91,7 +112,7 @@ export function homeHero(m) {
   return h("div", { class: "look-hero", "data-ink": m.ink },
     h("div", { class: "look-tiles", "aria-hidden": "true" }, tiles.map((a) => h("img", { alt: "", decoding: "async",
       src: `/api/art?path=${encodeURIComponent(a.path)}${a.hash ? `&v=${a.hash}` : ""}&size=300`, onerror: (e) => e.currentTarget.remove() }))),
-    h("h1", { dir: "auto", translate: m.subject ? "no" : null, class: bold.length > 11 || /\S{10}/.test(bold) ? "long" : null },
+    h("h1", { dir: "auto", translate: m.subject ? "no" : null, class: bold.length > 11 || /\S{10}/.test(bold) ? "long" : /\S{8}/.test(bold) ? "mid" : null },
       h("a", { href: mixHref(m) }, tr(bold), light ? h("span", {}, tr(light)) : null)),
     h("p", {}, brief(m.note)),
     h("button", { class: "look-play", type: "button", onclick: (e) => playMix(m, e.currentTarget) }, icon("play"), "Play"));

@@ -1416,7 +1416,7 @@ export function setupYours() {
     els.filter.focus();
   });
   new MutationObserver(syncSearchTab).observe(wrap, { attributes: true, attributeFilter: ["class"] });
-  onLayoutChange(() => { syncTabbar(); if (state.path.startsWith(YOURS)) { renderFolderHead(); renderFolders(); } });
+  onLayoutChange(() => { syncTabbar(); if (state.folder) { renderFolderHead(); renderFolders(); } });
   $("#sel-add").addEventListener("click", (e) => openAddTo(e.currentTarget));
   // The inbox count lives on the top bar's button; the pill shows the same number.
   const count = $("#inbox-count");

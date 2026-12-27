@@ -3,6 +3,7 @@
 // Part of Codetta's page; app.js is the entry point (see the note at its top).
 
 import { appLook } from "./applook.js";
+import { inIphoneApp } from "./nativeaudio.js";
 import { canKeep, levelling, openPhoneSongs, setLevelling } from "./onphone.js";
 import { $, closeDialog, h, icon, openDialog, setKids } from "./dom.js";
 import { api } from "./api.js";
@@ -11,7 +12,7 @@ import { LYRICS_FOUND, LYRICS_SAVE, lyricsFound, lyricsSave, setLyricsFound, set
 import { t as tr } from "./i18n.js";
 import { getTheme, pureBlack, setPureBlack, setTheme } from "./theme.js";
 import { ALBUM_BG, PLAYER_BG, albumBgChoice, playerBgChoice, setAlbumBg, setPlayerBg } from "./albumbg.js";
-import { layoutChoice, setLayout } from "./appmode.js";
+import { layoutChoice, newDesign, setDesign, setLayout } from "./appmode.js";
 import { setYoursMenu, yoursMenu } from "./files.js";
 import { azBar, setAzBar } from "./scrubber.js";
 import { EXTRA_COLS, isPhone, folderView, setFolderView } from "./tools.js";
@@ -109,8 +110,11 @@ function drawGeneral() {
           (v) => { setTheme(v); syncAccountTiles(); }), { keys: "theme dark light mode appearance" }),
       row("Pure black", "Dark turns truly black and flat, for OLED screens.",
         toggle(pureBlack(), setPureBlack), { keys: "theme dark black oled amoled flat true pure appearance" }),
+      inIphoneApp ? null : row("Design on a phone", "New has the big mix on Home, album pages in their cover's colour, and glass. Classic is how it looked before.",
+        pickOne("Design on a phone", [["new", "New"], ["classic", "Classic"]], newDesign() ? "new" : "classic", setDesign),
+        { keys: "design look style redesign new classic old glass phone theme appearance" }),
       row("Album colours", "Album pages in the colours of their cover. Fluid moves, and uses a little more battery.",
-        pickOne("Album colours", ALBUM_BG, albumBgChoice(), (v) => {
+        pickOne("Album colours", appLook() ? ALBUM_BG.filter(([id]) => id !== "off") : ALBUM_BG, appLook() && albumBgChoice() === "off" ? "solid" : albumBgChoice(), (v) => {
           setAlbumBg(v);
           if (v === "fluid") toast("Fluid moves while an album is open: it uses a little more battery. Reduce Motion turns the movement off.");
         }), { keys: "album colours colors background gradient solid fluid cover adaptive home" }),
@@ -118,7 +122,7 @@ function drawGeneral() {
         pickOne("Player colours", PLAYER_BG, playerBgChoice(), setPlayerBg),
         { keys: "player colours colors now playing background gradient solid fluid cover" })),
     group("Layout",
-      row("On a phone", "What opens first. Automatic picks Listening on your Home Screen.",
+      row("On a phone", "What opens first. Automatic picks Listening, or Library in a browser tab with the Classic design.",
         pickOne("Layout on a phone", [["auto", "Automatic"], ["app", "Listening"], ["library", "Library"]], layoutChoice(), setLayout),
         { keys: "layout phone app home screen listening mode installed pwa" }),
       row("Folders", "How the Library shows them.",
@@ -351,7 +355,7 @@ function drawShown() {
     ["learn", "Learn more", "Who made the song, below the player.", "credits story arrow"], ["heart", "Heart", "", "favourite"], ["shuffle", "Shuffle button", "", "shuffle"], ["from", "Album name", "The line that says which album it's from.", "from album"],
     ["autoplay", "Autoplay button", "Autoplay itself keeps its setting in Listening.", "infinity"], ["sleep", "Sleep timer", "While one is running, it stays in sight.", "moon"]];
   const albums = [["facts", "Year, songs and length", "The line under the artist.", "date runtime duration"], ["heart", "Heart", "Beside the album's name.", "favourite"],
-    ...appLook() ? [["shuffle", "Shuffle button", "", "shuffle"], ["download", "Download button", "", "download offline"], ["edit", "Edit tags button", "", "edit pencil"], ["library", "Show in Library button", "Under the songs. It's in the ⋯ menu too.", "library folder files"]]
+    ...appLook() ? [["shuffle", "Shuffle button", "", "shuffle"], ...canKeep ? [["download", "Download button", "", "download offline"]] : [], ["edit", "Edit tags button", "", "edit pencil"], ["library", "Show in Library button", "Under the songs. It's in the ⋯ menu too.", "library folder files"]]
       : [["edit", "Show in Library button", "", "library folder"]],
     ["numbers", "Track numbers", "", "number"], ["times", "Song lengths", "", "time duration"], ["bio", "About the album", "The text under the songs.", "bio about wikipedia"]];
   setKids($("#set-shown"),
