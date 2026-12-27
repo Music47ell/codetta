@@ -375,3 +375,17 @@ def test_the_bar_forgets_the_page_you_came_from(open_page):
     pg.locator(".yours-album-head h1").wait_for()
     pg.wait_for_timeout(1200)
     assert not pg.evaluate("document.querySelector('#bar-title').classList.contains('shown')")
+
+
+def test_every_part_of_the_apps_home_is_the_same_kind_of_row(open_page):
+    pg = open_page(3, APP)
+    pg.locator("#tab-yours").click()
+    pg.locator(".look-hero").wait_for()
+    parts = pg.evaluate("[...document.querySelectorAll('#folders > [data-part]')].map((e) => e.dataset.part)")
+    assert parts[0] == "quick" and "songs" not in parts
+    assert pg.locator(".yours-quick-name").first.inner_text() == "Favourites"
+    assert pg.evaluate("[...document.querySelectorAll('#folders .yours-sec')].every((s) => s.querySelector('.yours-shelf') && !s.querySelector('.view-toggle, .order-toggle'))")
+    # Scrolled a little, the big title goes under a filled bar, never under the bare clock.
+    pg.evaluate("document.querySelector('#browser').scrollTop = 40")
+    pg.locator("html.look-scrolled").wait_for()
+    assert pg.evaluate("getComputedStyle(document.querySelector('.topbar')).backgroundColor") == pg.evaluate("getComputedStyle(document.querySelector('.look-hero')).backgroundColor")

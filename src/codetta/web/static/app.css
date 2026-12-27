@@ -7151,13 +7151,28 @@ html.look #tagfilter-btn { display: none; } /* it's in Library's own tools */
 .lib-toggle svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 html.look .tabbar, html.look .now-playing { border-radius: 14px; }
 html.look .tabbar { left: 12px; right: 12px; width: auto; max-width: none; transform: none; }
-.look-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 14px; }
 html:is(.look-home, .look-album) .topbar:has(.bar-title.shown) { background: color-mix(in oklab, var(--abg-page, var(--bg)) 94%, transparent); }
 html.look .tabbar button { flex: 1; min-width: 0; border-radius: 9px; }
 html.look .yours-sec-head { border-bottom: 1.5px solid var(--text); padding-bottom: 8px; margin-bottom: 12px; }
 html.look .yours-sec-head h2 { font-size: 24px; line-height: 28px; font-weight: 800; letter-spacing: -0.03em; }
 html.look .yours-sec-sub { display: none; }
 html.look .yours-sec-head + .yours-rows { border-top: 0; margin-top: -12px; }
+/* Home: every part the same. The title, its line, and a row of covers that runs off the edge. */
+html.look-home .folders { gap: 0; }
+html.look-home .yours-sec, html.look-home .yours-pls { margin: 0 0 26px; }
+html.look-home .yours-shelf { grid-auto-columns: 140px; gap: 12px; margin-top: 0; }
+html.look-home .yours-all { color: var(--muted); font-size: 14px; }
+html.look-home .yours-quick { gap: 8px; margin: 0 0 26px; }
+html.look-home .yours-quick-btn { height: 56px; background: var(--surface); }
+html.look-home .yours-quick-art { width: 56px; height: 56px; }
+html.look-home .yours-quick-art:not(.none) .yours-quick-ico { display: none; }
+html.look-home .yours-pl-head { display: flex; align-items: center; gap: 14px; margin: 0 0 12px; padding-bottom: 8px; border-bottom: 1.5px solid var(--text); }
+html.look-home .yours-pl-head h2 { flex: 1; margin: 0; font-size: 24px; line-height: 28px; font-weight: 800; letter-spacing: -0.03em; }
+html.look-home .yours-pl-head :is(.view-toggle, .sort-chip) { display: none; }
+html.look-home .yours-pl-actions { display: flex; gap: 14px; width: auto; margin: 0; }
+html.look-home .yours-pl-actions .btn { flex: none; width: auto; min-height: 28px; padding: 0; border: 0; background: none; box-shadow: none; color: var(--muted); font-size: 14px; }
+html.look-home .yours-pl-actions .btn svg { display: none; }
+html.look-home.look-scrolled .topbar:not(:has(.bar-title.shown)):not(:has(.search-wrap:is(.active, .shown))) { background: var(--hero); }
 html.look-home .topbar:not(:has(.bar-title.shown)) .brand-icon { background: #1b1e24; color: #fff; }
 html.look :is(.folder-cover, .yours-thumb, .yours-thumb img, .folder-cover img, .mix-cover, .mix-cover img, .yours-quick-btn) { border-radius: 3px; }
 html.look .folder-name, html.look .yours-row-name { font-weight: 700; letter-spacing: -0.01em; }
@@ -7169,7 +7184,7 @@ html:is(.look-home, .look-album) .status-strip { background: none; }
 html:is(.look-home, .look-album) .browser { padding-top: 0; }
 html:is(.look-home, .look-album) .folder-head { margin: 0; }
 
-.look-hero { position: relative; flex: 1 1 100%; box-sizing: border-box; min-height: calc(max(10px, env(safe-area-inset-top)) + 440px); margin: 0 -16px 26px; padding: var(--look-top) 20px 20px;
+.look-hero { position: relative; flex: 1 1 100%; box-sizing: border-box; min-height: calc(max(10px, env(safe-area-inset-top)) + 400px); margin: 0 -16px 16px; padding: var(--look-top) 20px 20px;
   display: flex; flex-direction: column; align-items: flex-start; overflow: hidden; background: var(--hero); color: #1b1e24; }
 .look-hero[data-ink="light"] { color: #fff; }
 .look-hero h1 { position: relative; z-index: 1; margin: 14px 0 0 -2px; font-size: clamp(56px, 20vw, 82px); line-height: 0.9; font-weight: 800; letter-spacing: -0.055em; overflow-wrap: anywhere; }
@@ -7187,11 +7202,6 @@ html.look-home:has(.look-hero[data-ink="light"]) .topbar:not(:has(.bar-title.sho
 html.look-home .topbar:not(:has(.bar-title.shown)) .icon-btn { color: inherit; background: none; }
 html.look-home .topbar:not(:has(.bar-title.shown)) .lib-toggle { color: inherit; background: rgb(0 0 0 / 0.13); }
 html.look-home .topbar:not(:has(.bar-title.shown)) .lib-toggle span:first-child { background: rgb(255 255 255 / 0.92); color: #1b1e24; }
-.look-mix { display: flex; align-items: center; border-bottom: 1px solid var(--border); }
-.look-mix .yours-row { flex: 1; min-width: 0; border-bottom: 0; }
-.look-mix .icon-btn { flex: none; width: 44px; height: 44px; }
-.look-mix .icon-btn svg { width: 17px; height: 17px; fill: currentColor; stroke: none; }
-.look-mixes .yours-row-meta { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 html.look-album .yours-album-head { display: block; text-align: start; margin: 0 0 16px; }
 html.look-album .yours-album-head > .yours-album-cover, html.look-album .yours-album-head > .yours-album-cover.cover-shape { display: block; width: calc(100% + 32px); height: auto; aspect-ratio: 1; margin: 0 -16px; border-radius: 0; box-shadow: none; background: none; pointer-events: none;

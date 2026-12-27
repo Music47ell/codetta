@@ -4,7 +4,7 @@
 // Part of Codetta's page; app.js is the entry point (see the note at its top).
 
 import { h, icon, setKids } from "./dom.js";
-import { els, plural, state, toast } from "./state.js";
+import { els, state, toast } from "./state.js";
 import { api } from "./api.js";
 import { t as tr } from "./i18n.js";
 import { YOURS, hashFor } from "./browse.js";
@@ -22,7 +22,13 @@ export function markLook() {
   root.classList.toggle("look", on);
   root.classList.toggle("look-home", home);
   root.classList.toggle("look-album", album);
+  if (home) root.style.setProperty("--hero", heroMix(y).colour);
+  if (on && !watching) { // the big title mustn't slide under the clock and the buttons: the bar fills in as soon as you scroll
+    watching = true;
+    els.browser.addEventListener("scroll", () => root.classList.toggle("look-scrolled", els.browser.scrollTop > 6), { passive: true });
+  }
 }
+let watching = false;
 onLayoutChange(markLook);
 
 const TIMES = [["morning", 5, 12], ["afternoon", 12, 17], ["evening", 17, 22], ["night", 22, 29]];
@@ -46,33 +52,27 @@ export async function playMix(m, btn) {
 
 const mixHref = (m) => hashFor(`${YOURS}mix:${m.id}`);
 
-/** A note's first sentence, in the page's language; while a mix is still learning, just how many songs. */
-const brief = (note, long) => { const one = tr(note).split(/(?<=[.!?。])\s/)[0]; return one.length > 90 ? long : one; };
+/** A note's first sentence, in the page's language. */
+const brief = (note) => { const one = tr(note).split(/(?<=[.!?。])\s/)[0]; return one.length > 90 ? tr("Made from what you play most.") : one; };
 
 export function homeHero(m) {
   const [bold, light] = m.lines;
   const tiles = m.art.length ? Array.from({ length: 4 }, (_, i) => m.art[i % m.art.length]) : [];
-  return h("div", { class: "look-hero", "data-ink": m.ink, style: `--hero:${m.colour}` },
+  return h("div", { class: "look-hero", "data-ink": m.ink },
     h("div", { class: "look-tiles", "aria-hidden": "true" }, tiles.map((a) => h("img", { alt: "", decoding: "async",
       src: `/api/art?path=${encodeURIComponent(a.path)}${a.hash ? `&v=${a.hash}` : ""}&size=300`, onerror: (e) => e.currentTarget.remove() }))),
     h("h1", { dir: "auto", translate: m.subject ? "no" : null, class: bold.length > 11 || /\S{10}/.test(bold) ? "long" : null },
       h("a", { href: mixHref(m) }, tr(bold), light ? h("span", {}, tr(light)) : null)),
-    h("p", {}, brief(m.note, tr("Made from what you play most."))),
+    h("p", {}, brief(m.note)),
     h("button", { class: "look-play", type: "button", onclick: (e) => playMix(m, e.currentTarget) }, icon("play"), "Play"));
 }
 
-/** The other mixes: a tap opens one, its button plays it. */
-export function moreMixes(mixes, cover, make) {
-  if (!mixes.length && !make) return null;
-  return h("section", { class: "yours-sec look-mixes" },
-    h("div", { class: "yours-sec-head" }, h("h2", {}, "More mixes")),
-    h("div", { class: "yours-rows" }, mixes.map((m) => h("div", { class: "look-mix" },
-      h("a", { class: "yours-row", "data-list": m.id, href: mixHref(m) },
-        h("span", { class: "yours-thumb" }, cover(m)),
-        h("span", { class: "yours-row-text" },
-          h("span", { class: "yours-row-name", dir: "auto", translate: m.subject ? "no" : null }, m.subject || tr(m.name)),
-          h("span", { class: "yours-row-meta", dir: "auto" }, m.recipe || !m.note ? plural(m.count, "song") : brief(m.note, plural(m.count, "song"))))),
-      h("button", { class: "icon-btn", type: "button", "aria-label": tr("Play {name}", { name: m.subject || tr(m.name) }), onclick: (e) => playMix(m, e.currentTarget) }, icon("play")))), make));
+/** Every part of the app's Home is made the same way: a title, See all, and one row of covers to swipe. */
+export function lookShelf(title, all, cards) {
+  if (!cards.length) return null;
+  return h("section", { class: "yours-sec" },
+    h("div", { class: "yours-sec-head" }, h("h2", {}, title), h("span", { class: "spacer" }), all ? h("a", { class: "yours-all", href: hashFor(YOURS + all) }, "See all") : null),
+    h("div", { class: "yours-shelf" }, cards));
 }
 
 /** What an album's page has under its songs here: tags, stars and the bio, out of the way of Play. */

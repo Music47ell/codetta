@@ -4,7 +4,7 @@
 // Part of Codetta's page; app.js is the entry point (see the note at its top).
 
 import { downloadButton, keepItems, phoneMark } from "./onphone.js";
-import { appLook, heroMix, homeHero, moreMixes } from "./applook.js";
+import { appLook, heroMix, homeHero, lookShelf } from "./applook.js";
 import { $, ask, dragScroll, drawInBatches, fitCover, h, icon, lookingFor, ownShape, setKids } from "./dom.js";
 import { openCoverView } from "./coverview.js";
 import { animate, animateLater } from "./motion.js";
@@ -20,7 +20,7 @@ import { exportItem, folderItem, homePlaylists, listKnown } from "./sidemenu.js"
 import { addToPlaylist } from "./addsongs.js";
 import { playAll, queueTracks, togglePlay } from "./player.js";
 import { currentLanguage, t as tr } from "./i18n.js";
-import { homeOrder, shows, usualOrder } from "./shown.js";
+import { homeOrder, shows } from "./shown.js";
 import { heartButton, markSongs, seedSongs } from "./hearts.js";
 import { albumBio, albumCredits, artistAvatar, artistButton, artistName, bioTop } from "./artists.js";
 import { selectedSongItems, setupPlaylistSongs } from "./playlistsongs.js";
@@ -1174,13 +1174,12 @@ function playedSection(y) {
       h("h2", {}, "Recently played"),
       h("span", { class: "spacer" }),
       h("a", { class: "yours-all", href: hashFor(yoursKey("recent")) }, "See all"),
-      kind === "albums" && !appLook() ? viewToggle("played") : null), // played songs are a list already
+      kind === "albums" ? viewToggle("played") : null), // played songs are a list already
     albums.length && songs.length ? h("div", { class: "order-toggle", role: "group", "aria-label": "Show albums or songs" },
       [["albums", "Albums"], ["songs", "Songs"]].map(([v, label]) => h("button", {
         type: "button", "aria-pressed": String(kind === v), onclick: () => { if (kind !== v) pick(v); } }, label))) : null,
     // Albums are a shelf of covers. Songs are a short strip: three to a column, swiped sideways.
-    kind === "albums" && appLook() ? h("div", { class: "look-grid" }, albums.slice(0, 6).map(albumCard))
-      : kind === "albums" ? shelfOf("played", albums, albumCard, albumRow, { rows: 6 })
+    kind === "albums" ? shelfOf("played", albums, albumCard, albumRow, { rows: 6 })
       : h("div", { class: "yours-strip" }, songs.map((t) => songRow(t, songs))));
 }
 
@@ -1230,8 +1229,6 @@ export function renderYoursLibrary(f) {
 
 document.addEventListener("codetta:shown-changed", () => { if (state.path === YOURS && state.folder?.yours) renderFolders(); });
 
-const lead = (id) => { const i = ["mixes", "played"].indexOf(id); return i < 0 ? 9 : i; };
-
 /** The overview: three lists, your albums and songs, then every playlist with the cover of its first song. */
 export function renderYoursBody(f) {
   const y = f.yours;
@@ -1251,9 +1248,10 @@ export function renderYoursBody(f) {
   const hero = appLook() ? heroMix(y) : null;
   const parts = {
     quick: () => (appMode() ? h("div", { class: "yours-quick" },
-      quick("albums", "Albums", "disc", many(y.albums)), quick("songs", "Songs", "note", many(y.songs)),
-      quick("starred", "Favourites", "heart", many((y.starred || 0) + (y.starred_albums || 0) + (y.starred_artists || 0))),
-      quick("most", "Most played", "pulse", y.played ? "Your top 100" : "Nothing yet"))
+      ...((a) => (hero ? [a[2], a[3], a[0], a[1]] : a))([ // the app: what you love first
+        quick("albums", "Albums", "disc", many(y.albums)), quick("songs", "Songs", "note", many(y.songs)),
+        quick("starred", "Favourites", "heart", many((y.starred || 0) + (y.starred_albums || 0) + (y.starred_artists || 0))),
+        quick("most", "Most played", "pulse", y.played ? "Your top 100" : "Nothing yet")]))
     : h("div", { class: "yours-tiles" },
       tile("starred", "Favourites", "heart", [[y.starred_artists, "artist"], [y.starred_albums, "album"], [y.starred, "song"]]
         .filter(([n]) => n).map(([n, w]) => plural(n, w)).join("\u00a0· ") || "Nothing yet"),
@@ -1263,7 +1261,7 @@ export function renderYoursBody(f) {
         : tile("recent", "Recently played", "undo", y.played ? "What you heard last" : "Nothing yet"),
       tile("stats", "Stats", "chart", "Your listening in numbers"))),
     played: () => playedSection(y),
-    mixes: () => (hero ? moreMixes((y.mixes || []).filter((m) => m.family !== "smart" && m !== hero), (m) => mixCover(m.id, m.cover, 120), y.make_mix ? makeMixRow() : null) : mixShelf((y.mixes || []).filter((m) => m.family !== "smart"), y.make_mix)),
+    mixes: () => mixShelf((y.mixes || []).filter((m) => m.family !== "smart"), y.make_mix),
     smart: () => smartShelf((y.mixes || []).filter((m) => m.family === "smart")),
     albums: () => section("albums", "Albums", y.albums || 0, y.recent_albums || [], y.updated_albums || y.recent_albums || [], NO_ALBUMS),
     songs: () => section("songs", "Songs", y.songs || 0, y.recent_songs || [], y.updated_songs || y.recent_songs || [], NO_SONGS),
@@ -1275,12 +1273,20 @@ export function renderYoursBody(f) {
     playlists: () => homePlaylists(y),
     shared: () => sharedShelf(y.shared),
   };
+  if (hero) { // the app's Home: the same kind of row for everything, your own music before the rest
+    const played = y.played_albums?.length ? y.played_albums.map(albumCard) : (y.played_songs || []).map((t) => songCard(t, y.played_songs));
+    Object.assign(parts, {
+      played: () => lookShelf("Recently played", "recent", played),
+      mixes: () => lookShelf("Mixes", "", [...(y.mixes || []).filter((m) => m.family !== "smart" && m !== hero).map(mixCard), ...(y.make_mix ? [makeMixCard()] : [])]),
+      albums: () => lookShelf("Recently added", "albums", (y.recent_albums || []).slice(0, 12).map(albumCard)),
+      songs: () => null, // a tap away at the top
+      artists: () => lookShelf("Artists", "artists", (y.top_artists || []).map(artistCard)),
+      genres: () => lookShelf("Genres", "genres", sortGenres(grouped(y.top_genres || [], y.top_families || [])).slice(0, 12).map(genreCard)),
+    });
+  }
   const arrange = () => import("./settings.js").then((m) => m.openSettings("shown", "set-shown-home"));
   // Your parts, in your order (Settings → What you see, or a right-click or hold on a part's title).
-  // The app's Home opens on a mix: the others come next, unless you've put the parts in an order of your own.
-  const order = homeOrder();
-  if (hero && usualOrder()) order.sort((a, b) => lead(a) - lead(b));
-  const drawn = order.filter((id) => shows(`home:${id}`)).map((id) => {
+  const drawn = homeOrder().filter((id) => shows(`home:${id}`)).map((id) => {
     const el = parts[id]();
     if (el) el.dataset.part = id;
     return el;
