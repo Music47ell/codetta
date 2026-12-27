@@ -176,7 +176,16 @@ def covered(locator) -> str:
 
 
 def rect(locator) -> dict:
-    return locator.evaluate("(el) => { const r = el.getBoundingClientRect(); return {top: r.top, bottom: r.bottom, left: r.left, right: r.right, h: innerHeight}; }")
+    """Where it is once it has stopped moving: on a slow machine a sheet can still be sliding in after any
+    fixed wait. (One that never stops, like a spinner, isn't waited for, and nothing longer than 5 s.)"""
+    return locator.evaluate("""async (el) => {
+      const moving = [];
+      for (let e = el; e; e = e.parentElement)
+        moving.push(...e.getAnimations().filter((a) => a.playState !== "paused" && a.effect?.getComputedTiming().endTime < Infinity));
+      await Promise.race([Promise.allSettled(moving.map((a) => a.finished)), new Promise((ok) => setTimeout(ok, 5000))]);
+      const r = el.getBoundingClientRect();
+      return {top: r.top, bottom: r.bottom, left: r.left, right: r.right, h: innerHeight};
+    }""")
 
 
 def overlap(a: dict, b: dict) -> bool:
