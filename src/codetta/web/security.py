@@ -28,6 +28,7 @@ MB = 1024 * KB
 # Largest request body accepted, by path (the image limits come from the core
 # modules, so there's one source of truth). Everything else gets DEFAULT_LIMIT.
 BODY_LIMITS = {
+    "/api/lyrics-fill": 8 * MB,  # the songs to find lyrics for: one job, however many are ticked
     "/api/art": MAX_ART_BYTES,
     "/api/account/avatar": MAX_AVATAR_BYTES,
     "/api/artists/picture": MAX_AVATAR_BYTES,  # an artist's picture you chose; the page shrinks it first

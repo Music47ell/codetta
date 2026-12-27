@@ -4963,6 +4963,10 @@
   "Choose an album or a folder in your library.": "Elige un álbum o una carpeta de tu biblioteca.",
   "That album isn't in the library any more.": "Ese álbum ya no está en la biblioteca.",
   "This album is in a folder that's hidden whole. Show that folder in Settings → People.": "Este álbum está en una carpeta oculta entera. Muestra esa carpeta en Ajustes → Personas.",
-  "That isn't in the library": "Eso no está en la biblioteca"
+  "That isn't in the library": "Eso no está en la biblioteca",
+  "Looking… {done} of {total} songs": "Buscando… {done} de {total} canciones",
+  "Writing… {done} of {total}": "Escribiendo… {done} de {total}",
+  "Measuring loudness… {done} of {total} songs": "Midiendo el volumen… {done} de {total} canciones",
+  "Stopped after {done} of {total} songs: {error} What's done is in Activity.": "Se detuvo tras {done} de {total} canciones: {error} Lo que ya está hecho aparece en Actividad."
  }
 }

@@ -133,6 +133,10 @@ All notable changes to Codetta. Versions follow [Semantic Versioning](https://se
 
 - **Quicker everywhere, above all on a phone.** In a library of 5,000 songs, the Songs page draws ten times faster, and tapping a song there answers in a fifth of a second instead of one and a half. Home downloads less, and mix covers are ready before you open it.
 
+## Unreleased
+
+- **Fix: tools on a big page stopped at 1,000 songs** without saying so. Fill a tag, Find & replace, Actions and the others under **More** now do every song on the page, or just the ones you ticked, and show how far they are. Run tagger scripts does your whole library at once too, where it used to refuse more than 5,000 songs. A big job is saved in groups of up to about 1,000 songs, each with its own Undo in Activity.
+
 ## 0.25.3 (2026-12-27)
 
 - **Your libraries, one by one, in music apps.** With more than one library in your music folder, each is a music folder of its own in apps that can switch between them, and artists, albums, search, favourites and random songs all follow the one you pick. If you also have folders beside your libraries, “Music” is now just those, so pick “all” in the app to see everything. Thanks to [jpjpjunior](https://github.com/jpjpjunior) ([#42](https://github.com/gavndev/codetta/pull/42)).
