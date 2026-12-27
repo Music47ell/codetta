@@ -283,6 +283,7 @@ export function fillMenu(menu, items, close, place = () => {}) {
   draw(items);
 }
 
+const opener = new WeakMap(); // an open menu -> its button
 export function openToolsMenu(anchor, tools) {
   const menu = h("div", { class: "tools-menu", role: "menu" });
   fillMenu(menu, tools, () => menu.remove(), () => placeMenu(anchor, menu));
@@ -290,13 +291,17 @@ export function openToolsMenu(anchor, tools) {
 }
 
 /** Show ``menu`` (class "tools-menu") under ``anchor``, kept on screen; a tap outside closes it. */
+/** Show ``menu`` by the button that opens it. The same button closes it: one tap opens, the next one closes. */
 export function popMenu(anchor, menu) {
-  document.querySelector(".tools-menu")?.remove();
+  const open = document.querySelector(".tools-menu"), mine = open && opener.get(open) === anchor;
+  open?.remove();
+  if (mine) return;
+  opener.set(menu, anchor);
   floatMenu(menu, anchor);
   placeMenu(anchor, menu);
   replay(menu, "opening");
   const gone = () => { menu.remove(); document.removeEventListener("pointerdown", close, true); document.removeEventListener("keydown", esc, true); };
-  const close = (e) => { if (!menu.isConnected || (!menu.contains(e.target) && e.target !== anchor)) gone(); };
+  const close = (e) => { if (!menu.isConnected || (!menu.contains(e.target) && !anchor.contains(e.target))) gone(); }; // its own button: the tap that follows closes it
   const esc = (e) => {
     if (!menu.isConnected) { gone(); return; }
     if (e.key !== "Escape") return;

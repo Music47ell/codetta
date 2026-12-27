@@ -591,6 +591,29 @@ def test_an_albums_details_say_when_its_hidden_or_not_scrobbled(open_page):
     assert scrobbles(untracked=[album]) == 1
 
 
+def test_the_button_that_opens_something_closes_it(open_page):
+    """One tap opens, the next one closes, and the one after opens again: menus, and the player's own."""
+    pg = open_page(3, APP)
+
+    def thrice(button, thing):
+        for shown in (True, False, True, False):
+            x0, y0, x1, y1 = button.evaluate("(b) => { const r = b.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom]; }")
+            pg.mouse.click((x0 + x1) / 2, (y0 + y1) / 2)  # on its picture, as a finger lands
+            pg.wait_for_timeout(450)
+            assert pg.locator(thing).count() == (1 if shown else 0), (thing, shown)
+    thrice(pg.locator(".folder-actions [aria-label='More'] >> visible=true").first, ".tools-menu")
+    play(pg)
+    pg.locator(".np-info").click()
+    pg.locator("dialog.player-sheet[open]").wait_for()
+    pg.wait_for_timeout(600)
+    thrice(pg.locator(".ps-more"), ".tools-menu")
+    thrice(pg.locator("dialog .ps-sleep"), ".tools-menu")
+    pg.locator(".ps-more").click()
+    pg.locator("dialog .ps-sleep").click()  # another button: its own menu instead
+    pg.wait_for_timeout(400)
+    assert pg.locator(".tools-menu").count() == 1
+
+
 def test_the_players_line_is_the_pills_own_edge(open_page):
     pg = open_page(3, APP)
     play(pg)

@@ -44,7 +44,7 @@ import { openTapTime } from "./taptime.js";
 // use most is at the top, Delete at the very bottom. Moves and deletes go through the same safe mover as Organize
 // (nothing overwritten, one undo); Delete sends things to "Recently deleted" for 30 days.
 
-const ctx = { menu: null, held: null, off: null, openedAt: 0, at: null, press: null, suppressClick: false };
+const ctx = { menu: null, button: null, held: null, off: null, openedAt: 0, at: null, press: null, suppressClick: false };
 const LONG_PRESS_MS = 500;
 // Firefox on Android can send one more press where the finger lifts after a long press: that is
 // the press that opened the menu, not a new one.
@@ -54,7 +54,7 @@ export function closeContextMenu() {
   ctx.off?.(); // its listeners go with it: a stale one would close the next menu under your finger
   ctx.off = null;
   ctx.menu?.remove();
-  ctx.menu = null;
+  ctx.menu = ctx.button = null;
   ctx.held?.classList.remove("menu-open");
   ctx.held = null;
 }
@@ -105,7 +105,7 @@ function openContextMenu(x, y, items, from = null, held = null) {
   ctx.at = { x, y };
   // No focus on open (a ring around the first item after a click looks like a selection);
   // the first arrow key moves into the menu instead.
-  const away = (e) => { if (!menu.contains(e.target) && !echo(e)) closeContextMenu(); };
+  const away = (e) => { if (!menu.contains(e.target) && !ctx.button?.contains(e.target) && !echo(e)) closeContextMenu(); };
   const key = (e) => {
     if (e.key === "Escape") { closeContextMenu(); return; }
     if (e.key === "ArrowDown" || e.key === "ArrowUp") {
@@ -318,8 +318,10 @@ function playingMenu(t, at, from) {
 
 /** The player's ⋯. */
 export function openPlayingMenu(btn) {
+  if (ctx.menu?.isConnected && ctx.button === btn) { closeContextMenu(); return; } // one tap opens it, the next one closes it
   const r = btn.getBoundingClientRect(), at = { x: r.left, y: r.top };
   openContextMenu(at.x, at.y, playingMenu(playingSong(), at, btn), btn, btn);
+  ctx.button = btn;
 }
 
 /** Held (or right-clicked): the cover and title in the player, or in the bar at the bottom. */
