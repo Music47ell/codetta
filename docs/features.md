@@ -604,6 +604,11 @@ music folder show your playlists too. Codetta rewrites a file a few seconds afte
 its playlist changes, and removes it when the playlist goes. It only ever changes
 or removes files it wrote itself; switching it off removes them.
 
+**A picture beside the file.** If you save playlists as files, a picture beside one with
+the same name is its cover, as in Navidrome (`Playlists/Rock.jpeg` next to
+`Playlists/Rock.m3u8`; JPEG, PNG, WebP or GIF, up to 20 MB). One you chose in Codetta
+wins. If you rename the playlist, rename the picture as well.
+
 **Bring playlists with you.** **Import** (next to New playlist) has three ways in:
 
 - **From a link or a list:** paste a playlist link from Deezer, Spotify or Apple
@@ -621,7 +626,7 @@ or removes files it wrote itself; switching it off removes them.
   become playlists. Paths written on another computer or container
   (`/mnt/nas/music/...`, `C:\Music\...`, `file://` links) are matched by their
   ending. Importing the same file again updates its playlist instead of making a
-  second one.
+  second one. A picture with the file's name beside it becomes the playlist's cover.
 - **From Spotify:** ask Spotify for your data (Account → Privacy settings →
   Download your data), then choose `Playlist1.json` and `YourLibrary.json` from
   the download. Codetta matches each song with your library by artist and title

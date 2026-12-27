@@ -1384,7 +1384,7 @@ def test_a_playlists_page_is_laid_out_like_an_albums(page):
         page.locator(".folder-actions button", has_text="Done").click()
         assert page.locator(".reorder-grip").count() == 0
         cover.click()
-        page.locator(".tools-menu .tools-item", has_text="Back to the mosaic").click()
+        page.locator(".tools-menu .tools-item", has_text="Remove this cover").click()
         page.wait_for_timeout(600)
         assert cover.locator("img").count() == 0  # these songs have no covers: a note
     finally:
