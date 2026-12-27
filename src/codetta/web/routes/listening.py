@@ -17,6 +17,7 @@ from typing import Literal
 from fastapi import HTTPException, Query, Request, Response
 from fastapi.concurrency import run_in_threadpool
 
+from codetta.core.hidden import PerView
 from codetta.core.library import LibraryPathError
 from codetta.core.lastfm import HEX32, LastfmApp, LastfmError, LastfmScrobbler
 from codetta.core.listenbrainz import ListenBrainzError, Scrobbler
@@ -604,7 +605,7 @@ def register(app, shared) -> None:
             raise HTTPException(400, "Some of those files aren't in your music folder")
         return paths
 
-    memo: dict = {}
+    memo = PerView()
 
     def library_now() -> dict:
         """Albums and songs as the catalogue has them now (worked out once per catalogue)."""
@@ -1202,7 +1203,7 @@ def register(app, shared) -> None:
         except Exception:  # noqa: BLE001 - no catalogue yet: no mixes yet
             return []
         now = time.time()
-        who = current_person.get() or ""
+        who = (current_person.get() or "", shared.hidden.active)  # a listener looking at a mix shared with them never changes the owner's own
         tz = clock(cfg)
         day = mixes_mod.day_key(now, tz)
         mine = recipes()
@@ -1404,7 +1405,7 @@ def register(app, shared) -> None:
 
     # ---- Search as you type (core/suggest.py): the library only, never a service online -----------------
 
-    suggest_cache: dict = {"cat": None, "s": None, "building": None}
+    suggest_cache = PerView({"cat": None, "s": None, "building": None, "hidden": 0})
     suggest_lock = threading.Lock()
 
     def suggester():
@@ -1412,22 +1413,28 @@ def register(app, shared) -> None:
         (a few seconds on a very big library) while the previous one keeps answering."""
         from codetta.core.artists import top_folders
         from codetta.core.suggest import Suggester
+        hides = shared.hidden.version
         cat = shared.music_catalog.get()
         with suggest_lock:
+            if suggest_cache["hidden"] != hides:  # something was hidden from listeners, or shown again: never answer from before that
+                suggest_cache.update(cat=None, s=None, building=None, hidden=hides)
             if suggest_cache["cat"] is cat.key or suggest_cache["building"] is cat.key:
                 return suggest_cache["s"] or Suggester(cat, top_folders(settings.music_dir))
             if suggest_cache["s"] is not None:
                 suggest_cache["building"] = cat.key
+                mine = suggest_cache.own()  # the thread has nobody to answer
 
                 def build() -> None:
                     built = Suggester(cat, top_folders(settings.music_dir))
                     with suggest_lock:
-                        suggest_cache.update(s=built, cat=cat.key, building=None)
+                        if mine["hidden"] == hides:
+                            mine.update(s=built, cat=cat.key, building=None)
                 threading.Thread(target=build, name="search-suggest", daemon=True).start()
                 return suggest_cache["s"]
         built = Suggester(cat, top_folders(settings.music_dir))  # the first time: nothing to answer with yet
         with suggest_lock:
-            suggest_cache.update(s=built, cat=cat.key)
+            if suggest_cache["hidden"] == hides:
+                suggest_cache.update(s=built, cat=cat.key)
         return built
 
     @app.get("/api/search/suggest")

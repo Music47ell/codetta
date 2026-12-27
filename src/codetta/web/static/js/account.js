@@ -22,6 +22,7 @@ import { openSettings } from "./settings.js";
 import { renderProfileLinks, renderProfileLinkSettings, setupProfileLinks } from "./profilelinks.js";
 import { appMode, applyLayout } from "./appmode.js";
 import { welcomePerson } from "./hello.js";
+import { loadHidden } from "./hidden.js";
 import { resumeQueue } from "./player.js";
 import { setupDesk } from "./desk.js";
 
@@ -503,6 +504,7 @@ async function startApp() {
     toast(`Can't reach the Codetta server: ${err.message}`, "error");
   }
   // First run (or first start after an update that adds a setup step).
+  loadHidden(); // what listeners don't see (the owner's page)
   if (!isPerson()) runSetup(); // a listener or library manager has nothing to set up: that's the owner's
   else {
     loadConnections().then(() => renderFolderHead()); // which lookups are on (Match on MusicBrainz)

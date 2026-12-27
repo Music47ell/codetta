@@ -9,6 +9,7 @@ from fastapi import HTTPException, Query, Request
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import Response
 
+from codetta.core.hidden import PerView
 from codetta.core.artwork import is_damaged, sniff_image_type
 from codetta.core.covers import CoverCache
 from codetta.core.engine import MetadataError
@@ -91,7 +92,7 @@ def register(app, shared) -> None:
             return sorted(paths, key=lambda p: (-score[p][0], -score[p][1]))  # stable: library order breaks ties
         return order
 
-    genre_cache: dict = {"cat": None, "names": []}
+    genre_cache = PerView({"cat": None, "names": []})
 
     @app.get("/api/tags/genres")
     def library_genres() -> dict:

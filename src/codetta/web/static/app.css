@@ -7188,3 +7188,8 @@ body:has(#notif-panel:not([hidden])) :is(#toasts, .tools-menu) { z-index: 130; }
 .hello-steps li { counter-increment: step; display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: 12px; align-items: center; line-height: 1.4; }
 .hello-steps li::before { content: counter(step); display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--accent-soft); color: var(--spot); font-weight: 700; font-size: 14px; }
 @media (prefers-reduced-motion: reduce) { .hello-tick { transition: none; } }
+
+/* "Hidden from listeners" on an album's page (hidden.js) */
+.hidden-mark { display: inline-flex; align-items: center; gap: 6px; width: fit-content; margin-top: 8px; font-size: 13px; font-weight: 550; color: var(--muted); }
+.hidden-mark svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+@media (max-width: 760px) { .yours-album-text > .hidden-mark { margin-inline: auto; } }

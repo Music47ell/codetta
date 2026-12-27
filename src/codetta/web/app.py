@@ -92,7 +92,8 @@ from codetta.core.prefs import PrefStore
 from codetta.core.editions import EditionStore
 from codetta.core.engine import MetadataEngine, MetadataError, TrackMetadata
 from codetta.core.index import LibraryIndex
-from codetta.core.library import Library, LibraryPathError, count_contents, is_special, music_only
+from codetta.core.hidden import HiddenMusic
+from codetta.core.library import HiddenPathError, Library, LibraryPathError, count_contents, is_special, music_only
 from codetta.core.musicbrainz import MAX_MB_BYTES, MB_BASE, MB_TIMEOUT, MusicBrainz
 from codetta.core.livejobs import LiveJobs
 from codetta.core.notifications import Notifications
@@ -136,6 +137,7 @@ from codetta.web.common import (
     log,
 )
 from codetta.web.routes import heard as heard_routes
+from codetta.web.routes import hidden as hidden_routes
 from codetta.web.routes import (
     Shared,
     activity,
@@ -184,7 +186,7 @@ from codetta.web.security import GuardMiddleware, SelectiveGZip
 
 # The order matters a little: an area can use what earlier areas share right away,
 # and reaches later ones through shared.later(...).
-ROUTES = (status, heard_routes, popular_routes, push_routes, library, musicbrainz, tags, organize, onboarding, inbox, care, soulseek, lidarr_routes, mediaserver_routes, replaygain_routes, discogs_routes, acoustid_routes, autoplay_routes, artists_routes, listening_routes, sharing_routes, people_routes, playlists_routes, subsonic_routes, stats_routes, explore, quality_routes, health, creditfill, lyricsfind, dashboard_routes, tools,
+ROUTES = (status, heard_routes, hidden_routes, popular_routes, push_routes, library, musicbrainz, tags, organize, onboarding, inbox, care, soulseek, lidarr_routes, mediaserver_routes, replaygain_routes, discogs_routes, acoustid_routes, autoplay_routes, artists_routes, listening_routes, sharing_routes, people_routes, playlists_routes, subsonic_routes, stats_routes, explore, quality_routes, health, creditfill, lyricsfind, dashboard_routes, tools,
           files, replace_routes, cue_routes, support, activity, presets, motion_routes, navidrome_routes, favsync_routes, backup_routes)
 # Also importable from here, as before the split.
 __all__ = ["ACTIVITY_VALUE_CHARS", "VERSION", "Settings", "_is_public_address", "_to_track_out", "app", "create_app"]
@@ -294,6 +296,9 @@ def create_app(settings: Settings | None = None, fetch_release: Fetcher = fetch_
     added_dates = AddedDates(settings.config_dir / "library-added.sqlite3")  # "Recently added", kept apart from the index
     lib_index = LibraryIndex(settings.music_dir, settings.config_dir / "library-index.sqlite3", describe_file,
                              parallel=describe_many, workers=settings.index_workers, added=added_dates)
+    hidden = HiddenMusic(settings.config_dir / "hidden.json", settings.music_dir)  # "Hide from listeners"
+    library.hidden = lib_index.hidden = hidden
+    activity.listeners.append(lambda entry: hidden.move(moves_in(entry.get("undo"))))
     # Codetta's own moves and renames (Organize, Move to, the inbox, undo) keep a song's "added" date.
     activity.listeners.append(lambda entry: added_dates.move(moves_in(entry.get("undo"))))
     lidarr = Lidarr(LidarrStore(settings.config_dir / "lidarr.json", settings.lidarr_url, settings.lidarr_api_key),
@@ -441,6 +446,7 @@ def create_app(settings: Settings | None = None, fetch_release: Fetcher = fetch_
         return handler
 
     app.add_exception_handler(LibraryPathError, _error(400))
+    app.add_exception_handler(HiddenPathError, _error(404))
     app.add_exception_handler(FileNotFoundError, _error(404))
     app.add_exception_handler(MetadataError, _error(422))
     app.add_exception_handler(PresetNotFoundError, _error(404))
@@ -875,18 +881,20 @@ def create_app(settings: Settings | None = None, fetch_release: Fetcher = fetch_
         try:
             mtime = target.stat().st_mtime_ns
             now = time.monotonic()
+            theirs = hidden.active  # a listener's counts leave out what's hidden, and are kept apart
+            slot = f"{hidden.version}\0{rel}" if theirs else rel
             with folder_counts_lock:
-                hit = folder_counts_cache.get(rel)
+                hit = folder_counts_cache.get(slot)
                 if hit is not None and hit[1] == mtime and now - hit[0] < FOLDER_COUNTS_TTL:
-                    folder_counts_cache.move_to_end(rel)
+                    folder_counts_cache.move_to_end(slot)
                     counts = hit[2]
                     cached = True
                 else:
                     cached = False
             if not cached:
-                counts = count_contents(target)
+                counts = count_contents(target, (lambda name: hidden.covers(f"{rel}/{name}")) if theirs else None)
                 with folder_counts_lock:
-                    folder_counts_cache[rel] = (now, mtime, counts)
+                    folder_counts_cache[slot] = (now, mtime, counts)
                     while len(folder_counts_cache) > FOLDER_COUNTS_MAX:
                         folder_counts_cache.popitem(last=False)
         except OSError:
@@ -983,7 +991,7 @@ def create_app(settings: Settings | None = None, fetch_release: Fetcher = fetch_
         catalog_fetch=catalog_fetch, connections=connections, discogs_fetch=fetch_discogs or discogs_fetch,
         discogs_token=discogs_token, download_art=download_art, editions=editions,
         engine=engine, fetch_catalog=fetch_catalog, fingerprinter=fingerprinter, folder_out=folder_out, meter=meter,
-        added_dates=added_dates, lib_index=lib_index, library=library, lidarr=lidarr, lrclib=lrclib, media_server=media_server, push=push, mb=mb, mb_mirror=mb_mirror, notices=notices, live_jobs=live_jobs,
+        added_dates=added_dates, hidden=hidden, lib_index=lib_index, library=library, lidarr=lidarr, lrclib=lrclib, media_server=media_server, push=push, mb=mb, mb_mirror=mb_mirror, notices=notices, live_jobs=live_jobs,
         require_library=require_library, result_out=result_out, settings=settings, soulseek=soulseek,
         soulseek_store=soulseek_store, store=store, to_out=to_out, tracks_out=tracks_out, updates=updates,
         wiki_fetch=fetch_wiki or (lambda url: http_get_json(url, user_agent, max_bytes=MAX_MB_BYTES, service="Wikipedia")),

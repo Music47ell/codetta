@@ -8,6 +8,7 @@ import { toast } from "./state.js";
 import { APPS, copyField } from "./subsonic.js";
 import { copyText } from "./account.js";
 import { flatRow } from "./flatrow.js";
+import { hiddenList } from "./hidden.js";
 import { t as tr } from "./i18n.js";
 
 const when = (t) => {
@@ -153,6 +154,7 @@ export async function peopleSettings() {
       h("div", { class: "set-card people-list flat-rows" },
         d.people.length ? d.people.map((p) => personRow(p, redraw)) : h("p", { class: "hint set-pad" }, "Nobody else yet.")),
       d.damaged ? null : [h("h3", { class: "set-group" }, "Add someone"), addForm(redraw)],
+      hiddenList(),
       h("h3", { class: "set-group" }, "Addresses for others"), addressCard(at));
   };
   await redraw();

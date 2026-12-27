@@ -14,6 +14,7 @@ import { isPhone, openToolsMenu, popMenu, renderFolderHead, renderFolders, rende
 import { artistPageHead } from "./artistpage.js";
 import { heardCard } from "./heard.js";
 import { deskMode } from "./desk.js";
+import { hiddenMark } from "./hidden.js";
 import { exportItem, folderItem, homePlaylists, listKnown } from "./sidemenu.js";
 import { addToPlaylist } from "./addsongs.js";
 import { playAll, queueTracks, togglePlay } from "./player.js";
@@ -236,6 +237,7 @@ function albumHead(f) {
         a.artist ? artistButton(a.artist, albumCredits(a.artist, f.tracks), { pictures: true, faces: albumCredits(a.artist, f.tracks).slice(1), plain: true }) : ""),
       h("p", { class: "yours-album-meta" }, [(facts.date && longDate(facts.date)) || a.year, plural(a.songs, "song"), mins ? fmtMinutes(mins) : ""].filter(Boolean).join("\u00a0· "),
         phone ? null : from, qualityBadge(a.quality, { album: true })),
+      hiddenMark(a.id),
       phone ? from : null,
       phone ? albumTags(a) : rating || shows("tags") ? h("div", { class: "yours-album-facts" }, albumTags(a), rating) : null,
       h("div", { class: "yours-album-actions" },

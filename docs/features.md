@@ -908,6 +908,10 @@ added, or only a group you choose). People in an admin group become library mana
 - **What they can't do:** change tags, covers or files, move, rename or delete anything, see the
   Inbox, Recently deleted, Activity or Library health, or change any setting but their own. Codetta
   checks this on the server for every request, not just by hiding buttons.
+- **Hiding music:** choose **Hide from listeners** in an album's or folder's ⋯ menu, and it's gone for every
+  listener: Home, folders, search, mixes, playlists you share, and their music apps. The server refuses it, so
+  a saved link doesn't open it either. It stays hidden when you move or rename it. **Settings → People** lists
+  what's hidden. Library managers see everything.
 - **Library managers:** choose **Let them manage the library** (under ⋯) for someone you trust with the
   music (a partner, say). They keep their own account and listening, and can also fix tags and covers, match
   on MusicBrainz, organize, file the Inbox, delete and restore, and undo in Activity. Codetta's

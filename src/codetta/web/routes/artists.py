@@ -13,6 +13,7 @@ from difflib import SequenceMatcher
 from fastapi import HTTPException, Query, Request, Response
 from fastapi.concurrency import run_in_threadpool
 
+from codetta.core.hidden import PerView
 from codetta.core.artistart import ArtistArt, picture_folders
 from codetta.core.artistinfo import ArtistInfo
 from codetta.core.artists import pieces, resolve, top_folders
@@ -362,11 +363,11 @@ def register(app, shared) -> None:
     # --- Missing albums: what MusicBrainz lists for an artist that the library doesn't have ---
 
     missing_store = missing_mod.MissingStore(settings.config_dir / "missing-albums.json")
-    owned_cache: dict = {"version": None, "owned": None}
+    owned_cache = PerView({"version": None, "owned": None})
 
     def owned() -> missing_mod.Owned:
-        if owned_cache["version"] != lib_index.version:
-            owned_cache.update(version=lib_index.version, owned=missing_mod.Owned(lib_index.iter_tracks()))
+        if owned_cache["version"] != (lib_index.version, shared.hidden.version):
+            owned_cache.update(version=(lib_index.version, shared.hidden.version), owned=missing_mod.Owned(lib_index.iter_tracks()))
         return owned_cache["owned"]
 
     def artist_mbid(folder: str, name: str, now: float) -> str | None:

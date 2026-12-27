@@ -505,6 +505,12 @@ class SubsonicSettingsIn(BaseModel):
     format: Literal["mp3", "opus", "aac"] | None = None
 
 
+class HiddenIn(BaseModel):
+    paths: list[Annotated[str, Field(min_length=1, max_length=MAX_PATH_CHARS)]] = Field(default=[], max_length=1000)
+    album: str = Field(default="", max_length=2000)
+    hidden: bool = True
+
+
 class PublicAddressesIn(BaseModel):
     """Where other people reach this Codetta ("" = the address the owner uses)."""
     apps: str | None = Field(None, max_length=300)  # their music apps (None: keep as it is)

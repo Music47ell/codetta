@@ -371,6 +371,7 @@ class LibraryIndex:
         lets big scans use ``workers`` processes; 0/1 workers reads everything here. ``added`` keeps
         when each file was first seen ("Recently added"), apart from the index so a rebuild keeps it."""
         self.root = Path(os.path.abspath(root))
+        self.hidden = None  # core/hidden.py: every answer below leaves out what the person asking may not see
         self.folder_covers = FolderCovers(self.root)
         self.added = added
         self.describe = describe
@@ -745,13 +746,19 @@ class LibraryIndex:
             files = self.db.execute("SELECT COUNT(*) FROM files").fetchone()[0]
         return IndexStatus(ready=self._ready, scanning=self._scanning, files=files, seen=self._seen)
 
+    def _may_see(self, paths):
+        """These paths, without the ones hidden from whoever is being answered."""
+        h = self.hidden
+        return [p for p in paths if not h.hides(p)] if h is not None and h.active else paths
+
     def all_tracks(self) -> list[tuple[str, dict]]:
         """Every indexed track (path, details), in path order. ~5,000 tracks take
         about a tenth of a second: no file is opened."""
         with self._lock:
             rows = self.db.execute("SELECT path, track FROM files ORDER BY path").fetchall()
         fill, seen = self.folder_covers.fill, {}
-        return [(p, fill(p, _unpack(t), seen)) for p, t in rows]
+        seen_by = set(self._may_see([p for p, _ in rows]))
+        return [(p, fill(p, _unpack(t), seen)) for p, t in rows if p in seen_by]
 
     def catalog_rows(self) -> list[tuple[str, int, int, dict]]:
         """Every indexed track as (path, size, mtime in ns, details): what music apps browse."""
@@ -797,6 +804,7 @@ class LibraryIndex:
     def stored(self, rels: list[str]) -> dict[str, tuple[int, int, dict]]:
         """What the index has for these files: path -> (mtime_ns, size, details)."""
         out: dict[str, tuple[int, int, dict]] = {}
+        rels = list(self._may_see(rels))
         fill, seen = self.folder_covers.fill, {}
         for i in range(0, len(rels), 900):  # SQLite's limit on query parameters
             chunk = rels[i:i + 900]
@@ -816,8 +824,7 @@ class LibraryIndex:
                                        (last, chunk)).fetchall()
             if not rows:
                 return
-            for (path,) in rows:
-                yield path
+            yield from self._may_see([p for (p,) in rows])
             last = rows[-1][0]
 
     def iter_tracks(self, chunk: int = 2000, include_folder_art: bool = True):
@@ -832,7 +839,10 @@ class LibraryIndex:
                                        (last, chunk)).fetchall()
             if not rows:
                 return
+            seen_by = set(self._may_see([p for p, _ in rows]))
             for path, blob in rows:
+                if path not in seen_by:
+                    continue
                 track = _unpack(blob)
                 yield path, fill(path, track, seen) if fill is not None else track
             last = rows[-1][0]
@@ -856,22 +866,24 @@ class LibraryIndex:
         """For each folder, a track inside it (at any depth) that has embedded art:
         folder -> (track path, art hash). Reads the index only (no file is opened or decompressed)."""
         folders = list(folders)
+        h = self.hidden
+        leave_out = h.hides if h is not None and h.active else None
+
+        def pick(sql: str, args: tuple):
+            """The first row this person may see (with nothing hidden: simply the first)."""
+            if leave_out is None:
+                return self.db.execute(sql + " LIMIT 1", args).fetchone()
+            return next((r for r in self.db.execute(sql, args) if not leave_out(r[0])), None)
         out: dict[str, tuple[str, str]] = {}
         missing_first: dict[str, str] = {}
         with self._lock:
             for folder in folders:
                 lo, hi = (folder + "/", folder + "0") if folder else ("", "\U0010ffff")  # "0" sorts right after "/"
-                row = self.db.execute(
-                    "SELECT path, art_hash FROM files WHERE path >= ? AND path < ? AND art_hash IS NOT NULL ORDER BY path LIMIT 1",
-                    (lo, hi),
-                ).fetchone()
+                row = pick("SELECT path, art_hash FROM files WHERE path >= ? AND path < ? AND art_hash IS NOT NULL ORDER BY path", (lo, hi))
                 if row:
                     out[folder] = (row[0], row[1])
                 else:
-                    first = self.db.execute(
-                        "SELECT path FROM files WHERE path >= ? AND path < ? ORDER BY path LIMIT 1",
-                        (lo, hi),
-                    ).fetchone()
+                    first = pick("SELECT path FROM files WHERE path >= ? AND path < ? ORDER BY path", (lo, hi))
                     if first:
                         missing_first[folder] = first[0]
         for folder, path in missing_first.items():  # no cover inside the songs: a cover.jpg in the folder
@@ -888,14 +900,16 @@ class LibraryIndex:
                 return set()
             q = ("SELECT DISTINCT f.path FROM files f JOIN tags t ON t.file = f.id WHERE t.key IN ("
                  + ",".join("?" * len(ids)) + ")")
-            return {p for (p,) in self.db.execute(q, ids)}
+            return set(self._may_see([p for (p,) in self.db.execute(q, ids)]))
 
     def sample_values(self, keys: Iterable[str], tracks: int = 400, per_key: int = 12) -> dict[str, list[str]]:
         """A few real values of each tag from a random handful of tracks (search ideas, examples).
         Values keep their own spelling; "Various Artists" and very long values are left out."""
         keys = [k.lower() for k in keys]
         with self._lock:
-            rows = self.db.execute("SELECT track FROM files ORDER BY random() LIMIT ?", (tracks,)).fetchall()
+            rows = self.db.execute("SELECT path, track FROM files ORDER BY random() LIMIT ?", (tracks,)).fetchall()
+        seen_by = set(self._may_see([p for p, _ in rows]))
+        rows = [(blob,) for p, blob in rows if p in seen_by]
         out: dict[str, list[str]] = {k: [] for k in keys}
         seen: dict[str, set[str]] = {k: set() for k in keys}
         for (blob,) in rows:
@@ -922,7 +936,7 @@ class LibraryIndex:
                 "SELECT f.path FROM tags t JOIN files f ON f.id = t.file WHERE t.key = ? "
                 "AND instr(char(31) || t.value || char(31), char(31) || ? || char(31)) > 0 LIMIT ?",
                 (kid, want, limit)).fetchall()
-        return {p for (p,) in rows}
+        return set(self._may_see([p for (p,) in rows]))
 
     def distinct_values(self, key: str, limit: int = 20000) -> list[str]:
         """Every value of one tag in the library, as it's searched (folded): Autoplay's genre spellings."""
@@ -937,7 +951,7 @@ class LibraryIndex:
         """Up to ``n`` files picked at random (Autoplay's last resort)."""
         with self._lock:
             rows = self.db.execute("SELECT path FROM files ORDER BY random() LIMIT ?", (max(0, n),)).fetchall()
-        return [p for (p,) in rows]
+        return self._may_see([p for (p,) in rows])
 
     def has_key(self, key: str) -> bool:
         with self._lock:
@@ -954,12 +968,15 @@ class LibraryIndex:
         phrase = '"' + " ".join(tokens) + '"*'  # the words in a row, the last one maybe still being typed
         with self._lock:
             rows = self.db.execute(
-                "SELECT f.track, l.lines FROM lyrics_words w JOIN lyrics l ON l.file = w.rowid "
+                "SELECT f.track, l.lines, f.path FROM lyrics_words w JOIN lyrics l ON l.file = w.rowid "
                 "JOIN files f ON f.id = w.rowid WHERE lyrics_words MATCH ? ORDER BY f.nkey LIMIT ?",
                 (phrase, limit * 4)).fetchall()
         flat = " ".join(tokens)
         out = []
-        for blob, packed in rows:
+        seen_by = set(self._may_see([p for *_, p in rows]))
+        for blob, packed, path in rows:
+            if path not in seen_by:
+                continue
             lines = zlib.decompress(packed).decode().split("\n")
             at = next((i for i, line in enumerate(lines) if flat in " ".join(re.findall(r"\w+", sfold(line)))), None)
             if at is None:
@@ -992,6 +1009,7 @@ class LibraryIndex:
         sql.append("ORDER BY nkey")  # library order ("Disc 2" before "Disc 10"), sorted by SQLite
         with self._lock:
             paths = [p for (p,) in self.db.execute(" ".join(sql), args)]
+        paths = self._may_see(paths)  # before counting: the total mustn't give anything away
         if order is not None:
             paths = order(paths)
         shown = paths[:limit]

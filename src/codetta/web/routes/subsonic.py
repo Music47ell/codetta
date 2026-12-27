@@ -29,6 +29,7 @@ from codetta.core.genres import genre_key
 from codetta.core.people import current_person
 from codetta.core.covers import CoverCache
 from codetta.core.index import sfold
+from codetta.core.hidden import PerView
 from codetta.core.library import LibraryPathError, is_special, music_only, read_lrc
 from codetta.core.loudness import find_ffmpeg
 from codetta.core.subsonic import (
@@ -107,6 +108,7 @@ def register(app, shared) -> None:
         added=shared.added_dates.all,
         scanning=lambda: lib_index._scanning,
         whole=lambda: lib_index._ready,
+        hidden=shared.hidden,
     )
     app.state.music_catalog = cache  # tests wait for it
     shared.share(music_catalog=cache)  # Your music's Albums and Songs come from it too
@@ -385,7 +387,7 @@ def register(app, shared) -> None:
         size = number(params, "size", 10)
         return [cat.song_out(s, marks) for s in random.sample(pool, min(size, len(pool)))]
 
-    genres_cache: dict = {"cat": None, "out": []}
+    genres_cache = PerView({"cat": None, "out": []})
 
     def genres(cat) -> list:
         """One genre however its songs spell it ("Hip-Hop", "Hip Hop"), named the way most of them do."""

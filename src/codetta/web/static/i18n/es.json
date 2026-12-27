@@ -4950,6 +4950,19 @@
   "What they open in a browser.": "Lo que abren en un navegador.",
   "The server address for apps like Arpeggi and Symfonium.": "La dirección del servidor para apps como Arpeggi y Symfonium.",
   "Leave these empty if everyone uses the same address as you.": "Déjalas vacías si todos usan la misma dirección que tú.",
-  "That isn't an address. It looks like https://music.example.com.": "Eso no es una dirección. Tiene esta forma: https://music.example.com."
+  "That isn't an address. It looks like https://music.example.com.": "Eso no es una dirección. Tiene esta forma: https://music.example.com.",
+  "Hide from listeners": "Ocultar a los oyentes",
+  "Show to listeners": "Mostrar a los oyentes",
+  "Hidden from listeners": "Oculto para los oyentes",
+  "Listeners don't see {name} any more": "Los oyentes ya no ven {name}",
+  "Listeners can see {name} again": "Los oyentes vuelven a ver {name}",
+  "Let listeners see {name} again": "Dejar que los oyentes vuelvan a ver {name}",
+  "Gone for listeners: Home, folders, search, mixes and music apps. You and library managers still see it": "Desaparece para los oyentes: Inicio, carpetas, búsqueda, mezclas y apps de música. Tú y quienes gestionan la biblioteca lo seguís viendo",
+  "Not in the library now": "Ahora no está en la biblioteca",
+  "Nothing. To hide something, open an album's ⋯ menu and choose Hide from listeners.": "Nada. Para ocultar algo, abre el menú ⋯ de un álbum y elige Ocultar a los oyentes.",
+  "Choose an album or a folder in your library.": "Elige un álbum o una carpeta de tu biblioteca.",
+  "That album isn't in the library any more.": "Ese álbum ya no está en la biblioteca.",
+  "This album is in a folder that's hidden whole. Show that folder in Settings → People.": "Este álbum está en una carpeta oculta entera. Muestra esa carpeta en Ajustes → Personas.",
+  "That isn't in the library": "Eso no está en la biblioteca"
  }
 }

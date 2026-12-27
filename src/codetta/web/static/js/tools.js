@@ -1,6 +1,7 @@
 // Batch tools: find & replace in tags, rename a folder, actions.
 // Part of Codetta's page; app.js is the entry point (see the note at its top).
 
+import { hideItem } from "./hidden.js";
 import { ripChip } from "./rip.js";
 import { renderYoursArtist } from "./artistpage.js";
 import { $, ask, closeDialog, coverRatio, drawInBatches, fitCover, floatMenu, h, icon, openDialog, replay, setKids } from "./dom.js";
@@ -136,13 +137,16 @@ function folderTools(f) {
     !(f.search || f.yours) && !f.mb ? { icon: "plus", label: "New folder", group: "Folder", run: newFolderHere, title: "Make a new folder in here" } : null,
     state.path && !(f.search || f.yours) && !f.mb && !isSpecialPath(state.path) && (f.tracks.length || f.folders.length)
       ? { icon: "download", label: "Download as .zip", group: "Folder", run: () => downloadZip(state.path), title: "Download this folder as a .zip file" } : null,
+    state.path && !(f.search || f.yours) && !f.mb && !isSpecialPath(state.path) && !isLibraryRoot(state.path) ? hideHere(state.path) : null,
   ].filter(Boolean).sort((a, b) => GROUPS.indexOf(a.group) - GROUPS.indexOf(b.group));
 }
+
+const hideHere = (path) => { const item = hideItem({ path }, path.split("/").pop()); return item && { ...item, group: "Folder" }; };
 
 // What you'd reach for less often is a page further in, so the menu itself stays short enough to read.
 const RARER = [
   { group: "Fix tags", label: "More tag tools", icon: "tag", has: new Set(["volume", "copy", "code"]), also: (t) => /^Paste \d/.test(t.label) },
-  { group: "Folder", label: "More", icon: "more", has: new Set(["refresh"]), also: (t) => t.label === "Download tags" || t.label === "Save covers as files" },
+  { group: "Folder", label: "More", icon: "more", has: new Set(["refresh"]), also: (t) => t.label === "Download tags" || t.label === "Save covers as files" || /^(Hide from|Show to) listeners$/.test(t.label) },
 ];
 function tuckAway(tools) {
   let out = tools;
@@ -529,7 +533,8 @@ export function renderFolderHead() {
     const playlist = f.yours.view === "playlist", mix = f.yours.view === "mix" ? f.yours.mix : null;
     const rename = () => els.folderHead.querySelector(".genre-rename"); // a genre's page: a button there, in ⋯ on a phone
     const renameHere = () => (rename() && !isListener() ? [{ icon: "rename", label: "Rename", title: "Rename this genre on every song, or merge it into another", run: () => rename()?.click() }] : []);
-    const tools = [album?.id ? scrobbleItem(album.id, album.name) : null, 
+    const tools = [album?.id ? scrobbleItem(album.id, album.name) : null,
+      album?.id ? hideItem({ album: album.id }, album.name) : null,
       ...!f.tracks.length || playlist ? [] : album || f.yours.view === "shared" ? folderTools(f).map((t) => ({ ...t, primary: false })) : folderTools(f)].filter(Boolean);
     const openPlaylistMenu = async (e) => {
       const at = e.currentTarget;

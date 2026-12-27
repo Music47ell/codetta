@@ -11,6 +11,7 @@ from functools import partial
 
 from fastapi import HTTPException, Query
 
+from codetta.core.hidden import PerView
 from codetta.core import lbimport, lfimport
 from codetta.core import wrapped as wrapped_mod
 from codetta.core.listenbrainz import ListenBrainzError, http_get
@@ -57,7 +58,7 @@ def song_infos(cat) -> dict[str, SongInfo]:
 
 def register(app, shared) -> None:
     settings = shared.settings
-    cache: dict = {"cat": None, "infos": {}}
+    cache = PerView({"cat": None, "infos": {}})
     cache_lock = threading.Lock()
     jobs: dict[str, lbimport.ImportJob] = {}
     jobs_lock = threading.Lock()
