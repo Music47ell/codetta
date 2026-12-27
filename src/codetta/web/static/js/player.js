@@ -7,7 +7,8 @@ import { THUMB, els, first, fmtDuration, plural, state, toast, modeToast, isList
 import { discInfo, navigate, visibleTracks } from "./browse.js";
 import { artUrlFor, openEditor } from "./editor.js";
 import { aimAtArtist, artistButton, artistName } from "./artists.js";
-import { heartButton, markSongs } from "./hearts.js";
+import { heartButton, markSongs, songHearted } from "./hearts.js";
+import { NativeAudio, inIphoneApp, phonePlays, phoneStatus } from "./nativeaudio.js";
 import { lineAt, lyricsFound, lyricsSave, parseLrc, wordAt } from "./lyrics.js";
 import { coverColour, coverTone } from "./theme.js";
 import { coverPalette, luminanceOf, onPlayerBgChange, playerBgChoice } from "./albumbg.js";
@@ -123,6 +124,7 @@ function extendQueue() {
     return fresh.length > 0;
   }).catch(() => false).finally(() => {
     player.extending = null;
+    phoneQueue();
     renderPlayerSheet();
     npRender(!!(player.audio && !player.audio.paused));
   });
@@ -213,6 +215,7 @@ export function setAutoplay(on) {
   } else if (player.track && player.pos + 1 >= player.order.length) {
     extendQueue();
   }
+  phoneQueue();
   renderPlayerSheet();
   npRender(!!(player.audio && !player.audio.paused));
   if (on) modeToast("autoplay", "Autoplay enabled:", "similar songs come next");
@@ -254,6 +257,7 @@ function setShuffle(on, smart = player.smart) {
     weaveIn();
   } else if (on) modeToast("shuffle", "Shuffle enabled:", "songs in random order");
   else modeToast("queue", "Normal enabled:", "songs play in order");
+  phoneQueue();
   renderPlayerSheet();
   npRender(!!(player.audio && !player.audio.paused));
 }
@@ -261,7 +265,7 @@ function setShuffle(on, smart = player.smart) {
 // Up next, by hand. A waiting song is named by ``qi``, its place in player.queue: that stays the same
 // while the list is reordered and as songs finish, so a menu opened a moment ago still means the same song.
 const waiting = () => player.order.slice(player.pos + 1);
-const queueChanged = () => { renderPlayerSheet(); npRender(!!(player.audio && !player.audio.paused)); saveQueue(); };
+const queueChanged = () => { phoneQueue(); renderPlayerSheet(); npRender(!!(player.audio && !player.audio.paused)); saveQueue(); };
 
 export const queueSong = (qi) => (waiting().includes(qi) ? player.queue[qi] : null);
 export const playingSong = () => player.track;
@@ -326,8 +330,8 @@ function queueMove(from, to) {
 
 /** Two of them: the one you hear (``player.audio``) and a spare that loads the next song ahead and
  *  takes over as this one ends (see "No gap between songs" below). Each only speaks while it's the one playing. */
-function makeAudio() {
-  const a = new Audio();
+function makeAudio(phone = false) {
+  const a = phone ? new NativeAudio(PHONE) : new Audio();
   a.preload = "none";
   const on = (ev, fn) => a.addEventListener(ev, (e) => { if (a === player.audio) fn(e); });
   on("play", () => { player.handoff = null; }); // it's starting: the resume pill gives way to the player (before it's drawn)
@@ -335,6 +339,7 @@ function makeAudio() {
   on("timeupdate", npProgress);
   on("timeupdate", reportPlay);
   on("timeupdate", gaplessTick);
+  if (phone) on("timeupdate", phoneHeart);
   // Pick up where you left off: what's playing is saved as it changes, and now and then while it plays.
   for (const ev of ["play", "pause", "seeked"]) on(ev, () => { if (ev === "play") player.restored = false; saveQueue(); });
   on("timeupdate", () => { if (!a.paused && Date.now() - saved.at > 20000) saveQueue(true); });
@@ -345,7 +350,7 @@ function makeAudio() {
   on("playing", () => {
     const nudge = pause.nudge;
     pause.at = 0; pause.slept = false; pause.nudge = false;
-    if (nudge && !player.resumeAt) { try { a.currentTime = a.currentTime; } catch { /* plays on as it is */ } } // eslint-disable-line no-self-assign
+    if (nudge && !player.resumeAt && !onPhone()) { try { a.currentTime = a.currentTime; } catch { /* plays on as it is */ } } // eslint-disable-line no-self-assign
   });
   // Only ever one of the two is heard: a spare that starts sounding outside a hand-over is stopped.
   a.addEventListener("playing", () => { if (a !== player.audio && gap.handing !== a) a.pause(); });
@@ -373,6 +378,7 @@ function makeAudio() {
 // (as after an error). Three tries, then it waits, paused, for a tap.
 const stall = { timer: 0, moved: 0, at: 0, tries: 0, path: null };
 const STALL_START_MS = 7000, STALL_MID_MS = 12000;
+const STALL_PHONE_MS = 20000; // the phone's own player waits out a slow connection by itself: give it longer
 
 function watchStall() {
   clearInterval(stall.timer);
@@ -384,7 +390,7 @@ function watchStall() {
     }
     if (stall.path !== t.path) { stall.path = t.path; stall.tries = 0; }
     if (a.currentTime !== stall.at) { stall.at = a.currentTime; stall.moved = Date.now(); stall.tries = 0; return; }
-    const limit = a.currentTime < 0.5 ? STALL_START_MS : STALL_MID_MS;
+    const limit = onPhone() ? STALL_PHONE_MS : a.currentTime < 0.5 ? STALL_START_MS : STALL_MID_MS;
     if (Date.now() - stall.moved < limit) return;
     stall.moved = Date.now();
     if (stall.tries >= 3) {
@@ -400,10 +406,73 @@ function watchStall() {
 
 function playerAudio() {
   if (player.audio) return player.audio;
-  player.audio = makeAudio();
+  player.audio = makeAudio(inIphoneApp);
   player.spare = makeAudio();
   return player.audio;
 }
+
+// ---- The iPhone app's own player (nativeaudio.js) --------------------------------------------------------
+
+/** Is the phone's own player the one with this song? (Not in a browser, nor for a file only the page can play.) */
+const onPhone = () => inIphoneApp && player.audio?.native === true;
+const phoneQueue = () => { if (inIphoneApp) player.audio?.sync(); };
+
+const PHONE = {
+  /** The songs around the one playing, for as far as the phone's player can read them. */
+  around() {
+    const reads = (pos) => pos >= 0 && pos < player.order.length && phonePlays(player.queue[player.order[pos]].path);
+    let start = player.pos, end = player.pos + 1;
+    while (player.pos - start < 20 && reads(start - 1)) start -= 1;
+    while (!sleep.endOfSong && end - player.pos <= 200 && reads(end)) end += 1;
+    return { list: player.order.slice(start, end).map((qi) => ({ qi, path: player.queue[qi].path })), at: player.pos - start };
+  },
+  describe(qi) {
+    const t = player.queue[qi];
+    return { path: t.path, title: first(t, "title") || t.name, artist: (t.tags?.artist || []).join(", "), album: first(t, "album") || "",
+      duration: Number(t.duration) || 0, art: t.art ? artUrlFor(t, 600) : null, liked: songHearted(t.path) };
+  },
+  duration: (path) => Number((player.track?.path === path ? player.track : player.queue.find((x) => x.path === path))?.duration) || 0,
+  /** The phone went on to another song: follow it. */
+  moved(qi, { natural, step }) {
+    if (natural && sleep.endOfSong) { player.audio.pause(); stopAtSongEnd(); return; }
+    const pos = player.order.indexOf(qi);
+    // Up next changed since an older app was given its songs: the one you chose, not the one it had.
+    if (pos < 0 || (step === 1 && pos !== player.pos + 1)) { playNext(); return; }
+    player.pos = pos;
+    nowPlaying(player.queue[qi]);
+    coversAhead(nextUp());
+    saveQueue();
+    syncPlayer();
+  },
+  /** Songs that played while the page was asleep. */
+  heard(paths) {
+    for (const path of paths) {
+      if (path === player.reported) continue;
+      if (path === player.path) player.reported = path;
+      api("POST", "/api/played", { path }).catch(() => { /* as in reportPlay */ });
+    }
+  },
+};
+
+/** The lock screen's heart shows what Codetta's does. */
+const liked = { path: null, on: null };
+function phoneHeart() {
+  const on = songHearted(player.path);
+  if (!onPhone() || (liked.path === player.path && liked.on === on)) return;
+  liked.path = player.path; liked.on = on;
+  window.codettaNative.setLiked?.(player.path, on);
+}
+if (inIphoneApp) {
+  window.codettaNative.on("like", ({ path, on }) => { // tapped on the lock screen: the app has saved it
+    if (path === player.path) { liked.path = path; liked.on = on; }
+    markSongs([path], on);
+    favouritesChanged();
+  });
+}
+
+/** Autoplay asks for more when the queue is down to this many songs. The phone may put the page to sleep
+ *  while it plays on, so there it asks early. */
+const runningLow = () => player.order.length - player.pos - 1 <= (inIphoneApp ? 5 : 0);
 
 const streamUrl = (t) => `/api/stream?path=${encodeURIComponent(t.path)}`;
 
@@ -424,7 +493,7 @@ const HANDHELD = /iPhone|iPad|iPod|Android/.test(navigator.userAgent)
   || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1); // an iPad calling itself a Mac
 
 const LEAD = 0.04; // seconds before the end to start the next one: about what a loaded player takes to be heard
-const gap = { timer: 0, armed: null, off: HANDHELD, handing: null }; // handing: the spare, while it's being started
+const gap = { timer: 0, armed: null, off: HANDHELD || inIphoneApp, handing: null }; // handing: the spare, while it's being started
 /** When this song ends, in seconds. A browser sometimes only estimates a file's length (MP3s without a
  *  length table) and can fall short; the length read from the file itself counts when the browser's
  *  is clearly under it, so the next song never starts over the end of this one. */
@@ -580,6 +649,7 @@ export function setSleepTimer(minutes) {
   sleep.endOfSong = minutes === "song";
   if (sleep.until) sleep.timer = setInterval(sleepTick, 1000);
   if (sleep.endOfSong) { clearTimeout(gap.timer); gap.armed = null; } // no hand-over to the next song
+  phoneQueue();
   showSleep();
   if (minutes === "song") toast("Sleep timer: the music stops at the end of this song.");
   else if (sleep.until) toast(`Sleep timer: the music stops in ${minutes >= 60 ? "1 hour" : `${minutes} minutes`}.`);
@@ -589,6 +659,7 @@ export function setSleepTimer(minutes) {
 function restoreVolume() {
   if (sleep.base == null) return;
   for (const a of [player.audio, player.spare]) if (a) a.volume = sleep.base;
+  player.audio?.fade?.(1);
   sleep.base = null;
 }
 
@@ -607,6 +678,7 @@ function sleepTick() {
   if (left <= SLEEP_FADE && a && !a.paused) {
     if (sleep.base == null) sleep.base = a.volume;
     a.volume = Math.max(0, sleep.base * (left / SLEEP_FADE));
+    a.fade?.(left / SLEEP_FADE);
   }
   showSleep();
 }
@@ -753,7 +825,7 @@ function nowPlaying(t) {
   lyr.path = null; // fetched again for the new track when shown
   player.restored = false;
   lockScreen(t);
-  if (player.autoplay && player.pos + 1 >= player.order.length) extendQueue(); // ready before this one ends
+  if (player.autoplay && runningLow()) extendQueue(); // ready before this one ends
 }
 
 async function startTrack(t) {
@@ -857,7 +929,7 @@ function resumePlaying() {
   if (!a || !player.track) return;
   if (a.error || !a.getAttribute("src")) { trouble.tries = 0; reloadAt(player.track, trouble.path === player.path ? trouble.at : 0); return; }
   const idle = pause.at ? Date.now() - pause.at : 0;
-  if (WEBKIT && !player.restored && a.currentTime > 1 && (pause.slept || idle > LONG_PAUSE)) { reloadAt(player.track, a.currentTime); return; }
+  if (WEBKIT && !onPhone() && !player.restored && a.currentTime > 1 && (pause.slept || idle > LONG_PAUSE)) { reloadAt(player.track, a.currentTime); return; }
   pause.nudge = WEBKIT && idle > SHORT_PAUSE;
   a.play().catch(() => {});
 }
@@ -865,6 +937,7 @@ function resumePlaying() {
 /** The lock screen and headphone controls for the song that's loaded. */
 function lockScreen(t) {
   const a = player.audio;
+  if (onPhone()) return; // the app does its own
   if ("mediaSession" in navigator) {
     navigator.mediaSession.metadata = new MediaMetadata({
       title: first(t, "title") || t.name, artist: (t.tags.artist || []).join(", "), album: first(t, "album"),
@@ -950,8 +1023,10 @@ export async function resumeQueue() {
   const position = t === wanted ? d.position : 0;
   if (player.restored && player.path === t.path && Math.abs((player.audio?.currentTime || 0) - position) < 2) return; // already showing it
   const a = playerAudio();
+  const live = inIphoneApp ? await phoneStatus() : null; // the app plays on while its page is loaded again
+  if (live && live.playing && carryOn(live, tracks)) return;
   player.queue = tracks; player.order = tracks.map((_, i) => i); player.pos = at;
-  player.track = t; player.path = t.path; player.reported = null; player.played = [t.path]; player.restored = true;
+  player.track = t; player.path = t.path; player.reported = inIphoneApp && countedBy(t, position) ? t.path : null; player.played = [t.path]; player.restored = true;
   lyr.path = null;
   a.preload = "metadata";
   a.dataset.path = t.path;
@@ -968,6 +1043,24 @@ export async function resumeQueue() {
   player.handoff = mine ? null : (d.device || "another device");
   npRender(false);
 }
+/** A song picked up this far in was counted before the page was closed. */
+const countedBy = (t, position) => Number(t.duration) > 0 && position >= Math.min(t.duration / 2, 240);
+
+/** The app is already playing one of these: show that, playing, instead of bringing back a paused one. */
+function carryOn(live, tracks) {
+  const at = tracks.findIndex((x) => x.path === live.path);
+  if (at < 0) return false;
+  const a = player.audio, t = tracks[at];
+  player.queue = tracks; player.order = tracks.map((_, i) => i); player.pos = at;
+  a.dataset.path = t.path;
+  a.src = streamUrl(t);
+  nowPlaying(t);
+  if (countedBy(t, live.position)) player.reported = t.path;
+  a.adopt(live, (path) => tracks.findIndex((x) => x.path === path));
+  syncPlayer();
+  return true;
+}
+
 /** A song brought back part-way starts to sound. On iPhone and Safari, a place set before the first
  *  play moves the clock (the time, the lyrics) but not always the sound, which starts from the top:
  *  seeking again now, while it's playing, moves both. Other browsers don't need the extra seek. */
@@ -975,6 +1068,7 @@ function resumeSeek() {
   const at = player.resumeAt, a = player.audio;
   if (!at || !a) return;
   player.resumeAt = 0;
+  if (onPhone()) return; // it starts where it was told to
   const now = a.currentTime;
   if (Math.abs(now - at) > 5) { try { a.currentTime = at; } catch { /* plays from where it is */ } }
   else if (WEBKIT) { try { a.currentTime = now; } catch { /* plays from where it is */ } }

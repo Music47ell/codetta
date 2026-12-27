@@ -1,0 +1,253 @@
+"""The page inside the iPhone app: songs go to the phone's own player (js/nativeaudio.js).
+
+A stand-in for the app's ``window.codettaNative`` keeps a queue the way the app does (version 1: a whole new
+queue at a time; version 2: the next songs by themselves too), and the page must follow it. Without it, in a
+browser, the page plays through <audio> as always. Runs with the layout tests (``CODETTA_LAYOUT_TESTS=1``).
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import time
+
+import pytest
+
+if not (os.environ.get("CI") or os.environ.get("CODETTA_LAYOUT_TESTS")):
+    pytest.skip("browser tests: CI runs them, or set CODETTA_LAYOUT_TESTS=1", allow_module_level=True)
+sync_api = pytest.importorskip("playwright.sync_api")
+
+from tests.test_layout import ALBUM, server  # noqa: E402, F401
+
+FAKE = """(version) => {
+  const fns = {}, calls = [];
+  const emit = (ev, d) => { for (const f of [...(fns[ev] || [])]) f(d); };
+  const app = { queue: [], i: 0, pos: 0, playing: false, calls,
+    tick(s) { app.pos += s; emit("position", { index: app.i, position: app.pos, duration: 200 }); },
+    to(i) { app.i = i; app.pos = 0; emit("track", { index: i, path: app.queue[i].path }); app.tick(0); },
+    end() { app.playing = false; emit("state", { playing: false, waiting: false }); emit("ended", { index: app.i }); },
+    state(playing) { app.playing = playing; emit("state", { playing, waiting: false }); }, emit };
+  const later = (f) => setTimeout(f, 5);
+  const n = { version, on(ev, f) { (fns[ev] ||= new Set()).add(f); return () => fns[ev].delete(f); },
+    setQueue(q, i, pos, play) { calls.push(["setQueue", q.length, i, pos]); app.queue = q; app.i = i; app.pos = pos; app.playing = play;
+      later(() => { emit("track", { index: i, path: q[i].path }); app.state(play); app.tick(0); }); },
+    play() { calls.push(["play"]); later(() => app.state(true)); },
+    pause() { calls.push(["pause"]); later(() => app.state(false)); },
+    seek(s) { calls.push(["seek", s]); app.pos = s; later(() => app.tick(0)); },
+    next() { calls.push(["next"]); later(() => app.to(app.i + 1)); }, previous() {}, jump(i) { later(() => app.to(i)); } };
+  if (version > 1) {
+    n.setNext = (q, after) => { calls.push(["setNext", q.length, after]); app.queue = [...app.queue.slice(0, after + 1), ...q]; };
+    n.setLiked = (path, on) => calls.push(["setLiked", path, on]);
+    n.setVolume = (k) => calls.push(["setVolume", k]);
+    n.stop = () => calls.push(["stop"]);
+    n.status = () => later(() => emit("status", window.__status || {}));
+  }
+  window.codettaNative = n; window.app = app;
+}"""
+
+
+@pytest.fixture(scope="module", params=["webkit", "chromium"])
+def browser(request):
+    with sync_api.sync_playwright() as p:
+        try:
+            b = getattr(p, request.param).launch()
+        except Exception as exc:  # noqa: BLE001 - that browser isn't installed here
+            pytest.skip(f"{request.param} isn't available: {str(exc).splitlines()[0]}")
+        yield b
+        b.close()
+
+
+@pytest.fixture
+def open_page(browser, server):  # noqa: F811
+    opened = []
+
+    def go(version=0, init=""):
+        from codetta import __version__
+        ctx = browser.new_context(viewport={"width": 390, "height": 844}, has_touch=True)
+        ctx.set_default_timeout(10000)
+        ctx.add_init_script(f"try {{ localStorage.setItem('codetta-seen-version', '{__version__}'); localStorage.setItem('codetta-autoplay', '0') }} catch {{}}")
+        ctx.add_init_script("delete Document.prototype.startViewTransition")
+        # The page's own copy of a module: its address carries a version, and another address is another copy.
+        ctx.add_init_script("window.mod = (n) => import(document.querySelector(`link[href$='/js/${n}.js']`).href)")
+        if version:
+            ctx.add_init_script(f"({FAKE})({version})")
+        if init:
+            ctx.add_init_script(init)
+        ctx.route("**/api/account/prefs", lambda r: r.fulfill(json={"prefs": {}}))
+        pg = ctx.new_page()
+        pg.errors, pg.counted, pg.streams = [], [], []
+        pg.on("pageerror", lambda e: pg.errors.append(str(e)))
+        pg.on("request", lambda r: pg.counted.append(r.post_data_json["path"][-11:-5]) if r.url.endswith("/api/played") else None)
+        pg.on("request", lambda r: pg.streams.append(r.url) if "/api/stream" in r.url else None)
+        pg.goto(f"{server}/#/{ALBUM.replace(' ', '%20')}")
+        pg.locator(".track-row:not(.head)").nth(5).wait_for()
+        pg.wait_for_timeout(600)
+        opened.append((ctx, pg))
+        return pg
+    yield go
+    for ctx, pg in opened:
+        assert pg.errors == []
+        ctx.close()
+
+
+# The page's own player, as it is now (through mod(), above).
+NOW = """async () => { const { player } = await mod('player'); const a = player.audio;
+  return { song: player.track?.tags.title[0], pos: player.pos, paused: a.paused, at: Math.round(a.currentTime), kind: a.constructor.name,
+    next: player.queue[player.order[player.pos + 1]]?.path ?? null }; }"""
+
+
+def play(pg, n=0):
+    pg.locator(".track-row:not(.head) .play-btn").nth(n).click()
+    pg.wait_for_timeout(150)
+
+
+def calls(pg, name=None):
+    got = pg.evaluate("app.calls")
+    return [c for c in got if name in (None, c[0])]
+
+
+def test_a_browser_plays_as_it_always_did(open_page):
+    pg = open_page()
+    play(pg)
+    assert pg.evaluate(NOW)["kind"] == "HTMLAudioElement"
+    assert pg.streams
+
+
+@pytest.mark.parametrize("version", [1, 2])
+def test_the_phone_plays_and_the_page_follows(open_page, version):
+    pg = open_page(version)
+    play(pg, 2)
+    now = pg.evaluate(NOW)
+    assert now["kind"] == "NativeAudio" and now["song"] == "Song 3" and not now["paused"]
+    assert calls(pg, "setQueue") == [["setQueue", 14, 2, 0]]
+    assert pg.streams == []  # the page itself loads no sound
+    # It counts once half of it has played, then the phone goes on by itself: no new queue, nothing interrupted.
+    pg.evaluate("for (let k = 0; k < 13; k++) app.tick(15)")
+    pg.evaluate("app.tick(4); app.to(3)")
+    pg.wait_for_timeout(150)
+    now = pg.evaluate(NOW)
+    assert now["song"] == "Song 4" and not now["paused"]
+    assert pg.counted == ["Song 3"]
+    assert len(calls(pg, "setQueue")) == 1
+    # Paused on the lock screen, and played again there.
+    pg.evaluate("app.state(false)")
+    pg.wait_for_timeout(2000)
+    assert pg.evaluate(NOW)["paused"]
+    pg.evaluate("app.state(true)")
+    pg.wait_for_timeout(50)
+    assert not pg.evaluate(NOW)["paused"]
+    # Next in the page uses the song the phone has ready; the lock screen can go back.
+    pg.evaluate("mod('player').then((m) => m.playNext?.() ?? document.querySelector('.np-next')?.click())")
+    pg.wait_for_timeout(200)
+    assert pg.evaluate(NOW)["song"] == "Song 5"
+    assert len(calls(pg, "setQueue")) == 1 and calls(pg, "next")
+    pg.evaluate("app.to(3)")
+    pg.wait_for_timeout(100)
+    assert pg.evaluate(NOW)["song"] == "Song 4"
+
+
+def test_pause_play_and_seek(open_page):
+    pg = open_page(2)
+    play(pg)
+    play(pg)  # the same button pauses
+    assert pg.evaluate(NOW)["paused"] and calls(pg)[-1] == ["pause"]
+    pg.wait_for_timeout(1700)
+    assert pg.evaluate(NOW)["paused"]
+    play(pg)
+    assert not pg.evaluate(NOW)["paused"] and calls(pg)[-1] == ["play"]
+    pg.evaluate("mod('player').then((m) => { m.player.audio.currentTime = 90; })")
+    pg.wait_for_timeout(100)
+    assert pg.evaluate(NOW)["at"] == 90 and ["seek", 90] in calls(pg)
+
+
+@pytest.mark.parametrize("version", [1, 2])
+def test_a_changed_queue_plays_what_you_chose(open_page, version):
+    pg = open_page(version)
+    play(pg)
+    pg.evaluate("""mod('player').then((m) => m.queueTracks([m.player.queue[9]], true))""")
+    pg.wait_for_timeout(100)
+    assert len(calls(pg, "setQueue")) == 1  # the song playing isn't interrupted
+    assert bool(calls(pg, "setNext")) == (version == 2)
+    pg.evaluate("app.tick(199); app.to(1)")
+    pg.wait_for_timeout(200)
+    now = pg.evaluate(NOW)
+    assert now["song"] == "Song 10" and not now["paused"]
+    assert pg.evaluate("app.queue[app.i].title") == "Song 10"
+
+
+def test_songs_that_played_while_the_page_slept_are_counted(open_page):
+    pg = open_page(2)
+    play(pg)
+    # Eight minutes with no word from the phone (songs of 200 s here), then it's on the third song.
+    pg.evaluate("""mod('player').then((m) => { const a = m.player.audio;
+      for (const t of m.player.queue) t.duration = 200;
+      a.at -= 450000; app.to(2); })""")
+    pg.wait_for_timeout(200)
+    assert pg.evaluate(NOW)["song"] == "Song 3"
+    assert pg.counted == ["Song 1", "Song 2"]
+
+
+def test_the_sleep_timer_stops_at_the_end_of_the_song(open_page):
+    pg = open_page(2)
+    play(pg)
+    pg.evaluate("mod('player').then((m) => m.setSleepTimer('song'))")
+    pg.wait_for_timeout(100)
+    assert calls(pg, "setNext")[-1] == ["setNext", 0, 0]
+    pg.evaluate("app.tick(200); app.end()")
+    pg.wait_for_timeout(200)
+    now = pg.evaluate(NOW)
+    assert now["song"] == "Song 2" and now["paused"]
+
+
+def test_a_file_the_phone_cant_read_plays_in_the_page(open_page):
+    pg = open_page(2)
+    play(pg)
+    pg.evaluate("""mod('player').then((m) => { m.player.audio.src = "/api/stream?path=a.opus"; })""")
+    pg.wait_for_timeout(200)
+    assert ["pause"] in calls(pg)
+    assert any("a.opus" in u for u in pg.streams)
+
+
+def test_hearts_go_both_ways(open_page):
+    pg = open_page(2)
+    play(pg)
+    pg.evaluate("app.emit('like', { path: app.queue[0].path, on: true })")
+    pg.wait_for_timeout(100)
+    path = pg.evaluate("app.queue[0].path")
+    assert pg.evaluate("(p) => mod('hearts').then((m) => m.songHearted(p))", path)
+    pg.evaluate("(p) => mod('hearts').then((m) => m.markSongs([p], false))", path)
+    pg.wait_for_timeout(500)
+    assert calls(pg, "setLiked")[-1] == ["setLiked", path, False]
+
+
+def test_a_reloaded_page_carries_on_with_what_the_phone_is_playing(open_page):
+    pg = open_page(2)
+    play(pg, 3)
+    pg.wait_for_timeout(1800)  # the queue is saved
+    paths = pg.evaluate("app.queue.map((x) => x.path)")
+    again = open_page(2, f"window.__status = {json.dumps({'path': paths[4], 'index': 4, 'position': 61, 'duration': 200, 'playing': True, 'paths': paths})}")
+    again.wait_for_timeout(1500)
+    now = again.evaluate(NOW)
+    assert now["song"] == "Song 5" and not now["paused"] and now["at"] >= 61
+    assert calls(again, "setQueue") == []
+
+
+def test_a_song_brought_back_isnt_counted_again(open_page):
+    pg = open_page(2)
+    play(pg, 5)
+    pg.wait_for_timeout(1800)  # the queue is saved
+    again = open_page(2)
+
+    def far_in(route):  # as if it had been playing a while: the place is saved every 20 seconds
+        route.fulfill(json={**route.fetch().json(), "position": 150, "changed": time.time() + 5})
+    again.route("**/api/queue", far_in)
+    again.reload()
+    again.locator(".track-row:not(.head)").nth(5).wait_for()
+    again.wait_for_timeout(1500)
+    now = again.evaluate(NOW)
+    assert now["song"] == "Song 6" and now["paused"]
+    assert again.counted == []
+    play(again, 5)  # and it starts from there
+    again.wait_for_timeout(300)
+    assert calls(again, "setQueue")[0][2:] == [5, 150]
+    assert again.counted == []

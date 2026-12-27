@@ -15,6 +15,8 @@ All notable changes to Codetta. Versions follow [Semantic Versioning](https://se
 
 - **An Artists page.** Every artist with music of their own in your library, with their pictures: by name, most played or newest. It's in the sidebar, and on Home as a shelf of the ones you play most. (#68)
 
+- **The iPhone app plays through the phone's own player.** With Codetta open in its iPhone app, songs follow each other without a gap and play on with the screen locked, and the queue, shuffle, the sleep timer and play counts work as before. Ogg and Opus files still play in the page. Browsers and the Home Screen app are unchanged.
+
 - **Listen before you file it.** Every album in the Inbox has a play button on its cover. **Hold for a listen** keeps one there until you've made up your mind, and nothing you play from the Inbox counts in your stats. (#69)
 
 - **An Inbox you can read at a glance.** Three parts: On the way, Needs you, and Filed. Music you import shows its cover, album and artist as soon as the first song is in, with its progress and the time left, and every album is one short row: the one thing to know about it ("Your copy is better"), and one button. Tap it for the match, your copy next to the new one, and its songs. Library health, Auto-match and Recently deleted are the same short rows now, with the albums' covers.

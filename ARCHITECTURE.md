@@ -108,6 +108,7 @@ else is in `static/js/`:
 | `musicbrainz.js`, `search.js` | Matching and editions; the search bar, `!mb` and search ideas |
 | `inbox.js`, `library.js`, `files.js` | The inbox and Soulseek; health, Auto-match and Organize; the context menu, import and Recently deleted |
 | `player.js`, `notifications.js`, `account.js`, `setup.js` | The player; the bell; sign-in and the account sheet; connections, first-run setup and What's new |
+| `nativeaudio.js` | In the iPhone app, the phone's own player behind an `<audio>`-like face, so `player.js` works the same |
 | `wiring.js` | Connects buttons, keys and gestures to what they do |
 
 The Content Security Policy forbids inline scripts and `onclick=`-style
