@@ -18,6 +18,7 @@ import { openQuality } from "./quality.js";
 import { openSettings } from "./settings.js";
 import { fact, flatRow, rowCovers } from "./flatrow.js";
 import { loadLyricsRow, lyricsRow } from "./findlyrics.js";
+import { tasksAtHome } from "./shown.js";
 
 // ---- Library health -----------------------------------------------------------------------------------
 //
@@ -36,19 +37,57 @@ export async function updateHealthSlot(force = false) {
   // An empty library has nothing to be healthy or not: no "All good" next to "No music here yet".
   const empty = atRoot && !state.folder.tracks.length && !state.folder.folders.length;
   if (!atRoot || empty) { slot.hidden = true; return; }
-  if (force || !health.summary || Date.now() - health.at > 30000) {
-    try { health.summary = await api("GET", "/api/library-health/summary"); health.at = Date.now(); } catch { slot.hidden = true; return; }
-  }
+  if (!await loadSummary(force)) { slot.hidden = true; return; }
   const s = health.summary;
-  if (s.enabled === false) { slot.hidden = true; return; }
+  if (s.enabled === false || (tasksAtHome() && healthNeeds())) { slot.hidden = true; return; }
+  setKids(slot, healthCard(s));
+  slot.hidden = false;
+}
+
+async function loadSummary(force = false) {
+  if (force || !health.summary || Date.now() - health.at > 30000) {
+    try { health.summary = await api("GET", "/api/library-health/summary"); health.at = Date.now(); } catch { return false; }
+  }
+  return true;
+}
+const healthNeeds = () => health.summary?.enabled !== false && health.summary?.count > 0;
+
+function healthCard(s) {
   const sub = s.indexing && !s.count ? "Reading your library…"
     : s.count ? `${plural(s.count, "thing")} to look at` : "All good";
-  setKids(slot, h("button", { class: `health-card${s.count ? " has-issues" : ""}`, type: "button", onclick: () => openHealth() },
+  return h("button", { class: `health-card${s.count ? " has-issues" : ""}`, type: "button", onclick: () => openHealth() },
     h("span", { class: "health-card-icon" }, icon("pulse")),
     h("span", { class: "health-card-text" }, h("strong", {}, "Library health"), h("span", {}, sub)),
     s.count ? h("span", { class: "health-card-count" }, String(s.count > 999 ? "999+" : s.count)) : null,
-    icon("chevron")));
-  slot.hidden = false;
+    icon("chevron"));
+}
+
+// The two cards on Home (Settings → What you see → Home): each only while it needs you or is at work. Then it goes
+// back to the Library, so it's always in one of the two.
+
+/** Where they go on Home, filled in as the server answers; null when they stay in the Library. */
+export function homeTasks() {
+  if (!tasksAtHome() || isListener()) return null;
+  const box = h("div", { class: "home-tasks owner-only", hidden: true });
+  drawHomeTasks(box);
+  return box;
+}
+
+async function drawHomeTasks(box = $(".home-tasks")) {
+  if (!box) return;
+  const put = () => {
+    const now = JSON.stringify([healthNeeds() && health.summary, careNeeds() && care]);
+    if (box.dataset.now === now) return; // the same: nothing moves under your finger
+    box.dataset.now = now;
+    setKids(box, healthNeeds() ? healthCard(health.summary) : null, careNeeds() ? careCard(care) : null);
+    box.hidden = !box.children.length;
+  };
+  put(); // what's known already, so Home doesn't jump
+  await Promise.all([loadSummary(), loadCare()]);
+  if (!box.isConnected) return;
+  put();
+  clearTimeout(drawHomeTasks.t);
+  drawHomeTasks.t = setTimeout(() => { if (box.isConnected && !document.hidden) drawHomeTasks(box); }, care && careStatus(care).busy ? 5000 : 60000);
 }
 
 // ---- Auto-match (internally "library care"): tagging and organizing the existing library, gradually ---------------------------
@@ -86,22 +125,31 @@ function careBar(c) {
   return bar;
 }
 
-async function updateCareSlot() {
-  const slot = $("#care-slot");
-  await loadCare();
-  if (!care || care.mode === "off" || state.path !== "" || state.folder?.search) { slot.hidden = true; return; }
-  const st = careStatus(care);
-  const need = care.counts.review + care.counts.error;
-  setKids(slot, h("button", { class: `health-card care-card${need ? " has-issues" : ""}`, type: "button", onclick: openCare },
+const careWaiting = (c) => c.counts.review + c.counts.error;
+/** Something for you, or at work (or paused halfway). */
+const careNeeds = () => !!care && care.mode !== "off" && (careWaiting(care) > 0 || !(care.finished && care.done >= care.total));
+
+function careCard(c) {
+  const st = careStatus(c), need = careWaiting(c);
+  return h("button", { class: `health-card care-card${need ? " has-issues" : ""}`, type: "button", onclick: openCare },
     h("span", { class: "health-card-icon" }, icon("layers")),
     h("span", { class: "health-card-text" }, h("strong", {}, "Auto-match"), h("span", {}, st.text),
-      st.busy || care.paused ? careBar(care) : null),
+      st.busy || c.paused ? careBar(c) : null),
     need ? h("span", { class: "health-card-count", title: "Need you" }, String(need)) : null,
-    icon("chevron")));
-  slot.hidden = false;
+    icon("chevron"));
+}
+
+async function updateCareSlot() {
+  const slot = $("#care-slot");
+  if (state.path !== "") { slot.hidden = true; drawHomeTasks(); return; }
+  await loadCare();
+  if (!care || care.mode === "off" || state.path !== "" || state.folder?.search) { slot.hidden = true; return; }
+  const st = careStatus(care), away = tasksAtHome() && careNeeds();
+  if (!away) setKids(slot, careCard(care));
+  slot.hidden = away;
   clearTimeout(updateCareSlot.t);
   // Every few seconds while it works; once a minute otherwise (new albums can start it again).
-  updateCareSlot.t = setTimeout(() => { if (!$("#care-slot").hidden && !document.hidden) updateCareSlot(); }, st.busy ? 5000 : 60000);
+  updateCareSlot.t = setTimeout(() => { if ((away || !$("#care-slot").hidden) && state.path === "" && !document.hidden) updateCareSlot(); }, st.busy ? 5000 : 60000);
 }
 
 export function careChoices(current) {

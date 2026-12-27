@@ -28,6 +28,8 @@ import { glide, setupSongCards, showSongCards } from "./songcards.js";
 import { t as tr } from "./i18n.js";
 import { showPill } from "./multiselect.js";
 import { openTapTime } from "./taptime.js";
+import { pillLyric } from "./pilllyric.js";
+import { shows } from "./shown.js";
 
 /** Is Autoplay on (in this browser)? */
 export const autoplayOn = () => player.autoplay;
@@ -1256,11 +1258,12 @@ function npBuild() {
     e.vol.style.setProperty("--pos", `${e.vol.value}%`);
     try { localStorage.setItem("codetta-volume", e.vol.value); } catch { /* private mode */ }
   });
+  e.sing = pillLyric(() => { openPlayerSheet(); if (ps.tab !== "lyrics") psTab("lyrics"); }); // the line being sung, above the pill
   // Clipped to the bar's round ends here, not on the bar itself: snow can sit on top of that (festive.js).
   box.replaceChildren(h("div", { class: "np-clip" }, h("div", { class: "np-inner" },
     h("div", { class: "np-left" }, e.expand, e.art, e.info, e.heart),
     h("div", { class: "np-mid" }, e.shuffle, e.prev, e.play, e.next, e.auto, e.time),
-    h("div", { class: "np-right" }, e.fmt, e.sleep, e.panel, h("span", { class: "np-more np-volico", "aria-hidden": "true" }, icon("volume")), e.vol, e.close)), e.seek));
+    h("div", { class: "np-right" }, e.fmt, e.sleep, e.panel, h("span", { class: "np-more np-volico", "aria-hidden": "true" }, icon("volume")), e.vol, e.close)), e.seek), e.sing.el);
   box.setAttribute("role", "region");
   box.setAttribute("aria-label", "Now playing");
   npSwipes(box);
@@ -1346,9 +1349,27 @@ function npRender(playing) {
   npProgress();
 }
 
+/** The small player has room for the line being sung above it: the new design on a phone, unless switched off. */
+const pillSings = () => { const c = document.documentElement.classList; return c.contains("look") && !c.contains("desk") && shows("player:pill"); };
+
+/** The strip above the small player: up from just before the first line until the last one is sung. */
+function npLyric() {
+  const t = player.track, a = player.audio;
+  if (!np.built || !t || !a) return;
+  const on = pillSings();
+  if (on && !a.paused) loadLyrics();
+  // Found online: only when it's surely this recording, or the lines come at the wrong time.
+  const mine = on && lyr.path === t.path && lyr.lines.length && (!lyr.data?.unsaved || lyr.found.get(t.path)?.exact);
+  const lines = lyr.lines, at = a.currentTime + 0.15;
+  if (!mine || at < lines[0].t - 3 || at > (lines[lines.length - 1].end ?? Infinity) + 3) { np.els.sing.show(null); return; }
+  const i = lineAt(lines, at);
+  np.els.sing.show({ key: `${t.path}:${i}`, text: lines[i]?.text || "", secs: (lines[i + 1]?.t ?? at + 5) - at });
+}
+
 function npProgress() {
   const a = player.audio;
   psProgress();
+  npLyric();
   if (!np.built || !a || player.seeking) return;
   const d = a.duration;
   np.els.seek.value = d ? String(Math.round((a.currentTime / d) * 1000)) : "0";
@@ -1383,11 +1404,12 @@ async function loadLyrics() {
   findLyrics();
 }
 
-/** A song with no lyrics of its own, with the lyrics on screen: ask LRCLIB (when that's switched on)
+/** A song with no lyrics of its own, with the lyrics (or the line above the small player) on screen: ask LRCLIB (when that's switched on)
  *  and show what it has. Nothing is written until you say so. */
 async function findLyrics() {
   const t = player.track, d = lyr.data;
-  if (!t || !d || lyr.path !== t.path || d.lyrics || d.error || d.looking || d.looked || !state.status?.lyrics_lookup || !lyricsShowing()) return;
+  if (t && d && lyr.path === t.path) keepFound(d, t); // found for the small player earlier
+  if (!t || !d || lyr.path !== t.path || d.lyrics || d.error || d.looking || d.looked || !state.status?.lyrics_lookup || !(lyricsShowing() || pillSings())) return;
   let r = lyr.found.get(t.path);
   if (r === undefined) {
     d.looking = true;
@@ -1406,11 +1428,16 @@ async function findLyrics() {
     if (lyr.data === d) lyr.lines = d.synced ? parseLrc(text) : [];
   } else d.instrumental = !!r?.instrumental;
   if (lyr.data === d) renderLyrics();
-  // Settings → Listening → Lyrics found online: Save them. Only a sure match (the same artist, title and
-  // length); anything less certain still asks.
-  if (text && r.exact && lyricsFound() === "auto" && !isListener() && !lyr.declined.has(t.path)) {
-    saveFound(d, t, lyricsSave(), { auto: true }).catch(() => { /* the note stays: Save lyrics by hand */ });
-  }
+  keepFound(d, t);
+}
+
+/** Settings → Listening → Lyrics found online: Save them. Only a sure match (the same artist, title and length);
+ *  anything less certain still asks. And only once you open the lyrics: the line above the small player looks
+ *  them up too, but playing a song never writes to its file by itself. */
+function keepFound(d, t) {
+  if (!d.unsaved || d.saving || !lyricsShowing() || !lyr.found.get(t.path)?.exact || lyricsFound() !== "auto" || isListener() || lyr.declined.has(t.path)) return;
+  d.saving = true;
+  saveFound(d, t, lyricsSave(), { auto: true }).catch(() => { /* the note stays: Save lyrics by hand */ });
 }
 
 /** Keep lyrics found on LRCLIB: where Settings → Listening → Save lyrics says, or where you picked. */
@@ -1454,7 +1481,7 @@ document.addEventListener("codetta:lyrics-changed", (e) => { // saved for the so
   if (!player.track || (paths && !paths.includes(player.track.path))) return;
   lyr.path = null;
   lyr.found.delete(player.track.path);
-  if (ps.els) loadLyrics();
+  if (ps.els) loadLyrics(); else npLyric();
 });
 
 function renderLyrics() {
@@ -1605,6 +1632,7 @@ function psBuild() {
   $("#player-dialog").addEventListener("close", () => { dockPanel(); renderPlayerSheet(); });
   psSwipes($("#player-dialog"));
   ps.els = e;
+  if (lyr.path) renderLyrics(); // loaded already, for the line above the small player
   showSleep();
 }
 

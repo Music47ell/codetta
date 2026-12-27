@@ -18,7 +18,7 @@ import { azBar, setAzBar } from "./scrubber.js";
 import { EXTRA_COLS, isPhone, folderView, setFolderView } from "./tools.js";
 import { setAdvanced, stopLogPolling } from "./editor.js";
 import { consoleLook, openConsole, setConsoleLook } from "./console.js";
-import { ALBUM_COVERS, albumCover, setAlbumCover, HOME_PARTS, MARK_PLACES, homeOrder, lookNow, markPlace, setHomeOrder, setLook, setMarkPlace, setShows, shows } from "./shown.js";
+import { ALBUM_COVERS, albumCover, setAlbumCover, HOME_PARTS, MARK_PLACES, homeOrder, lookNow, markPlace, setHomeOrder, setLook, setMarkPlace, setShows, setTasksAtHome, shows, tasksAtHome } from "./shown.js";
 import { qualityBadge } from "./yours.js";
 import { folderCache } from "./browse.js";
 import { AUTOPLAY_MODES, autoplayMode, autoplayModes, autoplayOn, setAutoplay, setAutoplayMode } from "./player.js";
@@ -352,6 +352,7 @@ function drawShown() {
   const where = place("badge", "Badges", "In an album's song list.", "quality badge lossless hi-res atmos"); // no badges at all: nowhere to put them
   const sides = SIDE_PLACES.filter(([id]) => owner || !["inbox", "activity"].includes(id));
   const players = [["format", "Format and bitrate", "The line under the song's progress.", "flac kbps wifi"], ["lyrics", "Lyrics under the title", "The line being sung. The Lyrics button stays.", "lyric line"],
+    ...appLook() ? [["pill", "Lyrics above the small player", "The line being sung, when the lyrics are timed.", "lyric line mini pill synced"]] : [],
     ["learn", "Learn more", "Who made the song, below the player.", "credits story arrow"], ["heart", "Heart", "", "favourite"], ["shuffle", "Shuffle button", "", "shuffle"], ["from", "Album name", "The line that says which album it's from.", "from album"],
     ["autoplay", "Autoplay button", "Autoplay itself keeps its setting in Listening.", "infinity"], ["sleep", "Sleep timer", "While one is running, it stays in sight.", "moon"]];
   const albums = [["facts", "Year, songs and length", "The line under the artist.", "date runtime duration"], ["heart", "Heart", "Beside the album's name.", "favourite"],
@@ -364,7 +365,9 @@ function drawShown() {
     h("p", { class: "hint set-lead" }, listener ? "Show only what you want. It's the same on all your devices."
       : "Start from a look, then change anything below. It's the same on all your devices."),
     fold("home", "Home", hidden(...appLook() ? ["home:hero"] : [], ...HOME_PARTS.map(([id]) => `home:${id}`)),
-      appLook() ? sw("home:hero", "Big mix at the top", "The mix for this time of day. Hidden, it's with the other mixes.", "home hero mix large top") : null, homeParts(again)),
+      appLook() ? sw("home:hero", "Big mix at the top", "The mix for this time of day. Hidden, it's with the other mixes.", "home hero mix large top") : null,
+      owner ? row("Library health and Auto-match", "On Home while something needs you or is running. Once it's clear, it's back in the Library.",
+        toggle(tasksAtHome(), (on) => { setTasksAtHome(on); again(); }), { keys: "home health match care card move library tasks" }) : null, homeParts(again)),
     fold("side", "Sidebar", hidden(...sides.map(([id]) => `side:${id}`)),
       sides.map(([id, name]) => sw(`side:${id}`, name, id === "inbox" ? "On a phone, from the bar at the bottom too." : "", "sidebar place menu navigation"))),
     fold("player", "Player", hidden(...players.map(([id]) => `player:${id}`)), players.map(([id, name, sub, keys]) => sw(`player:${id}`, name, sub, `player button ${keys}`))),

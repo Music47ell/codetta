@@ -60,6 +60,11 @@ const COVER_KEY = "codetta-album-cover";
 export function albumCover() { try { return localStorage.getItem(COVER_KEY) === "center" ? "center" : "wide"; } catch { return "wide"; } }
 export function setAlbumCover(v) { save(COVER_KEY, v === "center" ? v : ""); changed(); }
 
+// Library health and Auto-match on Home while they need you, instead of in the Library (js/library.js).
+const TASKS_KEY = "codetta-tasks-home";
+export function tasksAtHome() { try { return localStorage.getItem(TASKS_KEY) === "on"; } catch { return false; } }
+export function setTasksAtHome(on) { save(TASKS_KEY, on ? "on" : ""); changed(); }
+
 // ---- Home's parts, in your order ----------------------------------------------------------------------
 
 export const HOME_PARTS = [["quick", "Quick buttons"], ["played", "Recently played"], ["mixes", "Mixes"], ["smart", "Smart playlists"], ["albums", "Albums"],

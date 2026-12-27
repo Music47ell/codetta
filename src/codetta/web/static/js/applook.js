@@ -34,7 +34,8 @@ export function markLook() {
     watching = true;
     // The page blurs away towards the clock and behind the bars at the bottom, more the closer it gets (app.css).
     const edge = (side) => h("div", { class: `look-edge look-edge-${side}`, "aria-hidden": "true" }, h("i"), h("i"), h("i"));
-    document.body.append(edge("top"), edge("bottom"));
+    // Inside the page, like the bars: behind a window the page is blurred as one, and they must stay under the bars then too.
+    document.querySelector("#app").append(edge("top"), edge("bottom"));
     if (!inIphoneApp) easeOff(root);
     swipeAway(document.querySelector("#now-playing"));
     els.browser.addEventListener("scroll", () => root.classList.toggle("look-scrolled", els.browser.scrollTop > 6), { passive: true });

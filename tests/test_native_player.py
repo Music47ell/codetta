@@ -496,7 +496,8 @@ def test_turning_a_tablet_or_choosing_classic_changes_the_page_at_once(open_page
     pg.locator(".look-hero h1").wait_for()
     pg.set_viewport_size({"width": 390, "height": 844})
     pg.locator("#side").wait_for(state="hidden")
-    assert pg.evaluate(has, "app-mode") and not pg.evaluate(has, "desk")
+    pg.wait_for_function(has, arg="app-mode")  # the stylesheet notices the new width a moment before the page does
+    assert not pg.evaluate(has, "desk")
 
 
 def test_the_playlist_buttons_sit_beside_the_title(open_page):
@@ -614,12 +615,123 @@ def test_the_button_that_opens_something_closes_it(open_page):
     assert pg.locator(".tools-menu").count() == 1
 
 
+def test_the_bars_stay_behind_the_notifications(open_page):
+    """Blurred with the page, where they were: not gone under the fade at the screen's edges."""
+    pg = open_page(3, APP)
+    play(pg)
+    pg.locator("#tab-yours").click()
+    pg.locator(".look-hero h1").wait_for()
+    pg.evaluate("document.querySelector('#browser').scrollTop = 200")
+    pg.wait_for_timeout(500)
+    # What's on top in the middle of each, passing over what only decorates and what lies over the whole page.
+    top = """() => ['#tabbar', '.topbar'].map((q) => { const e = document.querySelector(q), r = e.getBoundingClientRect();
+      const fades = [...document.querySelectorAll('.look-edge')]; fades.forEach((f) => { f.style.pointerEvents = 'auto'; });
+      const at = document.elementsFromPoint(r.x + r.width / 2, r.y + r.height / 2).find((x) => !x.closest('#notif-backdrop, #notif-panel, .snow, canvas'));
+      fades.forEach((f) => { f.style.pointerEvents = ''; });
+      return [e.contains(at), Math.round(r.x), Math.round(r.y)]; })"""
+    before = pg.evaluate(top)
+    assert [b[0] for b in before] == [True, True]
+    pg.evaluate("document.querySelector('#notif-btn').click()")
+    pg.locator("#notif-panel").wait_for()
+    pg.wait_for_timeout(500)
+    assert pg.evaluate("getComputedStyle(document.querySelector('#app')).filter") != "none"
+    assert pg.evaluate(top) == before
+    card = pg.evaluate(BOX, "#notif-panel")
+    assert abs(card[0] - (390 - card[2])) <= 1  # in the middle
+
+
 def test_the_players_line_is_the_pills_own_edge(open_page):
     pg = open_page(3, APP)
     play(pg)
     pg.wait_for_timeout(500)
     pill, line = pg.evaluate(BOX, ".now-playing"), pg.evaluate(BOX, ".now-playing .np-seek")
     assert [line[0], line[2], line[3]] == [pill[0], pill[2], pill[3]]
+
+
+LRC = "[00:01.00]First words\n[00:20.00]A much longer line that will not fit above a small player on any phone at all\n[00:40.00]\n[00:50.00]The last words"
+
+
+def test_library_health_and_auto_match_move_to_home_while_they_need_you(open_page):
+    pg = open_page(0, APP)
+    now = {"count": 4, "review": 3}
+    pg.route("**/api/library-health/summary", lambda r: r.fulfill(json={"enabled": True, "count": now["count"], "indexing": False}))
+    pg.route("**/api/library-care", lambda r: r.fulfill(json={"enabled": True, "mode": "tags", "paused": False, "done": 9, "total": 9, "started": 1, "finished": 2, "current": "",
+        "running": False, "counts": {"tagged": 9, "organized": 0, "skipped": 0, "review": now["review"], "error": 0, "ignored": 0}, "ignored": [], "review": []}))
+    cards = lambda q: pg.evaluate("(q) => [...document.querySelectorAll(q)].filter((e) => e.offsetWidth).map((e) => e.querySelector('strong').textContent)", q)  # noqa: E731
+    go = lambda place: (pg.evaluate("(p) => { location.hash = p; }", place), pg.wait_for_timeout(1200))  # noqa: E731
+    both = ["Library health", "Auto-match"]
+    # As it comes: in the Library.
+    go("#yours")
+    assert cards(".home-tasks .health-card") == []
+    go("#/")
+    assert cards(".health-slot .health-card") == both
+    # Switched on: on Home, between the big mix and the four buttons, and not in the Library as well.
+    pg.evaluate("async () => { (await mod('shown')).setTasksAtHome(true); (await mod('library')).updateHealthSlot(true); }")
+    pg.wait_for_timeout(600)
+    assert cards(".health-slot .health-card") == []
+    go("#yours")
+    assert cards(".home-tasks .health-card") == both
+    hero, tasks, quick = (pg.evaluate(BOX, q) for q in (".look-hero", ".home-tasks", ".yours-quick"))
+    assert hero[3] <= tasks[1] and tasks[3] <= quick[1]
+    # One is done: it goes back to the Library, the other stays.
+    now["review"] = 0
+    go("#/")
+    assert cards(".health-slot .health-card") == ["Auto-match"]
+    go("#yours")
+    assert cards(".home-tasks .health-card") == ["Library health"]
+
+
+# Sound that stands still where it's put: the test songs last a second or two, and the next one would start.
+HELD = """(() => { const P = HTMLMediaElement.prototype, get = (k, f) => Object.defineProperty(P, k, { get: f, set() {}, configurable: true });
+  window.at = 0; get('currentTime', () => window.at); get('duration', () => 240); get('paused', function () { return !this.on; }); get('ended', () => false);
+  P.play = async function () { this.on = true; this.dispatchEvent(new Event('play')); this.dispatchEvent(new Event('playing')); };
+  P.pause = function () { this.on = false; this.dispatchEvent(new Event('pause')); }; })();"""
+
+
+def sings(pg, at):
+    """Move the song to ``at`` seconds: the strip's words, or None when it's down."""
+    return pg.evaluate("""async (at) => { const { player } = await mod('player'); window.at = at;
+      const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+      player.audio.dispatchEvent(new Event('timeupdate')); await wait(300); player.audio.dispatchEvent(new Event('timeupdate')); await wait(300);
+      const strip = document.querySelector('.np-sing'); await Promise.allSettled(strip.getAnimations().map((a) => a.finished));
+      return document.querySelector('.np-sings') ? strip.textContent : null; }""", at)
+
+
+def test_the_line_being_sung_rises_out_of_the_small_player(open_page):
+    pg = open_page(0, APP + HELD)
+    pg.route("**/api/lyrics?**", lambda r: r.fulfill(json={"lyrics": LRC, "source": "tag", "synced": True, "words": False}))
+    play(pg)
+    assert sings(pg, 5) == "First words"
+    pill, strip = pg.evaluate(BOX, ".now-playing"), pg.evaluate(BOX, ".np-sing")
+    assert (strip[0], strip[2]) == (pill[0], pill[2]) and pill[1] - 40 < strip[1] < pill[1] - 30 and strip[3] > pill[1]  # its own top, no gap
+    assert sings(pg, 21).startswith("A much longer")
+    assert sings(pg, 41) == "• • •"
+    assert sings(pg, 200) is None
+    assert sings(pg, 51) == "The last words"
+    # It's part of the player: a tap opens the lyrics. Switched off, it's gone.
+    pg.locator(".np-sing").click(position={"x": 100, "y": 14})
+    pg.locator("#player-dialog.lyrics-mode .ps-line").first.wait_for()
+    pg.evaluate("document.querySelector('#player-dialog').close()")
+    pg.evaluate("async () => (await mod('shown')).setShows('player:pill', false)")
+    assert sings(pg, 6) is None
+
+
+@pytest.mark.parametrize("exact", [True, False])
+def test_lyrics_found_for_the_small_player_are_shown_but_not_saved(open_page, exact):
+    """LRCLIB is asked as a song plays; only a sure match is shown, and nothing is written until you open the lyrics."""
+    pg = open_page(0, APP + HELD)
+    asked, saved = [], []
+    pg.route("**/api/lyrics?**", lambda r: r.fulfill(json={"lyrics": "", "source": None, "synced": False, "words": False}))
+    pg.route("**/api/lyrics/lookup?**", lambda r: (asked.append(1), r.fulfill(json={"found": True, "result": {"synced": LRC, "plain": "", "exact": exact}})))
+    pg.route("**/api/lyrics/save", lambda r: (saved.append(1), r.fulfill(json={"ok": True, "source": "tag", "saved": []})))
+    pg.evaluate("async () => { localStorage.setItem('codetta-lyrics-found', 'auto'); (await mod('state')).state.status.lyrics_lookup = true; }")
+    play(pg)
+    assert sings(pg, 5) == ("First words" if exact else None)
+    assert (len(asked), saved) == (1, [])
+    pg.evaluate("document.querySelector('.np-info').click()")
+    pg.locator("#player-dialog .ps-tabbtn[aria-label=Lyrics]").click()
+    pg.wait_for_timeout(500)
+    assert len(saved) == (1 if exact else 0)
 
 
 def test_the_bar_forgets_the_page_you_came_from(open_page):

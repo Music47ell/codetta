@@ -2358,7 +2358,7 @@ html.st-player .browser { padding-bottom: 120px; }
 
 /* Notifications on phones: within the screen (12px from each edge), a little more compact. */
 @media (max-width: 760px) {
-  .notif-panel, .notif-pops { width: min(360px, calc(100vw - 24px)); }
+  .notif-panel, .notif-pops { width: min(460px, calc(100vw - 24px)); }
   .notif-panel { padding: 4px; border-radius: 14px; max-height: min(640px, calc(100dvh - 170px)); }
   .notif-head { padding: 6px 8px 4px; }
   .notif-head strong { font-size: 14px; }
@@ -7388,6 +7388,49 @@ html.look .now-playing { transition: translate 420ms var(--spring); }
   .look-edge::after { opacity: 1; }
 }
 
+/* ---- The line being sung, above the small player (js/pilllyric.js) --------------------------------------------
+   A strip of its own glass that comes up from behind the pill, as wide as it is. The pill's glass is on a layer of
+   its own: inside another blurred box, the strip's blur would have nothing behind it to blur. */
+.np-sing { display: none; }
+html.look:not(.desk) .now-playing { --sing: 36px; background: none; -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: none; }
+html.look:not(.desk) .now-playing::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: var(--lg); -webkit-backdrop-filter: var(--lg-blur); backdrop-filter: var(--lg-blur); box-shadow: var(--lg-edge); pointer-events: none; }
+html.look:not(.desk) .np-sing { position: absolute; left: 0; right: 0; bottom: calc(100% - 22px); z-index: -2; display: flex; align-items: center; gap: 8px; box-sizing: border-box; height: calc(var(--sing) + 22px); padding: 0 16px 22px; border: 0; border-radius: 22px 22px 0 0;
+  color: var(--text); font: inherit; font-size: 13.5px; font-weight: 600; text-align: start; cursor: pointer;
+  background: color-mix(in oklab, var(--text) 9%, var(--lg)); -webkit-backdrop-filter: var(--lg-blur); backdrop-filter: var(--lg-blur); box-shadow: inset 0 0.5px 0 rgb(255 255 255 / 0.3), inset 0 0 0 0.5px rgb(255 255 255 / 0.12);
+  translate: 0 var(--sing); opacity: 0; visibility: hidden; transition: translate 320ms cubic-bezier(0.4, 0, 1, 1), opacity 200ms 120ms ease, visibility 0s 320ms; }
+html.look:not(.desk) .np-sings .np-sing { translate: none; opacity: 1; visibility: visible; transition: translate 520ms cubic-bezier(0.22, 1, 0.36, 1), opacity 160ms ease; }
+/* Only above the pill and around its round corners, never behind its glass, where its end would show. */
+html.look:not(.desk) .np-sing { --cut: transparent 21.5px, #000 22px;
+  -webkit-mask: linear-gradient(#000 0 0) top / 100% calc(100% - 21.5px) no-repeat, radial-gradient(circle at 100% 100%, var(--cut)) left bottom / 22px 22px no-repeat, radial-gradient(circle at 0 100%, var(--cut)) right bottom / 22px 22px no-repeat;
+  mask: linear-gradient(#000 0 0) top / 100% calc(100% - 21.5px) no-repeat, radial-gradient(circle at 100% 100%, var(--cut)) left bottom / 22px 22px no-repeat, radial-gradient(circle at 0 100%, var(--cut)) right bottom / 22px 22px no-repeat; }
+/* The player comes and goes without fading as a whole: a box that fades hides the page from the blur inside it. */
+@keyframes np-grow-glass { 0% { width: 68px; transform: translateX(-50%) translateY(16px) scale(0.5); } 40% { width: 68px; transform: translateX(-50%); } 100% { width: var(--np-w); transform: translateX(-50%); } }
+@keyframes np-shrink-glass { 0% { width: var(--np-w); transform: translateX(-50%); } 55% { width: 68px; transform: translateX(-50%); } 100% { width: 68px; transform: translateX(-50%) translateY(16px) scale(0.5); } }
+@keyframes np-fade-end { 0%, 55% { opacity: 1; } 100% { opacity: 0; } }
+@media (prefers-reduced-motion: no-preference) {
+  html.look:not(.desk) .now-playing.np-enter { animation-name: np-grow-glass; }
+  html.look:not(.desk) .now-playing.np-enter::before { animation: np-content 200ms ease both; }
+  html.look:not(.desk) .now-playing.np-swap { animation-fill-mode: backwards; }
+  html.look:not(.desk) .now-playing.np-leave { animation-name: np-shrink-glass; }
+  html.look:not(.desk) .now-playing.np-leave::before { animation: np-fade-end 380ms ease both; }
+}
+html.look:not(.desk) .now-playing.np-leave .np-sing { opacity: 0; visibility: hidden; }
+.np-sing-note { flex: none; display: grid; opacity: 0.6; }
+.np-sing-note svg { width: 15px; height: 15px; }
+.np-sing-box { position: relative; flex: 1; min-width: 0; height: 20px; overflow: hidden; }
+.np-sing-line { position: absolute; inset: 0; line-height: 20px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.np-sing-line.np-sing-long { overflow: visible; }
+.np-sing-line.np-sing-rest { opacity: 0.5; }
+.np-sing:focus-visible { outline: none; }
+.np-sing:focus-visible .np-sing-box { outline: 2px solid var(--text); outline-offset: -2px; border-radius: 6px; }
+.now-playing > .festive-bank { transition: translate 420ms cubic-bezier(0.22, 1, 0.36, 1); }
+html.look:not(.desk) .np-sings > .festive-bank { translate: 0 calc(var(--sing) * -1); } /* the snow lies on whatever is on top */
+/* Room for it: the end of a page, messages, and the fade behind the bars. */
+@media (max-width: 760px) { html.look:not(.desk).st-player.st-lyric .browser { padding-bottom: 226px; } }
+html.look:not(.desk).st-player.st-lyric .toasts:not([popover]) { bottom: calc(max(16px, env(safe-area-inset-bottom)) + 186px); }
+html.look:not(.desk).st-player.st-lyric .look-edge-bottom { height: calc(max(14px, env(safe-area-inset-bottom)) + 212px); }
+@media (prefers-reduced-motion: reduce) { html.look:not(.desk) .np-sing, html.look:not(.desk) .np-sings .np-sing, .now-playing > .festive-bank { transition: none; } }
+
 /* ---- The app's other pages, made the way Home is: one bar, one big title, flat lists under one line ------ */
 html.look-page .topbar { position: absolute; top: 0; left: 0; right: 0; flex-wrap: nowrap; background: none; border-color: transparent; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
 html.look-page .status-strip { background: none; }
@@ -7414,6 +7457,10 @@ html.look .view-toggle { gap: 0; }
 html.look .view-toggle .icon-btn { width: 40px; background: none; border: 0; box-shadow: none; color: var(--text); opacity: 0.4; }
 html.look .view-toggle .icon-btn[aria-pressed="true"] { opacity: 1; }
 html.look .health-card { background: var(--flat); border: 0; border-radius: 3px; box-shadow: none; }
+.home-tasks { display: grid; gap: 8px; margin: 0 0 16px; }
+.home-tasks[hidden] { display: none; }
+html.look .home-tasks { flex: 1 1 100%; margin-bottom: 8px; }
+html.look.desk .home-tasks { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 10px; margin-bottom: 10px; }
 html.look .folder > svg:first-child, html.look .folder-ico { color: var(--muted); }
 html.look .yours-all { color: var(--muted); }
 html.look .track-row .play-btn { background: none; border-color: transparent; box-shadow: none; }

@@ -1668,6 +1668,11 @@ lyrics** keeps them (Activity can undo it), **Not now** shows
 them for this visit only. Nothing is looked up with LRCLIB lyrics switched off
 in Settings → Connections.
 
+On a phone, with the new design, timed lyrics also show **above the small player**: the line being sung, on a
+strip that rises out of it. Tap it for all of them. This counts as lyrics on screen, so LRCLIB is asked about each
+song you play that has none in its file. Only a sure match shows there, and nothing is saved until you open the
+lyrics. **Settings → What you see → Lyrics above the small player** switches it off.
+
 **For the whole library:** Library health counts the songs without lyrics, and **Find lyrics** looks them all
 up in the background, about a second each. It also looks for timed versions of lyrics that have none.
 

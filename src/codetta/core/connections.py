@@ -77,7 +77,8 @@ CONNECTIONS: tuple[Connection, ...] = (
         "lyrics", "LRCLIB lyrics",
         "Lyrics for your songs, in time with the music when there are any.",
         "The track's artist, title, album and length, when you press Find lyrics (for one song, "
-        "an album or the whole library), or open the lyrics of a playing song that has none in its file.",
+        "an album or the whole library), or play a song that has none in its file with its lyrics on screen "
+        "(on phones, the line above the small player counts).",
         ("lrclib.net",), "LYRICS_LOOKUP",
     ),
     Connection(

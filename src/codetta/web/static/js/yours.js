@@ -21,6 +21,7 @@ import { addToPlaylist } from "./addsongs.js";
 import { playAll, queueTracks, togglePlay } from "./player.js";
 import { currentLanguage, t as tr } from "./i18n.js";
 import { homeOrder, shows } from "./shown.js";
+import { homeTasks } from "./library.js";
 import { heartButton, markSongs, seedSongs } from "./hearts.js";
 import { albumBio, albumCredits, artistAvatar, artistButton, artistName, bioTop } from "./artists.js";
 import { selectedSongItems, setupPlaylistSongs } from "./playlistsongs.js";
@@ -1338,6 +1339,7 @@ export function renderYoursBody(f) {
     return el;
   });
   setKids(els.folders,
+    homeTasks(), // Library health and Auto-match, when they need you and you want them here
     deskMode() || hero || (isListener() && !y.played) ? null : heardCard("home"), // right under the greeting, until it's closed (a desktop has it in the sidebar)
     drawn,
     (hero || deskLook()) && !(isListener() && !y.played) ? heardCard("home") : null,
