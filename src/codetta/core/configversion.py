@@ -39,7 +39,7 @@ KEEP_BACKUPS = 3
 _SKIP = {FILE, BACKUPS, "undo-art", "avatars", "artist-pictures", "replaced", "deleted", "library-index.sqlite3",
          "library-index.sqlite3-wal", "library-index.sqlite3-shm",
          # Picture caches: hundreds of MB and thousands of files, made again when needed.
-         "cover-cache", "artist-art", "mix-covers", "motion-covers"}
+         "cover-cache", "artist-art", "mix-covers", "motion-covers", "converted"}
 
 
 class ConfigUpgradeError(RuntimeError):

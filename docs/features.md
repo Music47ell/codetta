@@ -1597,7 +1597,7 @@ import, and **Take it out** removes exactly what came from Navidrome and nothing
 </p>
 
 Every track has a play button at the end of its row. It streams the file
-itself from your server (no conversion, nothing cached). Pressing play queues
+itself from your server (converted only when your browser can't play it, see below). Pressing play queues
 the rest of the album (or of your search results) after it, and Codetta moves
 on to the next track by itself. The now-playing pill at the bottom has play,
 next and stop; lock-screen and headphone controls work too.
@@ -1654,8 +1654,14 @@ pick up from the other. A device catches up when you open or return to it, not w
 Closing the player with **×** means you're done with it: it stays closed on that device, through
 leaving and reopening Codetta, until something new is played there or anywhere else.
 
-Formats your browser can't play (WMA, DSF, WavPack, TTA, Speex) don't get a
-play button. Multi-disc albums show a **Disc 1**, **Disc 2** line between
+Formats your browser can't play by itself (DSF and DSDIFF, WMA, WavPack, TTA, Monkey's Audio,
+Musepack, and ALAC, AIFF, Ogg or Opus where the browser lacks them) are converted to FLAC as you play
+them. DSD becomes 24-bit, 88.2 kHz. The first play of a long DSD song takes a few seconds; the next song in
+line is made ready while you listen. Your files aren't touched: the copies are kept in `converted` in
+the config folder, 2 GB at most, and the ones not played for longest go first. This needs ffmpeg, which the Docker
+image and the snap include. Speex, WMA Lossless and Dolby files a browser can't play don't get a play button.
+
+Multi-disc albums show a **Disc 1**, **Disc 2** line between
 discs (with the disc subtitle, if any), and pointing at a track shows its
 number as "2/01".
 

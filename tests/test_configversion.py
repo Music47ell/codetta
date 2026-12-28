@@ -45,7 +45,7 @@ def test_a_backup_leaves_out_the_picture_caches(tmp_path):
     d = tmp_path / "config"
     (d / "loadouts").mkdir(parents=True)
     (d / "auth.json").write_text("{}")
-    caches = ("cover-cache", "artist-art", "mix-covers", "motion-covers")  # hundreds of MB, made again when needed
+    caches = ("cover-cache", "artist-art", "mix-covers", "motion-covers", "converted")  # hundreds of MB, made again when needed
     for cache in caches:
         (d / cache).mkdir()
         (d / cache / "a.jpg").write_bytes(b"\xff\xd8\xff thumbnail")

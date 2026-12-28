@@ -49,14 +49,24 @@ const isDolby = (codec) => /^(ec-3|ac-3|ac-4)$/.test(codec || "");
 /** Why a song won't play here, said once. */
 const cantPlay = (t) => toast(isDolby(t.codec) ? "This browser can't play Dolby files. Safari and iPhones can." : "This browser can't play that file.");
 /** Can this browser play the song? Dolby files (Atmos among them) are .m4a too, but few browsers read them. */
-export function canPlay({ format, codec }) {
-  const key = isDolby(codec) ? codec : format;
+const playsAsIs = ({ format, codec }) => {
+  const key = isDolby(codec) || codec === "alac" ? codec : format;
   if (!playable.has(key)) {
     const type = key === format ? STREAM_TYPES[format] : `audio/mp4; codecs="${codec}"`;
     playable.set(key, !!type && document.createElement("audio").canPlayType(type) !== "");
   }
   return playable.get(key);
+};
+/** What the server can turn into FLAC for a browser that can't play it (core/playable.py). */
+const CONVERTS = new Set(["dsf", "dff", "wma", "wavpack", "tta", "ape", "mpc", "mp2", "aiff", "ogg", "opus", "oggflac"]);
+const NAMED = { wv: "wavpack", aif: "aiff", aifc: "aiff", oga: "ogg", "mp+": "mpc", m4b: "m4a" };
+function converted(t) {
+  if (!state.status?.converts) return false;
+  const ext = t.path?.split(".").at(-1).toLowerCase(); // a song known only by its path
+  const song = t.format ? t : { ...t, format: NAMED[ext] || ext };
+  return !playsAsIs(song) && (song.codec === "alac" || (CONVERTS.has(song.format) && !/lossless|voice/i.test(song.codec || "")));
 }
+export const canPlay = (t) => playsAsIs(t) || converted(t);
 
 export const player = {
   handoff: null, // the device a waiting song was picked up from (the resume pill shows), or null
@@ -382,6 +392,7 @@ function makeAudio(phone = false) {
 // (as after an error). Three tries, then it waits, paused, for a tap.
 const stall = { timer: 0, moved: 0, at: 0, tries: 0, path: null };
 const STALL_START_MS = 7000, STALL_MID_MS = 12000;
+const STALL_CONVERT_MS = 60000; // the server is making a copy this browser can play
 const STALL_PHONE_MS = 20000; // the phone's own player waits out a slow connection by itself: give it longer
 
 function watchStall() {
@@ -395,7 +406,7 @@ function watchStall() {
     if (stall.path !== t.path) { stall.path = t.path; stall.tries = 0; }
     if (onPhone() && window.codettaNative.version > 1) return; // the app gets a stuck song back by itself
     if (a.currentTime !== stall.at) { stall.at = a.currentTime; stall.moved = Date.now(); stall.tries = 0; return; }
-    const limit = onPhone() ? STALL_PHONE_MS : a.currentTime < 0.5 ? STALL_START_MS : STALL_MID_MS;
+    const limit = converted(t) && a.currentTime < 0.5 ? STALL_CONVERT_MS : onPhone() ? STALL_PHONE_MS : a.currentTime < 0.5 ? STALL_START_MS : STALL_MID_MS;
     if (Date.now() - stall.moved < limit) return;
     stall.moved = Date.now();
     if (stall.tries >= 3) {
@@ -478,7 +489,17 @@ const phoneSleep = () => window.codettaNative?.setSleep?.(sleep.until);
  *  while it plays on, so there it asks early. */
 const runningLow = () => player.order.length - player.pos - 1 <= (inIphoneApp ? 5 : 0);
 
-const streamUrl = (t) => `/api/stream?path=${encodeURIComponent(t.path)}`;
+export const streamUrl = (t) => `/api/stream?path=${encodeURIComponent(t.path)}${converted(t) ? "&as=flac" : ""}`;
+
+/** Converting takes a few seconds, the first time: have the next song's copy made while this one plays. */
+function convertAhead() {
+  const next = nextUp();
+  if (next && converted(next)) fetch(streamUrl(next), { headers: { Range: "bytes=0-0" } }).catch(() => {});
+}
+
+/** What's coming down the line: the file's own format and bitrate, or what it's converted to. */
+const streamFacts = (t) => { const kind = (t.format || "").toUpperCase();
+  return (converted(t) ? [`${kind} → FLAC`] : [kind, t.bitrate ? `${Math.round(t.bitrate / 1000)} kbps` : ""]).filter(Boolean); };
 
 // ---- No gap between songs ------------------------------------------------------------------------------
 // A few seconds into a song, the spare player starts loading the one after it, so it's ready before
@@ -831,6 +852,7 @@ function nowPlaying(t) {
   player.restored = false;
   lockScreen(t);
   if (player.autoplay && runningLow()) extendQueue(); // ready before this one ends
+  setTimeout(() => { if (player.path === t.path) convertAhead(); }, 4000);
 }
 
 async function startTrack(t) {
@@ -841,6 +863,7 @@ async function startTrack(t) {
   a.src = streamUrl(t);
   nowPlaying(t);
   clearTimeout(trouble.timer);
+  if (converted(t)) setTimeout(() => { if (player.path === t.path && !a.paused && !a.currentTime) toast("Converting this song so it can play here. Only the first time takes a moment."); }, 1500);
   try {
     await a.play();
   } catch { /* a file that won't load is the "error" event's (songFailed); a start the browser didn't allow
@@ -1374,7 +1397,7 @@ function npRender(playing) {
   shuffleLook(e.shuffle);
   e.auto.classList.toggle("on", player.autoplay); e.auto.setAttribute("aria-pressed", String(player.autoplay));
   e.panel.classList.toggle("on", document.documentElement.classList.contains("panel-open"));
-  const facts = [(t.format || "").toUpperCase(), t.bitrate ? `${Math.round(t.bitrate / 1000)} kbps` : ""].filter(Boolean);
+  const facts = streamFacts(t);
   setKids(e.fmt, facts.length ? [sourceIcon(t.path), ...facts.flatMap((f) => [" \u00b7 ", f])] : null);
   box.classList.toggle("is-playing", playing);
   if (box.hidden || box.classList.contains("np-leave")) {
@@ -1782,8 +1805,7 @@ function renderPlayerSheet() {
   d.classList.toggle("now-mode", ps.tab === "now");
   d.classList.toggle("queue-mode", ps.tab === "queue");
   d.classList.toggle("lyrics-mode", ps.tab === "lyrics");
-  // What's coming down the line: the file's own format and bitrate (Codetta's player streams the file as it is).
-  const facts = [(t.format || "").toUpperCase(), t.bitrate ? `${Math.round(t.bitrate / 1000)} kbps` : ""].filter(Boolean);
+  const facts = streamFacts(t);
   setKids(e.fmt, facts.length ? [sourceIcon(t.path), ...facts.flatMap((f) => [" \u00b7 ", f])] : null);
   showSongCards(t);
   loadLyrics(); // the line being sung shows under the title

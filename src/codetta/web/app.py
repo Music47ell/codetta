@@ -88,6 +88,7 @@ from codetta.core.oidc import Oidc, OidcError, in_group
 from codetta.core.people import People, current_person
 from codetta.core.connections import ConnectionStore
 from codetta.core.describe import describe_file, describe_many
+from codetta.core.playable import PlayableCopies
 from codetta.core.prefs import PrefStore
 from codetta.core.editions import EditionStore
 from codetta.core.engine import MetadataEngine, MetadataError, TrackMetadata
@@ -284,6 +285,7 @@ def create_app(settings: Settings | None = None, fetch_release: Fetcher = fetch_
     fpcalc_path = find_fpcalc(settings.fpcalc) or ("fpcalc" if run_fpcalc else None)
     fingerprinter = Fingerprinter(fpcalc_path, **({"run": run_fpcalc} if run_fpcalc else {}))
     meter = Meter(find_ffmpeg(settings.ffmpeg), run=run_ffmpeg)
+    playable = PlayableCopies(find_ffmpeg(settings.ffmpeg), settings.config_dir / "converted")
     acoustid_account = AcoustIDAccount(
         settings.config_dir / "acoustid.json",
         acoustid_api or (lambda url, form: http_post_json(url, user_agent, form, service="AcoustID")),
@@ -990,7 +992,7 @@ def create_app(settings: Settings | None = None, fetch_release: Fetcher = fetch_
         listenbrainz_post=listenbrainz_post, lastfm_post=lastfm_post, art_cache=art_cache, art_info=art_info, art_store=art_store,
         catalog_fetch=catalog_fetch, connections=connections, discogs_fetch=fetch_discogs or discogs_fetch,
         discogs_token=discogs_token, download_art=download_art, editions=editions,
-        engine=engine, fetch_catalog=fetch_catalog, fingerprinter=fingerprinter, folder_out=folder_out, meter=meter,
+        engine=engine, fetch_catalog=fetch_catalog, fingerprinter=fingerprinter, folder_out=folder_out, meter=meter, playable=playable,
         added_dates=added_dates, hidden=hidden, lib_index=lib_index, library=library, lidarr=lidarr, lrclib=lrclib, media_server=media_server, push=push, mb=mb, mb_mirror=mb_mirror, notices=notices, live_jobs=live_jobs,
         require_library=require_library, result_out=result_out, settings=settings, soulseek=soulseek,
         soulseek_store=soulseek_store, store=store, to_out=to_out, tracks_out=tracks_out, updates=updates,

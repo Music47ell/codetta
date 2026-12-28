@@ -7,7 +7,7 @@ import { api } from "./api.js";
 import { t as tr } from "./i18n.js";
 import { first, fmtDuration, toast } from "./state.js";
 import { geniusUrl, lineAt, lyricsSave, readTimed, sungLines, writeTimed } from "./lyrics.js";
-import { pausePlayback } from "./player.js";
+import { pausePlayback, streamUrl } from "./player.js";
 import { refreshActivity } from "./activity.js";
 
 const REACT = 0.12; // seconds between hearing a line start and the finger landing
@@ -30,7 +30,7 @@ export async function openTapTime(track, { text = null, use = null } = {}) {
   pausePlayback();
   Object.assign(tt, { song, use, head: [], rows: [], next: 0, pick: -1, words: "", changed: false, saved: false, at: -1, speed: 1 });
   if (draft) { Object.assign(tt, draft); tt.drafts.delete(song.path); } else load(text || "");
-  tt.audio = new Audio(`/api/stream?path=${encodeURIComponent(song.path)}`);
+  tt.audio = new Audio(streamUrl(track));
   tt.audio.preload = "auto";
   for (const ev of ["play", "pause", "ended"]) tt.audio.addEventListener(ev, playState);
   tt.audio.addEventListener("error", () => { if (tt.audio?.error) toast("This song can't be played in your browser.", "error"); });

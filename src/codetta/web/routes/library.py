@@ -4,6 +4,7 @@ from __future__ import annotations
 from concurrent.futures import ThreadPoolExecutor
 import re
 import time
+from typing import Literal
 
 from fastapi import HTTPException, Query, Request
 from fastapi.responses import FileResponse, Response, StreamingResponse
@@ -15,6 +16,7 @@ from codetta.core.library import is_special, read_lrc
 from codetta.core.lyricsfind import keep, undo_of
 from codetta.core.engine import MetadataError
 from codetta.core.library import LibraryPathError
+from codetta.core.playable import ConvertError
 from codetta.core.providers import ProviderError, TrackQuery
 from codetta.web.common import (
     MAX_PATH_CHARS,
@@ -111,15 +113,27 @@ def register(app, shared) -> None:
         return to_out(path, engine.load_metadata(library.resolve(path)))
 
     @app.get("/api/stream", responses={200: {"content": {"audio/*": {}}}, 206: {"description": "Part of the file"}})
-    def stream(request: Request, path: str = Query(..., max_length=MAX_PATH_CHARS, description="File, relative to the music folder")):
-        """The audio for the in-browser player. Supports seeking (HTTP range requests); nothing is
-        converted or cached. A FLAC or MP3 with a big picture inside comes without it
+    def stream(request: Request, path: str = Query(..., max_length=MAX_PATH_CHARS, description="File, relative to the music folder"),
+               as_: Literal["flac"] | None = Query(None, alias="as", description="A FLAC copy, for a file the browser can't play")):
+        """The audio for the in-browser player. Supports seeking (HTTP range requests). The file as it is,
+        or with ``as=flac`` a converted copy (core/playable.py). A FLAC or MP3 with a big picture inside comes without it
         (core/leanstream.py), so the sound starts sooner: the player shows the cover from /api/art."""
         require_library()
         target = library.resolve(path)
         mime = STREAM_TYPES.get(target.suffix.lower())
         if mime is None or not target.is_file():
             raise HTTPException(404, "No such audio file")
+        if as_:
+            try:
+                rate = engine.load_metadata(target).sample_rate
+            except (MetadataError, OSError):
+                rate = None
+            try:
+                copy = shared.playable.get(target, rate)
+            except ConvertError as exc:
+                raise HTTPException(415, str(exc)) from exc
+            return FileResponse(copy, media_type="audio/flac", content_disposition_type="inline",
+                                headers={"Cache-Control": "private, max-age=3600"})
         headers = {"Cache-Control": "private, max-age=3600", "Accept-Ranges": "bytes"}
         slim = lean(target)
         if slim is None:

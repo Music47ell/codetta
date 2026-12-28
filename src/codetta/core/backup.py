@@ -46,7 +46,7 @@ RESTORED = "restored.json"  # what the last restore was, for Settings to say
 # Never in a backup, and never replaced by a restore: made again when needed, or about this server's
 # own files (Recently deleted, undo, Activity), or the backups themselves.
 KEEP = frozenset({
-    "backups", "cover-cache", "artist-art", "mix-covers", "motion-covers", "deleted", "undo-art", "replaced",
+    "backups", "cover-cache", "artist-art", "mix-covers", "motion-covers", "converted", "deleted", "undo-art", "replaced",
     "navidrome-upload", PENDING, "library-index.sqlite3", "musicbrainz-refresh.sqlite3", "activity.jsonl",
     "artist-info.json", RESTORED, "restore-upload.zip",
 })
