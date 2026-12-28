@@ -1444,3 +1444,29 @@ def test_lyrics_are_found_while_typing(open_page):
     hit.first.click()
     pg.locator("#bang-suggest").wait_for(state="hidden")
     pg.wait_for_function("async () => !!(await mod('player')).player.track")
+
+
+def test_coming_back_to_the_app_draws_the_page_afresh(open_page):
+    """It could come back with the page black: it's drawn again, and stays where it was scrolled to."""
+    pg = open_page(3, APP)
+    pg.evaluate("""() => { const b = document.querySelector('#browser'); b.scrollTop = 200; window.was = b.scrollTop; window.drawn = [];
+      new MutationObserver((m) => drawn.push(m.length)).observe(b, { attributeFilter: ['style'] });
+      window.show = (on) => { Object.defineProperty(document, 'hidden', { value: !on, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); }; show(false); }""")
+    pg.wait_for_timeout(100)
+    assert pg.evaluate("[was > 0, drawn.length]") == [True, 0]
+    pg.evaluate("show(true)")
+    pg.wait_for_timeout(100)
+    assert pg.evaluate("drawn.length") == 1
+    assert pg.evaluate("document.querySelector('#browser').scrollTop === was")
+    assert pg.locator("#browser .track-row:not(.head)").nth(5).is_visible()
+
+
+@pytest.mark.parametrize("how", ["away", "stuck"])
+def test_a_slide_that_never_ends_is_cut_short(open_page, how):
+    pg = open_page(3, APP)
+    pg.evaluate("""() => { document.startViewTransition = (draw) => { draw(); let end; const finished = new Promise((r) => { end = r; });
+      return { finished, skipTransition() { window.cut = (window.cut || 0) + 1; end(); } }; }; location.hash = '#/Northern%20Lights'; }""")
+    pg.locator("html.vt-nav").wait_for(state="attached")
+    if how == "away":
+        pg.evaluate("Object.defineProperty(document, 'hidden', { value: true, configurable: true }); document.dispatchEvent(new Event('visibilitychange'))")
+    pg.wait_for_function("() => window.cut === 1 && !document.documentElement.classList.contains('vt-nav')")

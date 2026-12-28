@@ -19,6 +19,7 @@ import { fetchYours, syncTabbar } from "./yours.js";
 import { renderGenreTree } from "./genrepage.js";
 import { renderAlbumsLike } from "./similar.js";
 import { tableChosen } from "./multiselect.js";
+import { inIphoneApp } from "./nativeaudio.js";
 
 // ---- Routing ------------------------------------------------------------------------------------
 
@@ -133,8 +134,35 @@ function showSliding(data, scroll, dir) {
     showFolder(data, scroll);
     return;
   }
-  vt.finished.finally(() => { root.classList.remove("vt-nav"); delete root.dataset.slide; });
+  // One that never ends would leave a picture of the page over the page: cut it short.
+  const late = setTimeout(() => { vt.skipTransition(); redrawPage(); }, SLIDE_LIMIT);
+  sliding = vt;
+  vt.finished.finally(() => {
+    clearTimeout(late);
+    if (sliding !== vt) return; // the next slide has begun, and these are its
+    sliding = null;
+    root.classList.remove("vt-nav");
+    delete root.dataset.slide;
+  });
 }
+const SLIDE_LIMIT = 4000; // ms; a slide takes a third of a second, and a slow phone a while to get going
+let sliding = null;
+
+/** Have the browser draw the page from nothing. Everything in it stays as it was, how far it's scrolled too. */
+function redrawPage() {
+  const page = els.browser;
+  if (page.contains(document.activeElement) && document.activeElement.matches("input, textarea, select, [contenteditable]")) return; // it would lose the keyboard
+  const at = [page, ...page.querySelectorAll("*")].filter((el) => el.scrollTop || el.scrollLeft).map((el) => [el, el.scrollTop, el.scrollLeft]);
+  page.style.display = "none";
+  void page.offsetHeight; // this is what lets go of the old drawing
+  page.style.display = "";
+  for (const [el, top, left] of at) el.scrollTo({ top, left, behavior: "instant" });
+}
+
+// The iPhone app can come back from the background with its bars there and the page itself black.
+if (inIphoneApp) document.addEventListener("visibilitychange", () => {
+  if (document.hidden) sliding?.skipTransition(); else redrawPage();
+});
 
 /** Go to ``path``. Its history entry remembers the page you came from, so its back link goes back
  *  there (Favourites → an album → "‹ Favourites"), not up a level. ``fresh``: a tab in the bar at the
