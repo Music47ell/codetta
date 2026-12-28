@@ -1,6 +1,6 @@
 // Search as you type: under the search box, the best matches in your library (the artist first,
-// then albums, songs, genres, playlists and mixes), and the same best matches at the top of a full
-// search. Only ever your own library (server: core/suggest.py, /api/search/suggest).
+// then albums, songs, genres, playlists, mixes and lyrics), and the categories of a full search.
+// Only ever your own library (server: core/suggest.py, /api/search/suggest).
 // Part of Codetta's page; app.js is the entry point (see the note at its top).
 
 import { h, icon, playOut, replay, setKids } from "./dom.js";
@@ -241,28 +241,111 @@ export async function showLiveSuggestions(q) {
   box.classList.add("live");
   box.classList.remove("closing");
   if (box.hidden) { box.hidden = false; replay(box, "opening"); }
+  // Lyrics last: they're the slowest to look through, and a name is what's usually meant.
+  if (byTag || q.trim().length < 3) return;
+  const lines = await lyricsWith(q).catch(() => []);
+  if (mine !== asked || !lines.length || !all.isConnected) return;
+  box.querySelector(".sg-none")?.remove();
+  all.before(h("p", { class: "bang-suggest-head" }, "Lyrics"), ...lines.slice(0, 3).map((x) => lyricRow(x, q, (t) => {
+    const tag = (k) => (t.tags?.[k] || [])[0] || "";
+    rememberSearch({ kind: "song", path: t.path, name: tag("title") || t.name, title: tag("title") || t.name, artist: tag("artist"), album: tag("album"), track: t });
+    leaveBox();
+    playNow(t);
+  })));
 }
 
 /** Typing changed: forget a pending answer that no longer applies. */
 export function cancelLiveSuggestions() { asked++; }
 
-// ---- At the top of a full search --------------------------------------------------------------------
+// ---- A full search: its categories ------------------------------------------------------------------
 
-/** The best matches above a search's songs: the top result and a few artists and albums. */
-export function bestMatches(q) {
+/** What the search page's categories show, asked once a minute at most: every kind of match, and lyrics. */
+const pages = new Map(); // query -> { at, answer: Promise, d }
+function everything(q) {
+  const key = q.trim().toLowerCase(), hit = pages.get(key);
+  if (hit && Date.now() - hit.at < KEEP_MS) return hit;
+  const ask = encodeURIComponent(q.trim());
+  const page = { at: Date.now(), d: null };
+  page.answer = Promise.all([api("GET", `/api/search/suggest?full=true&q=${ask}`).catch(() => null), lyricsWith(q).catch(() => [])])
+    .then(([d, lyrics]) => {
+      if (!d) pages.delete(key); // didn't answer: ask again next time
+      page.d = { ...d, lyrics };
+      return page.d;
+    });
+  pages.set(key, page);
+  if (pages.size > 12) pages.delete(pages.keys().next().value);
+  return page;
+}
+
+// Each category in order, and how many of it the first page shows. Songs are the page's own list, below.
+const CATS = [["artists", "Artists", "artist", 3], ["albums", "Albums", "album", 4], ["songs", "Songs"], ["lyrics", "Lyrics", null, 3],
+  ["genres", "Genres", "genre", 2], ["playlists", "Playlists", "playlist", 2], ["mixes", "Mixes", "mix", 2]];
+const chosen = new Map(); // query -> the category it was left on, for coming back to it
+
+/** Songs is a list the page draws itself (browse.js): which category is open decides whether it shows. */
+export function showCategory(cat) {
+  if (cat) els.browser.dataset.cat = cat; else delete els.browser.dataset.cat;
+}
+
+/** The categories of a search for plain words: a row of them to pick from, and what's in the one picked.
+ *  The first, Top results, has the best match and a few of each, with every song under them. */
+export function searchCategories(q, songs) {
   const box = h("div", { class: "search-best", hidden: true });
-  suggestions(q).then((d) => {
-    const pick = (e) => open(e);
-    const rows = [];
-    if (d.top && d.top.kind !== "song") rows.push(topCard(d.top, pick));
-    const strip = (list, kind) => (list || []).map((x) => ({ kind, ...x })).filter((x) => !same(x, d.top))
-      .map((x) => row(x, pick));
-    const more = [...strip(d.artists, "artist").slice(0, 3), ...strip(d.albums, "album").slice(0, 3),
-      ...strip(d.playlists, "playlist").slice(0, 2), ...strip(d.mixes, "mix").slice(0, 2)];
-    if (!rows.length && !more.length) return;
-    setKids(box, ...rows, more.length ? h("div", { class: "search-best-more" }, more) : null);
+  const key = q.trim().toLowerCase();
+  const draw = (d, { focus = false } = {}) => {
+    const has = { artists: d.artists?.length, albums: d.albums?.length, songs, lyrics: d.lyrics.length,
+      genres: d.genres?.length, playlists: d.playlists?.length, mixes: d.mixes?.length };
+    const count = (id) => Math.max(d.counts?.[id] || 0, has[id] || 0);
+    const cats = CATS.filter(([id]) => has[id]);
+    const cat = cats.some(([id]) => id === chosen.get(key)) ? chosen.get(key) : "top";
+    showCategory(cat);
+    if (!cats.length) { box.hidden = true; return; }
+    const pick = (id) => {
+      if (chosen.size > 40) chosen.clear();
+      chosen.set(key, id);
+      draw(d, { focus: true });
+      els.browser.scrollTop = 0;
+    };
+    const pill = (id, name, n) => h("button", { class: "search-cat", type: "button", "aria-pressed": String(cat === id), "data-cat": id, onclick: () => pick(id) },
+      h("span", {}, name), n ? h("span", { class: "search-cat-n" }, n.toLocaleString() + (id === "lyrics" && n >= 100 ? "+" : "")) : null);
+    const bar = h("div", { class: "search-cats", role: "group", "aria-label": "Search categories" },
+      pill("top", "Top results"), cats.map(([id, name]) => pill(id, name, count(id))));
+    const list = (id, kind, most) => (id === "lyrics" ? d.lyrics.slice(0, most).map((x) => lyricRow(x, q))
+      : d[id].map((x) => ({ kind, ...x })).filter((x) => cat !== "top" || !same(x, d.top)).slice(0, most)
+        .map((x) => row(x, open)));
+    const parts = [];
+    if (cat === "top") {
+      if (d.top && d.top.kind !== "song") parts.push(topCard(d.top, open));
+      for (const [id, name, kind, most] of cats) {
+        if (id === "songs") continue;
+        const rows = list(id, kind, most);
+        if (!rows.length) continue; // its only one is the top result
+        parts.push(h("section", { class: "search-part", "aria-label": name },
+          h("div", { class: "search-part-head" }, h("h2", {}, name),
+            count(id) > most ? h("button", { class: "link-btn", type: "button", "aria-label": tr("Show more: {x}", { x: tr(name) }), onclick: () => pick(id) },
+              "Show more", icon("chevron")) : null),
+          h("div", { class: id === "lyrics" ? "lyric-hits" : "search-best-more" }, rows)));
+      }
+    } else if (cat !== "songs") {
+      const [id, , kind] = cats.find((c) => c[0] === cat);
+      parts.push(h("div", { class: id === "lyrics" ? "lyric-hits" : "search-best-more" }, list(id, kind)));
+      if (count(id) > has[id]) parts.push(h("p", { class: "search-note" }, `Showing the first ${has[id].toLocaleString()}. Add more to the search to narrow it down.`));
+    }
+    const was = box.querySelector(".search-cats")?.scrollLeft || 0;
+    setKids(box, bar, ...parts);
     box.hidden = false;
-  }).catch(() => {});
+    bar.scrollLeft = was;
+    const on = bar.querySelector("[aria-pressed=true]");
+    const over = on.offsetLeft - bar.offsetLeft;
+    if (over < bar.scrollLeft + 24) bar.scrollLeft = over - 24;
+    else if (over + on.offsetWidth > bar.scrollLeft + bar.clientWidth - 24) bar.scrollLeft = over + on.offsetWidth - bar.clientWidth + 24;
+    if (focus) on.focus({ preventScroll: true });
+    if (!songs) document.querySelector(".search-empty")?.remove(); // something else matched after all
+  };
+  const page = everything(q);
+  if (page.d) queueMicrotask(() => draw(page.d)); // the same search drawn again (a heart, a selection): at once
+  else page.answer.then((d) => { if (box.isConnected) draw(d); });
+  showCategory(chosen.get(key) || "top");
   return box;
 }
 
@@ -299,7 +382,7 @@ export function pickSuggestion() {
   return true;
 }
 
-// ---- At the bottom of a full search: words in lyrics -------------------------------------------------
+// ---- Words in lyrics -------------------------------------------------
 
 /** ``line`` with the part that matches ``q`` (case and accents aside) marked, as nodes. */
 function marked(line, q) {
@@ -314,26 +397,17 @@ function marked(line, q) {
   return [chars.slice(0, from).join(""), h("mark", {}, chars.slice(from, to).join("")), chars.slice(to).join("")];
 }
 
-let lyricAsk = 0;
-/** Songs whose lyrics have these words, with the line they're in: the last section of a search, so
- *  songs, artists and albums come first. A tap plays the song (Autoplay carries on from it). */
-export function lyricMatches(box, q) {
-  const ask = ++lyricAsk;
-  box.hidden = true;
-  if (!q || q.trim().length < 3) { box.replaceChildren(); return; }
-  api("GET", `/api/search/lyrics?q=${encodeURIComponent(q)}`).then((d) => {
-    if (ask !== lyricAsk || !d.results?.length) return;
-    setKids(box,
-      h("h2", { class: "lyric-hits-head" }, "Lyrics"),
-      d.results.map(({ track: t, line }) => h("button", { class: "lyric-hit", type: "button",
-        onclick: () => playNow(t) },
-      t.art ? h("img", { class: "lyric-hit-cover", src: coverUrl({ path: t.path, hash: t.art.hash }), alt: "", loading: "lazy", decoding: "async" })
-        : h("span", { class: "lyric-hit-cover" }, icon("note")),
-      h("span", { class: "lyric-hit-text" },
-        h("span", { class: "lyric-hit-line", dir: "auto" }, "“", ...marked(line, q), "”"),
-        h("span", { class: "lyric-hit-song", dir: "auto", translate: "no" },
-          [(t.tags?.title || [t.name])[0], (t.tags?.artist || [])[0]].filter(Boolean).join(" · "))))));
-    box.hidden = false;
-    document.querySelector(".search-empty")?.remove(); // the lyrics found it after all
-  }).catch(() => {});
+/** Songs whose lyrics have these words: [{ track, line }], the line they're in. */
+const lyricsWith = async (q) => (q.trim().length < 2 ? [] : (await api("GET", `/api/search/lyrics?q=${encodeURIComponent(q.trim())}`)).results || []);
+
+/** One of them. A tap plays the song (Autoplay carries on from it). */
+function lyricRow({ track: t, line }, q, onPick = null) {
+  return h("button", { class: "lyric-hit", type: "button", role: onPick ? "option" : null,
+    onpointerdown: onPick ? (ev) => ev.preventDefault() : null, onclick: () => (onPick ? onPick(t) : playNow(t)) },
+  t.art ? h("img", { class: "lyric-hit-cover", src: coverUrl({ path: t.path, hash: t.art.hash }), alt: "", loading: "lazy", decoding: "async" })
+    : h("span", { class: "lyric-hit-cover" }, icon("note")),
+  h("span", { class: "lyric-hit-text" },
+    h("span", { class: "lyric-hit-line", dir: "auto" }, "“", ...marked(line, q), "”"),
+    h("span", { class: "lyric-hit-song", dir: "auto", translate: "no" },
+      [(t.tags?.title || [t.name])[0], (t.tags?.artist || [])[0]].filter(Boolean).join(" · "))));
 }

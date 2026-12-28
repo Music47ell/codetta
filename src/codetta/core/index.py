@@ -963,22 +963,23 @@ class LibraryIndex:
         self._flush_dirty()
         needle = sfold(text)
         tokens = re.findall(r"\w+", needle)
-        if len(needle) < 3 or not tokens:
+        if len(needle) < 2 or not tokens:
             return []
-        phrase = '"' + " ".join(tokens) + '"*'  # the words in a row, the last one maybe still being typed
+        short = len(needle) < 3  # "hi": that word itself, not every word starting with it
+        phrase = '"' + " ".join(tokens) + ('"' if short else '"*')  # in a row, the last one maybe still being typed
         with self._lock:
             rows = self.db.execute(
                 "SELECT f.track, l.lines, f.path FROM lyrics_words w JOIN lyrics l ON l.file = w.rowid "
                 "JOIN files f ON f.id = w.rowid WHERE lyrics_words MATCH ? ORDER BY f.nkey LIMIT ?",
                 (phrase, limit * 4)).fetchall()
-        flat = " ".join(tokens)
+        flat = " " + " ".join(tokens) + (" " if short else "")  # from the start of a word: "art" isn't in "heart"
         out = []
         seen_by = set(self._may_see([p for *_, p in rows]))
         for blob, packed, path in rows:
             if path not in seen_by:
                 continue
             lines = zlib.decompress(packed).decode().split("\n")
-            at = next((i for i, line in enumerate(lines) if flat in " ".join(re.findall(r"\w+", sfold(line)))), None)
+            at = next((i for i, line in enumerate(lines) if flat in " " + " ".join(re.findall(r"\w+", sfold(line))) + " "), None)
             if at is None:
                 continue  # the words run across two lines: no one line to show
             out.append({"track": _unpack(blob), "line": lines[at]})

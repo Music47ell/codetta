@@ -119,9 +119,9 @@ def register(app, shared) -> None:
     @app.get("/api/search/lyrics")
     def search_lyrics(q: str = Query(..., max_length=200, description="Words from a song's lyrics")) -> dict:
         """Songs whose lyrics (the lyrics tag, or the .lrc or .txt beside the song) hold these words, each
-        with the line they're in. Search shows them last, under songs, artists and albums."""
+        with the line they're in: Search's Lyrics category, and the last ideas under the search box."""
         require_library()
-        found = lib_index.search_lyrics(q, limit=20)
+        found = lib_index.search_lyrics(q, limit=100)
         return {"results": found}  # each: the song (as Search lists it) and the line
 
     @app.get("/api/search", response_model=SearchOut)

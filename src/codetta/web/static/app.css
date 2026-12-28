@@ -3341,10 +3341,28 @@ dialog:focus { outline: none; }
 .search-best { flex-basis: 100%; display: grid; gap: 8px; margin-top: 4px; }
 .search-best .sg-top { max-width: 520px; }
 .search-best-more { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 2px 8px; }
-/* Search's last section: lines from lyrics, under the songs. */
-.lyric-hits { margin: 28px 0 8px; }
-.lyric-hits[hidden] { display: none; }
-.lyric-hits-head { font-size: 20px; font-weight: 700; margin: 0 0 8px; }
+.search-best[hidden] { display: none; }
+.search-best { min-width: 0; }
+/* A search's categories: the row to pick from (it scrolls sideways on a phone), and each one's few on the first page. */
+.search-cats { position: relative; display: flex; gap: 8px; min-width: 0; margin: 8px -16px 4px; padding: 2px 16px; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
+.search-cats::-webkit-scrollbar { display: none; }
+.search-cat { flex: none; display: inline-flex; align-items: center; gap: 7px; height: 36px; padding: 0 14px; border: 1px solid var(--border); border-radius: 999px;
+  background: var(--surface-raised); color: var(--text); font: inherit; font-size: 14px; font-weight: 600; white-space: nowrap; cursor: pointer; }
+.search-cat:focus-visible { outline: 2px solid var(--spot); outline-offset: 2px; }
+.search-cat-n { font-size: 12.5px; font-weight: 500; color: var(--muted); font-variant-numeric: tabular-nums; }
+.search-cat[aria-pressed=true] { border-color: transparent; background: var(--text); color: var(--bg); }
+.search-cat[aria-pressed=true] .search-cat-n { color: inherit; opacity: 0.7; }
+@media (hover: hover) { .search-cat[aria-pressed=false]:hover { background: var(--hover); } }
+.search-part { min-width: 0; margin-top: 14px; }
+.search-part-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 36px; margin-bottom: 4px; }
+.search-part-head h2 { margin: 0; font-size: 20px; font-weight: 700; }
+.search-part-head .link-btn { display: inline-flex; align-items: center; gap: 4px; }
+.search-part-head .link-btn svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.8; }
+.browser[data-cat]:not([data-cat=top], [data-cat=songs]) > :is(#tracks, #tracks-head) { display: none; }
+.browser[data-cat]:not([data-cat=top], [data-cat=songs]) .folder-head > .folder-actions, .browser[data-cat=songs] > #tracks-head { display: none; }
+@media (max-width: 760px) { .search-cat { height: 44px; padding: 0 17px; font-size: 15px; } .search-part-head { min-height: 44px; } .search-part-head .link-btn { min-height: 44px; } }
+/* Lines from lyrics. */
+.lyric-hits { min-width: 0; }
 .lyric-hit { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; padding: 8px 10px; border: 0; border-radius: 12px;
   background: none; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
 .lyric-hit:hover, .lyric-hit:focus-visible { background: var(--hover); outline: none; }
@@ -7572,6 +7590,8 @@ html.look #folders-head h2 { font-size: 24px; line-height: 28px; font-weight: 80
 
 /* An album's tags: under its year and badge, one row to swipe, edge to edge. */
 html.look-album .yours-album-text .album-tags { margin: 14px -20px 0; padding-inline: 20px; }
+html.look .search-best .lyric-hit { padding-inline: 0; border-radius: 3px; }
+html.look .search-cat[aria-pressed=false] { border-color: transparent; background: var(--flat); }
 html.look .album-tag { border-color: transparent; background: var(--flat); box-shadow: none; }
 html.look-album .album-tag { background: rgb(255 255 255 / 0.13); }
 

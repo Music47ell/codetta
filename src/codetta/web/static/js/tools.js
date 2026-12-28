@@ -851,14 +851,15 @@ export function renderTracks() {
   if (f.yours?.view === "songs" && yoursView("songs") === "grid") { els.tracks.replaceChildren(); return; } // drawn as cards
   const tracks = visibleTracks();
   if (!f.search && !f.mb && !f.yours && tracks.length) sectionHead(els.tracksHead, "Songs", plural(tracks.length, "song"));
+  if (f.search?.words.length && !f.search.clauses.length && tracks.length) sectionHead(els.tracksHead, "Songs", plural(f.search.total, "song"));
   if ((f.yours?.view === "genre" || f.yours?.view === "family" || (f.yours?.view === "starred" && (f.yours.albums.length || f.yours.artists.length))) && tracks.length) {
     sectionHead(els.tracksHead, "Songs", plural(tracks.length, "song"));
   }
 
   if (!f.tracks.length && f.search) {
     els.tracks.replaceChildren();
-    // Words found only in lyrics: those results are below, so "Nothing found" would be wrong.
-    if (document.querySelector(".lyric-hits:not([hidden])")) { els.folders.replaceChildren(); return; }
+    // Words found only in a name or in lyrics: those are above, so "Nothing found" would be wrong.
+    if (document.querySelector(".search-best:not([hidden])")) { els.folders.replaceChildren(); return; }
     els.folders.replaceChildren(h("div", { class: "empty search-empty" },
       h("strong", {}, "Nothing found"),
       h("span", {}, "Try fewer words, or search a tag: "),

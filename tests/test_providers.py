@@ -219,6 +219,9 @@ def test_search_finds_words_in_lyrics_with_the_line_theyre_in(tmp_path):
         assert c.get("/api/search/lyrics", params={"q": "nothing here"}).json()["results"][0]["line"] == "Nothing here"  # word times out
         assert c.get("/api/search/lyrics", params={"q": "ramon"}).json()["results"] == []  # the [ar:] header isn't a lyric
         assert c.get("/api/search/lyrics", params={"q": "ab"}).json()["results"] == []  # too short to mean anything
+        # Two letters: that word itself ("su pueblo"), not every word with them in it. And words count from their start.
+        assert [r["track"]["path"] for r in c.get("/api/search/lyrics", params={"q": "su"}).json()["results"]] == ["a.flac"]
+        assert c.get("/api/search/lyrics", params={"q": "iver"}).json()["results"] == []
         # Saved by Codetta: searchable at once, beside the song or in it.
         c.post("/api/lyrics/save", json={"path": "d.flac", "lyrics": "[00:01.00] Brand new words", "where": "lrc"})
         assert [r["track"]["path"] for r in c.get("/api/search/lyrics", params={"q": "brand new"}).json()["results"]] == ["d.flac"]

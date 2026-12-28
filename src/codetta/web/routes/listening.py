@@ -1457,18 +1457,24 @@ def register(app, shared) -> None:
         return built
 
     @app.get("/api/search/suggest")
-    def search_suggest(q: str = Query(..., max_length=200)) -> dict:
+    def search_suggest(q: str = Query(..., max_length=200),
+                       full: bool = Query(False, description="Every match of each kind, for the search page")) -> dict:
         """What the search box shows while you type: the best artist, album, song or genre match (``top``),
         a few of each, and your playlists and today's mixes whose names match. Ranked by how well the name
-        fits, with a nudge for what this person plays most."""
+        fits, with a nudge for what this person plays most. ``full``: long lists of each kind and how many
+        there are (``counts``), for the search page's categories."""
         from codetta.core.suggest import match, norm
         shared.require_library()
         try:
             s = suggester()
         except Exception:  # noqa: BLE001 - no catalogue yet (still reading the library)
-            return {"top": None, "artists": [], "albums": [], "songs": [], "genres": [], "playlists": [], "mixes": []}
+            return {"top": None, "artists": [], "albums": [], "songs": [], "genres": [], "playlists": [], "mixes": [],
+                    **({"counts": {}} if full else {})}
         plays = {p: m.plays for p, m in listening.marks().get("s", {}).items()}
-        out = s.suggest(q, plays)
+        out = s.suggest(q, plays, {"artist": 100, "album": 100, "genre": 100} if full else None)
+        if not full:
+            out.pop("counts")
+        some = 100 if full else 3
         cat = shared.music_catalog.get()
         from codetta.core.subsonic import make_id
         for song in [*out["songs"], *([out["top"]] if out["top"] and out["top"]["kind"] == "song" else [])]:
@@ -1477,10 +1483,10 @@ def register(app, shared) -> None:
         nq = norm(q)
         lists = [(match(nq, norm(pl.name)), pl) for pl in listening.playlists()]
         out["playlists"] = [{"id": pl.id, "name": pl.name, "count": len(pl.paths)}
-                            for m, pl in sorted(lists, key=lambda x: -x[0]) if m >= 0.45][:3]
+                            for m, pl in sorted(lists, key=lambda x: -x[0]) if m >= 0.45][:some]
         mixes = [(max(match(nq, norm(m.name)), match(nq, norm(m.subject))), m) for m in current_mixes(build=False)]
         out["mixes"] = [{"id": m.id, "name": m.name, "subject": m.subject, "cover": mix_cover_key(m, cat)}
-                        for sc, m in sorted(mixes, key=lambda x: -x[0]) if sc >= 0.45][:3]
+                        for sc, m in sorted(mixes, key=lambda x: -x[0]) if sc >= 0.45][:some]
         return out
 
     @app.get("/api/mixes/settings")

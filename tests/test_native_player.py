@@ -1378,3 +1378,57 @@ def test_an_album_shows_its_download_coming_in(open_page):
     pg.evaluate(tell, n)
     assert "coming" not in get.get_attribute("class") and get.get_attribute("aria-label") == "Remove download"
     assert get.locator("svg .tick").count() == 1 and not get.locator(".get-line").is_visible()
+
+
+LYRIC = "a whisper in the harbour song"
+
+
+def _with_lyrics(pg):
+    track = pg.evaluate("fetch('/api/search?q=Song%201').then((r) => r.json()).then((d) => d.tracks[0])")
+    pg.route("**/api/search/lyrics*", lambda r: r.fulfill(json={"results": [{"track": track, "line": LYRIC}] * 5}))
+
+
+@pytest.mark.parametrize("wide", [False, True])
+def test_a_search_has_categories(open_page, wide):
+    pg = desk(open_page) if wide else open_page(3, APP)
+    _with_lyrics(pg)
+    pg.evaluate("location.hash = '#?q=song'")
+    cats = pg.locator(".search-cat")
+    cats.first.wait_for()
+    names = cats.locator("span:first-child").all_text_contents()
+    assert names[0] == "Top results" and [n for n in names if n in ("Songs", "Lyrics")] == ["Songs", "Lyrics"]
+    songs = pg.locator("#tracks .track-row:not(.head)")
+    assert cats.first.get_attribute("aria-pressed") == "true" and songs.first.is_visible()
+    assert pg.locator(".lyric-hit").count() == 3 and pg.locator(".lyric-hit mark").first.text_content() == "song"
+    if SHOTS := os.environ.get("CODETTA_SHOTS"):
+        pg.wait_for_timeout(500)
+        pg.screenshot(path=f"{SHOTS}/search-{'wide' if wide else 'phone'}-{pg.context.browser.browser_type.name}.png")
+    # "Show more" opens the category: all of it, and only it.
+    pg.locator(".search-part", has=pg.locator(".lyric-hit")).locator(".link-btn").click()
+    assert pg.locator(".search-cat[aria-pressed=true]").get_attribute("data-cat") == "lyrics"
+    assert pg.locator(".lyric-hit").count() == 5 and not songs.first.is_visible()
+    pg.locator('.search-cat[data-cat="songs"]').click()
+    assert songs.first.is_visible() and pg.locator(".lyric-hit").count() == 0
+    # Drawn again (a heart, a selection), and left and come back to, it's still on Songs; a new search starts at the top.
+    pg.evaluate("location.hash = '#yours/albums'")
+    pg.wait_for_function("() => !document.querySelector('#browser').dataset.cat")
+    pg.evaluate("history.back()")
+    pg.locator('.search-cat[data-cat="songs"][aria-pressed=true]').wait_for()
+    pg.evaluate("location.hash = '#?q=harbour'")
+    pg.locator('.search-cat[data-cat="top"][aria-pressed=true]').wait_for()
+    assert "Harbour" in pg.locator(".search-best").inner_text()
+    # Nothing is wider than the screen.
+    assert pg.evaluate("document.querySelector('#browser').scrollWidth <= document.querySelector('#browser').clientWidth")
+
+
+def test_lyrics_are_found_while_typing(open_page):
+    pg = open_page(3, APP)
+    _with_lyrics(pg)
+    pg.locator("#tab-search").click()
+    pg.locator("#filter").fill("whisper")
+    hit = pg.locator("#bang-suggest .lyric-hit")
+    hit.first.wait_for()
+    assert hit.count() == 3 and pg.locator("#bang-suggest .sg-none").count() == 0
+    hit.first.click()
+    pg.locator("#bang-suggest").wait_for(state="hidden")
+    pg.wait_for_function("async () => !!(await mod('player')).player.track")

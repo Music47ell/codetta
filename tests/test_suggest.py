@@ -109,3 +109,13 @@ def test_suggestions_and_ranked_search_in_the_page(client):  # noqa: F811
     assert [p["name"] for p in client.get("/api/search/suggest", params={"q": "opening"}).json()["playlists"]] == ["Opening night"]
     r = client.get("/api/search", params={"q": "opening"}).json()
     assert r["tracks"] and r["search"]["total"] >= 1
+
+
+def test_the_search_page_gets_every_match_and_how_many(client):  # noqa: F811
+    d = client.get("/api/search/suggest", params={"q": "open", "full": True}).json()
+    assert set(d) == {"top", "artists", "albums", "songs", "genres", "playlists", "mixes", "counts"}
+    assert d["counts"]["albums"] >= len(d["albums"]) and d["counts"]["artists"] >= len(d["artists"])
+    for i in range(5):
+        client.post("/api/playlists", json={"name": f"Opening night {i}", "paths": []})
+    assert len(client.get("/api/search/suggest", params={"q": "opening"}).json()["playlists"]) == 3
+    assert len(client.get("/api/search/suggest", params={"q": "opening", "full": True}).json()["playlists"]) == 5

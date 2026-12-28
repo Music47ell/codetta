@@ -245,7 +245,7 @@ class Suggester:
         qwords = q.split()
         plays = plays or {}
         if not q:
-            return {"top": None, "artists": [], "albums": [], "songs": [], "genres": []}
+            return {"top": None, "artists": [], "albums": [], "songs": [], "genres": [], "counts": {}}
 
         def played(e: Entry) -> float:
             n = sum(plays.get(p, 0) for p in e.paths[:2000])
@@ -288,7 +288,8 @@ class Suggester:
                 "artists": [out(e) for _, e in artists[:limits["artist"]]],
                 "albums": [out(e) for _, e in albums[:limits["album"]]],
                 "songs": [out(e) for _, e in songs[:limits["song"]]],
-                "genres": [out(e) for _, e in genres[:limits["genre"]]]}
+                "genres": [out(e) for _, e in genres[:limits["genre"]]],
+                "counts": {"artists": len(artists), "albums": len(albums), "genres": len(genres)}}
 
 
 def song_rank(query: str, tags: dict, path: str) -> float:

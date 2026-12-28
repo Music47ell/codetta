@@ -3,7 +3,7 @@
 
 import { scrubber } from "./scrubber.js";
 import { $, closeDialog, h, icon, openDialog, playOut, reducedMotion, replay, setKids } from "./dom.js";
-import { bestMatches, lyricMatches } from "./suggest.js";
+import { searchCategories, showCategory } from "./suggest.js";
 import { api } from "./api.js";
 import { deskMode } from "./appmode.js";
 import { els, first, plural, state, toast } from "./state.js";
@@ -513,25 +513,10 @@ export function visibleTracks() {
   return result;
 }
 
-// A search's last section: songs whose lyrics hold the words (under the songs, artists and albums).
-let lyricBox = null, lyricQuery = null;
-function renderLyricHits() {
-  const s = state.folder?.search;
-  const q = s && s.words.length && !s.clauses.length ? s.words.join(" ") : "";
-  if (!lyricBox) {
-    if (!q) return;
-    lyricBox = h("section", { class: "lyric-hits", "aria-label": "Lyrics", hidden: true });
-    els.tracks.after(lyricBox);
-  }
-  if (q === lyricQuery) return; // the same search redrawn (a selection, a heart): already asked
-  lyricQuery = q;
-  lyricMatches(lyricBox, q);
-}
-
 function renderBrowser() {
   renderCrumbs();
+  if (!state.folder?.search) showCategory(null);
   renderFolderHead();
-  renderLyricHits();
   cueBanner();
   renderFilterChips();
   renderFolders();
@@ -584,8 +569,9 @@ export function renderSearchHead(f) {
   const notes = [];
   if (s.total > f.tracks.length) notes.push(`Showing the first ${f.tracks.length.toLocaleString()}. Add more to the search to narrow it down.`);
   if (s.indexing) notes.push(`Still reading your library (${s.indexed.toLocaleString()} files so far), so some songs may be missing.`);
-  // Plain words (no "artist:" and the like): the artist, albums and lists they name, above the songs.
-  const best = s.words.length && !s.clauses.length ? bestMatches(s.words.join(" ")) : null;
+  // Plain words (no "artist:" and the like): everything they name, by category, above the songs.
+  const best = s.words.length && !s.clauses.length ? searchCategories(s.words.join(" "), s.total) : null;
+  if (!best) showCategory(null);
   els.folderHead.replaceChildren(
     h("div", {},
       h("h1", {}, "Search"),
