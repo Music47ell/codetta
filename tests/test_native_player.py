@@ -398,6 +398,32 @@ def test_the_holiday_lights_go_around_the_whole_bar_on_a_computer(open_page):
     assert pg.evaluate(lights, ".topbar-actions")[0] == "none" and pg.evaluate(lights, ".search")[0] != "none"
 
 
+@pytest.mark.parametrize("width", [1100, 1440, 1920, 2560, 3440, 3840])
+def test_the_big_mix_fills_a_window_however_wide(open_page, width):
+    """It stopped at 1878 pixels on a 3440 screen, with its name far left of the rows under it."""
+    pg = desk(open_page, width)
+
+    def with_covers(route):  # the test's songs have none
+        r = route.fetch()
+        d = r.json()
+        for m in d.get("mixes") or []:
+            m["art"] = [{"path": f"{i}.flac", "hash": ""} for i in range(4)]
+        route.fulfill(response=r, json=d)
+    pg.route(lambda u: "/api/yours" in u, with_covers)
+    pg.route(lambda u: "/api/art?" in u, lambda r: r.fulfill(content_type="image/svg+xml", body='<svg xmlns="http://www.w3.org/2000/svg" width="9" height="9"/>'))
+    pg.reload()
+    pg.locator(".look-tiles img").nth(31).wait_for(state="attached")
+    pg.wait_for_timeout(500)
+    hero, name, rows, tiles = (pg.evaluate(BOX, q) for q in (".look-hero", ".look-hero h1", ".yours-quick", ".look-tiles"))
+    assert hero[0] == 0 and hero[2] >= width - 1  # a scrollbar aside
+    assert abs(name[0] - rows[0]) <= 3  # its big letters are set 2px out
+    assert pg.evaluate("document.querySelector('#browser').scrollWidth <= document.querySelector('#browser').clientWidth")
+    left = pg.evaluate("document.querySelector('.look-tiles').offsetLeft")
+    assert tiles[2] > width and name[2] <= left - 30  # the covers go on past the edge, and the name stays off them
+    src = pg.evaluate("[...document.querySelectorAll('.look-tiles img')].map((i) => i.src)")
+    assert all(src[i] != src[i + 1] for i in range(31) if i % 4 != 3)  # none right under itself
+
+
 @pytest.mark.parametrize("width", [1100, 1440, 1920])
 def test_a_computer_has_the_look_as_floating_glass(open_page, width):
     pg = desk(open_page, width)

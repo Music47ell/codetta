@@ -147,7 +147,9 @@ const brief = (note) => { const one = tr(note).split(/(?<=[.!?。])\s/)[0]; retu
 
 export function homeHero(m) {
   const [bold, light] = m.lines;
-  const tiles = m.art.length ? Array.from({ length: deskLook() ? 9 : 4 }, (_, i) => m.art[i % m.art.length]) : [];
+  // A computer: eight columns of four, as many as the window is wide for, and never a cover right under itself.
+  const n = m.art.length, down = n % 3 ? 3 : 2;
+  const tiles = !n ? [] : Array.from({ length: deskLook() ? 32 : 4 }, (_, i) => m.art[(deskLook() ? Math.floor(i / 4) + (i % 4) * down : i) % n]);
   return h("div", { class: "look-hero", "data-ink": m.ink },
     h("div", { class: "look-tiles", "aria-hidden": "true" }, tiles.map((a) => h("img", { alt: "", decoding: "async",
       src: `/api/art?path=${encodeURIComponent(a.path)}${a.hash ? `&v=${a.hash}` : ""}&size=300`, onerror: (e) => e.currentTarget.remove() }))),

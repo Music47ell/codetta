@@ -7827,13 +7827,19 @@ html.look-lite :is(.look-tiles, .yours-album-cover) { animation: none !important
 
   /* Home */
   html.look.desk .look-hero { min-height: 488px; margin: 0 calc(-1 * var(--pr)) 24px calc(-1 * var(--pl)); padding: 84px var(--pr) 26px var(--pl); }
-  html.look.desk .look-hero h1 { max-width: 62%; margin: 0; font-size: clamp(76px, 9.6vw, 150px); line-height: 0.89; overflow-wrap: normal; }
+  html.look.desk .look-hero h1 { max-width: min(62%, 880px); margin: 0; font-size: clamp(76px, 9.6vw, 150px); line-height: 0.89; overflow-wrap: normal; }
   html.look.desk .look-hero h1.mid { font-size: clamp(72px, 9.4vw, 146px); }
   html.look.desk .look-hero h1.long { font-size: clamp(54px, 6.4vw, 100px); }
   html.look.desk.panel-open .look-hero h1 { font-size: clamp(64px, 7.4vw, 124px); }
   html.look.desk .folder-head .look-hero p { width: 380px; padding-top: 22px; margin-bottom: 20px; font-size: 18px; line-height: 25px; }
-  html.look.desk .look-tiles { left: calc(var(--pl) + (100% - var(--pl)) * 0.6); right: auto; top: -150px; bottom: auto; grid-template-columns: repeat(3, 236px); gap: 14px; }
+  html.look.desk .look-tiles { --words: calc(var(--pl) + max(0px, (100% - var(--pl) - var(--pr) - var(--rows)) / 2));
+    left: max(var(--pl) + (100% - var(--pl)) * 0.6, var(--words) + min((100% - var(--words) - var(--pr)) * 0.62, 880px) + 40px); right: auto; top: -150px; bottom: auto;
+    grid: repeat(4, 236px) / auto-flow 236px; gap: 14px; transform-origin: 368px 368px; }
   html.look.desk .look-tiles img { width: 236px; height: 236px; border-radius: 5px; }
+  /* It fills the window however wide that is: its words start where the rows under it do (".browser > *" centres
+     those), and the covers go from just past the words to the edge. */
+  html.look.desk.look-home .folder-head { max-width: none; }
+  html.look.desk .look-hero { --rows: max(1200px, min(1560px, 64vw)); padding-left: calc(var(--pl) + max(0px, (100% - var(--rows)) / 2)); }
   html.look.desk .look-play { height: 54px; padding: 0 30px 0 24px; border-radius: 8px; font-size: 18px; }
   html.look.desk .look-play.look-hero-shuffle { width: 54px; padding: 0; justify-content: center; background: rgb(0 0 0 / 0.13); color: inherit; }
   html.look.desk .look-hero[data-ink="light"] .look-hero-shuffle { background: rgb(255 255 255 / 0.2); }
@@ -8028,7 +8034,7 @@ html.look-parts .yours-pl-head .yours-pl-actions .btn { flex: none; min-height: 
   html.look.desk .look-hero h1, html.look.desk.panel-open .look-hero h1 { max-width: 66%; font-size: clamp(66px, 9.6vw, 104px); }
   html.look.desk .look-hero h1.mid { font-size: clamp(60px, 8.6vw, 92px); }
   html.look.desk .look-hero h1.long { font-size: clamp(46px, 6.4vw, 70px); }
-  html.look.desk .look-tiles { top: -110px; grid-template-columns: repeat(3, 178px); gap: 11px; }
+  html.look.desk .look-tiles { left: calc(var(--pl) + (100% - var(--pl)) * 0.6); top: -110px; grid: repeat(4, 178px) / auto-flow 178px; gap: 11px; transform-origin: 278px 278px; }
   html.look.desk .look-tiles img { width: 178px; height: 178px; }
   html.look.desk.look-parts .yours-quick, html.look.desk.panel-open.look-parts .yours-quick { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   html.look.desk.look-parts .yours-shelf { grid-auto-columns: 172px; }

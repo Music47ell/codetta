@@ -38,6 +38,7 @@ All notable changes to Codetta. Versions follow [Semantic Versioning](https://se
 - **Covers open faster.** The tag editor shows a small copy instead of downloading the original, often several MB, and the full-size view shows that copy until the original is there. Codetta also keeps more small copies (600 MB, was 200).
 - **Fixed:** reloading the Artists page, or opening a link to it, said "Couldn't open this folder".
 - **Another way to see an album on a computer:** its cover small beside the title, with the songs across the page under it. Choose it in **Settings → What you see → Album pages in Home → Cover**.
+- **Home's big mix fills a wide window.** On a large or ultrawide screen it stopped partway across. Its name now lines up with the rows under it, and its covers go on to the edge.
 - **An album's page on a computer** has its story from Wikipedia over the buttons, and Shuffle is as wide as Play.
 - **An album's footer on a computer** is in the bottom right corner, so a short album no longer scrolls.
 - **Fixed:** typing in the search emptied the album, artist or Home page behind it. They now stay as they are; lists still narrow down to what you type.
