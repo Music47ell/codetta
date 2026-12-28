@@ -7523,7 +7523,7 @@ html.look .topbar:has(.search-wrap:is(.active, .shown)) { position: absolute; to
 html.look .topbar:has(.search-wrap:is(.active, .shown)) > :is(.brand, .bar-title), html.look .topbar:has(.search-wrap:is(.active, .shown)) .topbar-actions > :not(.search-wrap) { display: none !important; }
 html.look .topbar:has(.search-wrap.active) > .crumbs { display: none; }
 html.look .topbar:has(.search-wrap.active) { background: none; border-color: transparent; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
-html.look .topbar:has(.search-wrap.active):not(:has(.search-wrap.shown))::before, html.look .topbar:has(.bang-suggest:not([hidden]))::before { content: ""; position: fixed; inset: 0; background: var(--bg); z-index: -1; }
+html.look .topbar:has(.search-wrap.active):not(:has(.search-wrap.shown))::before, html.look .topbar:has(.search-wrap:is(.active, .shown) .bang-suggest:not([hidden]))::before { content: ""; position: fixed; inset: 0; background: var(--bg); z-index: -1; }
 html.look .search-wrap { order: 0; flex: 1 1 auto; }
 html.look .search-wrap.active { animation: look-search 200ms ease both; }
 @keyframes look-search { from { opacity: 0; } }

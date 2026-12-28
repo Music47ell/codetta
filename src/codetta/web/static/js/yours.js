@@ -36,7 +36,7 @@ import { scrubber } from "./scrubber.js";
 import { openMixMaker } from "./mixmaker.js";
 import { openSmartEditor } from "./smartlists.js";
 import { wrappedCard } from "./wrapped.js";
-import { searchStays } from "./suggest.js";
+import { closePanel, searchStays } from "./suggest.js";
 
 export const yoursKey = (view = "", id = "") => YOURS + (["playlist", "genre", "family", "album", "mix", "artist", "shared"].includes(view) ? `${view}:${id}` : view);
 const parse = (key) => {
@@ -1469,6 +1469,7 @@ function syncSearchTab() {
     }, 200);
   }
   const out = searching || wrap.classList.contains("active");
+  if (!out) closePanel();
   $("#tab-search").classList.toggle("active", out);
   const at = tabAt();
   for (const b of bar.querySelectorAll("[data-tab]")) b.classList.toggle("active", !out && b.dataset.tab === at);

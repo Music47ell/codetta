@@ -45,8 +45,11 @@ All notable changes to Codetta. Versions follow [Semantic Versioning](https://se
 - **Fixed in the tag editor:** with the files' own tag names shown, the "Changed" mark was squeezed into a column of letters.
 - **Choose the tags on album pages.** **Settings → What you see → Tags on album pages** has a switch for each: genres, release type, album version, country, label, catalog number, language, mood and more. The Library's album pages have the same row, and its genres open the genre.
 - **On a computer** the tools on an album's page in the Library light up under the mouse, slskd's in its blue. Clicking the line of the song's progress no longer draws a box around it.
-- **In the iPhone app,** the page is drawn afresh when you come back to it, and a slide between pages that gets stuck is cut short. Either could leave the page black, with only the bars showing.
+- **Fixed on a phone:** going Home or to the Library from search results could leave an empty page, with only the bars showing.
+- **In the iPhone app,** the page is drawn afresh when you come back to it, and a slide between pages that gets stuck is cut short. Either could leave the page empty.
 - **Fixed on a computer:** the stars in an album's ⋯ menu were small and pushed to the left, and the holiday lights stopped halfway along the bar at the top.
+
+- **Plays DSF, WMA, WavPack and more.** Songs your browser can't play by itself (DSF and DSDIFF, WMA, WavPack, TTA, Monkey's Audio, Musepack) are converted to FLAC as you play them, in Codetta and its iPhone app. A long DSD song takes a few seconds the first time, and the next in line is made ready while you listen. Your files aren't touched; the copies are kept in the config folder, 2 GB at most.
 
 - **Listen before you file it.** Every album in the Inbox has a play button on its cover. **Hold for a listen** keeps one there until you've made up your mind, and nothing you play from the Inbox counts in your stats. (#69)
 

@@ -223,6 +223,16 @@ function hidePanel() {
   if (box && !box.hidden && !box.classList.contains("closing")) playOut(box, "closing", (back) => { if (back) return; box.hidden = true; box.classList.remove("live"); });
 }
 
+/** Search has closed: so has its list, at once, and no answer still on its way opens it again. Left open, it's out of
+ *  sight with the box, but its sheet in the page's colour (app.css) would lie over the page. */
+export function closePanel() {
+  const box = panel();
+  cancelLiveSuggestions();
+  if (!box || box.hidden) return;
+  box.hidden = true;
+  box.classList.remove("live", "opening", "closing");
+}
+
 /** Show what the library has for ``q`` under the search box (called as you type, after a short pause). */
 export async function showLiveSuggestions(q) {
   const mine = ++asked;

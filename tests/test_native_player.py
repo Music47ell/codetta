@@ -1470,3 +1470,45 @@ def test_a_slide_that_never_ends_is_cut_short(open_page, how):
     if how == "away":
         pg.evaluate("Object.defineProperty(document, 'hidden', { value: true, configurable: true }); document.dispatchEvent(new Event('visibilitychange'))")
     pg.wait_for_function("() => window.cut === 1 && !document.documentElement.classList.contains('vt-nav')")
+
+
+@pytest.mark.parametrize("version", [0, 3])
+def test_a_song_the_browser_cant_play_comes_as_flac(open_page, version):
+    pg = open_page(version)
+    got = pg.evaluate("""async () => { const p = await mod('player'); const { state } = await mod('state');
+      const song = (format, codec = null) => ({ path: `A/x.${format}`, format, codec, tags: {} });
+      const dsf = song('dsf'), out = {};
+      out.on = [p.canPlay(dsf), p.streamUrl(dsf), p.streamUrl(song('mp3')), p.streamUrl({ path: 'A/y.dsf' }), p.canPlay(song('speex')), p.canPlay(song('wma', 'Windows Media Audio 9 Lossless'))];
+      const was = state.status; state.status = { ...was, converts: false }; out.off = p.canPlay(dsf); state.status = was;
+      return out; }""")
+    assert got == {"on": [True, "/api/stream?path=A%2Fx.dsf&as=flac", "/api/stream?path=A%2Fx.mp3", "/api/stream?path=A%2Fy.dsf&as=flac", False, False], "off": False}
+
+
+# What covers the page, if anything does: the search screen's sheet, in the top bar.
+COVERED = "getComputedStyle(document.querySelector('.topbar'), '::before').content !== 'none'"
+
+
+@pytest.mark.parametrize("leave", ["home", "library", "cancel", "result", "back", "typing"])
+def test_leaving_search_never_leaves_its_sheet_over_the_page(open_page, leave):
+    """Searching and then going Home showed the bars with nothing between them."""
+    pg = open_page(3, APP)
+    pg.locator("#tab-yours").click()
+    pg.locator("html.at-home").wait_for(state="attached")
+    pg.locator("#tab-search").click()
+    pg.locator("#filter").press_sequentially("Song", delay=30)
+    if leave != "typing":  # "typing": gone while the answer is still on its way
+        pg.locator("#bang-suggest .sg-row, #bang-suggest .sg-top").first.wait_for()
+    if leave == "cancel":
+        pg.locator("#search-cancel").click()
+    elif leave == "result":
+        pg.locator("#filter").press("Enter")
+        pg.locator(".search-cat").first.wait_for()
+        pg.locator("#tab-yours").click()
+    elif leave == "back":
+        pg.evaluate("document.activeElement.blur(); history.back()")  # the keyboard put away first
+    else:
+        pg.locator("#tab-library" if leave == "library" else "#tab-yours").click()
+    pg.wait_for_timeout(1500)
+    assert not pg.evaluate("document.querySelector('#search-wrap').classList.contains('active')")
+    assert pg.evaluate("document.querySelector('#bang-suggest').hidden")
+    assert not pg.evaluate(COVERED)
