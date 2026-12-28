@@ -40,6 +40,9 @@ CREATE TABLE IF NOT EXISTS checks (
     changes INTEGER NOT NULL, keys TEXT NOT NULL, album TEXT NOT NULL, artist TEXT NOT NULL,
     tracks INTEGER NOT NULL
 );
+CREATE TABLE IF NOT EXISTS catalog_matches (
+    path TEXT PRIMARY KEY, release TEXT NOT NULL, source TEXT NOT NULL, at REAL NOT NULL
+);
 """
 
 
@@ -102,6 +105,9 @@ class RefreshStore:
         self.db.executescript(SCHEMA)
         self.lock = threading.Lock()
         self.version = 0  # bumps when what the check found changes
+        self.matches_version = 0  # bumps when non-MusicBrainz catalog matches change
+        self._catalog_paths: frozenset[str] | None = None
+        self._match_history: list[tuple[int, frozenset[str]]] = []
 
     def seen(self, release: str) -> dict[str, str] | None:
         with self.lock:
@@ -118,6 +124,70 @@ class RefreshStore:
             cur = self.db.execute("UPDATE checks SET changes = 0, keys = '[]' WHERE release = ? AND changes > 0", (release,))
             if cur.rowcount:
                 self.version += 1
+
+    def record_catalog_match(self, paths: Iterable[str], release: str, source: str) -> None:
+        """Remember files matched from a non-MusicBrainz catalog (Deezer, iTunes, Discogs) so
+        Library health, Stats, search and Auto-match recognise them without writing non-standard tags."""
+        items = [p for p in paths if p]
+        if not items or not release or not source:
+            return
+        now = time.time()
+        with self.lock:
+            self.db.executemany(
+                "INSERT OR REPLACE INTO catalog_matches(path, release, source, at) VALUES (?, ?, ?, ?)",
+                [(p, release, source, now) for p in items],
+            )
+            self._catalog_paths = None
+            self.matches_version += 1
+            self._match_history.append((self.matches_version, frozenset(items)))
+            if len(self._match_history) > 64:
+                self._match_history = self._match_history[-64:]
+
+    def matched_catalog_paths(self) -> frozenset[str]:
+        """Paths matched via Deezer, iTunes, or Discogs (cached in memory)."""
+        with self.lock:
+            if self._catalog_paths is None:
+                rows = self.db.execute("SELECT path FROM catalog_matches").fetchall()
+                self._catalog_paths = frozenset(p for (p,) in rows)
+            return self._catalog_paths
+
+    def rename_catalog_paths(self, moves: Iterable[tuple[str, str]]) -> None:
+        """Follow files when Organize / Move / Undo relocates them."""
+        pairs = [(src, dst) for src, dst in moves if src and dst and src != dst]
+        if not pairs:
+            return
+        with self.lock:
+            touched: list[str] = []
+            for src, dst in pairs:
+                row = self.db.execute(
+                    "SELECT release, source, at FROM catalog_matches WHERE path = ?", (src,)
+                ).fetchone()
+                if row is not None:
+                    self.db.execute("DELETE FROM catalog_matches WHERE path = ?", (src,))
+                    self.db.execute(
+                        "INSERT OR REPLACE INTO catalog_matches(path, release, source, at) VALUES (?, ?, ?, ?)",
+                        (dst, row[0], row[1], row[2]),
+                    )
+                    touched.extend((src, dst))
+            if touched:
+                self._catalog_paths = None
+                self.matches_version += 1
+                self._match_history.append((self.matches_version, frozenset(touched)))
+                if len(self._match_history) > 64:
+                    self._match_history = self._match_history[-64:]
+
+    def changed_catalog_paths_since(self, since_version: int) -> set[str] | None:
+        """Paths whose catalog-match state changed since ``since_version`` (None if history rolled over)."""
+        with self.lock:
+            if since_version == self.matches_version:
+                return set()
+            if not self._match_history or since_version < self._match_history[0][0] - 1:
+                return None
+            out: set[str] = set()
+            for v, paths in self._match_history:
+                if v > since_version:
+                    out.update(paths)
+            return out
 
     def record(self, folder: str, release: str, changes: int, keys: list[str], album: str, artist: str,
                tracks: int) -> None:
