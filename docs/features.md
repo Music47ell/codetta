@@ -1034,7 +1034,9 @@ album was converted to FLAC, both work. Library health lists these albums too.
 ## Library health
 
 A card at the top of the Library page says how many things are worth a look
-("23 things to look at"). It opens one list, grouped by kind:
+("23 things to look at"). It opens one list, grouped by kind. After an edit it re-checks only
+the albums that changed, so a match or tag fix shows up straight away even in a big library; a
+full pass still runs every ten minutes.
 
 - **Shows up split in your player:** an album whose tracks spell the album
   name, album artist or year differently, or that has features but no album
