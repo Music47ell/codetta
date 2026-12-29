@@ -2,7 +2,7 @@
 
 All notable changes to Codetta. Versions follow [Semantic Versioning](https://semver.org/).
 
-## Unreleased
+## 0.25.6 (2026-12-29)
 
 - **Arabic.** Codetta's page can now be read in Arabic, right to left, picked in **Settings → General → Language** or by following the browser's language.
 
