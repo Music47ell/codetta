@@ -136,7 +136,7 @@ Everything Codetta does. First the whole list, a line each; tap one to read more
 - [Every setting in one place](#settings), with a search
 - [Backup and restore](#backup-and-restore) in one file
 - [Light and dark themes](#and-the-rest)
-- [English and Spanish](#in-your-language)
+- [English, Spanish and Arabic](#in-your-language)
 - [21 kinds of audio file](#supported-formats), from MP3 and FLAC to DSD
 
 ## Search your whole library
@@ -231,7 +231,7 @@ never overwritten.
 
 ## In your language
 
-Codetta's page is in **English** and **Spanish**. It follows your browser's
+Codetta's page is in **English**, **Spanish** and **Arabic**. It follows your browser's
 language, and **Settings → General → Language** picks one for that browser. Your music is
 never translated: titles, artists and folder names show exactly as they are.
 More languages are welcome: see [Translating Codetta](translating.md).

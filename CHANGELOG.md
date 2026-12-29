@@ -2,6 +2,10 @@
 
 All notable changes to Codetta. Versions follow [Semantic Versioning](https://semver.org/).
 
+## Unreleased
+
+- **Arabic.** Codetta's page can now be read in Arabic, right to left, picked in **Settings → General → Language** or by following the browser's language.
+
 ## 0.25.4 (2026-12-27)
 
 - **Fix: tools on a big page stopped at 1,000 songs** without saying so. Fill a tag, Find & replace, Actions and the others under **More** now do every song on the page, or just the ones you ticked, and show how far they are. Run tagger scripts does your whole library at once too, where it used to refuse more than 5,000 songs. A big job is saved in groups of up to about 1,000 songs, each with its own Undo in Activity.
