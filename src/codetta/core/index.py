@@ -380,6 +380,7 @@ class LibraryIndex:
         self.rescan_seconds = rescan_seconds
         self._lock = threading.Lock()  # guards the connection
         self.version = 0  # goes up whenever a file is added, changed or removed (for caches)
+        self._change_history: list[tuple[int, frozenset[str] | None]] = []
         self._dirty: set[str] = set()
         self._dirty_lock = threading.Lock()
         # Held while edited files are re-read and stored: a search waits for a re-read already under
@@ -471,7 +472,12 @@ class LibraryIndex:
                 return beside if not text or timed_lyrics(beside) else text
         return text
 
-    def _store(self, rows: list[tuple[str, int, int, dict]], check_disk: bool = False) -> None:
+    def _record_change_locked(self, paths: frozenset[str] | None) -> None:
+        self._change_history.append((self.version, paths))
+        if len(self._change_history) > 64:
+            self._change_history = self._change_history[-64:]
+
+    def _store(self, rows: list[tuple[str, int, int, dict]], check_disk: bool = False, *, record_paths: bool = False) -> None:
         if not rows:
             return
         # Run Unicode folding, sort keys, JSON and zlib outside the SQLite lock so searches never stall.
@@ -520,10 +526,11 @@ class LibraryIndex:
                     cur.execute("DELETE FROM lyrics WHERE file=?", (file_id,))
             self.db.commit()
             self.version += 1
+            self._record_change_locked(frozenset(rel for rel, *_ in rows) if record_paths else None)
         if self.added is not None:  # new files get a date; known ones keep theirs (a tag save)
             self.added.note((rel, mtime / 1e9) for rel, mtime, _size, _track in rows)
 
-    def _remove(self, rels: Iterable[str]) -> None:
+    def _remove(self, rels: Iterable[str], *, record_paths: bool = False) -> None:
         rels = list(rels)
         if not rels:
             return
@@ -537,6 +544,7 @@ class LibraryIndex:
                     self.db.execute("DELETE FROM files WHERE id=?", (row[0],))
             self.db.commit()
             self.version += 1
+            self._record_change_locked(frozenset(rels) if record_paths else None)
 
     def _read_item(self, item: tuple[str, int, int]) -> tuple[str, int, int, dict]:
         rel, mtime, size = item
@@ -683,6 +691,10 @@ class LibraryIndex:
             self._dirty.update(songs)
         self._wake.set()
 
+    def flush_dirty(self) -> None:
+        """Re-read any files marked dirty right now (fast: only the files Codetta just changed)."""
+        self._flush_dirty()
+
     def _flush_dirty(self) -> None:
         with self._flush_lock:
             self._flush_dirty_locked()
@@ -701,8 +713,51 @@ class LibraryIndex:
                 continue
             rows.append(self._read(rel, st))
         if rows:
-            self._store(rows, check_disk=True)  # a lyrics file Codetta just wrote beside a song counts
-        self._remove(gone)
+            self._store(rows, check_disk=True, record_paths=True)  # a lyrics file Codetta just wrote beside a song counts
+        self._remove(gone, record_paths=True)
+
+    def changed_paths_since(self, since_version: int) -> set[str] | None:
+        """Paths added/updated/removed since ``since_version``, or None if a full scan or history rollover happened."""
+        with self._lock:
+            if since_version == self.version:
+                return set()
+            if not self._change_history or since_version < self._change_history[0][0] - 1:
+                return None
+            out: set[str] = set()
+            for v, paths in self._change_history:
+                if v > since_version:
+                    if paths is None:
+                        return None
+                    out.update(paths)
+            return out
+
+    def tracks_in_folders(self, folders: Iterable[str], include_folder_art: bool = False) -> list[tuple[str, dict]]:
+        """Indexed tracks living inside ``folders`` (including nested disc subfolders), via prefix range scans."""
+        uniq = sorted({f.strip("/") for f in folders})
+        if not uniq:
+            return []
+        raw: dict[str, bytes] = {}
+        with self._lock:
+            for folder in uniq:
+                if not folder:
+                    rows = self.db.execute(
+                        "SELECT path, track FROM files WHERE instr(path, '/') = 0 ORDER BY path"
+                    ).fetchall()
+                else:
+                    lo, hi = folder + "/", folder + "0"  # "0" sorts right after "/"
+                    rows = self.db.execute(
+                        "SELECT path, track FROM files WHERE path >= ? AND path < ? ORDER BY path",
+                        (lo, hi),
+                    ).fetchall()
+                for path, blob in rows:
+                    raw[path] = blob
+        if not raw:
+            return []
+        fill = self.folder_covers.batch()[1] if include_folder_art else None
+        return [
+            (p, fill(p, _unpack(raw[p])) if fill is not None else _unpack(raw[p]))
+            for p in sorted(raw)
+        ]
 
     # -- background thread -------------------------------------------------------------------------
 

@@ -19,7 +19,7 @@ from codetta.core.organize import (
     apply_moves,
     check_pattern,
     enabled_scripts,
-    load_pattern,
+    load_patterns,
     load_tagger_scripts,
     save_tagger_scripts,
     with_tagger_scripts,
@@ -39,6 +39,7 @@ from codetta.web.common import (
     MAX_PATHS_PER_REQUEST,
     ArtistFoldersIn,
     OrganizeIn,
+    PatternExampleIn,
     PatternIn,
     TaggerRunIn,
     TaggerScriptsIn,
@@ -64,8 +65,12 @@ def register(app, shared) -> None:
 
     def organize_plan(body: OrganizeIn) -> tuple[str, list[Move], list[Source]]:
         require_library()
+        library_patterns: dict[str, str] = {}
         try:
-            pattern = check_pattern(body.pattern) if body.pattern is not None else load_pattern(pattern_file)
+            if body.pattern is not None:
+                pattern = check_pattern(body.pattern)
+            else:
+                pattern, library_patterns = load_patterns(pattern_file)
         except PatternError as exc:
             raise HTTPException(422, str(exc)) from exc
         if body.folder is not None:
@@ -87,7 +92,7 @@ def register(app, shared) -> None:
             except (MetadataError, LibraryPathError, OSError) as exc:
                 errors.append(Move(rel, rel, "error", str(exc)))
         moves = plan_moves(library.resolve, sources, pattern, library_roots=lib_roots, scripts=enabled_scripts(scripts_file),
-                           artist_folders=artistfolders.load(folders_file))
+                           artist_folders=artistfolders.load(folders_file), library_patterns=library_patterns)
         for m in moves:
             if m.status == "move" and (library.in_readonly_library(m.src, ro_roots) or library.in_readonly_library(m.dst, ro_roots)):
                 m.status, m.reason = "error", "That library is read-only, so it stays where it is"
@@ -97,14 +102,33 @@ def register(app, shared) -> None:
 
     @app.get("/api/organize/settings")
     def organize_settings() -> dict:
-        return {"pattern": load_pattern(pattern_file), "default": DEFAULT_PATTERN,
+        pattern, library_patterns = load_patterns(pattern_file)
+        return {"pattern": pattern, "default": DEFAULT_PATTERN,
                 "presets": [{"name": n, "pattern": p} for n, p in ORGANIZE_PRESETS],
+                "libraries": [{"name": f["name"], "pattern": library_patterns.get(f["name"], "")} for f in library.own_folders()],
                 "functions": function_list()}
 
     @app.put("/api/organize/settings")
     def save_organize_settings(body: PatternIn) -> dict:
+        merged: dict[str, str] | None = None
+        if body.libraries is not None:
+            if len(body.libraries) > 100:
+                raise HTTPException(422, "Too many libraries.")
+            current = {f["name"] for f in library.own_folders()}
+            merged = load_patterns(pattern_file)[1]
+            for name, value in body.libraries.items():
+                if len(name) > 300:
+                    raise HTTPException(422, "That library name is too long.")
+                name = name.strip()
+                if name not in current:
+                    raise HTTPException(422, f"“{name[:100]}” isn't one of your libraries.")
+                text = value.strip()
+                if text:
+                    merged[name] = text
+                else:
+                    merged.pop(name, None)
         try:
-            save_pattern(pattern_file, body.pattern)
+            save_pattern(pattern_file, body.pattern, merged)
         except PatternError as exc:
             raise HTTPException(422, str(exc)) from exc
         except OSError as exc:
@@ -112,14 +136,15 @@ def register(app, shared) -> None:
         return organize_settings()
 
     @app.post("/api/organize/example")
-    def organize_example(body: PatternIn) -> dict:
+    def organize_example(body: PatternExampleIn) -> dict:
         """What the pattern makes of a sample track (for the live example while typing)."""
         try:
             check_pattern(body.pattern)
         except PatternError as exc:
             return {"ok": False, "error": library.message(exc)}
         own = library.own_folders()
-        sample_lib = next((f["name"] for f in own if f["writable"]), own[0]["name"]) if own else ""
+        wanted = body.library.strip()
+        sample_lib = wanted or (next((f["name"] for f in own if f["writable"]), own[0]["name"]) if own else "")
         sample = Source("Some Folder/track.flac", {
             "albumartist": ["Kōsei Mori"], "artist": ["Kōsei Mori"], "album": ["Northern Signal"],
             "title": ["Harbour Lights"], "tracknumber": ["3/10"], "discnumber": ["2/2"], "date": ["2021-04-09"],
@@ -274,6 +299,10 @@ def register(app, shared) -> None:
         lib_roots = [f["name"] for f in library.own_folders()]
         results = apply_moves(library.resolve, moves, library_roots=lib_roots)
         moved = [pair for r in results if r.ok for pair in r.moved]
+        if moved:
+            refresh_store = getattr(shared, "refresh_store", None)
+            if refresh_store is not None:
+                refresh_store.rename_catalog_paths(moved)
         ok = [r for r in results if r.ok]
         failed = [r for r in results if not r.ok]
         # Tagger scripts named the files from the tags as they leave them; now those tags go in the files

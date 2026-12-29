@@ -32,7 +32,9 @@ from codetta.core.musicbrainz import ID_LABELS as MB_ID_LABELS
 from codetta.core.sourcecheck import judge, suspicious
 from codetta.core.tagmap import FIELDS
 from codetta.core.health import (
-    run as health_run,
+    build_state as health_build_state,
+    materialize as health_materialize,
+    update_folders as health_update_folders,
 )
 from codetta.core.health import BY_ID as HEALTH_BY_ID
 from codetta.core.health import _album_folder
@@ -162,37 +164,111 @@ def register(app, shared) -> None:
                 "fix": None, "actions": ["open", "refresh"],
             })
         return out
-    health_cache: dict = {"key": None, "data": None, "at": 0.0, "fixed": {}, "complete": False}
+    health_cache: dict = {
+        "key": None, "index_version": 0, "matches_version": 0, "skip": None,
+        "state": None, "data": None, "at": 0.0, "full_at": 0.0, "fixed": {}, "complete": False,
+    }
     health_lock = threading.Lock()
 
     health_compute_lock = threading.Lock()
     health_worker: dict = {"thread": None}
 
+    def health_key() -> tuple[int, int]:
+        return (lib_index.version, refresh_store.matches_version)
+
     def health_compute() -> None:
         with health_compute_lock:
-            key = lib_index.version
+            lib_index.flush_dirty()
+            idx_ver = lib_index.version
+            m_ver = refresh_store.matches_version
+            key = (idx_ver, m_ver)
             complete = lib_index.status().ready  # made from the whole library, not mid-way through the first scan
             inbox_folder = inbox.settings.folder
-            skip = [inbox_folder] if inbox_folder and not is_special(inbox_folder) else []
-            data = health_run(lib_index.iter_tracks(), folder_has_image(library.resolve),
-                              lib_index.paths_with_any(MB_RELEASE_KEYS), skip,
-                              folder_has_cue(library.resolve), folder_rip_logs(library.resolve))
+            skip = tuple([inbox_folder] if inbox_folder and not is_special(inbox_folder) else [])
+            now = time.time()
             with health_lock:
-                health_cache.update(data=data, key=key, at=time.time(), complete=complete)
+                prev_state = health_cache["state"]
+                prev_idx = health_cache["index_version"]
+                prev_m = health_cache["matches_version"]
+                prev_skip = health_cache["skip"]
+                prev_complete = health_cache["complete"]
+                full_age = now - health_cache["full_at"]
+            can_incremental = (
+                prev_state is not None and prev_complete and complete and prev_skip == skip and full_age <= 600
+            )
+            dirty_folders: set[str] | None = None
+            if can_incremental:
+                idx_changed = lib_index.changed_paths_since(prev_idx)
+                m_changed = refresh_store.changed_catalog_paths_since(prev_m)
+                if idx_changed is not None and m_changed is not None:
+                    dirty_folders = {_album_folder(p) for p in (idx_changed | m_changed) if not is_special(p)}
+                    if len(dirty_folders) > 50:
+                        dirty_folders = None
+            has_img = folder_has_image(library.resolve)
+            has_cue = folder_has_cue(library.resolve)
+            has_rip = folder_rip_logs(library.resolve)
+            if dirty_folders is not None and prev_state is not None:
+                if dirty_folders:
+                    dirty_tracks = lib_index.tracks_in_folders(dirty_folders, include_folder_art=False)
+                    dirty_matched = {
+                        p for p, t in dirty_tracks
+                        if any(
+                            isinstance(v, str) and v.strip()
+                            for k in MB_RELEASE_KEYS
+                            for v in ((t.get("tags") or {}).get(k) or ())
+                        )
+                    } | refresh_store.matched_catalog_paths()
+                    health_update_folders(prev_state, dirty_folders, dirty_tracks, has_img, dirty_matched, skip, has_cue, has_rip)
+                data = health_materialize(prev_state)
+                with health_lock:
+                    health_cache.update(
+                        data=data, key=key, index_version=idx_ver, matches_version=m_ver,
+                        at=now, complete=complete,
+                    )
+                return
+            matched = lib_index.paths_with_any(MB_RELEASE_KEYS) | refresh_store.matched_catalog_paths()
+            state = health_build_state(
+                lib_index.iter_tracks(include_folder_art=False), has_img, matched, skip, has_cue, has_rip,
+            )
+            data = health_materialize(state)
+            with health_lock:
+                health_cache.update(
+                    state=state, data=data, key=key, index_version=idx_ver, matches_version=m_ver,
+                    skip=skip, at=now, full_at=now, complete=complete,
+                )
 
-    def health_data() -> dict:
+    def health_refreshing() -> bool:
+        t = health_worker["thread"]
+        return bool(t and t.is_alive())
+
+    def health_data(wait: float = 0.0) -> dict:
         """Every issue. The first check waits for the answer; after that, a change to the library
-        (or 10 minutes, for cover files) re-checks in the background while the last answer is
-        shown, so a big library never makes anyone wait twice."""
+        (or 10 minutes, for cover files) re-checks incrementally in milliseconds (or in the background
+        for a full rescan, waiting briefly when Library health opens)."""
+        lib_index.flush_dirty()
+        want = health_key()
         with health_lock:
             data = health_cache["data"]
-            stale = health_cache["key"] != lib_index.version or time.time() - health_cache["at"] > 600
+            stale = health_cache["key"] != want or time.time() - health_cache["full_at"] > 600
             partial = not health_cache["complete"] and lib_index.status().ready
         if data is None or partial:  # never show an answer from half a library once the whole one is read
             health_compute()
-        elif stale and not (health_worker["thread"] and health_worker["thread"].is_alive()):
-            health_worker["thread"] = threading.Thread(target=health_compute, name="codetta-health", daemon=True)
-            health_worker["thread"].start()
+        elif stale and not health_refreshing():
+            t = threading.Thread(target=health_compute, name="codetta-health", daemon=True)
+            health_worker["thread"] = t
+            t.start()
+        if wait > 0:
+            t = health_worker["thread"]
+            if t and t.is_alive():
+                t.join(timeout=wait)
+                # If another change landed while that pass ran, kick off one follow-up pass.
+                with health_lock:
+                    still_stale = health_cache["key"] != health_key()
+                if still_stale and not health_refreshing():
+                    t2 = threading.Thread(target=health_compute, name="codetta-health", daemon=True)
+                    health_worker["thread"] = t2
+                    t2.start()
+                    t2.join(timeout=max(0.1, wait / 2))
         return health_cache["data"]
 
     def health_public(issue: dict) -> dict:
@@ -218,11 +294,11 @@ def register(app, shared) -> None:
                    else list((fix.get("per_file") or {}).keys()))
         return any(in_readonly(p, ro) for p in targets)
 
-    def health_visible() -> tuple[dict, list[dict], list[dict]]:
-        data = health_data()
+    def health_visible(wait: float = 0.0) -> tuple[dict, list[dict], list[dict]]:
+        data = health_data(wait=wait)
         ro = readonly_libraries()
         # A fixed issue stays hidden until a check made after the fix confirms it's gone.
-        fixed = {i for i, v in health_cache["fixed"].items() if (health_cache["key"] or 0) <= v}
+        fixed = {i for i, v in health_cache["fixed"].items() if (health_cache["index_version"] or 0) <= v}
         shown, ignored = [], []
         order = list(HEALTH_CATEGORIES)
         issues = sorted(data["issues"] + update_issues() + damage_issues() + source_issues(),
@@ -383,7 +459,7 @@ def register(app, shared) -> None:
             if fixing():
                 raise HTTPException(409, "Codetta is already fixing things. Try again when it's done.")
             with health_lock:
-                stale = health_cache["key"] != lib_index.version
+                stale = health_cache["key"] != health_key()
             if stale:
                 health_compute()
             wanted = set(body.ids)
@@ -408,15 +484,16 @@ def register(app, shared) -> None:
     def get_health(category: str = "all", offset: int = 0, limit: int = HEALTH_PAGE) -> dict:
         require_library()
         if not health_store.enabled:  # switched off: nothing is checked at all
-            return {"enabled": False, "indexing": False, "albums": 0, "tracks": 0, "unmatched": None, "count": 0,
-                    "categories": [], "checks": [], "issues": [], "ignored": []}
-        data, shown, ignored = health_visible()
+            return {"enabled": False, "indexing": False, "refreshing": False, "albums": 0, "tracks": 0,
+                    "unmatched": None, "count": 0, "categories": [], "checks": [], "issues": [], "ignored": []}
+        data, shown, ignored = health_visible(wait=1.5)
         return {
             "enabled": True,
             "indexing": not lib_index.status().ready,
             # Songs still to be played through for damaged audio (the first time, a while on a big library).
             "audio_left": damage_checker.left if damage_checker.binary and "damaged_audio" not in health_store.disabled else 0,
             "source_left": shared.source_checker.left if shared.source_checker.binary and "lossy_source" not in health_store.disabled else 0,
+            "refreshing": health_refreshing(),
             "albums": data["albums"], "tracks": data["tracks"],
             "unmatched": data["unmatched"] if connections.enabled("musicbrainz") else None,
             "count": len(shown),
@@ -439,7 +516,7 @@ def register(app, shared) -> None:
         require_library()
         if not health_store.enabled:
             return {"enabled": False, "count": 0, "indexing": False}
-        _, shown, _ = health_visible()
+        _, shown, _ = health_visible(wait=0.5)
         return {"enabled": True, "count": len(shown), "indexing": not lib_index.status().ready}
 
     @app.put("/api/library-health/settings")
@@ -492,8 +569,9 @@ def register(app, shared) -> None:
         require_library()
         if not health_store.enabled:
             raise HTTPException(409, "Library health is switched off.")
+        lib_index.flush_dirty()
         with health_lock:
-            stale = health_cache["key"] != lib_index.version
+            stale = health_cache["key"] != health_key()
         if stale:  # the library changed since this list was made: check again before writing anything
             health_compute()
         issue = next((i for i in health_data()["issues"] if i["id"] == body.id), None)

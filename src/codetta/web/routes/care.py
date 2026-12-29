@@ -34,10 +34,11 @@ def register(app, shared) -> None:
     mb_apply = shared.mb_apply
     mb_preview = shared.mb_preview
     mb_read = shared.mb_read
-    mb_search = shared.mb_search
+    mb_search_plan = shared.mb_search_plan
     organize_apply = shared.organize_apply
     organize_preview = shared.organize_preview
     pattern_file = shared.pattern_file
+    pick_best_match = shared.pick_best_match
     require_library = shared.require_library
     settings = shared.settings
 
@@ -62,64 +63,71 @@ def register(app, shared) -> None:
     def care_match(paths: list[str]) -> tuple[str, str, str, bool]:
         """Match one album (or one loose song) and tag it if Codetta is sure.
         Returns (status, note for people, title, tagged)."""
-        found = mb_search(MBSearchIn(paths=paths))
+        pre_read = mb_read(paths)
+        found = mb_search_plan(MBSearchIn(paths=paths), pre_read=pre_read)
         cands = found["candidates"]
         if not cands:
             return care_mod.REVIEW, "Couldn't find it online", "", False
-        best = cands[0]
-        title = f"{best['title']} · {best['artist']}"
         recs = found.get("recordings") or {}
-        proposal = mb_preview(MBProposalIn(paths=paths, release=best["id"], recordings=recs))
-        files = [f for f in proposal["files"] if not f["error"]]
-        if not confident_match(best, files):
+        best, _proposal, _files, exact = pick_best_match(paths, cands, recs, confident_match, pre_read=pre_read)
+        title = f"{best['title']} · {best['artist']}"
+        if not exact:
             return care_mod.REVIEW, f"Not sure it's the right album ({best['score']}% match)", title, False
-        res = mb_apply(MBProposalIn(paths=paths, release=best["id"], recordings=recs))
+        res = mb_apply(MBProposalIn(paths=paths, release=best["id"], recordings=recs), pre_read=pre_read)
         if res["failed"]:
             return care_mod.ERROR, f"{res['failed']} song(s) couldn't be changed", title, False
         return care_mod.TAGGED, "", title, True
 
-    def care_one(folder: str) -> None:
+    def care_one(folder: str, *, batch_skip: bool = False) -> bool:
+        """Process one album folder. Returns True if an online lookup was made (so caller should pace)."""
         if library.in_readonly_library(folder):
             care.forget(folder)
-            return
+            return False
         try:
             paths = audio_files(library, folder, False, 500)
         except (LibraryPathError, OSError):
             care.forget(folder)
-            return
+            return False
         if not paths:
             care.forget(folder)
-            return
+            return False
         care_worker["current"] = folder
         known = {p: (v[2].get("tags") or {}) for p, v in lib_index.stored(paths).items()}
         first = lambda p, k: ((known.get(p) or {}).get(k) or [""])[0]
-        matched = all(first(p, "musicbrainz_albumid") for p in paths)
+        refresh_store = getattr(shared, "refresh_store", None)
+        catalog_matched = refresh_store.matched_catalog_paths() if refresh_store is not None else frozenset()
+        is_matched = lambda p: bool(first(p, "musicbrainz_albumid") or first(p, "musicbrainz album id") or p in catalog_matched)
+        matched = all(is_matched(p) for p in paths)
         online = connections.enabled("musicbrainz") or catalogs.available()
         albums = {first(p, "album").casefold() for p in paths}
         loose = len(paths) > 1 and (len(albums) > 1 or albums == {""})  # songs from different albums
-        ids = {first(p, "musicbrainz_albumid") for p in paths}
+        ids = {first(p, "musicbrainz_albumid") or first(p, "musicbrainz album id") for p in paths}
         status, note, title, tagged = care_mod.SKIPPED, "", "", paths if matched else []
+        did_network = False
         if not matched and not online:
             status, note = care_mod.REVIEW, "Turn on MusicBrainz (Settings → Connections) to match it"
         elif not matched and loose:
             # A folder of loose songs: each one is matched as a song, on its own.
             tagged = []
             for p in paths:
-                if first(p, "musicbrainz_albumid"):
+                if is_matched(p):
                     tagged.append(p)
                     continue
+                did_network = True
                 *_, ok = care_match([p])
                 if ok:
                     tagged.append(p)
             status = care_mod.TAGGED if len(tagged) == len(paths) else care_mod.REVIEW
             note = "" if status == care_mod.TAGGED else f"Loose songs: {len(tagged)} of {len(paths)} matched"
         elif not matched:
+            did_network = True
             status, note, title, ok = care_match(paths)
             tagged = paths if ok else []
-        elif len(albums) > 1 and online and len({first(p, "musicbrainz_albumid") for p in paths}) == 1:
+        elif len(albums) > 1 and online and len(ids) == 1 and next(iter(ids)):
             # Matched before, but the songs disagree on the album's name ("Rumours" and "Rumours
             # (2004 Remaster)"): write them again from that same release so they agree.
-            rid = first(paths[0], "musicbrainz_albumid")
+            did_network = True
+            rid = next(iter(ids))
             proposal = mb_preview(MBProposalIn(paths=paths, release=rid))
             files = [f for f in proposal["files"] if not f["error"]]
             if files and all(f["track"] and f["confidence"] == "high" for f in files):
@@ -153,7 +161,7 @@ def register(app, shared) -> None:
                 care.record(folder, care_mod.REVIEW,
                             f"Its songs would end up in different folders ({shown}), so it wasn't moved. "
                             "Make their album tags match and it'll be filed next time.", title)
-                return
+                return did_network
         if care.mode == "full" and tagged:  # names and folders only ever come from a confident match
             org = organize_apply(OrganizeIn(paths=tagged))
             taken = sum(1 for h in org["held"] if h["status"] == "conflict")
@@ -173,8 +181,9 @@ def register(app, shared) -> None:
                 remaining = [p for p in paths if p not in {r["src"] for r in org["results"] if r["ok"]}]
                 if not remaining:
                     care.forget(folder)  # everything moved out: the old folder is gone
-                    return
-        care.record(folder, status, note, title)
+                    return did_network
+        care.record(folder, status, note, title, save=not (batch_skip and status == care_mod.SKIPPED and not did_network))
+        return did_network
 
     def care_tell() -> None:
         """A run is over: what it did and which albums need you, for the bell. A few new albums that
@@ -193,6 +202,7 @@ def register(app, shared) -> None:
             buttons=[{"label": f"Review {n}", "do": "care"}] if n > 1 else [])
 
     def care_run() -> None:
+        unsaved = 0
         try:
             while care.mode != "off" and not care.paused:
                 if not lib_index.status().ready:  # the first scan comes first
@@ -208,27 +218,45 @@ def register(app, shared) -> None:
                         care.begin()
                     care.end()
                     care_tell()
+                    unsaved = 0
                     return
                 care.begin()
+                any_work = False
                 for folder in todo:
                     if care.mode == "off" or care.paused:
                         return
                     if care_worker["gen"] != gen:
                         break
+                    did_network = False
                     try:
-                        care_one(folder)
+                        did_network = care_one(folder, batch_skip=True)
                     except HTTPException as exc:
                         care.record(folder, care_mod.ERROR, str(exc.detail))
                     except Exception as exc:  # noqa: BLE001 - one album never stops the rest
                         log.warning("Auto-match: %s: %s", folder, exc)
                         care.record(folder, care_mod.ERROR, "Something went wrong with this album")
-                    if care_wake.wait(settings.care_pause_seconds):  # a gentle pace (online lookups are rate limited)
-                        care_wake.clear()
-                        if care.mode == "off" or care.paused:
-                            return
-                if care_wake.wait(2):  # let the index catch up with the moves before looking again
+                    if did_network:
+                        any_work = True
+                        if unsaved:
+                            care.save()
+                            unsaved = 0
+                        if care_wake.wait(settings.care_pause_seconds):  # pace online lookups gently
+                            care_wake.clear()
+                            if care.mode == "off" or care.paused:
+                                return
+                    else:
+                        unsaved += 1
+                        if unsaved >= 25:
+                            care.save()
+                            unsaved = 0
+                if unsaved:
+                    care.save()
+                    unsaved = 0
+                if (any_work or care.mode == "full") and care_wake.wait(2):  # let the index catch up with moves/tags
                     care_wake.clear()
         finally:
+            if unsaved:
+                care.save()
             care_worker["current"] = None
 
     def care_start() -> None:
