@@ -70,6 +70,7 @@ class Settings:
     audiomuse_token: str | None = None
     listenbrainz: bool | None = None  # the ListenBrainz connection (CODETTA_LISTENBRAINZ)
     listenbrainz_token: str | None = None  # CODETTA_LISTENBRAINZ_TOKEN: scrobble with this token (locks the field)
+    listenbrainz_url: str | None = None  # CODETTA_LISTENBRAINZ_URL: scrobble to your own ListenBrainz-API server
     lastfm: bool | None = None  # the Last.fm connection (CODETTA_LASTFM)
     lastfm_key: str | None = None  # CODETTA_LASTFM_API_KEY / _SECRET: set (and lock) the API account
     lastfm_secret: str | None = None
@@ -121,6 +122,7 @@ class Settings:
             audiomuse_token=(env("AUDIOMUSE_TOKEN") or "").strip() or None,
             listenbrainz=parse_switch(env("LISTENBRAINZ")),
             listenbrainz_token=(env("LISTENBRAINZ_TOKEN") or "").strip() or None,
+            listenbrainz_url=(env("LISTENBRAINZ_URL") or "").strip() or None,
             lastfm=parse_switch(env("LASTFM")),
             lastfm_key=(env("LASTFM_API_KEY") or "").strip() or None,
             lastfm_secret=(env("LASTFM_SECRET") or "").strip() or None,
@@ -469,7 +471,8 @@ class SubsonicSettingsIn(BaseModel):
 
 
 class ListenBrainzIn(BaseModel):
-    token: str = Field("", max_length=200)  # "" removes it
+    token: str | None = Field(default=None, max_length=200)  # None: keep it; "" removes it
+    url: str | None = Field(default=None, max_length=500)  # server address; None: keep it; the owner's to set
 
 
 class PlayedIn(BaseModel):

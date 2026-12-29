@@ -294,7 +294,9 @@ Plex or Lyrion under Music apps & server, everything else under Connections.
 What you play, in Codetta's player and in your music apps, can go to ListenBrainz, Last.fm or
 both. Each is a connection under Settings → Listening.
 
-- **ListenBrainz:** paste your user token from listenbrainz.org → Settings.
+- **ListenBrainz:** paste your user token from listenbrainz.org → Settings. Using a ListenBrainz-API
+  server of your own (like Koito) for scrobbling? Change **Server address** under the token field,
+  or set `CODETTA_LISTENBRAINZ_URL`; the owner sets it once for everyone.
 - **Last.fm:** the owner adds a Last.fm API key and shared secret once (from
   last.fm/api/accounts; making a new one needs Last.fm Pro, but any key you already have works).
   Then each person taps **Connect Last.fm**, allows Codetta on last.fm, and comes back. Or set
