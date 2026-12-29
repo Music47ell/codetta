@@ -4,6 +4,8 @@ All notable changes to Codetta. Versions follow [Semantic Versioning](https://se
 
 ## Unreleased
 
+- **Arabic.** Codetta's page can now be read in Arabic, right to left, picked in **Settings → General → Language** or by following the browser's language.
+
 - **Send scrobbles to your own ListenBrainz-API server.** Running a proxy like Koito? The ListenBrainz settings box now has a **Server address** (the owner sets it once for everyone), or set `CODETTA_LISTENBRAINZ_URL`. The `/1` API path is added for you. History import and Popular songs still ask ListenBrainz itself. ([#76](https://github.com/gavndev/codetta/issues/76))
 
 ## 0.25.5 (2026-12-27)
