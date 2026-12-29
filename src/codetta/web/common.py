@@ -188,7 +188,7 @@ LISTENER_ROUTES = frozenset({
     ("GET", "/api/mixes/custom"), ("GET", "/api/mixes/options"), ("POST", "/api/mixes/preview"),
     ("PUT", "/api/mixes/custom/{slot}"), ("PUT", "/api/mixes/custom/{slot}/on"), ("DELETE", "/api/mixes/custom/{slot}"),
     ("GET", "/api/wrapped"), ("POST", "/api/wrapped/playlist"), ("PUT", "/api/wrapped/hidden"),
-    ("POST", "/api/playlists"), ("PUT", "/api/playlists/{pid}"), ("DELETE", "/api/playlists/{pid}"),
+    ("POST", "/api/playlists"), ("PUT", "/api/playlists/{pid}"), ("DELETE", "/api/playlists/{pid}"), ("GET", "/api/playlists/{pid}/cover"), ("PUT", "/api/playlists/{pid}/cover"), ("DELETE", "/api/playlists/{pid}/cover"),
     ("POST", "/api/playlists/spotify"),
     ("GET", "/api/smart-playlists"), ("POST", "/api/smart-playlists"), ("DELETE", "/api/smart-playlists/{key}"), ("POST", "/api/smart-playlists/check"), ("GET", "/api/smart-playlists/{sid}/text"), ("PUT", "/api/smart-playlists/{key}"),
     ("GET", "/api/listenbrainz"), ("PUT", "/api/listenbrainz"), ("POST", "/api/listenbrainz/test"),

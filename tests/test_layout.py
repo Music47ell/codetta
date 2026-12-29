@@ -14,6 +14,7 @@ firefox``). ``LAYOUT_SHOTS=<folder>`` also saves a screenshot of each layout wit
 
 from __future__ import annotations
 
+import io
 import json
 import os
 import shutil
@@ -712,16 +713,76 @@ def test_settings_ask_again_when_an_answer_never_comes(page):
 
 
 @pytest.mark.parametrize("page", ["phone", "desktop"], indirect=True)
+def test_a_playlists_cover_can_be_changed(page):
+    """Issue #72: tap the cover, choose a photo or a song's cover; it shows on Home too, and comes off again."""
+    pid = page.evaluate("""async () => {
+      const songs = (await (await fetch('/api/yours?view=songs')).json()).tracks.map((t) => t.path);
+      const r = await fetch('/api/playlists', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: 'Rock', paths: songs }) });
+      return (await r.json()).id; }""")
+    own = f"img[src^='/api/playlists/{pid}/cover']"
+    try:
+        page.evaluate(f"location.hash = '#yours/playlist/{pid}'")
+        cover = page.locator("#folder-head .pl-cover")
+        cover.wait_for()
+        box = rect(cover)
+        assert box["left"] >= 0 and box["right"] <= page.evaluate("innerWidth") and box["bottom"] - box["top"] >= 100
+        for b in page.locator("#folder-head .yours-tools .btn").all():
+            assert rect(b)["left"] >= 0 and rect(b)["right"] <= page.evaluate("innerWidth")
+        cover.click()
+        menu = rect(page.locator(".tools-menu"))
+        assert menu["left"] >= 0 and menu["right"] <= page.evaluate("innerWidth") and menu["bottom"] <= menu["h"]
+        assert not page.locator(".tools-menu").get_by_text("Remove this cover").count()
+        with page.expect_file_chooser() as chosen:
+            page.locator(".tools-menu").get_by_text("Choose a photo").click()
+        from PIL import Image
+        buf = io.BytesIO()
+        Image.new("RGB", (640, 420), (190, 60, 90)).save(buf, "PNG")
+        chosen.value.set_files({"name": "mine.png", "mimeType": "image/png", "buffer": buf.getvalue()})
+        page.locator(f"#folder-head .pl-cover {own}").wait_for()
+        page.wait_for_timeout(300)
+        if os.environ.get("LAYOUT_SHOTS"):
+            page.screenshot(path=f"{os.environ['LAYOUT_SHOTS']}/plcover-{page.layout}.png")
+        page.evaluate("location.hash = '#yours'")
+        page.locator(f".yours-playlists {own}").wait_for()
+        page.evaluate(f"location.hash = '#yours/playlist/{pid}'")
+        page.locator("#folder-head .pl-cover").click()
+        if os.environ.get("LAYOUT_SHOTS"):
+            page.wait_for_timeout(300)
+            page.screenshot(path=f"{os.environ['LAYOUT_SHOTS']}/plmenu-{page.layout}.png")
+        page.locator(".tools-menu").get_by_text("Remove this cover").click()
+        page.locator(f"#folder-head .pl-cover {own}").wait_for(state="detached")
+        # One of its songs' covers (the test library's songs have none: say one does, and see what's asked for).
+        def with_art(route):
+            res = route.fetch()
+            d = res.json()
+            d["tracks"][1]["art"] = {"hash": "abc", "mime": "image/jpeg"}
+            route.fulfill(response=res, json=d)
+
+        page.route("**/api/yours?view=playlist*", with_art)
+        page.route(f"**/api/playlists/{pid}/cover?path=*", lambda route: route.fulfill(json={}))
+        page.reload()
+        page.locator("#folder-head .pl-cover").click()
+        page.locator(".tools-menu").get_by_text("Use a song").click()
+        page.locator(".pl-pick-one").first.click()
+        with page.expect_request(lambda r: r.method == "PUT" and "/cover?path=" in r.url):
+            page.locator("dialog[open] button", has_text="Use this cover").click()
+        page.locator(".toast", has_text="Cover changed").wait_for()
+    finally:
+        page.unroute_all(behavior="wait")
+        page.evaluate("(id) => fetch(`/api/playlists/${id}`, { method: 'DELETE' })", pid)
+
+
+@pytest.mark.parametrize("page", ["phone", "desktop"], indirect=True)
 def test_a_playlists_page_can_be_played(page):
     """Play and Shuffle come first on a playlist's page, and its buttons never run off a phone's screen."""
     paths = [f"{ALBUM}/{n:02d} Song {n}.flac" for n in (4, 5, 6)]
     pid = page.evaluate("""async (paths) => { const r = await fetch('/api/playlists', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: 'Road trip', paths }) }); return (await r.json()).id; }""", paths)
     try:
         page.evaluate(f"location.hash = '#yours/playlist/{pid}'")
-        play = page.locator(".yours-head button", has_text="Play")
+        play = page.locator(".yours-pl-page .yours-tools button", has_text="Play")
         play.wait_for()
         page.wait_for_timeout(500)
-        assert covered(play) == "" and page.locator(".yours-head button", has_text="Shuffle").is_enabled()
+        assert covered(play) == "" and page.locator(".yours-pl-page .yours-tools button", has_text="Shuffle").is_enabled()
         assert page.evaluate("[...document.querySelectorAll('.yours-tools .btn')].every((b) => b.getBoundingClientRect().right <= innerWidth)")
         play.click()
         page.wait_for_timeout(300)
