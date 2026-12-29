@@ -4030,6 +4030,20 @@
   "Looking… {done} of {total} songs": "جارٍ البحث… {done} من {total} أغنية",
   "Writing… {done} of {total}": "جارٍ الكتابة… {done} من {total}",
   "Measuring loudness… {done} of {total} songs": "جارٍ قياس مستوى الصوت… {done} من {total} أغنية",
-  "Stopped after {done} of {total} songs: {error} What's done is in Activity.": "توقف بعد {done} من {total} أغنية: {error} ما تم إنجازه موجود في النشاط."
+  "Stopped after {done} of {total} songs: {error} What's done is in Activity.": "توقف بعد {done} من {total} أغنية: {error} ما تم إنجازه موجود في النشاط.",
+  "Choose a photo…": "اختر صورة…",
+  "Cover changed": "تغيّر الغلاف",
+  "Cover removed": "أُزيل الغلاف",
+  "Covers in this playlist": "الأغلفة في قائمة التشغيل هذه",
+  "Remove this cover": "أزل هذا الغلاف",
+  "Use a song's cover": "استخدم غلاف أغنية",
+  "Use a song's cover…": "استخدم غلاف أغنية…",
+  "Use this cover": "استخدم هذا الغلاف",
+  "Leave it as ListenBrainz, or point it at a ListenBrainz-API server of your own (like Koito) to send everyone's scrobbles there instead.": "اتركه ListenBrainz، أو وجّهه إلى خادم API خاص بك لـ ListenBrainz (مثل Koito) لإرسال سجلات الجميع إليه بدلًا من ذلك.",
+  "Only http:// and https:// addresses": "فقط عناوين http:// وhttps://",
+  "Only the server's owner can change the ListenBrainz server address.": "مالك الخادم فقط يمكنه تغيير عنوان خادم ListenBrainz.",
+  "Set on the server by CODETTA_LISTENBRAINZ_URL.": "مضبوط على الخادم عبر CODETTA_LISTENBRAINZ_URL.",
+  "The ListenBrainz server address should look like https://api.listenbrainz.org or http://koito:8080": "يجب أن يبدو عنوان خادم ListenBrainz مثل https://api.listenbrainz.org أو http://koito:8080",
+  "The port in the ListenBrainz server address should be a number, like :8080": "يجب أن يكون المنفذ في عنوان خادم ListenBrainz رقمًا، مثل :8080"
  }
 }
