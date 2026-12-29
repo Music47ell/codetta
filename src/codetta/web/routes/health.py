@@ -5,12 +5,13 @@ import json
 import os
 import threading
 import time
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from fastapi import HTTPException, Query
 
 from codetta.core.engine import SUPPORTED_EXTENSIONS as AUDIO_EXTENSIONS
-from codetta.core.library import is_special
+from codetta.core.library import INBOX, LibraryPathError, TooManyFilesError, audio_files, is_special
 from codetta.core.atomicwrite import atomic_write
 from codetta.core.damage import DamageChecker, DamageStore
 from codetta.core.health import (
@@ -38,7 +39,7 @@ from codetta.core.health import (
 )
 from codetta.core.health import BY_ID as HEALTH_BY_ID
 from codetta.core.health import _album_folder
-from codetta.web.common import HealthFixAllIn, HealthFixIn, HealthIgnoreAllIn, HealthIssueIn, HealthSettingsIn, log
+from codetta.web.common import DamageTestIn, HealthFixAllIn, HealthFixIn, HealthIgnoreAllIn, HealthIssueIn, HealthSettingsIn, MAX_ORGANIZE, _unique, log
 
 
 WATCH_EVERY = 120  # s between looks at whether there's something new to tell
@@ -90,12 +91,40 @@ def register(app, shared) -> None:
     shared.share(damage_checker=damage_checker)
     app.state.damage_checker = damage_checker  # tests check a song directly
 
+    def good_copies(found: list[tuple[str, str, str]]) -> dict[str, str]:
+        """For damaged songs, another copy of the same recording elsewhere that isn't known to be damaged."""
+        damaged = {p for p, _, _ in found}
+        stored = lib_index.stored(list(damaged))
+        out: dict[str, str] = {}
+        for path in damaged:
+            track = stored.get(path, (0, 0, {}))[2]
+            tags = track.get("tags") or {}
+            folder = path.rsplit("/", 1)[0] if "/" in path else ""
+            candidates: set[str] = set()
+            mbid = next((v for v in tags.get("musicbrainz_trackid") or [] if v.strip()), "")
+            if mbid:
+                candidates |= lib_index.paths_where("musicbrainz_trackid", mbid, limit=200)
+            if not candidates:
+                title = next((v for v in tags.get("title") or [] if v.strip()), "")
+                artist = next((v for v in tags.get("artist") or [] if v.strip()), "")
+                if title and artist:
+                    candidates = (lib_index.paths_where("title", title, limit=500)
+                                  & (lib_index.paths_where("artist", artist, limit=500)
+                                     | lib_index.paths_where("albumartist", artist, limit=500)))
+            good = sorted(c for c in candidates
+                          if c != path and c not in damaged
+                          and (c.rsplit("/", 1)[0] if "/" in c else "") != folder)
+            if good:
+                out[path] = good[0]
+        return out
+
     def damage_issues() -> list[dict]:
         """One issue per album folder with damaged songs: which ones, and what's wrong with each."""
         found = damage_store.damaged()
         if not found:
             return []
         stored = lib_index.stored([p for p, _, _ in found])
+        copies = good_copies(found)
         by_folder: dict[str, list] = {}
         for path, problem, detail in found:
             if path in stored:
@@ -104,8 +133,15 @@ def register(app, shared) -> None:
         for folder, songs in by_folder.items():
             tags = [t.get("tags") or {} for *_, t in songs]
             first_of = lambda key: next((v[0] for t in tags if (v := t.get(key))), "")  # noqa: E731
-            lines = [f"{(t.get('tags') or {}).get('title', [path.rsplit('/', 1)[-1]])[0]}: "
-                     + (f"ends early, at {detail}" if problem == "ends" else "a damaged spot")
+
+            def what(problem: str, detail: str) -> str:
+                if problem == "ends":
+                    return f"ends early, at {detail}"
+                if problem == "checksum":
+                    return "the sound doesn't match the file's checksum"
+                return f"a damaged spot ({detail})" if detail else "a damaged spot"
+
+            lines = [f"{(t.get('tags') or {}).get('title', [path.rsplit('/', 1)[-1]])[0]}: {what(problem, detail)}"
                      for path, problem, detail, t in songs]
             n = len(songs)
             out.append({
@@ -113,7 +149,9 @@ def register(app, shared) -> None:
                 "category": "tags", "folder": folder, "album": first_of("album") or folder.rsplit("/", 1)[-1],
                 "artist": first_of("albumartist") or first_of("artist"), "tracks": n,
                 "message": "1 song with damaged audio" if n == 1 else f"{n} songs with damaged audio",
-                "detail": lines[:MAX_DETAIL], "more": max(0, n - MAX_DETAIL), "fix": None, "actions": ["open", "slskd"],
+                "detail": lines[:MAX_DETAIL], "more": max(0, n - MAX_DETAIL), "fix": None,
+                "actions": ["open", "audio", "slskd"],
+                "copies": {p: copies[p] for p, *_ in songs if p in copies},
             })
         return out
 
@@ -294,6 +332,30 @@ def register(app, shared) -> None:
                    else list((fix.get("per_file") or {}).keys()))
         return any(in_readonly(p, ro) for p in targets)
 
+    def keep_choices(issue: dict, damaged: frozenset[str]) -> dict:
+        """If one copy of a duplicate has damaged audio, prefer another and say which is damaged."""
+        if not damaged or issue.get("check") not in ("duplicate_album", "duplicate_track") or not issue.get("choices"):
+            return issue
+        if not issue.get("fix") or issue["fix"].get("kind") != "keep":
+            return issue
+        groups, marked = [], False
+        for group in issue["choices"]:
+            g = [dict(c) for c in group]
+            for c in g:
+                c["damaged"] = (any(p.startswith(c["path"] + "/") for p in damaged) if issue["check"] == "duplicate_album"
+                                else c["path"] in damaged)
+                marked = marked or c["damaged"]
+            if any(c["damaged"] for c in g) and any(not c["damaged"] for c in g):
+                g.sort(key=lambda c: c["damaged"])  # a good copy first; the rest keep their order
+            for i, c in enumerate(g):
+                c["best"] = i == 0
+            groups.append(g)
+        if not marked:
+            return issue
+        fix = {**issue["fix"], "keep": [g[0]["path"] for g in groups],
+               "groups": [[c["path"] for c in g] for g in groups]}
+        return {**issue, "choices": groups, "fix": fix}
+
     def health_visible(wait: float = 0.0) -> tuple[dict, list[dict], list[dict]]:
         data = health_data(wait=wait)
         ro = readonly_libraries()
@@ -301,6 +363,7 @@ def register(app, shared) -> None:
         fixed = {i for i, v in health_cache["fixed"].items() if (health_cache["index_version"] or 0) <= v}
         shown, ignored = [], []
         order = list(HEALTH_CATEGORIES)
+        damaged = damage_store.damaged_paths()
         issues = sorted(data["issues"] + update_issues() + damage_issues() + source_issues(),
                         key=lambda i: (order.index(i["category"]), i["folder"].casefold(), i["check"]))
         here = {c.id for c in checks_here()}
@@ -309,6 +372,7 @@ def register(app, shared) -> None:
                 continue
             if issue.get("fix") and touches_readonly(issue, ro):
                 issue = {**issue, "fix": None}
+            issue = keep_choices(issue, damaged)
             (ignored if issue["id"] in health_store.ignored else shown).append(issue)
         return data, shown, ignored
 
@@ -519,6 +583,53 @@ def register(app, shared) -> None:
         _, shown, _ = health_visible(wait=0.5)
         return {"enabled": True, "count": len(shown), "indexing": not lib_index.status().ready}
 
+    @app.post("/api/damage/test")
+    def damage_test(body: DamageTestIn) -> dict:
+        """Test audio now: chosen songs, a folder, or every song again in the background."""
+        require_library()
+        if not damage_checker.binary:
+            raise HTTPException(409, "Testing audio needs ffmpeg, which isn't installed on this server.")
+        if body.all:
+            if not damage_wanted():
+                raise HTTPException(409, "Turn on Library health's Damaged audio check first.")
+            total = len(songs_for_damage())
+            damage_store.clear()
+            damage_checker.nudge()
+            return {"background": True, "total": total}
+        if body.folder is not None:
+            folder = body.folder.strip().strip("/")
+            if is_special(folder):
+                raise HTTPException(422, "Choose songs inside your music folder.")
+            try:
+                rels = audio_files(library, folder, body.recursive, MAX_ORGANIZE)
+            except TooManyFilesError as exc:
+                raise HTTPException(422, str(exc)) from exc
+            except LibraryPathError as exc:
+                raise HTTPException(400, str(exc)) from exc
+        else:
+            rels = []
+            for rel in _unique(body.paths):
+                try:
+                    if is_special(rel) and not rel.startswith(INBOX + "/"):
+                        continue
+                    if library.resolve(rel).is_file():
+                        rels.append(rel)
+                except (LibraryPathError, OSError, ValueError):
+                    continue
+        if not rels:
+            raise HTTPException(422, "There are no songs here to test.")
+        if len(rels) > 40:
+            if not damage_wanted():
+                raise HTTPException(409, "Turn on Library health's Damaged audio check to test this many songs.")
+            damage_store.forget(rels)
+            damage_checker.nudge()
+            return {"background": True, "total": len(rels)}
+        durations = {p: d for p, _, _, d in songs_for_damage()}
+        with ThreadPoolExecutor(max_workers=min(4, len(rels)), thread_name_prefix="codetta-damage-test") as pool:
+            found = [r for r in pool.map(lambda rel: damage_checker.check_now([rel], durations), rels) if r]
+        checked = [r[0] for r in found]
+        return {"background": False, "tested": len(checked), "damaged": [r for r in checked if r["kind"]]}
+
     @app.put("/api/library-health/settings")
     def put_health_settings(body: HealthSettingsIn) -> dict:
         known = {c.id for c in HEALTH_CHECKS}
@@ -577,6 +688,7 @@ def register(app, shared) -> None:
         issue = next((i for i in health_data()["issues"] if i["id"] == body.id), None)
         if issue is None:
             raise HTTPException(404, "That issue is gone (fixed already?)")
+        issue = keep_choices(issue, damage_store.damaged_paths())
         fix = issue.get("fix")
         if not fix:
             raise HTTPException(409, "This one needs a look by hand.")

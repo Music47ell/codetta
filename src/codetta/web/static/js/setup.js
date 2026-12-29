@@ -448,6 +448,11 @@ export function inboxSettingsFields(s, folders, external = { available: false })
       h("input", { type: "checkbox", role: "switch", name: "inbox-genres", checked: s.genres })),
     h("label", { class: "switch-row" },
       h("span", { class: "switch-text" },
+        h("span", { class: "switch-title" }, "Test new music for damage"),
+        h("span", { class: "switch-sub" }, "Plays each new song through once in the Inbox. A damaged album waits for you instead of being filed.")),
+      h("input", { type: "checkbox", role: "switch", name: "inbox-damage", checked: s.damage !== false })),
+    h("label", { class: "switch-row" },
+      h("span", { class: "switch-text" },
         h("span", { class: "switch-title" }, "Watch for new music"),
         h("span", { class: "switch-sub" }, "Finds new music within a minute or two. Off: only when you open the Inbox.")),
       h("input", { type: "checkbox", role: "switch", name: "inbox-watch", checked: s.watch })),
@@ -465,6 +470,7 @@ export function readInboxFields(root) {
     watch: $('[name="inbox-watch"]', root).checked,
     organize: $('[name="inbox-organize"]', root)?.checked ?? true,
     genres: $('[name="inbox-genres"]', root)?.checked ?? false,
+    damage: $('[name="inbox-damage"]', root)?.checked ?? true,
   };
 }
 

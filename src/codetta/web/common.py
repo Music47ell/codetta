@@ -458,6 +458,7 @@ class InboxSettingsIn(BaseModel):
     organize: bool = True
     watch: bool = False
     genres: bool = False  # write the community genres with every match
+    damage: bool = True  # play new songs through for damaged audio before filing them
 
 
 class NotificationsReadIn(BaseModel):
@@ -968,6 +969,13 @@ class QualityCheckIn(BaseModel):
 
 class QualityFineIn(QualityCheckIn):
     fine: bool = True
+
+
+class DamageTestIn(BaseModel):
+    paths: list[Annotated[str, Field(max_length=MAX_PATH_CHARS)]] = Field(default=[], max_length=MAX_PATHS_PER_REQUEST)
+    folder: str | None = Field(default=None, max_length=MAX_PATH_CHARS)
+    recursive: bool = False
+    all: bool = False  # every song in the library, again, in the background
 
 
 class HealthIssueIn(BaseModel):

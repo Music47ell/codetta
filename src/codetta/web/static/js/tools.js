@@ -33,6 +33,7 @@ import { openTracklist } from "./tracklist.js";
 import { openCoverExport } from "./coverexport.js";
 import { canFindLyrics, findLyricsFor } from "./findlyrics.js";
 import { openQuality } from "./quality.js";
+import { testAudio } from "./damage.js";
 import { albumBio, albumCredits, artistAvatar, artistButton, artistHead } from "./artists.js";
 import { albumBackdrop } from "./albumbg.js";
 import { pickImport, quickImportFolder } from "./files.js";
@@ -128,6 +129,8 @@ function folderTools(f) {
         title: "Save the cover as cover.jpg in the album's folder, and take it out of the songs to make them smaller if you like" } : null,
     f.tracks.length || (state.path && f.folders.length && !(f.search || f.yours || isLibraryRoot(f.path))) && !f.mb ? { icon: "chart", label: "Check quality", group: "Folder",
       run: on((songs) => openQuality(songs)), title: "Is it really lossless, or made from an MP3 or an AAC?" } : null,
+    f.tracks.length || (state.path && f.folders.length && !(f.search || f.yours || isLibraryRoot(f.path))) && !f.mb ? { icon: "pulse", label: "Test audio", group: "Folder",
+      run: on((target) => testAudio({ ...target, recursive: true })), title: "Play these songs through and say if any are cut short or damaged" } : null,
     f.tracks.length || f.folders.length ? { icon: "code", label: "Run tagger scripts", group: "Fix tags", run: on(runTaggerScripts, { folder: state.path, recursive: true }),
       title: "Picard's tagger scripts from Settings → Library, on these songs (you see every change first)" } : null,
     f.tracks.length ? { icon: "wand", label: "Actions", group: "Fix tags", run: on(openActions),

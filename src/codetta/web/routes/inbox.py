@@ -9,6 +9,7 @@ from pathlib import Path
 
 from fastapi import HTTPException, Query
 
+from codetta.core import damage as damage_mod
 from codetta.core import replacing
 from codetta.core.engine import SUPPORTED_EXTENSIONS
 from codetta.core.library import is_special
@@ -56,6 +57,7 @@ from codetta.web.common import (
 
 WATCH_TICK = 60  # seconds between quick looks at a watched inbox
 MAX_COPY = 2000  # songs compared between two copies of an album: more than any box set has
+DAMAGED = "It matched, but some songs have damaged audio, so it wasn't filed by itself."
 
 
 def register(app, shared) -> None:
@@ -174,11 +176,17 @@ def register(app, shared) -> None:
             if settled and exact and ask_about_copy(g):
                 return
             if settled and exact and inbox_auto(key):
-                # The last moment to notice it isn't really lossless: after this nobody looks at it.
+                # The last moment to notice it isn't really lossless, or that the sound is damaged:
+                # after this nobody looks at it.
                 if (inbox_quality(g) or {}).get("flag"):
                     with inbox.lock:
                         if inbox.groups.get(key) is g and g.status == READY:
                             inbox.update(key, status=REVIEW, note="It matched, but it looks made from a lossy copy, so it wasn't filed by itself.")
+                    return
+                if inbox.settings.damage and inbox_damage(g):
+                    with inbox.lock:
+                        if inbox.groups.get(key) is g and g.status == READY:
+                            inbox.update(key, status=REVIEW, note=DAMAGED)
                     return
                 inbox_file(key, automatic=True)
         except HTTPException as exc:
@@ -201,6 +209,34 @@ def register(app, shared) -> None:
         """You said a song is fine (or took it back): its album's warning is worked out again."""
         for g in [g for g in list(inbox.groups.values()) if rel in g.paths]:
             inbox_quality(g, measure=False)
+
+    def inbox_damage(g) -> list[dict] | None:
+        """Play new songs through once before they're filed. []: all whole; None: the album changed meanwhile."""
+        if not inbox.settings.damage or not damage_mod.ffmpeg():
+            return []
+        paths = list(g.paths)
+        _, metas, errors = mb_read(paths)
+        found: list[dict] = []
+        binary = damage_mod.ffmpeg()
+        for path in paths:
+            meta = metas.get(path)
+            if meta is None and path in errors:
+                continue
+            try:
+                got = damage_mod.check(library.resolve(path), meta.duration if meta else None, binary)
+            except (OSError, ValueError):
+                got = None
+            if got:
+                found.append({"path": path, "problem": got[0], "detail": got[1]})
+        with inbox.lock:
+            if inbox.groups.get(g.key) is not g or g.paths != paths:
+                return None
+            g.damage = found
+            if found and g.status in (READY, LOCAL):
+                inbox.update(g.key, status=REVIEW, note=DAMAGED)
+            else:
+                inbox.save()
+        return found
 
     def inbox_auto(key: str) -> bool:
         """File a confident match without asking? Soulseek downloads follow the
@@ -395,17 +431,26 @@ def register(app, shared) -> None:
                 if done:
                     inbox_summary(done)
                     done = []
-                # Matched and waiting for you: is it really lossless? Nothing waits for this, and new
-                # music goes first.
+                # Matched and waiting for you: is it really lossless, and does it sound whole?
+                # Nothing waits for this, and new music goes first.
                 with inbox.lock:
-                    g = next((g for g in inbox.groups.values() if g.lossy is None and g.status in (READY, REVIEW, LOCAL, NO_MATCH)), None)
+                    g = next((g for g in inbox.groups.values()
+                              if g.status in (READY, REVIEW, LOCAL, NO_MATCH)
+                              and (g.lossy is None or (inbox.settings.damage and g.damage is None))), None)
                 if g is None:
                     return
                 try:
-                    inbox_quality(g)
+                    if g.lossy is None:
+                        inbox_quality(g)
+                    if inbox.settings.damage and g.damage is None:
+                        inbox_damage(g)
                 except Exception as exc:  # noqa: BLE001 - never let one album stop the queue
-                    log.warning("Inbox: couldn't check the quality of %s: %s", g.key, exc)
-                    g.lossy = {}
+                    log.warning("Inbox: couldn't check %s: %s", g.key, exc)
+                    with inbox.lock:
+                        if g.lossy is None:
+                            g.lossy = {}
+                        if g.damage is None:
+                            g.damage = []
                 continue
             done.append(nxt)
             try:
@@ -645,6 +690,7 @@ def register(app, shared) -> None:
                         "title": title, "artist": artist, "release": g.release, "score": g.score,
                         "recordings": g.recordings, "note": g.note, "dest": g.dest, "held": g.held,
                         "lossy": g.lossy if (g.lossy or {}).get("flag") and g.status != FILED else None,
+                        "damage": g.damage if g.damage and g.status != FILED else None,
                         "owned": owned_out(g),
                         "transfer": (imports.get(g.key) or (folder_progress(transfers, {p.rsplit("/", 1)[-1] for p in g.paths})
                                                             if transfers else None)) if coming else None}
@@ -652,7 +698,7 @@ def register(app, shared) -> None:
             # An import whose first song isn't in yet has no files to find: shown all the same.
             known = {g.key for g in groups}
             soon = [{"key": key, "files": 0, "paths": [], "status": DOWNLOADING, "title": "", "artist": "", "release": None,
-                     "score": None, "recordings": {}, "note": "", "dest": "", "lossy": None, "owned": None, "transfer": t}
+                     "score": None, "recordings": {}, "note": "", "dest": "", "lossy": None, "damage": None, "owned": None, "transfer": t}
                     for key, t in imports.items() if key not in known and folder and key.startswith(f"{folder}/")]
             return {
                 # A downloads folder mounted outside the music folder (e.g. slskd's), offered first.
@@ -660,7 +706,7 @@ def register(app, shared) -> None:
                              "path": str(settings.inbox_dir) if settings.inbox_dir else None},
                 "downloading": sum(g.status == DOWNLOADING for g in groups) + len(soon),
                 "settings": {"folder": folder, "auto": inbox.settings.auto, "organize": inbox.settings.organize,
-                             "watch": inbox.settings.watch, "genres": inbox.settings.genres},
+                             "watch": inbox.settings.watch, "genres": inbox.settings.genres, "damage": inbox.settings.damage},
                 "folder_exists": exists,
                 "online": connections.enabled("musicbrainz"),
                 "running": running, "counts": counts,
@@ -695,7 +741,7 @@ def register(app, shared) -> None:
                 inbox.groups.clear()
             inbox.settings.folder, inbox.settings.auto = folder, body.auto
             inbox.settings.organize, inbox.settings.watch = body.organize, body.watch
-            inbox.settings.genres = body.genres
+            inbox.settings.genres, inbox.settings.damage = body.genres, body.damage
             try:
                 inbox.save()
             except OSError as exc:

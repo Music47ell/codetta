@@ -13,6 +13,7 @@ import { markSongs } from "./hearts.js";
 import { openFillTag } from "./filltag.js";
 import { playAll, queuePick, queueTracks } from "./player.js";
 import { openQuality } from "./quality.js";
+import { testAudio } from "./damage.js";
 import { sidePick } from "./sidemenu.js";
 import { els, isListener, plural, state, toast } from "./state.js";
 import { t as tr } from "./i18n.js";
@@ -194,6 +195,7 @@ function moreForCards() {
       { icon: "replace", label: "Find & replace", run: paths((p, name) => openReplace({ paths: p }, name)) },
       { icon: "wand", label: "Actions…", run: paths((p, name) => openActions({ paths: p }, name)) },
       { icon: "chart", label: "Check quality", run: paths((p) => openQuality({ paths: p })) },
+      { icon: "pulse", label: "Test audio", run: paths((p) => testAudio({ paths: p })) },
       ...folders ? ["-",
         { icon: "move", label: "Move to…", run: () => moveOrDelete("move", items.map((p) => p.path), label()) },
         { icon: "trash", label: "Delete…", danger: true, run: () => moveOrDelete("delete", items.map((p) => p.path), label()) }] : [],

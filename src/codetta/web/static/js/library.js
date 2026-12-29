@@ -15,6 +15,7 @@ import { connectionOn } from "./setup.js";
 import { openMusicBrainzFor } from "./musicbrainz.js";
 import { skReady } from "./inbox.js";
 import { openQuality } from "./quality.js";
+import { testAudio } from "./damage.js";
 import { openSettings } from "./settings.js";
 import { fact, flatRow, rowCovers } from "./flatrow.js";
 import { loadLyricsRow, lyricsRow } from "./findlyrics.js";
@@ -307,6 +308,8 @@ export function invalidateHealth() {
   updateHealthSlot(true);
 }
 
+window.addEventListener("codetta-health-changed", () => invalidateHealth());
+
 let healthRefreshTimer = null;
 
 export async function openHealth(view = "issues") {
@@ -354,8 +357,8 @@ function copyPicker(issue) {
         h("span", { class: "keep-name", dir: "auto" }, album ? c.path : c.name,
           c.best ? h("span", { class: "keep-best" }, "Best") : null),
         h("span", { class: "keep-meta" }, album
-          ? [plural(c.songs, "song"), c.quality, c.matched ? tr("matched on MusicBrainz") : "", c.cover ? "" : tr("no cover")].filter(Boolean).join(" · ")
-          : c.quality))))));
+          ? [plural(c.songs, "song"), c.quality, c.damaged ? tr("damaged audio") : "", c.matched ? tr("matched on MusicBrainz") : "", c.cover ? "" : tr("no cover")].filter(Boolean).join(" · ")
+          : [c.quality, c.damaged ? tr("damaged audio") : ""].filter(Boolean).join(" · ")))))));
   return h("div", { class: "keep-picker" }, groups);
 }
 
@@ -444,6 +447,7 @@ function healthItem(issue, ignored = false) {
     { short: "Open", icon: "folder", label: "Open", run: open(issue.folder) },
     can("musicbrainz") && connectionOn("musicbrainz") ? { icon: "musicbrainz", label: "Match on MusicBrainz", run: match() } : null,
     can("quality") ? { icon: "pulse", label: "See why", run: () => openQuality({ folder: issue.folder }) } : null,
+    can("audio") ? { icon: "pulse", label: "Test audio", run: leave(() => testAudio({ folder: issue.folder, recursive: true })) } : null,
     can("slskd") && skReady() ? { icon: "slskd", label: "Find in slskd", run: leave(() => findOnSlskd([issue.artist, issue.album].filter(Boolean).join(" "), issue.folder)) } : null,
     { icon: "close", label: "Ignore", title: "Take it off this list", run: () => healthIgnore(issue) },
   ].filter(Boolean);
@@ -456,7 +460,10 @@ function healthItem(issue, ignored = false) {
       fact("Check", check?.label || issue.check),
       issue.folders ? fact("Folders", h("span", { class: "flat-folders" }, issue.folders.map(link))) : fact("Folder", issue.folder ? link(issue.folder) : "Library")),
     issue.detail.length && !issue.folders ? h("div", { class: "inbox-songs" }, h("ul", {}, issue.detail.map((d) => h("li", { dir: "auto" }, d)),
-      issue.more ? h("li", {}, `and ${issue.more} more`) : null)) : null] });
+      issue.more ? h("li", {}, `and ${issue.more} more`) : null)) : null,
+    issue.copies ? h("div", { class: "health-copies" }, Object.entries(issue.copies).map(([bad, good]) => h("p", { class: "hint" },
+      tr("A good copy of {name}:", { name: bad.split("/").pop() }), " ",
+      h("button", { class: "link-btn", type: "button", dir: "auto", translate: "no", onclick: open(good) }, good)))) : null] });
 }
 
 /** Switch the whole of Library health on or off (Account, the Checks view, setup). */
@@ -553,7 +560,9 @@ function renderHealth() {
   const close = h("button", { class: "btn", type: "button", "data-close": true }, "Close");
   const tab = (view, label) => h("button", { class: `btn small${health.view === view ? " primary" : ""}`, type: "button",
     "aria-pressed": String(health.view === view), onclick: () => { health.view = health.view === view ? "issues" : view; renderHealth(); } }, label);
+  const audioOn = d.enabled !== false && d.checks?.find((c) => c.id === "damaged_audio")?.enabled !== false;
   setKids($("#health-foot"),
+    d.enabled !== false && audioOn ? h("button", { class: "btn small", type: "button", onclick: () => testAudio({ all: true }) }, tr("Test all audio")) : null,
     h("button", { class: "btn small", type: "button", onclick: () => { closeDialog($("#health-dialog")); openHealthChecks(); openSettings("library", "set-health"); } }, "Checks"),
     d.ignored_total || health.view === "ignored" ? tab("ignored", `Ignored (${(d.ignored_total ?? d.ignored.length).toLocaleString()})`) : null,
     h("span", { class: "spacer" }), close);

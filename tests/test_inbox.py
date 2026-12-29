@@ -238,6 +238,45 @@ def test_a_song_that_cant_be_checked_never_holds_an_album_up(make_client, monkey
     c.put("/api/inbox/settings", json={"folder": "Downloads", "auto": True})
     assert settle(c)["groups"][0]["status"] == "filed"
 
+def test_damaged_music_waits_in_the_inbox_instead_of_filing(make_client, music, monkeypatch):
+    from codetta.core import damage
+
+    def one_bad(path, duration, binary="ffmpeg"):
+        return ("ends", "0:03 of 0:10") if str(path).endswith("01.flac") else None
+    monkeypatch.setattr(damage, "check", one_bad)
+    c = make_client()
+    c.put("/api/inbox/settings", json={"folder": "Downloads", "auto": True})
+    g = settle(c)["groups"][0]
+    assert g["status"] == "review" and "damaged audio" in g["note"]
+    assert g["damage"] == [{"path": f"{ALBUM_DIR}/01.flac", "problem": "ends", "detail": "0:03 of 0:10"}]
+    assert (music / ALBUM_DIR).exists()  # nothing filed by itself
+
+
+def test_a_broken_damage_check_never_holds_an_album_up(make_client, music, monkeypatch):
+    from codetta.core import damage
+    seen = []
+
+    def broken(path, duration, binary="ffmpeg"):
+        seen.append(path)
+        raise OSError("decoder went away")
+    monkeypatch.setattr(damage, "check", broken)
+    c = make_client()
+    c.put("/api/inbox/settings", json={"folder": "Downloads", "auto": True})
+    g = settle(c)["groups"][0]
+    assert g["status"] == "filed" and g["damage"] is None and seen
+
+
+def test_the_inbox_damage_check_can_be_switched_off(make_client, music, monkeypatch):
+    from codetta.core import damage
+    seen = []
+    monkeypatch.setattr(damage, "check", lambda path, duration, binary="ffmpeg": seen.append(path) or None)
+    c = make_client()
+    c.put("/api/inbox/settings", json={"folder": "Downloads", "auto": True, "damage": False})
+    g = settle(c)["groups"][0]
+    assert g["status"] == "filed" and not seen
+    assert c.get("/api/inbox").json()["settings"]["damage"] is False
+
+
 def test_genres_are_written_only_when_asked_for(make_client):
     """Settings → Inbox → Add genres from MusicBrainz (#59): off, a match leaves the genre alone."""
     c = make_client()

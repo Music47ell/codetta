@@ -145,7 +145,7 @@ All notable changes to Codetta. Versions follow [Semantic Versioning](https://se
 
 - **Rules after every match.** Fill tags your own way each time an album is matched, like sort names with "The" at the end. The review shows what your rules change before anything is written, and one Undo takes back the match and the rules together.
 
-- **Damaged audio, found for you.** Library health plays every song through once in the background, gently, and lists the ones that are cut short or have a damaged spot.
+- **Damaged audio, found and tested.** Library health plays every song through once in the background, gently, and lists the ones that are cut short or have a damaged spot (with roughly where it starts). FLAC files are also checked against their own checksum. **Test audio** checks a song, an album or a folder now, and **Test all audio** checks every song again. The Inbox tests new music before filing it and waits for you when something is damaged. A damaged copy is never picked by **Keep the best copy**, and the issue points to a good copy elsewhere in your library.
 
 - **Rip logs.** When a CD ripper (EAC, XLD or whipper) left its log beside an album, Codetta finds the exact CD it came from. The album page shows **Verified rip**, or which songs had errors.
 

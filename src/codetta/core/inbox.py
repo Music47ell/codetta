@@ -62,6 +62,7 @@ class InboxSettings:
     organize: bool = True  # move filed albums into the library with the Organize pattern
     watch: bool = False  # check the inbox every 15 minutes (off: only when you open it)
     genres: bool = False  # write MusicBrainz's community genres too (#59)
+    damage: bool = True  # play new songs through once before they are filed (damaged audio waits)
 
 
 @dataclass
@@ -80,6 +81,7 @@ class Group:
     source: str = ""  # the Soulseek job that brought it ("" = it just appeared)
     upgrade: str = ""  # a library folder it replaces when filed (Find in slskd on an album)
     lossy: dict | None = None  # Check quality: {"odd": songs that look made from a lossy copy, "of": songs checked}
+    damage: list[dict] | None = None  # Damaged audio: [{"path", "problem", "detail"}]; None: not checked yet
     held: bool = False  # kept here until you've listened: never filed by itself
     updated: float = 0.0
 
@@ -210,7 +212,7 @@ class InboxStore:
             self.settings = InboxSettings(
                 folder=str(s.get("folder") or ""), auto=bool(s.get("auto")),
                 organize=s.get("organize") is not False, watch=bool(s.get("watch")),
-                genres=bool(s.get("genres")),
+                genres=bool(s.get("genres")), damage=s.get("damage") is not False,
             )
         for g in (data.get("groups") or {}).values() if isinstance(data, dict) else []:
             try:

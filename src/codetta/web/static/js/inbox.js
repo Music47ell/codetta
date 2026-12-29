@@ -15,6 +15,7 @@ import { pollNotifications } from "./notifications.js";
 import { pickImport } from "./files.js";
 import { openSettings } from "./settings.js";
 import { openQuality } from "./quality.js";
+import { damageWords } from "./damage.js";
 import { pausePlayback, playAll, player, songsMoved, togglePlay } from "./player.js";
 
 // ---- Inbox: new music waiting to be filed -------------------------------------------------------------
@@ -125,6 +126,7 @@ function reviewInboxGroup(g) {
 
 const HAVE_IT = "You already have this one. Replace it, or keep both."; // routes/inbox.py's note: the row and its buttons say it
 const LOSSY = "It matched, but it looks made from a lossy copy, so it wasn't filed by itself."; // the same: "Sound" says it
+const DAMAGED = "It matched, but some songs have damaged audio, so it wasn't filed by itself."; // the same: "Audio" says it
 
 /** Before the new copy takes the place of the one you have: both side by side, and what happens to what's
  *  yours. true: replace it. false: the second button. null: neither. */
@@ -406,8 +408,11 @@ function inboxItem(g, d) {
       rel ? row("Match", g.score != null ? h("strong", {}, `${g.score}%`) : null, g.score != null ? "\u00a0· " : null, mbMeta(rel), " ", sourceBadge(rel)) : null,
       g.owned ? row("You have", [plural(g.owned.tracks, "song"), g.owned.quality?.old].filter(Boolean).join("\u00a0· "), "  ", h("button", { class: "link-btn", type: "button", onclick: openYours }, "Open")) : null,
       g.owned ? row("This one", [plural(n, "song"), g.owned.quality?.new].filter(Boolean).join("\u00a0· ")) : null,
+      g.damage?.length ? row("Audio", h("span", {}, g.damage.length === 1
+        ? tr("1 song is damaged: {name} {what}.", { name: g.damage[0].path.split("/").pop(), what: damageWords(g.damage[0]) })
+        : tr("{songs} are damaged (first: {name} {what}).", { songs: plural(g.damage.length, "song"), name: g.damage[0].path.split("/").pop(), what: damageWords(g.damage[0]) }))) : null,
       g.lossy ? row("Sound", "Looks made from an MP3 or an AAC.", " ", h("button", { class: "link-btn", type: "button", onclick: () => openQuality({ paths: g.paths }, loadInbox) }, "See why")) : null,
-      g.note && ![HAVE_IT, LOSSY, says].includes(g.note) && !t ? row("Note", g.note) : null,
+      g.note && ![HAVE_IT, LOSSY, DAMAGED, says].includes(g.note) && !t ? row("Note", g.note) : null,
       row("Folder", h("span", { dir: "auto" }, inboxLabel(g.key)))),
     choose ? h("div", { class: "ibx-choice" },
       h("button", { class: "btn", type: "button", "data-act": `keep-mine:${g.key}`, onclick: (e) => remove(e.currentTarget) }, "Keep mine"),
@@ -450,6 +455,7 @@ function inboxSays(g, copy) {
     if (q === "better") return g.lossy ? ["warn", "Maybe not lossless"] : ["good", tr("Better than yours: {old} → {new}", g.owned.quality)];
     return ["warn", "You already have this"];
   }
+  if (g.damage?.length && ["ready", "review", "local"].includes(g.status)) return ["warn", "Has damaged audio"];
   if (g.lossy && ["ready", "review", "local"].includes(g.status)) return ["warn", "Maybe not lossless"];
   if (g.owned && ["ready", "review", "nomatch", "local"].includes(g.status)) return ["warn", "You may have this"];
   return {

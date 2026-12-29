@@ -1337,7 +1337,13 @@ full pass still runs every ten minutes.
   files (MP3, AAC) inside an otherwise lossless album.
 - **Damaged audio:** songs whose sound is cut short, or has a damaged spot you'd hear as a click, a
   skip or silence. Codetta plays each song through once in the background, gently and much faster than
-  real time, and again only when the file changes, so replacing a damaged song clears it.
+  real time, and again only when the file changes, so replacing a damaged song clears it. A FLAC is
+  also checked against the checksum stored in its own header, which catches quiet corruption that
+  still decodes; a damaged spot says roughly where it starts, and a good copy of the same song
+  elsewhere in your library is linked. **Test audio** in a song's, album's or folder's menu checks
+  those songs now, and **Test all audio** in Library health checks every song again in the
+  background. The Inbox can test new music before filing it (on by default under Settings → Inbox);
+  a damaged album waits for you instead of filing itself.
 - **May not be really lossless** (off until you switch it on): every FLAC, ALAC and other lossless song
   that looks made from an MP3 or an AAC. See [Check quality](#check-quality).
 - **Rip log reports errors:** CD rips whose log (EAC, XLD or whipper) names tracks the ripper had
@@ -1356,9 +1362,10 @@ full pass still runs every ten minutes.
   which Navidrome shows as several albums.
 
 **Keep the best copy.** For the same song twice and the same album in two
-folders, Codetta picks the copy to keep: the better sound first (Hi-Res, then
-lossless, then the higher bitrate), then the more complete one (more songs,
-matched on MusicBrainz, a cover, more tags). It's marked **Best**, and you can
+folders, Codetta picks the copy to keep: a copy without known damaged audio
+first, then the better sound (Hi-Res, then lossless, then the higher bitrate),
+then the more complete one (more songs, matched on MusicBrainz, a cover, more
+tags). It's marked **Best** (a copy with damaged audio says so), and you can
 pick another before confirming. The others go to Recently deleted for 30 days,
 a lyrics file stays with the copy you keep, and one Undo in Activity puts
 everything back. An album folder with other music inside it is never removed
@@ -1467,6 +1474,11 @@ them like everything else. Watching only looks at the folders' change times, so 
 **Add genres from MusicBrainz** (in the inbox's settings, off by default) writes the community
 genres, up to three per album, with every match the inbox files, by itself or when you tap File. In a
 review they start ticked. They replace the genre in your files; an album without any keeps its own.
+
+**Test new music for damage** (in the inbox's settings, on by default) plays each new song through
+once before it's filed. If a song is cut short or has a damaged spot, the album waits for you with
+an **Audio** warning instead of filing itself; you can still file it anyway. Off, new music is only
+checked later by Library health's **Damaged audio** check.
 
 Working through a big existing library? Point Codetta's music folder at it and use **Auto-match**
 instead: it fixes albums where they are, without copying anything through the inbox.
