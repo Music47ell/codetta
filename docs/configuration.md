@@ -120,6 +120,9 @@ services:
   more than one library, patterns can also use `{library}` (the name of the song's library) to say
   where it goes in the path, e.g. `{library}/{albumartist}/{album}/…`. A pattern that starts with a
   library's name (`MP3/{albumartist}/…`) moves songs into that library.
+- **A pattern per library.** Settings → Library → File and folder names gives each library a pattern
+  of its own; empty uses the main pattern. Files inside a library use its pattern and stay there
+  unless it names another library or uses `{library}`.
 - **`:ro` mounts are never written to.** A library mounted read-only is only ever read: Organize,
   Auto-match, the Inbox and the file tools leave it alone and say why. It still plays, shows in Home
   and goes to music apps like any other.

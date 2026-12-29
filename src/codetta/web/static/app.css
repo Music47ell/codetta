@@ -1961,6 +1961,10 @@ textarea.org-pattern { display: block; width: 100%; min-height: 40px; resize: ve
 .org-func code { font-family: var(--mono); font-weight: 600; color: var(--spot); flex: none; }
 .org-func span { color: var(--muted); }
 .org-func:hover, .org-func:focus-visible { background: var(--hover); }
+.org-libraries { margin-top: 18px; padding-top: 6px; border-top: 1px solid var(--rule); }
+.lib-pattern { margin-top: 14px; padding: 12px 0 0; border-top: 1px solid var(--rule); }
+.lib-pattern:first-of-type { border-top: 0; padding-top: 0; }
+.lib-pattern > .field > .field-label { font-weight: 650; color: var(--text); }
 .org-example { display: grid; gap: 2px; margin-top: 10px; padding: 10px 12px; border-inline-start: 2px solid var(--spot); background: var(--hover); border-radius: 0 6px 6px 0; }
 .org-example:empty { display: none; }
 .org-example code { font-family: var(--mono); font-size: 12.5px; overflow-wrap: anywhere; }

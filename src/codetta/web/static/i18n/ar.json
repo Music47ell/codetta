@@ -4044,6 +4044,14 @@
   "Only the server's owner can change the ListenBrainz server address.": "مالك الخادم فقط يمكنه تغيير عنوان خادم ListenBrainz.",
   "Set on the server by CODETTA_LISTENBRAINZ_URL.": "مضبوط على الخادم عبر CODETTA_LISTENBRAINZ_URL.",
   "The ListenBrainz server address should look like https://api.listenbrainz.org or http://koito:8080": "يجب أن يبدو عنوان خادم ListenBrainz مثل https://api.listenbrainz.org أو http://koito:8080",
-  "The port in the ListenBrainz server address should be a number, like :8080": "يجب أن يكون المنفذ في عنوان خادم ListenBrainz رقمًا، مثل :8080"
+  "The port in the ListenBrainz server address should be a number, like :8080": "يجب أن يكون المنفذ في عنوان خادم ListenBrainz رقمًا، مثل :8080",
+  "Each library can have its own pattern": "يمكن أن يكون لكل مكتبة نمطها الخاص",
+  "Leave one empty to use the pattern above. Files stay inside their own library unless its pattern names another library or uses {library}.": "اتركه فارغًا لاستخدام النمط أعلاه. تبقى الملفات داخل مكتبتها ما لم يسمِّ نمطها مكتبة أخرى أو يستخدم {library}.",
+  "Using the main pattern": "يُستخدم النمط الرئيسي",
+  "Pattern for {name}": "نمط {name}",
+  "A library name can't be empty or contain / or \\.": "لا يمكن أن يكون اسم المكتبة فارغًا أو يحتوي على / أو \\.",
+  "Too many libraries.": "مكتبات كثيرة جدًا.",
+  "That library name is too long.": "اسم المكتبة هذا طويل جدًا.",
+  "“{name}” isn't one of your libraries.": "«{name}» ليست إحدى مكتباتك."
  }
 }

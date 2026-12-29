@@ -904,6 +904,9 @@ empty, so `$if` can test it.
 
 Your default pattern lives in **Settings → Library → File and folder names**.
 Organize, Auto-match (with names and folders on) and the inbox all use it.
+With more than one library inside the music folder, each library can have a pattern of its own
+right under it; leave one empty to use the default. Files inside a library use that library's
+pattern, and stay inside their own library unless its pattern names another one or uses `{library}`.
 
 You see every move before anything happens. Codetta never overwrites a file:
 if a name is taken, that file is listed and left alone. Lyrics files

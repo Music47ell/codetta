@@ -811,6 +811,11 @@ class SlskdPickIn(BaseModel):
 
 class PatternIn(BaseModel):
     pattern: str = Field(max_length=10_000)
+    libraries: dict[str, str] | None = None  # library name -> pattern, when saving Organize's settings
+
+
+class PatternExampleIn(PatternIn):
+    library: str = Field(default="", max_length=300)  # show the example inside this library
 
 
 class ConnectionsIn(BaseModel):
