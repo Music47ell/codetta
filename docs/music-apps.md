@@ -61,6 +61,11 @@ the originals.
 The Docker image and the snap include an ffmpeg that can do this. Running Codetta another way?
 Install ffmpeg with MP3 (LAME), Opus or AAC encoding (most systems' ffmpeg has all three).
 
+**Bit-perfect playback.** Turn this off and apps always get the original files, byte for byte.
+Combined with an app that takes exclusive control of the sound device (Symfonium on Android,
+Feishin on a computer), that keeps the whole path from your file to the DAC untouched. Codetta's
+own player has the same choice in Settings → Listening (see [Bit-perfect audio](features.md#bit-perfect-audio)).
+
 ## Scrobbling to ListenBrainz
 
 Turn on the **ListenBrainz** switch in Settings → Listening and add your user token there (from

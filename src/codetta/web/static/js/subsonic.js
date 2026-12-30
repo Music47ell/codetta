@@ -70,6 +70,7 @@ export function details(d) {
     } }, "Make a new password (signs every app out)"),
     connected(d),
     conversion(d),
+    h("p", { class: "hint" }, "For bit-perfect playback, turn Smaller files on mobile data off and use an app that can take the original file to your DAC unchanged."),
     h("p", { class: "hint" }, "Stars, ratings, play counts, playlists and your play queue from the apps are kept in Codetta and shared by all of them."));
 }
 

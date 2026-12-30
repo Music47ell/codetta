@@ -21,7 +21,7 @@ import { consoleLook, openConsole, setConsoleLook } from "./console.js";
 import { ALBUM_COVERS, ALBUM_TAGS, albumCover, setAlbumCover, HOME_PARTS, MARK_PLACES, homeOrder, lookNow, markPlace, setHomeOrder, setLook, setMarkPlace, setShows, setTasksAtHome, shows, tasksAtHome } from "./shown.js";
 import { qualityBadge } from "./yours.js";
 import { folderCache } from "./browse.js";
-import { AUTOPLAY_MODES, autoplayMode, autoplayModes, autoplayOn, bringBackPlays, setAutoplay, setAutoplayMode, setBringBackPlays } from "./player.js";
+import { AUTOPLAY_MODES, autoplayMode, autoplayModes, autoplayOn, bitPerfect, bringBackPlays, setAutoplay, setAutoplayMode, setBitPerfect, setBringBackPlays } from "./player.js";
 import { MOTION_MODES, motionMode, motionModes, setMotionMode } from "./motion.js";
 import { syncAccountSettings, syncAccountTiles } from "./account.js";
 import { confidenceChooser, connectionOn, loadConnections, renderConnections } from "./setup.js";
@@ -206,7 +206,14 @@ function drawLibrary() {
 }
 
 function drawListening() {
+  const perfect = bitPerfect();
+  const levelSwitch = toggle(levelling() && !perfect, setLevelling);
+  levelSwitch.disabled = perfect;
   setKids($("#set-listening"),
+    group("Playback",
+      row("Bit-perfect audio", "Play each song as it is in the file: no converting and no volume changes. Use the volume on your device.",
+        toggle(perfect, (on) => { setBitPerfect(on); drawListening(); }),
+        { keys: "bit perfect bit-perfect untouched original lossless exclusive dac flac wav resample convert volume" })),
     group("When the queue ends",
       row("Autoplay", "Similar songs keep playing, found with AudioMuse-AI, ListenBrainz or Deezer, whichever is on.",
         toggle(autoplayOn(), setAutoplay), { keys: "autoplay similar radio keep playing queue" }),
@@ -219,8 +226,8 @@ function drawListening() {
     canKeep ? group("This iPhone",
       row("Downloads", "The next songs are saved while you listen, and any song, album or playlist can be downloaded from its menu.",
         h("button", { class: "btn small", type: "button", onclick: openPhoneSongs }, "Open"), { keys: "offline download cache saved kept storage iphone app" }),
-      row("Volume levelling", "Every song about as loud as the next, for files with ReplayGain tags.",
-        toggle(levelling(), setLevelling), { keys: "replaygain volume loudness normalise normalize even iphone" })) : null,
+      row("Volume levelling", perfect ? "Off while Bit-perfect is on." : "Every song about as loud as the next, for files with ReplayGain tags.",
+        levelSwitch, { keys: "replaygain volume loudness normalise normalize even iphone" })) : null,
     group("Covers",
       row("Animated covers", motionModes().includes("hover")
         ? "Big covers: the player and album pages. Everywhere adds grids and lists. On hover: where your pointer rests."

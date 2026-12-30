@@ -114,10 +114,12 @@ def register(app, shared) -> None:
 
     @app.get("/api/stream", responses={200: {"content": {"audio/*": {}}}, 206: {"description": "Part of the file"}})
     def stream(request: Request, path: str = Query(..., max_length=MAX_PATH_CHARS, description="File, relative to the music folder"),
-               as_: Literal["flac"] | None = Query(None, alias="as", description="A FLAC copy, for a file the browser can't play")):
+               as_: Literal["flac"] | None = Query(None, alias="as", description="A FLAC copy, for a file the browser can't play"),
+               original: bool = Query(False, description="Send the file exactly as it is, cover and all (bit-perfect mode)")):
         """The audio for the in-browser player. Supports seeking (HTTP range requests). The file as it is,
         or with ``as=flac`` a converted copy (core/playable.py). A FLAC or MP3 with a big picture inside comes without it
-        (core/leanstream.py), so the sound starts sooner: the player shows the cover from /api/art."""
+        (core/leanstream.py), so the sound starts sooner: the player shows the cover from /api/art. With
+        ``original=1`` none of it is changed: the bytes are the file's own, for bit-perfect playback."""
         require_library()
         target = library.resolve(path)
         mime = STREAM_TYPES.get(target.suffix.lower())
@@ -135,7 +137,7 @@ def register(app, shared) -> None:
             return FileResponse(copy, media_type="audio/flac", content_disposition_type="inline",
                                 headers={"Cache-Control": "private, max-age=3600"})
         headers = {"Cache-Control": "private, max-age=3600", "Accept-Ranges": "bytes"}
-        slim = lean(target)
+        slim = None if original else lean(target)
         if slim is None:
             # The type comes from Codetta's own list (always audio/*), never from the file.
             return FileResponse(target, media_type=mime, content_disposition_type="inline",

@@ -73,6 +73,8 @@ All notable changes to Codetta. Versions follow [Semantic Versioning](https://se
 
 ### Listening
 
+- **Bit-perfect audio.** Turn on **Settings → Listening → Bit-perfect audio** and Codetta plays each song exactly as it is in the file: no conversion, no resampling and no volume changes from the player (set the volume on your device). The line under the song says **Bit-perfect**, with its format, bit depth and sample rate; the volume slider steps aside, the sleep timer stops without fading, and the iPhone app's volume levelling is off. Songs that would need converting are skipped with a note. Your music apps can be bit-perfect too: turn off **Smaller files on mobile data**.
+
 - **Dolby Atmos and surround badges.** Songs and albums in Dolby Atmos say so, and 5.1 or 7.1 music says that, beside Hi-Res and Lossless. Find them with `sound: atmos` or `sound: 5.1` in Search, and in smart playlists. An Atmos album next to your stereo one isn't called a duplicate, and where a browser can't play Dolby files, Codetta tells you.
 
 - **Make Codetta look the way you like.** A new page in Settings, **What you see**, starts with three looks: **Player** (just the music), **Library manager** (files first, more columns) and **Everything**. Then change what you want: which parts Home has and in what order, the places in the sidebar, the player's extras, the Library's cards, badges, hearts, stars, ratings and file names. Song lists can also have columns for year, genre, bitrate and when a file changed. Right-click or hold a title on Home to move or hide it right there. It's the same on all your devices.

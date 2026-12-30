@@ -137,5 +137,8 @@ if (canKeep) {
   // The whole library, or what's on the phone: the app shows that one itself, so it's there with no connection too.
   const toggle = document.querySelector("#lib-toggle");
   if (toggle) { toggle.hidden = false; toggle.addEventListener("click", openPhoneSongs); setKids(toggle, h("span", {}, icon("cloud")), h("span", {}, icon("shelf"))); }
-  bridge.setLevelling(levelling());
+  // Bit-perfect (js/player.js) turns levelling off: it changes the sound's samples.
+  let bp = false;
+  try { bp = localStorage.getItem("codetta-bit-perfect") === "1"; } catch { /* private mode */ }
+  bridge.setLevelling(levelling() && !bp);
 }

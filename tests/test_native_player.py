@@ -1510,6 +1510,77 @@ def test_a_song_the_browser_cant_play_comes_as_flac(open_page, version):
     assert got == {"on": [True, "/api/stream?path=A%2Fx.dsf&as=flac", "/api/stream?path=A%2Fx.mp3", "/api/stream?path=A%2Fy.dsf&as=flac", False, False], "off": False}
 
 
+def test_bit_perfect_plays_the_original_and_locks_the_volume(open_page):
+    pg = open_page(0, "try { localStorage.setItem('codetta-bit-perfect', '1'); localStorage.setItem('codetta-volume', '40') } catch {}")
+    play(pg)
+    assert any("original=1" in u for u in pg.streams) and not any("as=flac" in u for u in pg.streams)
+    got = pg.evaluate("""async () => { const p = await mod('player'); const vol = () => document.querySelector('.np-vol');
+      const fmt = document.querySelector('.np-fmt').textContent;
+      const on = { volume: p.player.audio.volume, disabled: vol().disabled, value: vol().value, fmt };
+      p.setBitPerfect(false);
+      const off = { volume: p.player.audio.volume, disabled: vol().disabled, value: vol().value };
+      p.setBitPerfect(true);
+      return { on, off }; }""")
+    assert got["on"]["volume"] == 1 and got["on"]["disabled"] and got["on"]["value"] == "100"
+    assert "Bit-perfect" in got["on"]["fmt"] and "FLAC" in got["on"]["fmt"] and "kHz" in got["on"]["fmt"] and "-bit" in got["on"]["fmt"]
+    assert got["off"]["volume"] == pytest.approx(0.4) and not got["off"]["disabled"] and got["off"]["value"] == "40"
+
+
+def test_bit_perfect_wont_convert_songs(open_page):
+    pg = open_page(0, "try { localStorage.setItem('codetta-bit-perfect', '1') } catch {}")
+    got = pg.evaluate("""async () => { const p = await mod('player'); const { state } = await mod('state');
+      const was = state.status; state.status = { ...was, converts: true };
+      const dsf = { path: 'A/x.dsf', format: 'dsf', tags: {} };
+      const can = p.canPlay(dsf), url = p.streamUrl({ path: 'A/x.flac', format: 'flac', tags: {} });
+      await p.playAll([dsf]);
+      const toasts = [...document.querySelectorAll('.toast')].map((e) => e.textContent);
+      const real = state.folder.tracks[0];
+      await p.playAll([real, dsf]);
+      const queued = p.player.queue.map((x) => x.path);
+      state.status = was;
+      return { can, url, toasts, queued, real: real.path }; }""")
+    assert got["can"] is False
+    assert got["url"] == "/api/stream?path=A%2Fx.flac&original=1"
+    assert any("Bit-perfect is on" in t and "won't be converted" in t for t in got["toasts"])
+    assert got["queued"] == [got["real"]]
+
+
+def test_bit_perfect_switch_in_settings(open_page):
+    pg = open_page(0)
+    pg.evaluate("async () => (await mod('settings')).openSettings('listening')")
+    row = pg.locator("#set-listening .switch-row", has_text="Bit-perfect audio")
+    row.wait_for()
+    sw = row.locator("input[type=checkbox]")
+    assert not sw.is_checked()
+    sw.click()
+    pg.wait_for_function("() => localStorage.getItem('codetta-bit-perfect') === '1'")
+    row = pg.locator("#set-listening .switch-row", has_text="Bit-perfect audio")
+    assert row.locator("input[type=checkbox]").is_checked()
+
+
+def test_bit_perfect_turns_iphone_levelling_off(open_page):
+    pg = open_page(3, "try { localStorage.setItem('codetta-bit-perfect', '1'); localStorage.setItem('codetta-levelling', '1') } catch {}")
+    got = pg.evaluate("""async () => { const p = await mod('player');
+      const last = () => app.calls.filter((c) => c[0] === 'setLevelling').at(-1)?.[1];
+      const on = last();
+      p.setBitPerfect(false); const off = last();
+      p.setBitPerfect(true); const back = last();
+      return { on, off, back }; }""")
+    assert got == {"on": False, "off": True, "back": False}
+
+
+def test_bit_perfect_sleep_timer_does_not_fade(open_page):
+    pg = open_page(0, "try { localStorage.setItem('codetta-bit-perfect', '1'); localStorage.setItem('codetta-volume', '40') } catch {}")
+    play(pg)
+    got = pg.evaluate("""async () => { const p = await mod('player'); const real = Date.now, a = p.player.audio;
+      a.loop = true; await a.play().catch(() => {}); const playing = !a.paused;
+      p.setSleepTimer(15); Date.now = () => real() + 15 * 60_000 - 5000;
+      await new Promise((done) => setTimeout(done, 1100));
+      const volume = a.volume;
+      Date.now = real; p.setSleepTimer(0); return { playing, volume }; }""")
+    assert got["playing"] and got["volume"] == 1
+
+
 # What covers the page, if anything does: the search screen's sheet, in the top bar.
 COVERED = "getComputedStyle(document.querySelector('.topbar'), '::before').content !== 'none'"
 

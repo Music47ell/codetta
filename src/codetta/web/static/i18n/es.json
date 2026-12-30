@@ -5072,6 +5072,14 @@
   "Turn on Library health's Damaged audio check to test this many songs.": "Activa la comprobación Audio dañado en Salud de la biblioteca para probar tantas canciones.",
   "There are no songs here to test.": "No hay canciones aquí para probar.",
   "It matched, but some songs have damaged audio, so it wasn't filed by itself.": "Coincidió, pero algunas canciones tienen audio dañado, así que no se archivó sola.",
-  "Choose songs inside your music folder.": "Elige canciones dentro de tu carpeta de música."
+  "Choose songs inside your music folder.": "Elige canciones dentro de tu carpeta de música.",
+  "Bit-perfect audio": "Audio bit-perfect",
+  "Play each song as it is in the file: no converting and no volume changes. Use the volume on your device.": "Reproduce cada canción tal como está en el archivo: sin conversión ni cambios de volumen. Usa el volumen de tu dispositivo.",
+  "Off while Bit-perfect is on.": "Desactivado mientras Audio bit-perfect está activado.",
+  "Bit-perfect: use your device's volume": "Bit-perfect: usa el volumen de tu dispositivo",
+  "Bit-perfect is on, so this song won't be converted. Turn it off in Settings → Listening to play it.": "Audio bit-perfect está activado, así que esta canción no se convertirá. Desactívalo en Ajustes → Escuchar para reproducirla.",
+  "Bit-perfect": "Bit-perfect",
+  "converted": "convertido",
+  "For bit-perfect playback, turn Smaller files on mobile data off and use an app that can take the original file to your DAC unchanged.": "Para una reproducción bit-perfect, desactiva Archivos más pequeños con datos móviles y usa una app que pueda llevar el archivo original a tu DAC sin cambios."
  }
 }

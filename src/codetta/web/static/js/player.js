@@ -9,7 +9,7 @@ import { artUrlFor, openEditor } from "./editor.js";
 import { aimAtArtist, artistButton, artistName } from "./artists.js";
 import { heartButton, markSongs, songHearted } from "./hearts.js";
 import { NativeAudio, inIphoneApp, phonePlays, phoneStatus } from "./nativeaudio.js";
-import { forPhone, sourceIcon } from "./onphone.js";
+import { forPhone, levelling, sourceIcon } from "./onphone.js";
 import { lineAt, lyricsFound, lyricsSave, parseLrc, wordAt } from "./lyrics.js";
 import { coverColour, coverTone } from "./theme.js";
 import { coverPalette, luminanceOf, onPlayerBgChange, playerBgChoice } from "./albumbg.js";
@@ -45,9 +45,14 @@ const STREAM_TYPES = {
   ogg: 'audio/ogg; codecs="vorbis"', opus: 'audio/ogg; codecs="opus"', oggflac: 'audio/ogg; codecs="flac"',
 };
 const playable = new Map();
+const BIT_PERFECT_KEY = "codetta-bit-perfect";
+/** Play each song as it is in the file: no converting, no volume changes from the page (Settings → Listening). */
+export const bitPerfect = () => { try { return localStorage.getItem(BIT_PERFECT_KEY) === "1"; } catch { return false; } };
 const isDolby = (codec) => /^(ec-3|ac-3|ac-4)$/.test(codec || "");
 /** Why a song won't play here, said once. */
-const cantPlay = (t) => toast(isDolby(t.codec) ? "This browser can't play Dolby files. Safari and iPhones can." : "This browser can't play that file.");
+const cantPlay = (t) => toast(isDolby(t.codec) ? "This browser can't play Dolby files. Safari and iPhones can."
+  : bitPerfect() && converted(t) ? "Bit-perfect is on, so this song won't be converted. Turn it off in Settings → Listening to play it."
+  : "This browser can't play that file.");
 /** Can this browser play the song? Dolby files (Atmos among them) are .m4a too, but few browsers read them. */
 const playsAsIs = ({ format, codec }) => {
   const key = isDolby(codec) || codec === "alac" ? codec : format;
@@ -66,7 +71,7 @@ function converted(t) {
   const song = t.format ? t : { ...t, format: NAMED[ext] || ext };
   return !playsAsIs(song) && (song.codec === "alac" || (CONVERTS.has(song.format) && !/lossless|voice/i.test(song.codec || "")));
 }
-export const canPlay = (t) => playsAsIs(t) || converted(t);
+export const canPlay = (t) => playsAsIs(t) || (!bitPerfect() && converted(t));
 
 export const player = {
   handoff: null, // the device a waiting song was picked up from (the resume pill shows), or null
@@ -108,6 +113,17 @@ function buildQueue(t, from = null, page = null) {
 
 function playPos(pos) {
   if (pos < 0 || pos >= player.order.length) return;
+  if (bitPerfect()) { // songs that would be converted are skipped, never converted
+    const backward = player.pos >= 0 && pos < player.pos;
+    const step = backward ? -1 : 1;
+    let skipped = null;
+    while (pos >= 0 && pos < player.order.length && !canPlay(player.queue[player.order[pos]])) {
+      skipped ||= player.queue[player.order[pos]];
+      pos += step;
+    }
+    if (skipped) cantPlay(skipped);
+    if (pos < 0 || pos >= player.order.length) { if (!backward) stopPlayer(); return; }
+  }
   player.pos = pos;
   startTrack(player.queue[player.order[pos]]);
 }
@@ -489,17 +505,25 @@ const phoneSleep = () => window.codettaNative?.setSleep?.(sleep.until);
  *  while it plays on, so there it asks early. */
 const runningLow = () => player.order.length - player.pos - 1 <= (inIphoneApp ? 5 : 0);
 
-export const streamUrl = (t) => `/api/stream?path=${encodeURIComponent(t.path)}${converted(t) ? "&as=flac" : ""}`;
+export const streamUrl = (t) => `/api/stream?path=${encodeURIComponent(t.path)}${converted(t) && !bitPerfect() ? "&as=flac" : ""}${bitPerfect() ? "&original=1" : ""}`;
 
 /** Converting takes a few seconds, the first time: have the next song's copy made while this one plays. */
 function convertAhead() {
+  if (bitPerfect()) return;
   const next = nextUp();
   if (next && converted(next)) fetch(streamUrl(next), { headers: { Range: "bytes=0-0" } }).catch(() => {});
 }
 
-/** What's coming down the line: the file's own format and bitrate, or what it's converted to. */
-const streamFacts = (t) => { const kind = (t.format || "").toUpperCase();
-  return (converted(t) ? [`${kind} → FLAC`] : [kind, t.bitrate ? `${Math.round(t.bitrate / 1000)} kbps` : ""]).filter(Boolean); };
+const rateText = (rate) => (rate ? `${(rate / 1000).toFixed(1).replace(/\.0$/, "")} kHz` : "");
+/** What's coming down the line: the file's own format and bitrate; in bit-perfect mode its format, bit
+ *  depth and sample rate; or what it's converted to. */
+const streamFacts = (t) => {
+  const kind = (t.format || "").toUpperCase();
+  if (converted(t)) return [`${kind} → FLAC`, "converted"];
+  if (bitPerfect()) return [kind, t.bits ? `${t.bits}-bit` : "", rateText(t.sample_rate),
+    t.bits || t.sample_rate ? "" : t.bitrate ? `${Math.round(t.bitrate / 1000)} kbps` : "", "Bit-perfect"].filter(Boolean);
+  return [kind, t.bitrate ? `${Math.round(t.bitrate / 1000)} kbps` : ""].filter(Boolean);
+};
 
 // ---- No gap between songs ------------------------------------------------------------------------------
 // A few seconds into a song, the spare player starts loading the one after it, so it's ready before
@@ -701,7 +725,7 @@ function sleepTick() {
     showSleep();
     return;
   }
-  if (left <= SLEEP_FADE && a && !a.paused) {
+  if (left <= SLEEP_FADE && a && !a.paused && !bitPerfect()) {
     if (sleep.base == null) sleep.base = a.volume;
     a.volume = Math.max(0, sleep.base * (left / SLEEP_FADE));
     a.fade?.(left / SLEEP_FADE);
@@ -825,6 +849,7 @@ export function playHere(t) {
 
 /** Play ``t`` (or pause it, if it's playing), with the songs on screen (or ``from``) as the queue. */
 export async function togglePlay(t, from = null) {
+  if (!canPlay(t)) { cantPlay(t); return; }
   const a = playerAudio();
   if (player.path === t.path) {
     if (a.paused) resumePlaying(); else a.pause();
@@ -863,7 +888,7 @@ async function startTrack(t) {
   a.src = streamUrl(t);
   nowPlaying(t);
   clearTimeout(trouble.timer);
-  if (converted(t)) setTimeout(() => { if (player.path === t.path && !a.paused && !a.currentTime) toast("Converting this song so it can play here. Only the first time takes a moment."); }, 1500);
+  if (!bitPerfect() && converted(t)) setTimeout(() => { if (player.path === t.path && !a.paused && !a.currentTime) toast("Converting this song so it can play here. Only the first time takes a moment."); }, 1500);
   try {
     await a.play();
   } catch { /* a file that won't load is the "error" event's (songFailed); a start the browser didn't allow
@@ -1264,6 +1289,36 @@ const letGo = (slider) => slider.addEventListener("pointerup", () => setTimeout(
 
 const np = { built: false, els: {} };
 
+const savedVolume = () => {
+  try { return Math.min(100, Math.max(0, Number(localStorage.getItem("codetta-volume") ?? 100))); } catch { return 100; }
+};
+
+/** Settings → Listening → Bit-perfect audio: remember it, and apply it now (volume, facts, phone leveling). */
+export function setBitPerfect(on) {
+  try { on ? localStorage.setItem(BIT_PERFECT_KEY, "1") : localStorage.removeItem(BIT_PERFECT_KEY); } catch { /* private mode */ }
+  applyBitPerfect();
+}
+
+function applyBitPerfect() {
+  const on = bitPerfect(), v = on ? 100 : savedVolume();
+  const vol = np.els.vol;
+  if (vol) {
+    vol.disabled = on;
+    vol.value = String(v);
+    vol.title = on ? "Bit-perfect: use your device's volume" : "";
+    vol.style.setProperty("--pos", `${v}%`);
+  }
+  for (const a of [player.audio, player.spare]) if (a) a.volume = v / 100;
+  if (sleep.base != null) sleep.base = v / 100;
+  if (inIphoneApp) window.codettaNative?.setLevelling?.(on ? false : levelling());
+  const t = player.track;
+  if (on && t && converted(t)) {
+    if (player.audio && !player.audio.paused) player.audio.pause();
+    toast("Bit-perfect is on, so this song won't be converted. Turn it off in Settings → Listening to play it.", "error");
+  }
+  if (t) syncPlayer();
+}
+
 function npBuild() {
   if (np.built) return;
   const box = $("#now-playing");
@@ -1304,12 +1359,14 @@ function npBuild() {
     onclick: () => document.dispatchEvent(new CustomEvent("codetta:toggle-panel")) }, icon("queue"));
   e.sleep = sleepButton("np-more np-toggle np-sleep");
   e.vol = h("input", { class: "np-more np-vol", type: "range", min: "0", max: "100", step: "1", "aria-label": "Volume" });
-  let volume = 100;
-  try { volume = Math.min(100, Math.max(0, Number(localStorage.getItem("codetta-volume") ?? 100))); } catch { /* private mode */ }
+  const bp = bitPerfect(), volume = bp ? 100 : savedVolume();
   e.vol.value = String(volume);
+  e.vol.disabled = bp;
+  e.vol.title = bp ? "Bit-perfect: use your device's volume" : "";
   e.vol.style.setProperty("--pos", `${volume}%`);
   playerAudio().volume = volume / 100;
   e.vol.addEventListener("input", () => {
+    if (bitPerfect()) return;
     player.audio.volume = e.vol.value / 100;
     player.spare.volume = e.vol.value / 100;
     if (sleep.base != null) sleep.base = e.vol.value / 100; // moved during the sleep timer's fade: the morning's volume

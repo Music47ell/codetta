@@ -74,3 +74,15 @@ def test_a_file_without_a_big_picture_is_handed_out_as_it_is(client):
     whole = (client.music / "small.flac").read_bytes()
     assert lean(client.music / "small.flac") is None
     assert client.get("/api/stream", params={"path": "A/small.flac"}).content == whole
+
+
+def test_original_sends_the_file_byte_for_byte(client):
+    """Bit-perfect mode asks for the file itself, cover and all, with seeking as usual."""
+    for name in ("big.flac", "big.mp3", "small.flac"):
+        whole = (client.music / name).read_bytes()
+        res = client.get("/api/stream", params={"path": f"A/{name}", "original": "1"})
+        assert res.status_code == 200 and res.content == whole and int(res.headers["content-length"]) == len(whole)
+    whole = (client.music / "big.flac").read_bytes()
+    part = client.get("/api/stream", params={"path": "A/big.flac", "original": "1"}, headers={"Range": "bytes=100-199"})
+    assert part.status_code == 206 and part.content == whole[100:200]
+    assert part.headers["content-range"] == f"bytes 100-199/{len(whole)}"

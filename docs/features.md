@@ -92,6 +92,7 @@ Everything Codetta does. First the whole list, a line each; tap one to read more
 **Listen**
 
 - [A player of its own](#listen), without gaps on a computer
+- [Bit-perfect audio](#bit-perfect-audio): each song exactly as it is in your file
 - [Up next](#listen): see it, reorder it, swipe songs out (with Undo), save it as a playlist
 - [Shuffle, and smart shuffle](autoplay.md), which weaves in songs that fit
 - [Autoplay](autoplay.md): similar songs when your queue ends
@@ -1683,6 +1684,28 @@ image and the snap include. Speex, WMA Lossless and Dolby files a browser can't 
 Multi-disc albums show a **Disc 1**, **Disc 2** line between
 discs (with the disc subtitle, if any), and pointing at a track shows its
 number as "2/01".
+
+## Bit-perfect audio
+
+**Settings → Listening → Bit-perfect audio** plays each song exactly as it is in the file. Codetta
+does not convert or resample anything, and keeps its own volume slider at 100%: use the volume on
+your device. In Codetta's browser and desktop player it sends the whole original file byte for byte
+(cover and all); inside the iPhone app a big embedded cover can still be left out to start sooner,
+but every byte of the audio is untouched. The line under the song's
+progress says **Bit-perfect** and shows the file's format, bit depth and sample rate.
+
+Songs your browser can't play by itself (DSF, WMA, WavPack and the like, which Codetta would
+otherwise convert to FLAC) are skipped with a note while Bit-perfect is on; turn it off to play
+them. The sleep timer pauses at the set time without fading out, and in the iPhone app volume
+levelling (ReplayGain) is off while Bit-perfect is on.
+
+What Codetta can promise is that it doesn't change the sound. In a web page (in a browser or the
+desktop app) and on an iPhone, the browser or the operating system's audio mixer still has the
+final say and may resample or adjust the volume before the sound reaches your speakers or
+headphones. For output that stays untouched all the way to a DAC, use a music app with exclusive
+output (such as Symfonium or Feishin), turn off **Smaller files on mobile data** in Settings →
+Music apps & server, and let that app take over the device. True exclusive output in Codetta's own
+player is planned for after 1.0.
 
 ## Lyrics
 
