@@ -548,8 +548,11 @@ dialog.sheet.small { width: min(420px, calc(100vw - 32px)); }
 /* Right-to-left names (Arabic, Hebrew…) read in their own direction. */
 .track-row > *, .track-row .main, .track-row .sub, .folder-name, .editor-title h2, .editor-title p,
 .act-msg, .preview-item .name, .crumbs a, .filter-chip > span { unicode-bidi: plaintext; }
-/* ...but columns stay aligned to one edge, whatever the script. */
-.track-row .col-title, .track-row .col-artist, .track-row .col-album, .folder-name, .act-msg { text-align: start; }
+/* ...but columns stay aligned to one edge, whatever the script.
+   Physical left/right (not start/end): plaintext text-align:start would follow the name's own script. */
+.track-row .col-title, .track-row .col-artist, .track-row .col-album, .folder-name, .act-msg,
+.profile-name, .editor-title h2, .editor-title p, .preview-item .name, .raw-value, .mb-file-name,
+.al-msg, .lyrics-preview, .query-chip { text-align: left; }
 .skipped-note { color: var(--warning); cursor: help; }
 .track-row:not(.head) { cursor: pointer; }
 /* Rows off-screen are skipped for layout and painting until scrolled to:
@@ -3470,7 +3473,7 @@ dialog.settings::backdrop { background: var(--bg); }
 .set-shell { display: grid; grid-template-columns: 300px minmax(0, 1fr); height: 100%;
   padding-top: env(safe-area-inset-top); }
 .set-nav { display: flex; flex-direction: column; gap: 12px; min-height: 0; padding: 20px 14px 16px;
-  padding-left: max(14px, env(safe-area-inset-left)); border-right: 1px solid var(--border); background: var(--surface); }
+  padding-left: max(14px, env(safe-area-inset-left)); border-inline-end: 1px solid var(--border); background: var(--surface); }
 .set-nav-head { display: flex; align-items: center; justify-content: space-between; padding: 0 8px; }
 .set-nav-head h2 { font-size: 26px; font-weight: 750; letter-spacing: -0.02em; }
 .set-search input { width: 100%; height: 38px; padding: 0 12px; border-radius: 10px; border: 1px solid transparent;
@@ -5846,7 +5849,38 @@ button.ibx-open { cursor: pointer; }
 .sk-item.focus { background: none; }
 
 /* ---- Right-to-left pages (Arabic, Hebrew, …) --------------------------------------- */
-html[dir="rtl"] select { background-position: 15px 50%, 10px 50%; }
+html[dir="rtl"] select {
+  background-image: linear-gradient(315deg, transparent 50%, var(--muted) 50%), linear-gradient(225deg, var(--muted) 50%, transparent 50%);
+  background-position: 10px 50%, 5px 50%;
+}
+html[dir="rtl"] .conn-toggle > svg:last-child,
+html[dir="rtl"] .set-nav-item > svg,
+html[dir="rtl"] .set-result > svg:last-child,
+html[dir="rtl"] .picker-item > svg:last-child,
+html[dir="rtl"] .folder > svg:last-child,
+html[dir="rtl"] .health-card > svg:last-child,
+html[dir="rtl"] .mbx-artist > svg,
+html[dir="rtl"] .mb-chev svg,
+html[dir="rtl"] .mb-group-more svg,
+html[dir="rtl"] .sg-row > svg:last-child { transform: scaleX(-1); }
+html[dir="rtl"] .profile-name,
+html[dir="rtl"] .track-row .col-title,
+html[dir="rtl"] .track-row .col-artist,
+html[dir="rtl"] .track-row .col-album,
+html[dir="rtl"] .folder-name,
+html[dir="rtl"] .act-msg,
+html[dir="rtl"] .editor-title h2,
+html[dir="rtl"] .editor-title p,
+html[dir="rtl"] .preview-item .name,
+html[dir="rtl"] .raw-value,
+html[dir="rtl"] .mb-file-name,
+html[dir="rtl"] .al-msg,
+html[dir="rtl"] .lyrics-preview,
+html[dir="rtl"] .query-chip,
+html[dir="rtl"] .switch-title[dir="auto"] { text-align: right; }
+html[dir="rtl"] .picker-head .icon-btn svg { transform: none; }
+html[dir="rtl"] .group:not([open]) > summary::after,
+html[dir="rtl"] .set-fold:not([open]) > summary::after { transform: rotate(135deg); }
 html[dir="rtl"] .crumbs .crumb-back::before { transform: rotate(-135deg); }
 html[dir="rtl"] .org-example { border-radius: 6px 0 0 6px; }
 html[dir="rtl"] .sk-search { padding: 0 8px 0 0; }
@@ -5857,6 +5891,14 @@ html[dir="rtl"] .mb-find.split .mb-find-inner { border-radius: 0 calc(var(--mb-r
 html[dir="rtl"] .mb-edition { border-radius: calc(var(--mb-r) - var(--mb-edge)) 0 0 calc(var(--mb-r) - var(--mb-edge)); }
 html[dir="rtl"] .st-bar { border-radius: 4px 4px 0 0; }
 html[dir="rtl"] .st-hbar-fill { border-radius: 4px 0 0 4px; }
+@media (max-width: 760px) {
+  html[dir="rtl"] .set-main { transform: translateX(-100%); }
+  html[dir="rtl"] dialog.settings.in-section .set-nav { transform: translateX(30%); }
+}
+html[dir="rtl"] .set-back svg { transform: scaleX(-1); }
+html[dir="rtl"] .heart-say { left: auto; right: calc(100% - 4px); transform: translate(6px, -50%) scale(0.4); transform-origin: right center; }
+html[dir="rtl"] .np-heart .heart-say, html[dir="rtl"] .ps-app .ps-heart .heart-say, html[dir="rtl"] .mark-slot .heart-btn.in-row .heart-say { left: calc(100% - 4px); right: auto; transform: translate(-6px, -50%) scale(0.4); transform-origin: left center; }
+html[dir="rtl"] .mark-slot .heart-btn.in-row.say .heart-say { transform: translate(0, -50%) scale(1); }
 
 /* ---- A playlist's cover (js/playlistcover.js) ---- */
 button.pl-cover { cursor: pointer; position: relative; }
