@@ -4129,6 +4129,10 @@
   "Old TOTALTRACKS tag": "وسم TOTALTRACKS القديم",
   "Old DISCNUMBER tag": "وسم DISCNUMBER القديم",
   "Old DISCTOTAL tag": "وسم DISCTOTAL القديم",
-  "Old TOTALDISCS tag": "وسم TOTALDISCS القديم"
+  "Old TOTALDISCS tag": "وسم TOTALDISCS القديم",
+  "Music folder set to {path}. Close Codetta and open it again to use it.": "تم تعيين مجلد الموسيقى إلى {path}. أغلق Codetta وأعد فتحه لاستخدامه.",
+  "That folder isn't there any more. Choose another one.": "ذلك المجلد لم يعد موجودًا. اختر مجلدًا آخر.",
+  "Couldn't open the folder picker.": "تعذّر فتح منتقي المجلدات.",
+  "No folder picker is available on this computer. Open Codetta with the folder instead: Codetta /path/to/music": "لا يتوفر منتقي مجلدات على هذا الجهاز. افتح Codetta مع المجلد بدلاً من ذلك: Codetta /path/to/music"
  }
 }

@@ -1,11 +1,12 @@
 # The desktop app for Windows, macOS and Linux (packaging/build.py), each one started and
-# checked by packaging/smoke.py before it's kept. Parked (a preview, not released yet): it
-# only runs by hand from the Actions tab, and the builds appear as downloads on the run.
-# To ship it with releases, add `push: tags: ["v*"]` back under `on:`.
+# checked by packaging/smoke.py before it's kept. Runs by hand from the Actions tab, and on
+# release tags adds the zips to the GitHub release.
 name: Desktop
 
 on:
   workflow_dispatch:
+  push:
+    tags: ["v*"]
 
 permissions:
   contents: read

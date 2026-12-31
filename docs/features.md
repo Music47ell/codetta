@@ -138,7 +138,7 @@ Everything Codetta does. First the whole list, a line each; tap one to read more
 - [Smaller files on mobile data](music-apps.md#smaller-files-on-mobile-data), and offline downloads in your app
 - [Install it on your phone](#made-for-your-phone-too), with a layout made for listening
 - [Made to feel native](#made-for-your-phone-too): screens that slide, sheets you drag, songs you swipe to queue
-- [A desktop layout](#on-a-desktop) like a music app's, and a [portable version](desktop.md) for your computer
+- [A desktop layout](#on-a-desktop) like a music app's, and a [desktop app with a portable mode](desktop.md) for your computer
 - [Alexa](alexa.md): play your library on an Echo
 - [Codetta on your dashboard](#on-your-dashboard): totals, the Inbox and what's playing, on Homepage and others
 

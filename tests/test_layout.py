@@ -3742,6 +3742,19 @@ def test_track_number_suggestion_counts_each_disc(page):
     assert page.locator(".suggest-item .suggest-note").first.text_content() == "Position on disc 2"
 
 
+@pytest.mark.parametrize("page", ["desktop"], indirect=True)
+def test_desktop_app_can_change_its_music_folder_in_settings(page):
+    """The desktop app's Settings → Library has a button that picks a new music folder."""
+    page.route("**/api/desktop/music-folder", lambda r: r.fulfill(json={"changed": True, "path": "/music/new"}))
+    js(page, """const { state } = await mod('state');
+      state.auth = { ...state.auth, desktop: true };
+      await (await mod('settings')).openSettings('library');""")
+    button = page.locator("#set-folders button", has_text="Change music folder…")
+    button.wait_for()
+    button.click()
+    page.get_by_text("Music folder set to /music/new", exact=False).wait_for()
+
+
 @pytest.mark.parametrize("page", ["phone", "desktop"], indirect=True)
 def test_organize_previews_and_applies_saved_patterns_by_default(page):
     applied = []

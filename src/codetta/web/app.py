@@ -44,6 +44,7 @@ import hmac
 import os
 import re
 import secrets
+import subprocess
 import threading
 import time
 import urllib.parse
@@ -582,6 +583,25 @@ def create_app(settings: Settings | None = None, fetch_release: Fetcher = fetch_
             raise HTTPException(404, "Not Found")
         threading.Timer(0.3, quit_app).start()  # answer first, then stop
         return {"ok": True}
+
+    @app.post("/api/desktop/music-folder", include_in_schema=False)
+    def desktop_music_folder() -> dict:
+        """Choose the desktop app's music folder with the computer's own folder picker.
+        It takes effect the next time Codetta opens."""
+        if settings.desktop_token is None:
+            raise HTTPException(404, "Not Found")
+        from codetta.cli.desktop import choose_music_folder, save_prefs
+        try:
+            chosen = choose_music_folder(settings.music_dir)
+        except (OSError, subprocess.SubprocessError) as exc:
+            raise HTTPException(503, str(exc) if isinstance(exc, OSError) else "Couldn't open the folder picker.") from exc
+        if chosen is None:
+            return {"changed": False, "path": str(settings.music_dir)}
+        chosen = Path(chosen).expanduser().resolve()
+        if not chosen.is_dir():
+            raise HTTPException(422, "That folder isn't there any more. Choose another one.")
+        save_prefs(settings.config_dir, music=str(chosen))
+        return {"changed": True, "path": str(chosen)}
 
     @app.post("/api/auth/setup")
     def auth_setup(body: Credentials, request: Request, response: Response) -> dict:

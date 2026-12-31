@@ -87,6 +87,43 @@ def save_prefs(config: Path, **values) -> None:
         pass
 
 
+def choose_music_folder(current: Path) -> Path | None:
+    """Ask the computer's own folder picker for the music folder. None when cancelled."""
+    prompt = "Choose the folder with your music"
+    if sys.platform == "win32":
+        start = str(current).replace("'", "''")
+        script = (
+            "[Console]::OutputEncoding = [System.Text.Encoding]::UTF8; "
+            "Add-Type -AssemblyName System.Windows.Forms; "
+            "$d = New-Object System.Windows.Forms.FolderBrowserDialog; "
+            f"$d.Description = '{prompt}'; $d.SelectedPath = '{start}'; $d.ShowNewFolderButton = $false; "
+            "if ($d.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) { Write-Output $d.SelectedPath }"
+        )
+        res = subprocess.run(["powershell", "-NoProfile", "-STA", "-Command", script], capture_output=True,
+                             text=True, encoding="utf-8", errors="replace", timeout=300, check=False,
+                             creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))  # noqa: S603
+        chosen = res.stdout.strip()
+        return Path(chosen) if res.returncode == 0 and chosen else None
+    if sys.platform == "darwin":
+        res = subprocess.run(
+            ["osascript", "-e", f'POSIX path of (choose folder with prompt "{prompt}")'],
+            capture_output=True, text=True, timeout=300, check=False)  # noqa: S603
+        chosen = res.stdout.strip()
+        return Path(chosen) if res.returncode == 0 and chosen else None
+    for cmd in (["zenity", "--file-selection", "--directory", f"--title={prompt}"],
+                ["kdialog", "--getexistingdirectory", str(current)]):
+        try:
+            res = subprocess.run(cmd, capture_output=True, text=True, timeout=300, check=False)  # noqa: S603
+        except FileNotFoundError:
+            continue
+        if res.returncode == 0 and res.stdout.strip():
+            return Path(res.stdout.strip())
+        if res.returncode in (1, 255):  # cancelled
+            return None
+    raise OSError("No folder picker is available on this computer. Open Codetta with the folder instead: "
+                  "Codetta /path/to/music")
+
+
 # --- The window -------------------------------------------------------------------------------
 
 def _browsers() -> list[str]:

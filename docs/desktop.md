@@ -7,9 +7,25 @@ unzip it and open it. It opens in a window of its own, works on the music folder
 of that computer, and closes when you close the window.
 
 > [!NOTE]
-> **Not released yet.** The desktop app is a preview in the works: builds aren't
-> on the releases page yet. This page describes how it will work. It's the same
-> Codetta as the server version, packaged with everything it needs.
+> The desktop app is a preview in 1.0: the same Codetta as the server version,
+> packaged so it runs on its own. It uses your computer's browser for its window
+> and sound, so it has the same playback limits as the web app until a native
+> audio player arrives later.
+
+## Change the music folder
+
+In **Settings → Library → Music folders**, choose **Change music folder…** and
+pick the folder with your music. Close Codetta and open it again to use it.
+
+The first time, Codetta opens your **Music** folder (`~/Music`). You can also
+open it with a folder straight away: `Codetta /path/to/music` (it remembers it).
+
+## Optional: ffmpeg
+
+Some tools need ffmpeg: converting formats your browser can't play, ReplayGain,
+Check quality, the damaged-audio check and converting songs for music apps. The
+Docker image and the snap include it; on the desktop app, install ffmpeg with
+your system's package manager (or leave it out and those tools say it's missing).
 
 ## Download
 
@@ -32,9 +48,9 @@ Each one also comes as **-Portable.zip** (see below).
   (macOS blocks apps from unidentified developers on a double-click).
 - **Linux:** unzip and run `Codetta/Codetta`.
 
-It opens your **Music** folder. There's no account to make and no sign-in
-screen: the window signs itself in, and nothing outside your computer can reach
-it.
+It opens your music folder (your **Music** folder the first time). There's no
+account to make and no sign-in screen: the window signs itself in, and nothing
+outside your computer can reach it.
 
 **The window** is an app window of a browser you already have: Microsoft Edge
 (on every Windows 10/11 PC), or Chrome, Brave or Chromium. Without one of those,
@@ -54,8 +70,8 @@ the computer: copy the **Codetta** folder to a USB stick (or a synced folder),
 plug it into any computer with the same system, and open it. Unplug it and
 nothing is left behind.
 
-Put your music in a **Music** folder next to the app, or open Codetta with
-another folder: `Codetta /path/to/music` (it remembers it).
+Put your music in a **Music** folder next to the app, or choose another folder
+in Settings → Library (or open Codetta with it: `Codetta /path/to/music`).
 
 On a Mac, move **Codetta.app** with Finder to where it'll live (the stick)
 before opening it the first time; macOS runs apps straight out of a download

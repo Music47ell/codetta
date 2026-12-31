@@ -5097,6 +5097,10 @@
   "Old TOTALTRACKS tag": "Etiqueta TOTALTRACKS antigua",
   "Old DISCNUMBER tag": "Etiqueta DISCNUMBER antigua",
   "Old DISCTOTAL tag": "Etiqueta DISCTOTAL antigua",
-  "Old TOTALDISCS tag": "Etiqueta TOTALDISCS antigua"
+  "Old TOTALDISCS tag": "Etiqueta TOTALDISCS antigua",
+  "Music folder set to {path}. Close Codetta and open it again to use it.": "Carpeta de música cambiada a {path}. Cierra Codetta y vuelve a abrirlo para usarla.",
+  "That folder isn't there any more. Choose another one.": "Esa carpeta ya no está. Elige otra.",
+  "Couldn't open the folder picker.": "No se pudo abrir el selector de carpetas.",
+  "No folder picker is available on this computer. Open Codetta with the folder instead: Codetta /path/to/music": "No hay un selector de carpetas disponible en este equipo. Abre Codetta con la carpeta: Codetta /ruta/a/musica"
  }
 }
