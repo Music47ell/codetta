@@ -76,9 +76,11 @@ export function row(title, sub, control, { keys = "" } = {}) {
     control);
 }
 
-/** One choice of a few: up to three side by side, four or more in a menu (they'd wrap on a phone). */
-function pickOne(name, options, value, onPick) {
-  if (options.length > 3) {
+/** One choice of a few: up to three side by side, four or more in a menu (they'd wrap on a phone).
+ *  ``total`` is the setting's full count when some choices aren't offered here, so a setting keeps
+ *  the same control everywhere (Album colours has four modes, though the new design leaves out Off). */
+function pickOne(name, options, value, onPick, total = options.length) {
+  if (total > 3) {
     const pick = h("select", { "aria-label": name }, options.map(([id, label]) => h("option", { value: id, selected: id === value }, label)));
     pick.addEventListener("change", () => onPick(pick.value));
     return pick;
@@ -117,7 +119,7 @@ function drawGeneral() {
         pickOne("Album colours", appLook() ? ALBUM_BG.filter(([id]) => id !== "off") : ALBUM_BG, appLook() && albumBgChoice() === "off" ? "solid" : albumBgChoice(), (v) => {
           setAlbumBg(v);
           if (v === "fluid") toast("Fluid moves while an album is open: it uses a little more battery. Reduce Motion turns the movement off.");
-        }), { keys: "album colours colors background gradient solid fluid cover adaptive home" }),
+        }, ALBUM_BG.length), { keys: "album colours colors background gradient solid fluid cover adaptive home" }),
       row("Player colours", "The full player in the colours of the song's cover. Off is dark grey.",
         pickOne("Player colours", PLAYER_BG, playerBgChoice(), setPlayerBg),
         { keys: "player colours colors now playing background gradient solid fluid cover" })),

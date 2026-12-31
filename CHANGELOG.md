@@ -123,6 +123,7 @@ All notable changes to Codetta. Versions follow [Semantic Versioning](https://se
 - **Menus with what you use most on top.** Right-click a song or album, or press and hold it on a phone. In Home the menu is short, always with **Edit tags**, **Open in Library** and **Get info**, which says where the file is ([#55](https://github.com/gavndev/codetta/issues/55)). In the Library it has everything, with the rarer tools a page further in.
 
 - **Settings that are easier to read.** Four groups, plain icons and shorter descriptions, with the advanced settings folded until you want them. In Connections, **What it sends** under each service still lists exactly what goes where.
+- **Fix:** settings with four or more choices always use a drop-down. **Album colours** stays a drop-down in the new design too, where **Off** isn't offered, beside **Player colours**.
 
 - **Artist names lead to the artist.** On a computer, click the name in the player, Up next or Home. On a phone, **Go to artist** is in the song's menu.
 

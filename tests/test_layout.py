@@ -1386,6 +1386,23 @@ def test_four_choices_or_more_are_a_menu(page):
     assert page.evaluate("() => localStorage.getItem('codetta-album-bg')") == "gradient"
 
 
+@pytest.mark.parametrize("look_page", ["phone", "desktop"], indirect=True)
+def test_colour_settings_are_drop_downs_in_the_new_design(look_page):
+    """Album colours keeps its four-choice drop-down in the new design, even though Off isn't offered there.
+    Player colours sits right below it as its own drop-down; smaller choices stay segmented."""
+    pg = look_page
+    pg.evaluate("""async () => { const src = document.querySelector('script[type=module]').src.replace(/app\\.js.*/, 'js/settings.js'); (await import(src)).openSettings('general'); }""")
+    album = pg.locator("#set-general select[aria-label='Album colours']")
+    album.wait_for()
+    assert album.locator("option").all_text_contents() == ["Solid", "Gradient", "Fluid"]
+    player = pg.locator("#set-general select[aria-label='Player colours']")
+    assert player.locator("option").all_text_contents() == ["Off", "Solid", "Gradient", "Fluid"]
+    for seg in pg.locator("#settings-dialog .segmented:visible").all():
+        assert seg.locator("button").count() <= 3
+    album.select_option("fluid")
+    assert pg.evaluate("() => localStorage.getItem('codetta-album-bg')") == "fluid"
+
+
 @pytest.mark.parametrize("page", ["phone"], indirect=True)
 def test_the_music_server_you_pick_is_the_one_saved(page):
     """The kind of server is a drop-down: picking one asks for its own sign-in, and that kind is saved."""
