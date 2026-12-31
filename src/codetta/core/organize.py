@@ -45,6 +45,7 @@ from codetta.core.atomicwrite import atomic_write, rename_no_replace as _rename_
 from codetta.core.library import LibraryPathError, is_special
 from codetta.core.engine import SUPPORTED_EXTENSIONS, copy_details, file_lock
 from codetta.core.patterns import PatternError
+from codetta.core.tagmap import ID3_LEGACY_NUMBERS
 
 PRESETS: tuple[tuple[str, str], ...] = (
     ("Artist / Album (Year) / 01 Title", "{albumartist|artist}/{album}[ ({year})]/{disctrack} {title}"),
@@ -148,15 +149,15 @@ class Source:
             n = self.disc_total()
             return str(n) if n else ("2" if multi_disc else "1")  # unknown: at least 2 on a multi-disc album
         if key in ("totaltracks", "tracktotal"):
-            n = _total(_first(self.tags, "tracknumber")) or _number(_first(self.tags, "totaltracks") or _first(self.tags, "tracktotal"))
+            n = _total(self.number_tag("tracknumber")) or _number(self.number_tag("totaltracks") or self.number_tag("tracktotal"))
             return str(n) if n else ""
         if key.startswith("_"):
             return self._hidden(key, stem, ext)
         if key == "track":
-            n = _number(_first(self.tags, "tracknumber"))
+            n = _number(self.number_tag("tracknumber"))
             return f"{n:02d}" if n is not None else ""
         if key == "disc":
-            n = _number(_first(self.tags, "discnumber"))
+            n = _number(self.number_tag("discnumber"))
             return str(n) if n is not None else ""
         if key == "disctrack":
             track = self.value("track", multi_disc)
@@ -174,12 +175,16 @@ class Source:
             return ext.lstrip(".").lower()
         if key == "filename":
             return stem
-        value = _first(self.tags, key)
+        value = self.number_tag(key) if key in ID3_LEGACY_NUMBERS else _first(self.tags, key)
         return "" if value.strip().casefold() in PLACEHOLDERS else value
 
+    def number_tag(self, key: str) -> str:
+        """A number tag, also reading the old ID3 TXXX copy when the standard field is empty."""
+        return _first(self.tags, key) or _first(self.tags, f"id3_legacy_{key}")
+
     def disc_total(self) -> int | None:
-        return (_total(_first(self.tags, "discnumber"))
-                or _number(_first(self.tags, "totaldiscs")) or _number(_first(self.tags, "disctotal")))
+        return (_total(self.number_tag("discnumber"))
+                or _number(self.number_tag("totaldiscs")) or _number(self.number_tag("disctotal")))
 
     def _hidden(self, key: str, stem: str, ext: str) -> str:
         """Picard's file details: %_extension%, %_bits_per_sample%, %_sample_rate%, %_bitrate%… and the
@@ -295,7 +300,7 @@ def multi_disc_albums(sources: Iterable[Source]) -> set[tuple[str, str]]:
     """Albums (by album artist + album) that span more than one disc."""
     out = set()
     for s in sources:
-        disc = _first(s.tags, "discnumber")
+        disc = s.number_tag("discnumber")
         if (_number(disc) or 1) > 1 or (s.disc_total() or 1) > 1:
             out.add(album_key(s))
     return out
