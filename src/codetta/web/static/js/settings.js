@@ -113,12 +113,12 @@ function drawGeneral() {
       inIphoneApp ? null : row("Design", "New has the big mix on Home, album pages in their cover's colour, and glass. Classic is how it looked before.",
         pickOne("Design", [["new", "New"], ["classic", "Classic"]], newDesign() ? "new" : "classic", setDesign),
         { keys: "design look style redesign new classic old glass phone theme appearance" }),
-      row("Album colours", "Album pages in the colours of their cover. Off is the plain theme background. Fluid moves, and uses a little more battery.",
+      row("Album colours", "Album pages in the colours of their cover. Off is the plain theme background. Fluid moves and uses a little more battery.",
         pickOne("Album colours", ALBUM_BG, albumBgChoice(), (v) => {
           setAlbumBg(v);
           if (v === "fluid") toast("Fluid moves while an album is open: it uses a little more battery. Reduce Motion turns the movement off.");
         }), { keys: "album colours colors background gradient solid fluid cover adaptive home library" }),
-      row("Player colours", "The full player in the colours of the song's cover. Off is dark grey.",
+      row("Player colours", "The full player in the colours of the song's cover. Off is plain dark grey. Fluid moves and uses a little more battery.",
         pickOne("Player colours", PLAYER_BG, playerBgChoice(), setPlayerBg),
         { keys: "player colours colors now playing background gradient solid fluid cover" })),
     group("Layout",

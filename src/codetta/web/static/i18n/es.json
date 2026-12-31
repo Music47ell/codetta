@@ -5105,6 +5105,8 @@
   "Change music folder…": "Cambiar carpeta de música…",
   "Next up": "A continuación",
   "Smart": "Inteligente",
-  "Standard replaces what plays next each time. Smart keeps the order you chose songs in: first chosen plays first.": "Normal reemplaza lo que suena a continuación cada vez. Inteligente mantiene el orden en que elegiste las canciones: la primera elegida suena primero."
+  "Standard replaces what plays next each time. Smart keeps the order you chose songs in: first chosen plays first.": "Normal reemplaza lo que suena a continuación cada vez. Inteligente mantiene el orden en que elegiste las canciones: la primera elegida suena primero.",
+  "Album pages in the colours of their cover. Off is the plain theme background. Fluid moves and uses a little more battery.": "Las páginas del álbum con los colores de su carátula. Desactivado usa el fondo normal del tema. Fluido se mueve y gasta un poco más de batería.",
+  "The full player in the colours of the song's cover. Off is plain dark grey. Fluid moves and uses a little more battery.": "El reproductor completo con los colores de la carátula de la canción. Desactivado es gris oscuro liso. Fluido se mueve y gasta un poco más de batería."
  }
 }

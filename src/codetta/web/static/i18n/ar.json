@@ -4137,6 +4137,8 @@
   "Change music folder…": "تغيير مجلد الموسيقى…",
   "Next up": "التالي",
   "Smart": "ذكي",
-  "Standard replaces what plays next each time. Smart keeps the order you chose songs in: first chosen plays first.": "القياسي يستبدل ما سيُشغَّل تاليًا في كل مرة. الذكي يحافظ على الترتيب الذي اخترت به الأغاني: أول أغنية اخترتها تُشغَّل أولًا."
+  "Standard replaces what plays next each time. Smart keeps the order you chose songs in: first chosen plays first.": "القياسي يستبدل ما سيُشغَّل تاليًا في كل مرة. الذكي يحافظ على الترتيب الذي اخترت به الأغاني: أول أغنية اخترتها تُشغَّل أولًا.",
+  "Album pages in the colours of their cover. Off is the plain theme background. Fluid moves and uses a little more battery.": "صفحات الألبوم بألوان غلافها. إيقاف يستخدم خلفية السمة العادية. سائل يتحرك ويستخدم قدرًا أكبر قليلًا من البطارية.",
+  "The full player in the colours of the song's cover. Off is plain dark grey. Fluid moves and uses a little more battery.": "المشغّل الكامل بألوان غلاف الأغنية. إيقاف رمادي داكن ساده. سائل يتحرك ويستخدم قدرًا أكبر قليلًا من البطارية."
  }
 }

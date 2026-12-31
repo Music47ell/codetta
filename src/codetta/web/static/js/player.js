@@ -1113,7 +1113,7 @@ function showPaused(queue, order, pos, t, position, reported, from = null) {
   const a = playerAudio();
   player.queue = queue; player.order = order; player.pos = pos;
   player.track = t; player.path = t.path; player.reported = reported; player.played = [t.path]; player.restored = true;
-  lyr.path = null;
+  if (lyr.path !== t.path) lyr.path = null; // same song back from a swipe: keep its lines; another song: load them
   a.preload = "metadata";
   a.dataset.path = t.path;
   // The place is part of the address ("#t=" starts the file there), set again once the file's length is
@@ -1505,8 +1505,8 @@ function npLyric() {
   const mine = on && lyr.path === t.path && lyr.lines.length && (!lyr.data?.unsaved || lyr.found.get(t.path)?.exact);
   const lines = lyr.lines, at = a.currentTime + 0.15;
   if (!mine || at < lines[0].t - 3 || at > (lines[lines.length - 1].end ?? Infinity) + 3) { np.els.sing.show(null); return; }
-  const i = lineAt(lines, at);
-  np.els.sing.show({ key: `${t.path}:${i}`, text: lines[i]?.text || "", secs: (lines[i + 1]?.t ?? at + 5) - at });
+  const i = lineAt(lines, at), start = lines[i]?.t ?? at, end = lines[i + 1]?.t ?? at + 5;
+  np.els.sing.show({ key: `${t.path}:${i}`, text: lines[i]?.text || "", secs: end - start, elapsed: at - start });
 }
 
 function npProgress() {

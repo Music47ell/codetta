@@ -5,8 +5,9 @@ import { h, icon, reducedMotion } from "./dom.js";
 
 const RISE = "cubic-bezier(0.22, 1, 0.36, 1)";
 
-/** ``{el, show}``. ``show({key, text, secs})`` puts a line up (``secs``: how long it's sung), ``show(null)`` lets the
- *  strip sink back behind the player. The same ``key`` again changes nothing. */
+/** ``{el, show}``. ``show({key, text, secs, elapsed})`` puts a line up (``secs``: how long it's sung,
+ *  ``elapsed``: how far into it the song already is, so a reopened strip picks up its glide in time),
+ *  ``show(null)`` lets the strip sink back behind the player. The same ``key`` again changes nothing. */
 export function pillLyric(onOpen) {
   const box = h("span", { class: "np-sing-box" });
   const el = h("button", { class: "np-sing", type: "button", "aria-label": "Open the lyrics", inert: true, onclick: onOpen },
@@ -37,8 +38,9 @@ export function pillLyric(onOpen) {
     if (over > 2) {
       next.classList.add("np-sing-long");
       const time = Math.max(1.2, Math.min(line.secs || 4, 12) - 0.6) * 1000, way = getComputedStyle(next).direction === "rtl" ? 1 : -1;
-      next.animate([{ transform: "none" }, { transform: "none", offset: 0.18 }, { transform: `translateX(${way * over}px)`, offset: 0.88 }, { transform: `translateX(${way * over}px)` }],
+      const anim = next.animate([{ transform: "none" }, { transform: "none", offset: 0.18 }, { transform: `translateX(${way * over}px)`, offset: 0.88 }, { transform: `translateX(${way * over}px)` }],
         { duration: time, fill: "forwards" });
+      if (line.elapsed > 0) anim.currentTime = Math.min(time, line.elapsed * 1000);
     }
   }
   return { el, show };

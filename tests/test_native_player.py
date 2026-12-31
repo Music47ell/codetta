@@ -1087,6 +1087,40 @@ def test_the_line_being_sung_rises_out_of_the_small_player(open_page):
     assert sings(pg, 6) is None
 
 
+def test_reopened_small_player_lyrics_stay_in_time(open_page):
+    """Swiping the player away and back keeps the strip's long-line glide where the song is, not restarting it."""
+    long_line = "[00:00.00]A much longer line that will not fit above a small player on any phone at all\n[00:20.00]Next line"
+    pg = open_page(0, APP + HELD)
+    pg.route("**/api/lyrics?**", lambda r: r.fulfill(json={"lyrics": long_line, "source": "tag", "synced": True, "words": False}))
+    play(pg)
+    pg.evaluate("window.at = 5")
+    pg.evaluate("""async () => (await mod('player')).player.audio.dispatchEvent(new Event('timeupdate'))""")
+    pg.wait_for_timeout(200)
+
+    def long_line_phase():
+        return pg.evaluate("""() => {
+          const line = document.querySelector('.np-sing-line.np-sing-long');
+          if (!line) return null;
+          const a = line.getAnimations().find((x) => (x.effect.getTiming().duration || 0) > 500);
+          return a ? { text: line.textContent, ratio: a.currentTime / a.effect.getTiming().duration } : null;
+        }""")
+
+    before = long_line_phase()
+    assert before and before["text"].startswith("A much longer"), before
+    pg.evaluate(SWIPE, [".now-playing", 700, 90])
+    pg.wait_for_function("() => document.querySelector('.now-playing').hidden")
+    pg.wait_for_timeout(400)
+    pg.evaluate(SWIPE, ["#tabbar", 800, -60])
+    pg.wait_for_function("() => !document.querySelector('.now-playing').hidden")
+    pg.wait_for_timeout(300)
+    if pg.evaluate("document.querySelector('.np-play').getAttribute('aria-label')") == "Play":
+        pg.locator(".np-play").click()
+    pg.evaluate("""async () => (await mod('player')).player.audio.dispatchEvent(new Event('timeupdate'))""")
+    pg.wait_for_timeout(200)
+    after = long_line_phase()
+    assert after and after["text"].startswith("A much longer") and 0.3 < after["ratio"] < 0.7, after
+
+
 @pytest.mark.parametrize("exact", [True, False])
 def test_lyrics_found_for_the_small_player_are_shown_but_not_saved(open_page, exact):
     """LRCLIB is asked as a song plays; only a sure match is shown, and nothing is written until you open the lyrics."""
@@ -1626,3 +1660,7 @@ def test_leaving_search_never_leaves_its_sheet_over_the_page(open_page, leave):
     assert not pg.evaluate("document.querySelector('#search-wrap').classList.contains('active')")
     assert pg.evaluate("document.querySelector('#bang-suggest').hidden")
     assert not pg.evaluate(COVERED)
+
+
+
+
