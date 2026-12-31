@@ -271,6 +271,15 @@ def test_preview_moves_nothing(client):
     assert (client.music / "Downloads" / "track1.flac").exists()
 
 
+@pytest.mark.parametrize("total_key", ["disctotal", "totaldiscs"])
+def test_disc_one_uses_its_prefix_when_the_disc_count_is_separate(total_key, lib):
+    rel = "Downloads/song.flac"
+    touch(lib, rel)
+    track = src(rel, **{**ALBUM, "discnumber": "1", total_key: "2"})
+    move = plan_moves(lib, [track], DEFAULT_PATTERN)[0]
+    assert move.dst.endswith("/1-03 Test Track.flac")
+
+
 def test_apply_logs_and_undoes(client):
     res = client.post("/api/organize/apply", json={"folder": "Downloads"}).json()
     assert res["moved"] == 2 and res["failed"] == 0 and res["extras"] == 1

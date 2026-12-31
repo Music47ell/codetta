@@ -286,7 +286,7 @@ function placeUnderBell(el) {
   const gutter = 12;
   const width = Math.min(isPhone() ? 460 : 380, window.innerWidth - 2 * gutter); // as in app.css
   const right = isPhone() ? (window.innerWidth - width) / 2 : Math.max(gutter, Math.min(window.innerWidth - r.right - 8, window.innerWidth - width - gutter));
-  el.style.top = `${r.bottom + 8}px`;
+  el.style.setProperty("--notif-bell-bottom", `${r.bottom}px`);
   el.style.right = `${right}px`;
   el.style.setProperty("--origin-x", `${Math.max(16, window.innerWidth - right - (r.left + r.width / 2))}px`);
 }

@@ -934,7 +934,8 @@ def test_screens_slide_in_and_back_on_a_phone(browser, server, where):
     vp = {"width": 1440, "height": 900} if where == "desktop" else {"width": 390, "height": 844}
     ctx = browser.new_context(viewport=vp, has_touch=where != "desktop", reduced_motion="reduce" if where == "reduced" else "no-preference")
     from codetta import __version__
-    ctx.add_init_script(f"try {{ localStorage.setItem('codetta-seen-version', '{__version__}'); localStorage.setItem('codetta-design', 'classic') }} catch {{}}")  # the new design: test_native_player.py
+    ctx.add_init_script(f"""try {{ localStorage.setItem('codetta-seen-version', '{__version__}'); localStorage.setItem('codetta-design', 'classic');
+      localStorage.setItem('codetta-festive', '1'); localStorage.setItem('codetta-festive-snow', '1'); }} catch {{}}""")
     ctx.route("**/api/account/prefs", lambda route: route.fulfill(json={"prefs": {}}))
     pg = ctx.new_page()
     errors = []
@@ -944,6 +945,22 @@ def test_screens_slide_in_and_back_on_a_phone(browser, server, where):
     pg.evaluate("""() => { document.querySelectorAll('dialog[open]').forEach((d) => d.close()); const w = document.getElementById('welcome'); if (w) w.hidden = true;
       window.__slides = []; new MutationObserver(() => { const s = document.documentElement.dataset.slide; if (s && window.__slides.at(-1) !== s) window.__slides.push(s); })
         .observe(document.documentElement, { attributes: true, attributeFilter: ['data-slide'] }); }""")
+    if where == "phone":
+        pg.locator(".festive-snow").wait_for()
+        pg.evaluate("""() => {
+          window.snow = document.querySelector('.festive-snow');
+          window.flake = snow.firstElementChild.getAnimations()[0];
+          window.snowLayers = [];
+          const start = document.startViewTransition.bind(document);
+          document.startViewTransition = (draw) => {
+            const slide = start(draw);
+            slide.ready.then(() => {
+              const group = (name) => getComputedStyle(document.documentElement, `::view-transition-group(${name})`);
+              snowLayers.push(getComputedStyle(snow).viewTransitionName === 'snow' && Number(group('snow').zIndex) > 2);
+            }, () => snowLayers.push(false));
+            return slide;
+          };
+        }""")
     pg.locator(f'.folder[data-path="{ALBUM}"]').first.click()
     pg.locator(".track-row:not(.head)").first.wait_for()
     pg.wait_for_timeout(600)
@@ -953,6 +970,9 @@ def test_screens_slide_in_and_back_on_a_phone(browser, server, where):
     slides = pg.evaluate("window.__slides")
     assert slides == (["forward", "back"] if where == "phone" else []), slides
     assert not pg.evaluate("document.documentElement.classList.contains('vt-nav')")
+    if where == "phone":
+        assert pg.evaluate("snowLayers") == [True, True]
+        assert pg.evaluate("snow === document.querySelector('.festive-snow') && snow.firstElementChild.getAnimations()[0] === flake")
     assert not errors, errors
     ctx.close()
 
@@ -3706,6 +3726,52 @@ def test_filling_in_credits_from_library_health(page):
 def js(page, code, arg=None):
     """Run ``code`` with ``mod(name)``: one of the page's own modules."""
     return page.evaluate("async (arg) => { const mod = (n) => import(new URL(`js/${n}.js`, document.querySelector('script[type=module][src]').src).href); " + code + " }", arg)
+
+
+@pytest.mark.parametrize("page", ["desktop"], indirect=True)
+def test_track_number_suggestion_counts_each_disc(page):
+    """On a multi-disc album in one folder, Track suggests the song's place on its own disc."""
+    js(page, """const { state } = await mod('state');
+      state.folder.tracks.forEach((t, i) => { t.partial = false; t.tags = { ...t.tags, discnumber: [String(i < 7 ? 1 : 2)] }; });
+      await (await mod('editor')).openEditor([state.folder.tracks[7].path]);""")
+    track = page.locator("#f-tracknumber")
+    track.wait_for()
+    track.focus()
+    page.locator(".suggest-item").first.wait_for()
+    assert page.locator(".suggest-item .suggest-value").first.text_content() == "1/7"
+    assert page.locator(".suggest-item .suggest-note").first.text_content() == "Position on disc 2"
+
+
+@pytest.mark.parametrize("page", ["phone", "desktop"], indirect=True)
+def test_organize_previews_and_applies_saved_patterns_by_default(page):
+    applied = []
+
+    def preview(route):
+        custom = route.request.post_data_json.get("pattern")
+        dst = "One-time/Song.flac" if custom == "One-time/{title}" else "Saved/Song.flac"
+        route.fulfill(json={"counts": {"move": 1, "same": 0}, "extras": 0, "retag": 0,
+                            "pattern_revision": None if custom else "saved-patterns",
+                            "moves": [{"src": f"{ALBUM}/song.flac", "dst": dst, "status": "move", "companions": []}]})
+
+    def apply(route):
+        applied.append(route.request.post_data_json)
+        route.fulfill(json={"moved": 1, "retagged": 0, "results": []})
+
+    page.route("**/api/organize/preview", preview)
+    page.route("**/api/organize/apply", apply)
+    js(page, "await (await mod('library')).openOrganize()")
+    box = page.locator("#organize-dialog")
+    assert box.locator("#org-pattern").is_hidden()
+    box.get_by_text("Saved/Song.flac", exact=False).wait_for()
+    custom = box.get_by_role("checkbox", name="Use one custom pattern for this run")
+    custom.check()
+    box.locator("#org-pattern").fill("One-time/{title}")
+    box.get_by_text("One-time/Song.flac", exact=False).wait_for()
+    custom.uncheck()
+    box.get_by_text("Saved/Song.flac", exact=False).wait_for()
+    box.locator("#org-go").click()
+    box.wait_for(state="hidden")
+    assert applied == [{"folder": ALBUM, "recursive": False, "pattern_revision": "saved-patterns"}]
 
 
 @pytest.mark.parametrize("page", ["phone"], indirect=True)

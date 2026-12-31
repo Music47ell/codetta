@@ -22,7 +22,8 @@ def register(app, shared) -> None:
     library = shared.library
     require_library = shared.require_library
 
-    def apply_per_file(per_file: dict[str, dict], message: str, source: str = "", made: list[int] | None = None) -> tuple[list[str], list[dict]]:
+    def apply_per_file(per_file: dict[str, dict], message: str, source: str = "", made: list[int] | None = None, *,
+                       expected_tags: dict[str, dict[str, list[str]]] | None = None) -> tuple[list[str], list[dict]]:
         """Write different tag changes to each file (safe writes, a few at once) and log them as
         one undoable activity entry. Returns (files done, failures). ``source``: "musicbrainz" when the
         values are its own, so a later refresh doesn't take them for edits by hand.
@@ -34,7 +35,8 @@ def register(app, shared) -> None:
             try:
                 target = library.resolve(rel)
                 was: dict = {}
-                after = engine.update_tags(target, changes, before=was, batch=wb).tags
+                after = engine.update_tags(target, changes, before=was, batch=wb,
+                                           expected_tags=expected_tags.get(rel) if expected_tags is not None else None).tags
                 before = was["tags"]
                 keys = {k.lower() for k in changes}
                 diff = [k for k in keys if before.get(k, []) != after.get(k, [])]

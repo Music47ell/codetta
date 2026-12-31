@@ -406,6 +406,7 @@ class OrganizeIn(BaseModel):
     folder: str | None = Field(default=None, max_length=MAX_PATH_CHARS)  # ...or the audio files in this folder
     recursive: bool = False  # ...and its subfolders
     pattern: str | None = Field(default=None, max_length=10_000)  # None: the saved pattern (a whole Picard script fits)
+    pattern_revision: str | None = Field(default=None, max_length=64)  # saved patterns shown in a preview
 
 
 class MixRecreateIn(BaseModel):

@@ -329,6 +329,23 @@ def test_an_older_app_and_a_browser_offer_nothing_to_keep(open_page):
 APP = "Object.defineProperty(Navigator.prototype, 'standalone', { get: () => true, configurable: true });"
 
 
+def test_notification_pop_up_stays_below_the_clock_when_the_bell_is_hidden(open_page):
+    pg = open_page(3, APP)
+    css = pg.evaluate("(async () => (await fetch(document.querySelector('link[href*=\"app.css\"]').href)).text())()")
+    pg.add_style_tag(content=css.replace("env(safe-area-inset-top)", f"{INSET}px").replace("env(safe-area-inset-top, 0px)", f"{INSET}px"))
+    items = []
+    pg.route("**/api/notifications?after_id=*", lambda r: r.fulfill(json={
+        "items": items, "last_id": len(items), "unread": len(items), "live": [],
+    }))
+    pg.evaluate("mod('notifications').then((m) => m.pollNotifications())")
+    assert pg.locator("#notif-btn").is_hidden()
+
+    items.append({"id": 1, "kind": "update", "title": "Codetta update", "time": time.time(), "read": False})
+    pg.evaluate("mod('notifications').then((m) => m.pollNotifications())")
+    pg.locator(".notif-pop").wait_for()
+    assert pg.locator("#notif-pops").bounding_box()["y"] >= INSET + 8
+
+
 def test_the_app_opens_home_on_a_mix_and_has_the_switch(open_page):
     pg = open_page(3, APP)
     pg.locator("#tab-yours").click()

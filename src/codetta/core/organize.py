@@ -145,7 +145,7 @@ class Source:
         if key == "library":
             return self.library
         if key in ("totaldiscs", "disctotal"):
-            n = _total(_first(self.tags, "discnumber")) or _number(_first(self.tags, "totaldiscs") or _first(self.tags, "disctotal"))
+            n = self.disc_total()
             return str(n) if n else ("2" if multi_disc else "1")  # unknown: at least 2 on a multi-disc album
         if key in ("totaltracks", "tracktotal"):
             n = _total(_first(self.tags, "tracknumber")) or _number(_first(self.tags, "totaltracks") or _first(self.tags, "tracktotal"))
@@ -176,6 +176,10 @@ class Source:
             return stem
         value = _first(self.tags, key)
         return "" if value.strip().casefold() in PLACEHOLDERS else value
+
+    def disc_total(self) -> int | None:
+        return (_total(_first(self.tags, "discnumber"))
+                or _number(_first(self.tags, "totaldiscs")) or _number(_first(self.tags, "disctotal")))
 
     def _hidden(self, key: str, stem: str, ext: str) -> str:
         """Picard's file details: %_extension%, %_bits_per_sample%, %_sample_rate%, %_bitrate%… and the
@@ -292,7 +296,7 @@ def multi_disc_albums(sources: Iterable[Source]) -> set[tuple[str, str]]:
     out = set()
     for s in sources:
         disc = _first(s.tags, "discnumber")
-        if (_number(disc) or 1) > 1 or (_total(disc) or 1) > 1:
+        if (_number(disc) or 1) > 1 or (s.disc_total() or 1) > 1:
             out.add(album_key(s))
     return out
 

@@ -101,6 +101,7 @@ All notable changes to Codetta. Versions follow [Semantic Versioning](https://se
 
 ### Getting around
 
+- **Fix:** notification banners stay below the clock on iPhone, and holiday snow keeps falling as you move between screens.
 - **Folders for your playlists and mixes.** Hold one over another and the two become a folder; drop more on it to add them. Tap a folder and it opens downward. Give it a name, play or shuffle everything in it, or drag things out again. Everything can also be done from the menus, on your phone too.
 - **Export playlists, mixes and folders.** As a list to read, a spreadsheet, or playlist files for other players (a folder comes as a .zip).
 - **From an artist's folder to their page.** **Show in Home** on an artist in the Library, as albums have it.
@@ -136,6 +137,9 @@ All notable changes to Codetta. Versions follow [Semantic Versioning](https://se
 
 ### Your library
 
+- **Organize uses your saved library patterns.** Preview a mixed selection with each library's own naming rules, or choose one custom pattern for that run. Disc prefixes also work when the disc count is in a separate tag. ([#77](https://github.com/gavndev/codetta/issues/77))
+- **Standardize ID3 track and disc numbers.** Preview moving legacy number tags into the standard ID3 fields under Actions. Conflicting numbers stay as they are, and Activity can undo the change.
+- **Better track suggestions.** On a multi-disc album kept in one folder, Track's suggestion counts each disc's songs separately, so disc 2 starts at 1 instead of at the disc 1 count.
 - **Keep as one album.** Do a few songs show up as a second copy of their album? In the album's folder, **More → Keep as one album** gives every song the album tags most of them have. You see each change first, and Activity can undo it.
 - **Up next says Autoplay once,** not in two lines above each other.
 - **Tidier album pages.** In Home and in the Library: a bigger cover, one row of buttons, and what the album is about beside it when there's room. Columns and badges that say the same on every row are gone, and wide screens get more space.
