@@ -7812,6 +7812,7 @@ html.look-lite :is(.look-tiles, .yours-album-cover) { animation: none !important
   html.look.desk:is(.look-music, .look-root) .topbar .crumbs { visibility: hidden; }
 
   /* The player */
+  html.look.desk .selection-bar { z-index: 45; } /* above the floating sidebar and Up next panel */
   html.look.desk .now-playing { left: calc(var(--pl) - 28px); right: 24px; bottom: var(--gap); height: 74px; border: 0; border-radius: 26px; background: var(--lg); -webkit-backdrop-filter: var(--lg-blur); backdrop-filter: var(--lg-blur); box-shadow: var(--lg-edge); }
   html.look.desk .np-inner { padding: 0 16px 0 12px; }
   html.look.desk .np-art { width: 50px; height: 50px; border-radius: 15px; }

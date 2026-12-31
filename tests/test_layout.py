@@ -223,6 +223,15 @@ def rtl_look_page(request, browser, server):
     ctx.close()
 
 
+@pytest.fixture
+def look_page(request, browser, server):
+    """The new design in English (testing the redesign itself)."""
+    ctx, pg, errors = _open_layout_page(browser, server, request.param, design="new")
+    yield pg
+    assert not errors, errors
+    ctx.close()
+
+
 # Is the element reachable by a tap (its own bar, menu or row, not something on top)? Samples its middle, both ends and
 # just above and below the middle. Returns what covers it instead, or "" when nothing does.
 COVERED = """(el) => {
@@ -4698,10 +4707,20 @@ def test_rtl_new_design_player_and_selection_bar_stay_usable(rtl_look_page):
     bar = pg.locator(".selection-bar")
     assert not overlap(rect(bar), rect(player(pg))), (rect(bar), rect(player(pg)))
     assert_inside_window(bar, pg)
-    if pg.layout == "phone":
-        for button in bar.locator("button:visible").all():
-            assert covered(button) == "", button.inner_text()
+    for button in bar.locator("button:visible").all():
+        assert covered(button) == "", button.inner_text()
     assert_no_horizontal_overflow(pg, "selection")
+
+
+@pytest.mark.parametrize("look_page", ["phone", "tablet", "desktop"], indirect=True)
+def test_new_design_selection_bar_stays_usable(look_page):
+    """The selection bar sits above the floating sidebar and Up next panel, so every button can be tapped."""
+    pg = look_page
+    select_a_song(pg)
+    bar = pg.locator(".selection-bar")
+    assert_inside_window(bar, pg)
+    for button in bar.locator("button:visible").all():
+        assert covered(button) == "", button.inner_text()
 
 
 @pytest.mark.parametrize("rtl_look_page", ["tablet", "desktop"], indirect=True)
