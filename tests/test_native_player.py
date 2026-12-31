@@ -363,6 +363,27 @@ def test_the_app_opens_home_on_a_mix_and_has_the_switch(open_page):
     assert all(a[1] <= b[0] for a, b in zip(boxes, boxes[1:])) and boxes[-1][1] == 374
 
 
+def test_the_topbar_icons_sit_on_one_visual_line(open_page):
+    """Inbox, bell, account and the library switch have different shapes but share one visual centre."""
+    pg = open_page(3, APP)
+    pg.locator("#tab-library").click()
+    pg.wait_for_function("document.documentElement.classList.contains('look-root')")
+    pg.wait_for_timeout(400)
+    centers = pg.evaluate("""() => [...document.querySelectorAll('.topbar .icon-btn, #lib-toggle')]
+      .filter((e) => e.offsetWidth).flatMap((e) => {
+        const img = e.querySelector('img.avatar-img');
+        if (img) { const r = img.getBoundingClientRect(); return [[e.id, r.top + r.height / 2]]; }
+        return [...e.querySelectorAll('svg')].map((s) => {
+          const b = s.getBBox(), m = s.getScreenCTM(), pt = s.createSVGPoint();
+          pt.x = b.x + b.width / 2; pt.y = b.y + b.height / 2;
+          return [e.id, pt.matrixTransform(m).y];
+        });
+      })""")
+    assert len(centers) >= 5, centers
+    ys = [y for _, y in centers]
+    assert max(ys) - min(ys) <= 0.8, centers
+
+
 @pytest.mark.parametrize("installed", [False, True], ids=["tab", "home-screen"])
 def test_a_phones_browser_has_the_look_without_the_apps_parts(open_page, installed):
     pg = open_page(0, APP if installed else "")

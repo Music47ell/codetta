@@ -381,7 +381,7 @@ const ICONS = {
   slskd: '<svg class="sk-logo" viewBox="0 0 20 20"><path class="sk-vane" d="M18 2c-6.2.3-10.6 3.8-11.7 9.6l3-.7-1.7 2c3.5.4 6.3-1.2 7.6-4l-2.3.3 2.8-2C16.6 5.5 17.3 3.8 18 2z"/><path class="sk-quill" d="M14.5 5.5 3 17.5"/></svg>',
   gear: '<svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="2.6"/><path d="M10 2.5v2M10 15.5v2M2.5 10h2M15.5 10h2M4.7 4.7l1.4 1.4M13.9 13.9l1.4 1.4M4.7 15.3l1.4-1.4M13.9 6.1l1.4-1.4"/><circle cx="10" cy="10" r="5.2"/></svg>',
   code: '<svg viewBox="0 0 20 20"><path d="M7 6 3 10l4 4M13 6l4 4-4 4"/></svg>',
-  bell: '<svg viewBox="0 0 20 20"><path d="M5.5 13.5V9a4.5 4.5 0 0 1 9 0v4.5l1.5 2h-12z"/><path d="M8.5 17.5a1.6 1.6 0 0 0 3 0"/></svg>',
+  bell: '<svg viewBox="0 0 20 20"><path d="M5.5 12.1V7.6a4.5 4.5 0 0 1 9 0v4.5l1.5 2h-12z"/><path d="M8.5 16.1a1.6 1.6 0 0 0 3 0"/></svg>',
   // Drawn for Codetta: a sheet of paper with a pencil (Tag Presets), a stack of layers (Organize),
   // a ticked circle (Select) and two of them (Select all).
   preset: '<svg viewBox="0 0 20 20"><path d="M10 17.5H5.5a1 1 0 0 1-1-1v-13a1 1 0 0 1 1-1h6l3 3v3.5"/><path d="M11.5 2.5v3h3"/><path d="M7.5 8.5h4.5M7.5 11.5h3"/><path d="m15.6 10.6 1.8 1.8-5.2 5.2-2.4.6.6-2.4z"/></svg>',
@@ -397,7 +397,7 @@ const ICONS = {
   queue: '<svg viewBox="0 0 20 20"><path d="M7.5 5.5h9M7.5 10h9M7.5 14.5h9"/><circle cx="3.9" cy="5.5" r="1.1" fill="currentColor" stroke="none"/><circle cx="3.9" cy="10" r="1.1" fill="currentColor" stroke="none"/><circle cx="3.9" cy="14.5" r="1.1" fill="currentColor" stroke="none"/></svg>',
   home: '<svg viewBox="0 0 20 20"><path d="M3.5 9.2 10 3.6l6.5 5.6v6.3A1.5 1.5 0 0 1 15 17h-2.6v-4.6H7.6V17H5a1.5 1.5 0 0 1-1.5-1.5z"/></svg>',
   // Songs on the phone: two shelves. The solid one's dots are holes, so it sits on any colour.
-  cloud: '<svg viewBox="0 0 20 20"><path d="M5.8 15.6a3.6 3.6 0 0 1-.5-7.200A4.900 4.900 0 0 1 14.700 9.300a3.200 3.200 0 0 1-.3 6.300z"/></svg>',
+  cloud: '<svg viewBox="0 0 20 20"><path d="M5.8 15.3a3.6 3.6 0 0 1-.5-7.200A4.900 4.900 0 0 1 14.700 9.000a3.200 3.200 0 0 1-.3 6.300z"/></svg>',
   shelf: '<svg viewBox="0 0 20 20"><rect x="2.8" y="3.4" width="14.4" height="5.6" rx="2.2"/><rect x="2.8" y="11" width="14.4" height="5.6" rx="2.2"/><circle cx="13.6" cy="6.2" r="1.15" fill="currentColor" stroke="none"/><circle cx="13.6" cy="13.8" r="1.15" fill="currentColor" stroke="none"/></svg>',
   shelfFull: '<svg viewBox="0 0 20 20"><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M5 2.55h10a3.05 3.05 0 0 1 3.05 3.05v1.2A3.05 3.05 0 0 1 15 9.85H5A3.05 3.05 0 0 1 1.95 6.8V5.6A3.05 3.05 0 0 1 5 2.55zM13.6 4.9a1.3 1.3 0 1 0 0 2.6 1.3 1.3 0 0 0 0-2.6zM5 10.15h10a3.05 3.05 0 0 1 3.05 3.05v1.2A3.05 3.05 0 0 1 15 17.45H5A3.05 3.05 0 0 1 1.95 14.4v-1.2A3.05 3.05 0 0 1 5 10.15zM13.6 12.5a1.3 1.3 0 1 0 0 2.6 1.3 1.3 0 0 0 0-2.6z"/></svg>',
   wifi: '<svg viewBox="0 0 20 20"><path d="M2.5 8a11 11 0 0 1 15 0M5.2 10.9a7 7 0 0 1 9.6 0M7.9 13.7a3.2 3.2 0 0 1 4.2 0"/><circle cx="10" cy="16" r="1" fill="currentColor" stroke="none"/></svg>',
