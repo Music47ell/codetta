@@ -762,8 +762,8 @@ export function renderFolders() {
   const album = state.folder?.yours?.view === "album" ? state.folder.yours.album : null;
   const pl = state.folder?.yours?.view === "playlist" ? state.folder.yours : null; // a playlist's page takes its cover's colours too
   const theirs = state.folder?.yours?.view === "shared" ? state.folder.yours.list : null;
-  // In the iPhone app an album's folder takes its colour like its page in Home does.
-  const files = appLook() && state.folder && !state.folder.yours && !state.folder.search && !state.folder.mb ? state.folder.tracks.find((t) => t.art && !t.error) : null;
+  // An album's folder in the Library takes its colour like its page in Home does.
+  const files = state.folder && !state.folder.yours && !state.folder.search && !state.folder.mb ? state.folder.tracks.find((t) => t.art && !t.error) : null;
   albumBackdrop(pl?.cover ? playlistCoverUrl(pl.id, pl.cover, 600) : theirs?.cover ? sharedCoverUrl(theirs, 600) : album?.cover ? `/api/art?path=${encodeURIComponent(album.cover.path)}${album.cover.hash ? `&v=${album.cover.hash}` : ""}&size=600` : files ? artUrlFor(files, TILE) : null);
   els.folders.classList.toggle("mbx-host", !!state.folder?.mb);
   if (state.folder?.mb) { renderMbBody(state.folder); return; }

@@ -76,11 +76,9 @@ export function row(title, sub, control, { keys = "" } = {}) {
     control);
 }
 
-/** One choice of a few: up to three side by side, four or more in a menu (they'd wrap on a phone).
- *  ``total`` is the setting's full count when some choices aren't offered here, so a setting keeps
- *  the same control everywhere (Album colours has four modes, though the new design leaves out Off). */
-function pickOne(name, options, value, onPick, total = options.length) {
-  if (total > 3) {
+/** One choice of a few: up to three side by side, four or more in a menu (they'd wrap on a phone). */
+function pickOne(name, options, value, onPick) {
+  if (options.length > 3) {
     const pick = h("select", { "aria-label": name }, options.map(([id, label]) => h("option", { value: id, selected: id === value }, label)));
     pick.addEventListener("change", () => onPick(pick.value));
     return pick;
@@ -115,11 +113,11 @@ function drawGeneral() {
       inIphoneApp ? null : row("Design", "New has the big mix on Home, album pages in their cover's colour, and glass. Classic is how it looked before.",
         pickOne("Design", [["new", "New"], ["classic", "Classic"]], newDesign() ? "new" : "classic", setDesign),
         { keys: "design look style redesign new classic old glass phone theme appearance" }),
-      row("Album colours", "Album pages in the colours of their cover. Fluid moves, and uses a little more battery.",
-        pickOne("Album colours", appLook() ? ALBUM_BG.filter(([id]) => id !== "off") : ALBUM_BG, appLook() && albumBgChoice() === "off" ? "solid" : albumBgChoice(), (v) => {
+      row("Album colours", "Album pages in the colours of their cover. Off is the plain theme background. Fluid moves, and uses a little more battery.",
+        pickOne("Album colours", ALBUM_BG, albumBgChoice(), (v) => {
           setAlbumBg(v);
           if (v === "fluid") toast("Fluid moves while an album is open: it uses a little more battery. Reduce Motion turns the movement off.");
-        }, ALBUM_BG.length), { keys: "album colours colors background gradient solid fluid cover adaptive home" }),
+        }), { keys: "album colours colors background gradient solid fluid cover adaptive home library" }),
       row("Player colours", "The full player in the colours of the song's cover. Off is dark grey.",
         pickOne("Player colours", PLAYER_BG, playerBgChoice(), setPlayerBg),
         { keys: "player colours colors now playing background gradient solid fluid cover" })),

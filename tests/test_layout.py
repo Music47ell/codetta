@@ -1388,19 +1388,88 @@ def test_four_choices_or_more_are_a_menu(page):
 
 @pytest.mark.parametrize("look_page", ["phone", "desktop"], indirect=True)
 def test_colour_settings_are_drop_downs_in_the_new_design(look_page):
-    """Album colours keeps its four-choice drop-down in the new design, even though Off isn't offered there.
-    Player colours sits right below it as its own drop-down; smaller choices stay segmented."""
+    """Album colours offers all four choices, Off included, in a drop-down beside Player colours;
+    smaller choices stay segmented."""
     pg = look_page
     pg.evaluate("""async () => { const src = document.querySelector('script[type=module]').src.replace(/app\\.js.*/, 'js/settings.js'); (await import(src)).openSettings('general'); }""")
     album = pg.locator("#set-general select[aria-label='Album colours']")
     album.wait_for()
-    assert album.locator("option").all_text_contents() == ["Solid", "Gradient", "Fluid"]
+    assert album.locator("option").all_text_contents() == ["Off", "Solid", "Gradient", "Fluid"]
+    assert album.input_value() == "solid"  # the new design's cover colours until Off is chosen
     player = pg.locator("#set-general select[aria-label='Player colours']")
     assert player.locator("option").all_text_contents() == ["Off", "Solid", "Gradient", "Fluid"]
     for seg in pg.locator("#settings-dialog .segmented:visible").all():
         assert seg.locator("button").count() <= 3
+    album.select_option("off")
+    assert pg.evaluate("() => localStorage.getItem('codetta-album-bg')") == "off"
     album.select_option("fluid")
     assert pg.evaluate("() => localStorage.getItem('codetta-album-bg')") == "fluid"
+
+
+@pytest.mark.parametrize("look_page", ["phone", "desktop"], indirect=True)
+def test_album_colours_work_in_home_and_library_and_off_clears(look_page):
+    """A mostly dark cover still brings its colour to Home and Library album pages in the new design;
+    Off removes the colour and restores the theme; choosing a colour again brings it back at once."""
+    pg = look_page
+    from io import BytesIO
+    from PIL import Image, ImageDraw
+    img = Image.new("RGB", (128, 128), (8, 8, 10))
+    d = ImageDraw.Draw(img)
+    d.rectangle((40, 20, 90, 70), fill=(55, 50, 50))
+    for x in (45, 66):
+        d.rectangle((x, 42, x + 10, 68), fill=(240, 70, 130))  # the cover's vivid pink windows sit above the foot
+    d.rectangle((0, 79, 128, 128), fill=(18, 24, 16))  # dark grass across the bottom
+    buf = BytesIO(); img.save(buf, format="PNG"); png = buf.getvalue()
+    pg.route("**/api/art?*", lambda route: route.fulfill(body=png, content_type="image/png"))
+
+    def colours():
+        return pg.evaluate("""() => {
+          const el = document.querySelector('#album-bg'), cs = getComputedStyle(el);
+          const nums = (k) => el.style.getPropertyValue(k).match(/[\\d.]+/g).slice(0, 3).map(Number);
+          return { base: nums('--abg-base'), one: nums('--abg-1'), page: cs.getPropertyValue('--abg-base') };
+        }""")
+
+    # The fixture opens a Library album folder.
+    pg.evaluate("""async () => {
+      const base = document.querySelector('script[type=module]').src.replace(/app\\.js.*/, '');
+      const { state } = await import(base + 'js/state.js');
+      const tools = await import(base + 'js/tools.js');
+      localStorage.setItem('codetta-album-bg', 'gradient');
+      state.folder.tracks[0].art = { hash: 'probe' };
+      tools.renderFolders();
+    }""")
+    pg.locator("html.album-bg.abg-gradient").wait_for(state="attached")
+    c = colours()
+    assert c["one"][0] > 180 and c["one"][1] < 120 and c["one"][2] > 80  # pink accent from the upper part
+    assert c["base"][0] > c["base"][1] + 20  # tinted with it, not the dark grass at the foot
+    assert pg.evaluate("getComputedStyle(document.body).backgroundColor") != "rgb(247, 248, 248)"
+
+    pg.evaluate("""async () => {
+      const m = await import(document.querySelector('script[type=module]').src.replace(/app\\.js.*/, 'js/albumbg.js'));
+      m.setAlbumBg('off');
+    }""")
+    pg.locator("html.album-bg").wait_for(state="detached")
+    assert pg.evaluate("getComputedStyle(document.body).backgroundColor") == "rgb(247, 248, 248)"
+    pg.evaluate("""async () => {
+      const m = await import(document.querySelector('script[type=module]').src.replace(/app\\.js.*/, 'js/albumbg.js'));
+      m.setAlbumBg('solid');
+    }""")
+    pg.locator("html.album-bg.abg-solid").wait_for(state="attached")
+
+    aid = pg.evaluate("(f) => fetch(`/api/yours/album-of?path=${encodeURIComponent(f)}`).then((r) => r.json()).then((d) => d.id)", ALBUM)
+    pg.evaluate("(id) => { location.hash = `#yours/album/${id}`; }", aid)
+    pg.locator(".yours-album-actions .btn.primary").wait_for()
+    pg.evaluate("""async () => {
+      const base = document.querySelector('script[type=module]').src.replace(/app\\.js.*/, '');
+      const { state } = await import(base + 'js/state.js');
+      const tools = await import(base + 'js/tools.js');
+      state.folder.yours.album.cover = { path: 'probe.flac', hash: 'probe' };
+      localStorage.setItem('codetta-album-bg', 'fluid');
+      tools.renderFolders();
+    }""")
+    pg.locator("html.album-bg.abg-fluid.abg-moving").wait_for(state="attached")
+    c = colours()
+    assert c["one"][0] > 180 and c["one"][1] < 120 and c["base"][0] > c["base"][1] + 20
 
 
 @pytest.mark.parametrize("page", ["phone"], indirect=True)

@@ -12,11 +12,18 @@ import { applyTheme, contrast, getTheme, refitSpot } from "./theme.js";
 const KEY = "codetta-album-bg";
 export const ALBUM_BG = [["off", "Off"], ["solid", "Solid"], ["gradient", "Gradient"], ["fluid", "Fluid"]];
 const cache = new Map(); // cover address -> its colours, or null (unreadable)
-let shown = null; // the cover the page is coloured for
+let shown = null; // the cover the active backdrop is drawn for
+let here = null; // the cover of the page on screen, even while Album colours is Off
+let gen = 0; // a newer draw or clear wins over a palette still being read
 let layer = null;
 
 export function albumBgChoice() {
-  try { return localStorage.getItem(KEY) || "off"; } catch { return "off"; }
+  try {
+    const v = localStorage.getItem(KEY);
+    if (v === "off" || v === "solid" || v === "gradient" || v === "fluid") return v;
+  } catch { /* private mode */ }
+  // New design keeps its album pages in their cover's colour unless Off is chosen.
+  return appLook() ? "solid" : "off";
 }
 
 // The full player has the same four choices, its own: Solid (the cover's colour, darkened) is how it
@@ -37,22 +44,19 @@ export function setPlayerBg(choice) {
 }
 
 /** A cover's colours (up to four) and whether white text reads on them; null when it can't be read. */
-/** ``foot``: only the lower part of the cover, for a page the cover fades into. */
-export async function coverPalette(address, { foot = false } = {}) {
-  const url = foot ? `${address}#foot` : address;
-  if (!cache.has(url)) {
-    const p = await palette(address, foot);
+export async function coverPalette(address) {
+  if (!cache.has(address)) {
+    const p = await palette(address);
     if (cache.size > 200) cache.delete(cache.keys().next().value);
-    cache.set(url, p);
+    cache.set(address, p);
   }
-  return cache.get(url);
+  return cache.get(address);
 }
 
 export function setAlbumBg(choice) {
-  try { choice === "off" ? localStorage.removeItem(KEY) : localStorage.setItem(KEY, choice); } catch { /* private mode */ }
-  const was = shown;
+  try { localStorage.setItem(KEY, choice); } catch { /* private mode */ }
   shown = null;
-  albumBackdrop(was); // redraw the open album (or take it away) at once
+  albumBackdrop(here); // redraw the open album (or take it away) at once
 }
 
 const sat = ([r, g, b]) => { const mx = Math.max(r, g, b), mn = Math.min(r, g, b); return mx ? (mx - mn) / mx : 0; };
@@ -64,7 +68,7 @@ const css = (c) => `rgb(${c.map(Math.round).join(" ")})`;
  *  Shades of one colour count together (a photo's orange is many slightly different pixels, its
  *  shadows one black), black or white leads only when the cover really is mostly that, and a grey
  *  cover (black and white, a cream sleeve) is tinted with its one strong colour when it has one. */
-async function palette(url, foot = false) {
+async function palette(url) {
   const img = new Image();
   img.src = url;
   try { await img.decode(); } catch { return null; } // drawn before it's decoded, an iPhone reads empty (black) pixels
@@ -72,8 +76,7 @@ async function palette(url, foot = false) {
     const n = 32, c = document.createElement("canvas");
     c.width = c.height = n;
     const ctx = c.getContext("2d", { willReadFrequently: true });
-    const top = foot ? Math.floor(img.naturalHeight * 0.62) : 0;
-    ctx.drawImage(img, 0, top, img.naturalWidth, img.naturalHeight - top, 0, 0, n, n);
+    ctx.drawImage(img, 0, 0, n, n);
     const px = ctx.getImageData(0, 0, n, n).data;
     const buckets = new Map();
     let seen = 0;
@@ -100,7 +103,7 @@ async function palette(url, foot = false) {
     let pal = [];
     for (const g of [...groups].sort((a, b) => score(b) - score(a))) if (pal.length < 4 && pal.every((p) => dist(p.rgb, g.rgb) > 70)) pal.push(g);
     const accent = groups.filter((x) => sat(x.rgb) > 0.35 && x.w / seen > 0.02).sort((a, b) => sat(b.rgb) * b.w - sat(a.rgb) * a.w)[0];
-    if (sat(pal[0].rgb) < 0.12) { // grey: tint with the strong colour, and leave the greys out of the shapes
+    if (sat(pal[0].rgb) < 0.12 || flat(pal[0].rgb)) { // grey or nearly black/white: tint with the strong colour, and leave the greys out of the shapes
       const pale = luminanceOf(pal[0].rgb) > 0.3;
       if (accent) {
         const base = pale ? mix(accent.rgb, [255, 255, 255], 0.82) : mix(accent.rgb, [0, 0, 0], 0.7);
@@ -170,14 +173,15 @@ function ensureLayer() {
 
 /** Colour the page for this album's cover (an /api/art address), or take the colour away (null). */
 export async function albumBackdrop(cover) {
-  const picked = albumBgChoice(), deepened = appLook(); // the app always takes the cover's colour, dark enough for white text
-  const choice = deepened && picked === "off" ? "solid" : picked;
-  if (!cover || choice === "off") { clear(); return; }
+  here = cover;
+  const choice = albumBgChoice(), deepened = appLook(); // the new design keeps its pages dark enough for white text
+  if (!cover || choice === "off") { gen++; clear(); return; }
   if (cover === shown) return;
   shown = cover;
-  let p = await coverPalette(cover, { foot: deepened });
+  const token = ++gen;
+  let p = await coverPalette(cover);
   if (p && deepened) p = { ...p, dark: true };
-  if (shown !== cover) return; // moved on while the cover was read
+  if (token !== gen || shown !== cover) return; // moved on or changed while the cover was read
   if (!p) { clear(); return; }
   const root = document.documentElement;
   const [main, c1 = main, c2 = c1, c3 = c2] = p.colours;
