@@ -2,6 +2,10 @@
 
 All notable changes to Codetta. Versions follow [Semantic Versioning](https://semver.org/).
 
+## Unreleased
+
+- **Right-to-left fixes.** Accounts, menus, settings, lists and the player line up properly in Arabic, and the layout stays inside the window. Thanks to [Music47ell](https://github.com/Music47ell) ([#78](https://github.com/gavndev/codetta/pull/78)).
+
 ## 0.25.6 (2026-12-29)
 
 - **Arabic.** Codetta's page can now be read in Arabic, right to left, picked in **Settings → General → Language** or by following the browser's language.
