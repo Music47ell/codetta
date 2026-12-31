@@ -4,7 +4,7 @@
 import { $, closeDialog, h, icon, onSwipe, ownShape, openDialog, playOut, reducedMotion, replay, setKids } from "./dom.js";
 import { api } from "./api.js";
 import { THUMB, els, first, fmtDuration, plural, state, toast, modeToast, isListener } from "./state.js";
-import { discInfo, navigate, visibleTracks } from "./browse.js";
+import { YOURS, discInfo, navigate, visibleTracks } from "./browse.js";
 import { artUrlFor, openEditor } from "./editor.js";
 import { aimAtArtist, artistButton, artistName } from "./artists.js";
 import { heartButton, markSongs, songHearted } from "./hearts.js";
@@ -1464,7 +1464,7 @@ function npRender(playing) {
   const e = np.els;
   e.title.textContent = first(t, "title") || t.name;
   e.artist.textContent = (t.tags.artist || []).join(", ") || first(t, "album");
-  aimAtArtist(e.artist, t.tags.artist);
+  aimAtArtist(e.artist, t.tags.artist, { home: true });
   setKids(e.art, t.art ? h("img", { src: artUrlFor(t, THUMB), alt: "" }) : icon("note"));
   animate(e.art, t.path); // with Animated covers set to Everywhere
   if (np.path !== t.path) { if (np.path) easeIn(e.title, e.artist); np.path = t.path; document.dispatchEvent(new CustomEvent("codetta:track", { detail: t })); } // the sidebar's big cover follows
@@ -1718,9 +1718,14 @@ function psBuild() {
   e.cover.addEventListener("click", () => { const t = player.track; if (t?.art) openCoverView(artUrlFor(t), { title: first(t, "album"), preview: artUrlFor(t, BIG) }); });
   e.title = h("strong", { class: "ps-title", dir: "auto" });
   e.artist = h("span", { class: "ps-artist", dir: "auto" });
-  e.from = h("button", { class: "link-btn ps-from", type: "button", onclick: () => {
-    const folder = trackFolder(player.track);
-    closeDialog($("#player-dialog")); if (folder != null) navigate(folder);
+  e.from = h("button", { class: "link-btn ps-from", type: "button", onclick: async () => {
+    const t = player.track;
+    if (!t) return;
+    let id = null;
+    try { id = (await api("GET", `/api/yours/album-of?song=${encodeURIComponent(t.path)}`)).id; } catch { /* use its folder */ }
+    closeDialog($("#player-dialog"));
+    if (id) navigate(`${YOURS}album:${id}`);
+    else { const folder = trackFolder(t); if (folder != null) navigate(folder); }
   } });
   e.seek = h("input", { class: "np-seek ps-seek", type: "range", min: "0", max: "1000", value: "0", step: "1", "aria-label": "Position in the song" });
   e.seek.addEventListener("input", () => { player.seeking = true; });
@@ -1860,7 +1865,7 @@ function renderPlayerSheet() {
     setKids(e.heart, heartButton("song", t.path, first(t, "title") || t.name));
   }
   const credit = (t.tags.artist || []).join(", ");
-  setKids(e.artist, credit ? artistButton(credit, t.tags.artist || [], { before: () => closeDialog($("#player-dialog")), plain: true, pictures: 20, faces: t.tags.artists }) : "");
+  setKids(e.artist, credit ? artistButton(credit, t.tags.artist || [], { before: () => closeDialog($("#player-dialog")), plain: true, home: true, pictures: 20, faces: t.tags.artists }) : "");
   // The album of the song that's playing, not of the one the queue started from: Autoplay and
   // playlists move from album to album.
   const from = player.track ? first(player.track, "album") || (trackFolder(player.track) || "").split("/").pop() : "";

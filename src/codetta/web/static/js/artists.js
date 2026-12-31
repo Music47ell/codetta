@@ -78,11 +78,11 @@ export function albumCredits(albumArtist, tracks) {
 }
 
 /** The artist menu: a picture, the name and where a tap leads, for each artist in the credit. */
-function artistMenu(anchor, artists, before, plain = false) {
+function artistMenu(anchor, artists, before, plain = false, home = false) {
   const menu = h("div", { class: "tools-menu artist-menu", role: "menu", "aria-label": plural(artists.length, "artist") },
     h("p", { class: "artist-menu-head", "aria-hidden": "true" }, plural(artists.length, "artist")), artists.map((a) => h("button", {
     class: "artist-item", type: "button", role: "menuitem",
-    onclick: () => { menu.remove(); before(); goTo(a); },
+    onclick: () => { menu.remove(); before(); goTo(a, home); },
   }, artistAvatar(a, plain ? 32 : 40), h("span", { class: "artist-item-text" },
     h("span", { class: "artist-item-name", dir: "auto", translate: "no" }, a.name),
     plain ? null : h("span", { class: "artist-item-sub" }, subLine(a))))));
@@ -90,13 +90,14 @@ function artistMenu(anchor, artists, before, plain = false) {
 }
 
 /** ``credits``: the artist values to look at (a track's artists, an album's album artist). */
-/** ``plain``: names and pictures only (Home and the player); the Library also says where each leads. */
-export async function openArtist(anchor, credits, before = () => {}, plain = false) {
+/** ``plain``: names and pictures only (Home and the player); the Library also says where each leads.
+ *  ``home``: always open their page in Home, even from the Library or the player. */
+export async function openArtist(anchor, credits, before = () => {}, plain = false, home = false) {
   let found;
   try { found = await artistsOf(credits); } catch (err) { toast(err.message, "error"); return; }
   if (!found.length) return;
-  if (found.length === 1) { before(); goTo(found[0]); return; }
-  artistMenu(anchor, found, before, plain);
+  if (found.length === 1) { before(); goTo(found[0], home); return; }
+  artistMenu(anchor, found, before, plain, home);
 }
 
 /** Put the credit's artist pictures (overlapping, up to 3) at the start of ``el``. */
@@ -110,11 +111,11 @@ function addArtistPictures(el, credits, size = 22) {
 }
 
 /** An artist name that can be tapped; ``pictures``: their pictures beside the name (a size in px). */
-export function artistButton(text, credits, { cls = "", before, pictures = 0, faces = null, plain = false } = {}) {
+export function artistButton(text, credits, { cls = "", before, pictures = 0, faces = null, plain = false, home = false } = {}) {
   const btn = h("button", {
     class: `artist-link ${cls}`.trim(), type: "button", translate: "yes", // its label; the name inside stays as it is
     title: "Go to this artist",
-    onclick: (e) => { e.stopPropagation(); openArtist(e.currentTarget, credits, before, plain); },
+    onclick: (e) => { e.stopPropagation(); openArtist(e.currentTarget, credits, before, plain, home); },
   }, h("span", { class: "artist-link-text", dir: "auto", title: text.length > 60 ? text : null }, text)); // the name: never translated
   // ``faces``: who to picture when the credit is a folder of its own ("A & B" filed together would be
   // one artist with no picture): the song's own list of artists.
@@ -130,8 +131,9 @@ export function artistButton(text, credits, { cls = "", before, pictures = 0, fa
 const canAim = window.matchMedia("(hover: hover) and (pointer: fine)");
 
 /** Mark ``el`` (already showing the name) as leading to the artists in ``credits``. */
-export function aimAtArtist(el, credits) {
+export function aimAtArtist(el, credits, { home = false } = {}) {
   el.credits = (credits || []).filter(Boolean);
+  el.artistHome = home;
   el.classList.toggle("name-link", el.credits.length > 0);
   return el;
 }
@@ -140,8 +142,9 @@ export function aimAtArtist(el, credits) {
 export const artistName = (text, credits, cls = "") => aimAtArtist(h("span", { class: cls || null, dir: "auto", translate: "no" }, text), text ? credits : []);
 
 /** To the artist from anywhere; the full player closes first when it's in the way. */
-export function visitArtist(anchor, credits) {
-  openArtist(anchor, credits, () => { const d = $("#player-dialog"); if (d?.open) closeDialog(d); }, isYoursKey(state.path) || isListener());
+export function visitArtist(anchor, credits, home = null) {
+  const here = isYoursKey(state.path) || isListener();
+  openArtist(anchor, credits, () => { const d = $("#player-dialog"); if (d?.open) closeDialog(d); }, here, home ?? here);
 }
 
 export function setupArtistNames() {
@@ -151,7 +154,7 @@ export function setupArtistNames() {
     if (name.closest(".side-row")?.wasDragged?.()) return; // the end of a drag, not a click
     e.preventDefault();
     e.stopPropagation();
-    visitArtist(name, name.credits);
+    visitArtist(name, name.credits, name.artistHome || null);
   }, true); // before the row's own click
 }
 

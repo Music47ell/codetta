@@ -3139,6 +3139,40 @@ def test_the_song_playing_has_a_menu(page):
     page.wait_for_function("() => location.hash.startsWith('#yours/album/') && !document.querySelector('#player-dialog').open")
 
 
+@pytest.mark.parametrize("page", ["phone", "desktop"], indirect=True)
+def test_player_names_open_their_home_pages(page):
+    """The artist name and album name in the player lead to their pages in Home, not the Library folder."""
+    def to_library():
+        page.evaluate("(h) => { location.hash = h; }", "#/" + ALBUM.replace(" ", "%20"))
+        page.locator(".track-row:not(.head)").first.wait_for()
+
+    def wait_hash(prefix):
+        end = time.time() + 6
+        while time.time() < end:
+            if page.evaluate("location.hash").startswith(prefix):
+                return
+            page.wait_for_timeout(50)
+        raise AssertionError(page.evaluate("location.hash"))
+
+    to_library()
+    page.locator(".now-playing .np-info").click()
+    page.locator("#player-dialog .ps-artist .artist-link").wait_for()
+    page.locator("#player-dialog .ps-artist .artist-link").click()
+    wait_hash("#yours/artist/")
+
+    to_library()
+    page.locator(".now-playing .np-info").click()
+    page.locator("#player-dialog .ps-from").wait_for()
+    page.locator("#player-dialog .ps-from").click()
+    wait_hash("#yours/album/")
+
+    if page.layout == "desktop":
+        to_library()
+        if page.evaluate("matchMedia('(hover: hover) and (pointer: fine)').matches"):
+            page.locator(".now-playing .np-artist.name-link").click()
+            wait_hash("#yours/artist/")
+
+
 def test_every_window_blurs_the_page_the_same(page):
     """One light blur behind all of them, notifications and the account panel too, made by blurring the page:
     a blurred backdrop is worked out again for every frame that scrolls over it (#15)."""
