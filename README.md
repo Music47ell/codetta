@@ -108,9 +108,8 @@ own or after a quick look from you.
 
 ### And keep it tidy
 
-- **Organize** renames and moves files with a pattern like `{albumartist}/{album} ({year})/{disctrack} {title}`.
-- **Auto-match** works through the music you already have, and writes only confident matches.
-- **Library health** finds split albums, missing covers and tracks, damaged audio and duplicates.
+- **Organize** renames and moves files with a pattern like `{albumartist}/{album} ({year})/{disctrack} {title}`, with a preview and undo.
+- **Auto-match and Library health** work through what you have: split albums, missing tracks, damaged audio and duplicates.
 - **Replace a song's file** with a better copy, and its tags, cover, plays and playlists stay.
 - **Search** by any tag (`genre: rap year: 2024`), and beyond your library with `!mb`, `!dg`, `!dz` or `!it`.
 
@@ -125,21 +124,12 @@ from how you listen, each with its own cover. Or make your own from decades, gen
   <img src="docs/media/mixes.webp" alt="The Mixes shelf in Home, with a cover for each mix, then opening the Hip-Hop Mix and pressing Play" width="900">
 </p>
 
-### Every genre has a family
-
-A genre's page has its albums, its songs, and a tree of where it comes from and what grew out of it, with a
-few words about each. Trap and Drill sit under Hip-Hop, and Neo Soul under Soul.
-
-<p align="center">
-  <img src="docs/media/genre-tree.webp" alt="Opening Hip-Hop from Genres: what it is, its albums and songs, and the family tree at the bottom, then Trap's own page with the way down to it" width="900">
-</p>
-
 ### Artists and albums, like a music app
 
-Top songs, bios, similar artists, and the albums you don't have yet. Every song has a badge for its quality,
-and you can rate songs and albums. **Paste a playlist link** from Spotify, Apple Music or Deezer to make it
-from the songs you have, or **Shazam a song on your phone** and find it in Codetta
-([beta](docs/song-recognition.md)).
+Top songs, bios, similar artists, and the albums you don't have yet. Genres have their own family trees
+(Trap under Hip-Hop, Neo Soul under Soul). Every song has a badge for its quality, and you can rate songs
+and albums. **Paste a playlist link** from Spotify, Apple Music or Deezer to make it from the songs you have,
+or **Shazam a song on your phone** and find it in Codetta ([beta](docs/song-recognition.md)).
 
 <p align="center">
   <img src="docs/media/artist-page.webp" alt="Going from Rumours to Fleetwood Mac's page: their picture and bio, similar artists, top songs, albums, and the albums not in the library yet" width="900">
@@ -187,7 +177,6 @@ ListenBrainz or Last.fm, and bring your history over from Navidrome.
 | Use it from your phone | ✅ Designed for it | ❌ | ❌ | ➖ Responsive |
 | Match on MusicBrainz | ✅ Reviewed per file | ✅ | ✅ On import | ➖ Suggestions |
 | Import a downloads folder | ✅ Inbox | ❌ | ✅ `beet import` | ❌ |
-| Organize files | ✅ Preview, undo | ✅ | ✅ | ✅ Rename |
 | Undo | ✅ Across restarts | ❌ | ❌ | ✅ Until restart |
 | Stream to music apps | ✅ Subsonic apps | ❌ | ➖ MPD, via a plugin | ❌ |
 | Mixes from your listening | ✅ | ❌ | ❌ | ❌ |
@@ -198,11 +187,8 @@ ListenBrainz or Last.fm, and bring your history over from Navidrome.
 ## Documentation
 
 **[Install & update](docs/install.md)** · **[On your computer](docs/desktop.md)** · **[Configuration](docs/configuration.md)** · **[Features](docs/features.md)** ·
-**[In the terminal](docs/cli.md)** · **[FAQ](docs/faq.md)** · **[Architecture](ARCHITECTURE.md)** · **[Privacy](PRIVACY.md)** · **[Security](SECURITY.md)**
-
-## What's new
-
-Every change is in the [changelog](CHANGELOG.md), and inside Codetta under **What's new**.
+**[In the terminal](docs/cli.md)** · **[FAQ](docs/faq.md)** · **[Architecture](ARCHITECTURE.md)** · **[Privacy](PRIVACY.md)** · **[Security](SECURITY.md)** ·
+**[What's new](CHANGELOG.md)**
 
 ## Contributing
 
@@ -226,6 +212,9 @@ Copyright (C) 2026 Gavin Griggs and contributors.
 
 To everyone who reported a bug, shaped a feature or sent a fix:
 
+<details>
+<summary>People who helped make Codetta better</summary>
+
 - [BernoldM](https://github.com/BernoldM): six suggestions for iTunes matching, all now in Codetta ([#3](https://github.com/gavndev/codetta/issues/3))
 - [lalinsky](https://github.com/lalinsky), AcoustID's maintainer: the heads-up about AcoustID's user keys ([#6](https://github.com/gavndev/codetta/issues/6))
 - [EddieFAF](https://github.com/EddieFAF): release type, label and catalog number in folder names ([#8](https://github.com/gavndev/codetta/issues/8))
@@ -233,6 +222,8 @@ To everyone who reported a bug, shaped a feature or sent a fix:
 - [Thedevelop3r](https://github.com/Thedevelop3r) (Bilal Amjad): Codetta's first code contribution, safer cover saves ([#9](https://github.com/gavndev/codetta/pull/9))
 - [jpjpjunior](https://github.com/jpjpjunior): lighter covers ([#25](https://github.com/gavndev/codetta/pull/25)), and more than one library in the music folder ([#26](https://github.com/gavndev/codetta/issues/26), [#27](https://github.com/gavndev/codetta/pull/27), [#28](https://github.com/gavndev/codetta/pull/28), [#29](https://github.com/gavndev/codetta/pull/29))
 - [Music47ell](https://github.com/Music47ell) (Ahmet ALMAZ): saving tags on network and cloud mounts ([#57](https://github.com/gavndev/codetta/pull/57))
+
+</details>
 
 [Open an issue](https://github.com/gavndev/codetta/issues) and you could be next on this list.
 
