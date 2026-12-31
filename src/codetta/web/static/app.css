@@ -8175,3 +8175,34 @@ html[dir="rtl"] .set-back svg { transform: scaleX(-1); }
 html[dir="rtl"] .heart-say { left: auto; right: calc(100% - 4px); transform: translate(6px, -50%) scale(0.4); transform-origin: right center; }
 html[dir="rtl"] .np-heart .heart-say, html[dir="rtl"] .ps-app .ps-heart .heart-say, html[dir="rtl"] .mark-slot .heart-btn.in-row .heart-say { left: calc(100% - 4px); right: auto; transform: translate(-6px, -50%) scale(0.4); transform-origin: left center; }
 html[dir="rtl"] .mark-slot .heart-btn.in-row.say .heart-say { transform: translate(0, -50%) scale(1); }
+
+/* The new design in right-to-left: mirror the floating pieces; nothing changes left-to-right. */
+@media (min-width: 761px) {
+  html[dir="rtl"].look.desk { --pl: 28px; --pr: 290px; }
+  html[dir="rtl"].look.desk.panel-open { --pl: 368px; --pr: 290px; }
+  html[dir="rtl"].look.desk.st-editor { --pl: 494px; --pr: 290px; }
+  html[dir="rtl"].look.desk .side { left: auto; right: var(--gap); }
+  html[dir="rtl"].look.desk .now-playing { left: 24px; right: calc(var(--pr) - 28px); }
+  html[dir="rtl"].look.desk .rpanel:not([hidden]), html[dir="rtl"].look.desk .editor { right: auto; left: 24px; }
+  html[dir="rtl"].look.desk .search-wrap .bang-suggest { right: auto; left: 0; }
+  html[dir="rtl"].look.desk .look-tiles { --words: calc(var(--pr) + max(0px, (100% - var(--pr) - var(--pl) - var(--rows)) / 2));
+    right: max(var(--pr) + (100% - var(--pr)) * 0.6, var(--words) + min((100% - var(--words) - var(--pl)) * 0.62, 880px) + 40px); left: auto; }
+  html[dir="rtl"].look.desk.look-parts .yours-shelf { margin: 0 0 0 calc(-1 * var(--pl)); padding: 4px 0 4px var(--pl); }
+  html[dir="rtl"].look.desk.look-album .yours-album-text { left: calc(var(--pl) + 20px); right: var(--pr); }
+  html[dir="rtl"].look.desk.look-album.look-split .browser > * { margin-inline-start: var(--pr); }
+  html[dir="rtl"].look.desk .side-count { right: auto; left: 2px; }
+  html[dir="rtl"].look.desk.look-center .yours-album-cover { left: 0; right: var(--pr); width: min(46vh, calc(100% - var(--pr) - 20px)); }
+  html[dir="rtl"].look.desk.look-center.look-split:not(.look-beside) .yours-album-head { padding: 96px var(--pr) calc(var(--foot) + 8px) 0; }
+}
+@media (min-width: 761px) and (max-width: 1379px) {
+  html[dir="rtl"].look.desk.st-editor { --pl: 494px; --pr: 118px; }
+}
+@media (min-width: 761px) and (max-width: 1099px) {
+  html[dir="rtl"].look.desk,
+  html[dir="rtl"].look.desk.panel-open,
+  html[dir="rtl"].look.desk.st-editor { --pl: 24px; --pr: 112px; }
+  html[dir="rtl"].look.desk .now-playing { left: 14px; right: 102px; }
+  html[dir="rtl"].look.desk .rpanel:not([hidden]), html[dir="rtl"].look.desk .editor { left: 14px; right: auto; }
+  html[dir="rtl"].look.desk .look-tiles { --words: calc(var(--pr) + max(0px, (100% - var(--pr) - var(--pl) - var(--rows)) / 2));
+    right: max(var(--pr) + (100% - var(--pr)) * 0.6, var(--words) + min((100% - var(--words) - var(--pl)) * 0.62, 880px) + 40px); left: auto; }
+}

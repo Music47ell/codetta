@@ -214,6 +214,15 @@ def rtl_locale_page(request, browser, server):
     ctx.close()
 
 
+@pytest.fixture
+def rtl_look_page(request, browser, server):
+    """Arabic with the new design: big mix, glass bars, sidebar on a tablet or computer."""
+    ctx, pg, errors = _open_layout_page(browser, server, request.param, lang="ar", design="new")
+    yield pg
+    assert not errors, errors
+    ctx.close()
+
+
 # Is the element reachable by a tap (its own bar, menu or row, not something on top)? Samples its middle, both ends and
 # just above and below the middle. Returns what covers it instead, or "" when nothing does.
 COVERED = """(el) => {
@@ -4643,6 +4652,195 @@ def test_rtl_language_picker_switches_direction(rtl_page):
     assert pg.evaluate("getComputedStyle(document.documentElement).direction") == "rtl"
 
 
+# ---- Right-to-left in the new design (Arabic) --------------------------------------------------------------------
+
+@pytest.mark.parametrize("rtl_look_page", ["phone", "tablet", "desktop"], indirect=True)
+def test_rtl_new_design_pages_stay_inside_the_window(rtl_look_page):
+    """The new design in Arabic: right to left, no sideways scroll, the bars and cards inside the window."""
+    pg = rtl_look_page
+    assert pg.evaluate("document.documentElement.dir") == "rtl"
+    assert pg.evaluate("document.documentElement.classList.contains('look')")
+    assert_no_horizontal_overflow(pg, "album")
+    pg.evaluate("location.hash = '#/'")
+    pg.locator("#folders .folder").first.wait_for()
+    pg.wait_for_timeout(300)
+    assert_no_horizontal_overflow(pg, "library")
+    pg.evaluate("location.hash = '#yours/songs'")
+    pg.locator("#tracks .track-row:not(.head)").first.wait_for()
+    pg.wait_for_timeout(300)
+    assert_no_horizontal_overflow(pg, "songs")
+    pg.evaluate("location.hash = '#yours/albums'")
+    pg.locator('[data-name="Quiet Harbour"]').first.wait_for()
+    pg.wait_for_timeout(300)
+    assert_no_horizontal_overflow(pg, "albums")
+    pg.evaluate("location.hash = '#activity'")
+    pg.locator(".al-search").wait_for()
+    pg.wait_for_timeout(300)
+    assert_no_horizontal_overflow(pg, "activity")
+    open_settings_section(pg, "general")
+    pg.locator("#set-lang-card").wait_for(state="visible")
+    pg.wait_for_timeout(400)
+    assert pg.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
+    assert_inside_window(pg.locator("#set-main"), pg)
+    assert pg.locator("#set-body").evaluate("(el) => el.scrollWidth <= el.clientWidth + 1")
+    for card in pg.locator("#set-main .set-card:visible").all():
+        assert_inside_window(card, pg)
+    pg.keyboard.press("Escape")
+
+
+@pytest.mark.parametrize("rtl_look_page", ["phone", "tablet", "desktop"], indirect=True)
+def test_rtl_new_design_player_and_selection_bar_stay_usable(rtl_look_page):
+    """In the new design, right-to-left keeps the player and selection bar whole and inside the window."""
+    pg = rtl_look_page
+    assert covered(player(pg).locator(".np-play")) == "", "play"
+    assert_inside_window(player(pg), pg)
+    select_a_song(pg)
+    bar = pg.locator(".selection-bar")
+    assert not overlap(rect(bar), rect(player(pg))), (rect(bar), rect(player(pg)))
+    assert_inside_window(bar, pg)
+    if pg.layout == "phone":
+        for button in bar.locator("button:visible").all():
+            assert covered(button) == "", button.inner_text()
+    assert_no_horizontal_overflow(pg, "selection")
+
+
+@pytest.mark.parametrize("rtl_look_page", ["tablet", "desktop"], indirect=True)
+def test_rtl_new_design_chrome_is_mirrored(rtl_look_page):
+    """Sidebar on the right, the page and player beside it, Up next on the left, rows read right to left."""
+    pg = rtl_look_page
+    pg.evaluate("location.hash = '#yours/songs'")
+    pg.locator("#tracks .track-row:not(.head)").first.wait_for()
+    pg.wait_for_timeout(300)
+    assert_no_horizontal_overflow(pg, "songs")
+    row = pg.locator("#tracks .track-row:not(.head)").first
+    assert row.locator(".col-title").evaluate("(el) => getComputedStyle(el).textAlign") == "right"
+    title, dur = center_x(row.locator(".col-title")), center_x(row.locator(".col-dur"))
+    assert title > dur
+    side = pg.locator("#side")
+    side_box = side.bounding_box()
+    w = pg.viewport_size["width"]
+    assert side_box and side_box["x"] > w / 2 and side_box["x"] + side_box["width"] <= w
+    assert rect(row)["right"] <= side_box["x"] + 1
+    bar = player(pg)
+    assert covered(bar.locator(".np-play")) == "", "play"
+    assert_inside_window(bar, pg)
+    assert rect(bar)["right"] <= side_box["x"] + 1
+    panel = pg.locator("#rpanel")
+    if panel.is_visible():
+        panel_box = rect(panel)
+        assert panel_box["left"] < w / 2 and panel_box["right"] <= rect(row)["left"] + 1
+        assert panel_box["bottom"] <= rect(bar)["top"] + 1
+        actions = pg.locator(".topbar .topbar-actions")
+        assert rect(actions)["left"] >= panel_box["right"] - 1
+    assert pg.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
+
+
+@pytest.mark.parametrize("rtl_look_page", ["phone", "tablet", "desktop"], indirect=True)
+def test_rtl_new_design_home_hero_stays_inside_the_window(rtl_look_page):
+    """The big mix on Home fits, with its name on the reading side (the right)."""
+    pg = rtl_look_page
+    pg.evaluate("location.hash = '#yours'")
+    pg.locator(".look-hero h1").wait_for()
+    pg.wait_for_timeout(500)
+    assert_no_horizontal_overflow(pg, "home")
+    hero = rect(pg.locator(".look-hero"))
+    assert hero["left"] <= 0.5 and hero["right"] >= pg.viewport_size["width"] - 0.5
+    name = pg.locator(".look-hero h1")
+    assert_inside_window(name, pg)
+    if pg.layout != "phone":
+        side = pg.locator("#side").bounding_box()
+        assert side and side["x"] > pg.viewport_size["width"] / 2
+        assert name.bounding_box()["x"] + name.bounding_box()["width"] <= side["x"] + 1
+
+
+@pytest.mark.parametrize("rtl_look_page", ["phone", "desktop"], indirect=True)
+def test_rtl_new_design_menus_and_tooltips_stay_on_screen(rtl_look_page):
+    """Context menus and the "Favourited!" pill open in the window in the new design too."""
+    pg = rtl_look_page
+    last = pg.locator(".track-row:not(.head)").last
+    last.scroll_into_view_if_needed()
+    last.click(button="right")
+    menu = pg.locator(".ctx-menu:visible")
+    menu.wait_for()
+    assert_inside_window(menu, pg, margin=1)
+    for item in menu.locator("[role=menuitem]:visible, button:visible").all():
+        assert covered(item) == "", item.inner_text()
+    pg.keyboard.press("Escape")
+    pg.wait_for_timeout(200)
+    pg.evaluate("location.hash = '#yours/songs'")
+    pg.locator("#tracks .track-row:not(.head)").first.wait_for()
+    pg.evaluate("""async () => {
+      const src = document.querySelector('script[type=module]').src.replace(/app\\.js.*/, 'js/shown.js');
+      (await import(src)).setMarkPlace('heart', 'right');
+    }""")
+    heart = pg.locator("#tracks .track-row:not(.head) .mark-slot.mark-heart .heart-btn.in-row").first
+    heart.wait_for()
+    heart.evaluate("(el) => el.classList.add('say')")
+    say = heart.locator(".heart-say")
+    say.wait_for(state="visible")
+    assert_inside_window(say, pg, margin=1)
+
+
+@pytest.mark.parametrize("rtl_look_page", ["phone", "desktop"], indirect=True)
+def test_rtl_new_design_settings_navigation_and_layout(rtl_look_page):
+    """Settings in the new design follows the reading direction: nav on the right, Back flips, arrows flip."""
+    pg = rtl_look_page
+    open_settings_section(pg)
+    if pg.layout.startswith("phone"):
+        nav = pg.locator(".set-nav")
+        item = pg.locator(".set-nav-list .set-nav-item").first
+        item.wait_for()
+        assert_inside_window(nav, pg)
+        assert covered(item) == ""
+        item.click()
+        pg.locator("#settings-dialog.in-section").wait_for(state="attached")
+        assert_inside_window(pg.locator("#set-main"), pg)
+        back = pg.locator("#set-back")
+        assert covered(back) == ""
+        flip = back.locator("svg").evaluate("(el) => getComputedStyle(el).transform")
+        assert flip != "none" and float(flip.split("(")[1].split(",")[0]) < 0, flip
+        back.click()
+        pg.locator("#settings-dialog:not(.in-section)").wait_for(state="attached")
+    else:
+        pg.locator("#set-lang-card").wait_for(state="visible")
+        pg.wait_for_timeout(400)
+        arrow = pg.locator("#set-lang-card select")
+        style = arrow.evaluate("(el) => { const s = getComputedStyle(el); return { image: s.backgroundImage, pos: s.backgroundPosition }; }")
+        assert "315deg" in style["image"] and "225deg" in style["image"]
+        assert "10px 50%" in style["pos"] and "5px 50%" in style["pos"]
+        account_name = pg.locator("#account-name")
+        assert account_name.get_attribute("dir") == "auto" and account_name.get_attribute("translate") == "no"
+        nav_box = pg.locator(".set-nav").bounding_box()
+        assert nav_box and nav_box["x"] > pg.viewport_size["width"] / 2
+        assert_inside_window(pg.locator(".set-main"), pg)
+        borders = pg.locator(".set-nav").evaluate("(el) => [getComputedStyle(el).borderLeftWidth, getComputedStyle(el).borderRightWidth]")
+        assert borders[0] != "0px" and borders[1] == "0px", borders
+        assert pg.locator("#set-body").evaluate("(el) => el.scrollWidth <= el.clientWidth + 1")
+    pg.keyboard.press("Escape")
+
+
+@pytest.mark.parametrize("rtl_look_page", ["phone", "desktop"], indirect=True)
+def test_rtl_new_design_account_menu_stays_in_the_window(rtl_look_page):
+    """The account panel opens under the picture, inside the window, right to left, in the new design."""
+    pg = rtl_look_page
+    pg.evaluate("""async () => {
+      const js = document.querySelector('script[type=module]').src.replace(/app\\.js.*/, 'js/');
+      const { state } = await import(js + 'state.js');
+      state.auth = { auth_enabled: true, username: 'Gavin', desktop: false, role: 'owner' };
+      const account = await import(js + 'account.js');
+      account.openAccount();
+    }""")
+    panel = pg.locator("#account-dialog[open] .cc-panel")
+    panel.wait_for()
+    pg.wait_for_timeout(650)
+    assert_inside_window(panel, pg, margin=1)
+    name = pg.locator("#cc-name")
+    assert name.get_attribute("dir") == "auto" and name.get_attribute("translate") == "no"
+    assert name.evaluate("(el) => getComputedStyle(el).textAlign") == "right"
+    for el in pg.locator("#account-dialog .cc-toggle:visible, #account-dialog .cc-row:visible, #account-dialog .cc-foot:visible").all():
+        assert_inside_window(el, pg, margin=1)
+
+
 @pytest.mark.parametrize("rtl_page", ["phone", "phone-app", "tablet", "desktop"], indirect=True)
 def test_rtl_player_and_selection_bar_stay_usable(rtl_page):
     """In right-to-left the player, selection bar and their buttons stay in the window and out of each other's way."""
@@ -4736,7 +4934,7 @@ def test_rtl_menus_and_tooltips_stay_on_screen(rtl_page):
     pg.evaluate("location.hash = '#yours/songs'")
     pg.locator("#tracks .track-row:not(.head)").first.wait_for()
     pg.evaluate("""async () => {
-      const src = document.querySelector('script[type=module]').src.replace(/app\\.js.*/, 'js/yours.js');
+      const src = document.querySelector('script[type=module]').src.replace(/app\\.js.*/, 'js/shown.js');
       (await import(src)).setMarkPlace('heart', 'right');
     }""")
     heart = pg.locator("#tracks .track-row:not(.head) .mark-slot.mark-heart .heart-btn.in-row").first
@@ -4889,6 +5087,8 @@ def test_rtl_back_from_an_album_goes_up_and_never_loops(rtl_page):
 def test_rtl_a_to_z_scrubber_stays_clear_and_jumps(rtl_page):
     """The A–Z scrubber stays in the window, clear of the player and the folder rows, and still jumps."""
     pg = rtl_page
+    pg.evaluate("localStorage.setItem('codetta-az', 'always'); location.hash = '#/x'")
+    pg.wait_for_timeout(300)
     pg.evaluate("location.hash = '#/'")
     bar = pg.locator(".az-scrubber")
     bar.wait_for(state="visible")
