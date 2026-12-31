@@ -68,9 +68,13 @@ docker compose up -d
 Open `http://<your-server>:8111`, create your account and follow a few short setup steps. The
 [install guide](docs/install.md) covers everything else, including updates.
 
-Runs on Intel/AMD and ARM, from a Raspberry Pi 4 up, in about 70 MB of memory. No server?
+**No server?** Download the desktop app (preview) for Windows, Mac or Linux from the
+[latest release](https://github.com/gavndev/codetta/releases/latest) and unzip it — no Docker, no sign-in,
+with a portable mode for a USB stick. See [Codetta on your computer](docs/desktop.md). Or
 `pipx install codetta` or `sudo snap install codetta`, then `codetta`
 ([on your own computer](docs/install.md#on-your-own-computer)).
+
+Runs on Intel/AMD and ARM, from a Raspberry Pi 4 up, in about 70 MB of memory.
 
 ## Look after your library
 
@@ -179,7 +183,7 @@ ListenBrainz or Last.fm, and bring your history over from Navidrome.
 
 | | **Codetta** | [Picard](https://picard.musicbrainz.org/) | [beets](https://beets.io/) | [Metadata Remote](https://github.com/wow-signal-dev/metadata-remote) |
 |---|---|---|---|---|
-| What it is | Web app on your server | Desktop app | Command line | Web app on your server |
+| What it is | Web app on your server or desktop app | Desktop app | Command line | Web app on your server |
 | Use it from your phone | ✅ Designed for it | ❌ | ❌ | ➖ Responsive |
 | Match on MusicBrainz | ✅ Reviewed per file | ✅ | ✅ On import | ➖ Suggestions |
 | Import a downloads folder | ✅ Inbox | ❌ | ✅ `beet import` | ❌ |
@@ -193,7 +197,7 @@ ListenBrainz or Last.fm, and bring your history over from Navidrome.
 
 ## Documentation
 
-**[Install & update](docs/install.md)** · **[Configuration](docs/configuration.md)** · **[Features](docs/features.md)** ·
+**[Install & update](docs/install.md)** · **[On your computer](docs/desktop.md)** · **[Configuration](docs/configuration.md)** · **[Features](docs/features.md)** ·
 **[In the terminal](docs/cli.md)** · **[FAQ](docs/faq.md)** · **[Architecture](ARCHITECTURE.md)** · **[Privacy](PRIVACY.md)** · **[Security](SECURITY.md)**
 
 ## What's new
