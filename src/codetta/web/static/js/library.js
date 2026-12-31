@@ -947,6 +947,7 @@ function renderOrganizePreview() {
   if (org.error) {
     setKids(box, h("div", { class: "error-box" }, org.error));
     go.disabled = true;
+    go.textContent = "Move";
     return;
   }
   const p = org.preview;

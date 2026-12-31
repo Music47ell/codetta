@@ -138,6 +138,27 @@ def test_standard_id3_numbers_preview_and_write(client):
     assert {name: raw[f"TXXX:{name}"].text[0] for name in legacy} == legacy
 
 
+def test_a_tag_action_does_not_overwrite_a_concurrent_edit(client, monkeypatch):
+    """Every action checks the tags it saw when planning; a file edited meanwhile is skipped, not overwritten."""
+    from codetta.core.plugins import PluginManager
+    real = PluginManager.run_action
+    raced = []
+
+    def run_action(self, action_id, tags, options=None):
+        out = real(self, action_id, tags, options)
+        if action_id == "tagtools.case" and not raced:
+            MetadataEngine().update_tags(client.root / "Album" / "01.flac", {"title": ["Edited meanwhile"]})
+            raced.append(1)
+        return out
+
+    monkeypatch.setattr(PluginManager, "run_action", run_action)
+    res = client.post("/api/actions/tagtools.case/run", json={
+        "folder": "Album", "options": {"field": "title", "style": "upper"}, "dry_run": False}).json()
+    assert res["changed"] == 1 and res["failed"] == 1
+    assert client.get("/api/track", params={"path": "Album/01.flac"}).json()["tags"]["title"] == ["Edited meanwhile"]
+    assert client.get("/api/track", params={"path": "Album/02.mp3"}).json()["tags"]["title"] == ["NIGHT DRIVE 2"]
+
+
 def test_standard_id3_numbers_leaves_conflicts_and_can_keep_old_tags(client):
     song = client.root / "Album/02.mp3"
     raw = ID3(song)

@@ -151,7 +151,7 @@ def register(app, shared) -> None:
                 raise HTTPException(422, str(exc)) from exc
             if changes:
                 plan[rel] = changes
-                if action.formats:
+                if not body.dry_run:
                     expected_tags[rel] = tags
                 if len(preview) < 200:
                     preview.append({"path": rel, "changes": [{"key": k, "old": "; ".join(tags.get(k, [])),
