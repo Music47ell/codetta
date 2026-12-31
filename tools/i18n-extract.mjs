@@ -14,15 +14,29 @@ const acorn = require("acorn");
 const STATIC = new URL("../src/codetta/web/static/", import.meta.url).pathname;
 const out = new Map();
 
+const CSS = /(?:linear-gradient|radial-gradient|rgb|rgba|hsl|hsla|translate[XYZ3]?|scale[XYZ]?|rotate[XYZ]?|calc|minmax|clamp|cubic-bezier|var)\(/;
+const CSS_PROP = /^(?:margin|padding|border|background|color|font|width|height|min-height|max-height|min-width|max-width|display|inset|grid|flex|transform|opacity|z-index|gap|overflow|line-height|letter-spacing)[\w-]*\s*:/i;
+const MEDIA = /^\((?:max|min)-(?:width|height):|^\(display-mode:|^\(hover:|^\(pointer:|^\(prefers-|^\(\w+:\s*[\w-]+\)$/;
+const TRANSITION = /^(?:translate|opacity|transform|all|height|width|background(?:-color)?|color|filter|box-shadow)\s+\d+(?:\.\d+)?m?s\b/;
+const SELECTORS = /^[a-z]+(?:\[[^\]]+\])?(?:\s*,\s*[a-z]+(?:\[[^\]]+\])?)+$/;
+const SKIP_PROPS = /^(?:class|classname|id|style|keys|dataset|for|htmlfor|type|role|href|src|data-.+)$/i;
+
 const looksLikeText = (s) => {
   const t = s.trim();
   if (!/[A-Za-z]{2}/.test(t)) return false;
   if (/^[a-z0-9_.:/#@-]+$/.test(t) && !/^[a-z]+$/.test(t)) return false; // ids, paths, classes, keys
   if (/^(\/|\.\/|#|\[|\.)/.test(t) || /^[a-z-]+:[a-z]/.test(t)) return false; // selectors, mime types
   if (/^[A-Z0-9_]+$/.test(t)) return false; // GET, POST, CONSTANT
+  if (CSS.test(t) || CSS_PROP.test(t) || MEDIA.test(t) || TRANSITION.test(t) || /(?:sans-serif|system-ui)\b/.test(t)) return false; // css values
+  if (/^[a-z]+\/[\w.+-]+(?:;|$)/i.test(t)) return false; // mime types
+  if (SELECTORS.test(t)) return false; // querySelector lists
+  if (/^[A-Z][a-z]+(?:[A-Z][a-z]+)*(?:Error|Observer)$/.test(t) || t === "Content-Type") return false; // API/code names
   const bare = t.replace(/\{[a-z0-9_]+\}/gi, "X");
   if (/[{};]\s*$/.test(bare) && /[:{]/.test(bare)) return false; // css
   if (/^[a-z][a-z0-9-]*( [a-z][a-z0-9-]*)*$/.test(t) && /-/.test(t)) return false; // "btn primary-x" class lists
+  if (/^[-+0-9.,\s]+$/.test(t.replace(/\{[^}]+\}/g, "0").replace(/px|rem|em|vh|vw|vmax|%|\b[xyz]\b/gi, "")) && /\d/.test(t)) return false; // "0 {dx}px", "200px 0px"
+  if (!/[A-Z]/.test(bare) && !/[.,!?…:;'"“”]/.test(bare) && /-/.test(bare) && /^[a-z0-9_ x-]+$/.test(bare)) return false; // class templates: "con-say {kind}"
+  if (t.includes("\n") && (/^\s*-\s+\w+:/m.test(t) || /\n\s+\w+:\s/.test(t))) return false; // YAML snippets
   if (/^(?:[a-z]+[A-Z][A-Za-z]*|[a-z]+)$/.test(t) && !/^(and|or|on|off|yes|no)$/.test(t)) return false; // camelCase / bare keys
   return /\s/.test(t) || /^[A-Z]/.test(t) || /[…?!.]$/.test(t);
 };
@@ -35,6 +49,8 @@ const name = (src) => {
 function add(text, file) {
   if (!looksLikeText(text)) return;
   const key = text.trim();
+  // Settings' search keywords ("theme dark oled") are matched in English, never drawn.
+  if (file === "settings.js" && /^[a-z0-9 .{}_-]+$/.test(key) && !/[!?…:]/.test(key)) return;
   if (!out.has(key)) out.set(key, new Set());
   out.get(key).add(file);
 }
@@ -65,6 +81,10 @@ for (const file of readdirSync(join(STATIC, "js")).filter((f) => f.endsWith(".js
     }
     if (parent?.type === "ImportDeclaration" || parent?.type === "ExportNamedDeclaration") return;
     if (parent?.type === "Property" && parent.key === node) return;
+    if (parent?.type === "Property" && parent.value === node) {
+      const prop = parent.key.type === "Identifier" ? parent.key.name : String(parent.key.value);
+      if (SKIP_PROPS.test(prop)) return;
+    }
     if (parent?.type === "MemberExpression" && parent.property === node) return;
     if (parent?.type === "BinaryExpression" && ["===", "!==", "==", "!="].includes(parent.operator)) return;
     if (parent?.type === "SwitchCase") return;

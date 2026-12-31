@@ -24,7 +24,7 @@ const cat = { code: "en", exact: new Map(), byFirst: new Map(), byLast: new Map(
 /** A count with its word, in the reader's language: word(3, "track") -> "3 pistas". */
 export function countWord(n, word, many) {
   const forms = cat.words[word];
-  if (forms) return `${n} ${n === 1 ? forms[0] : forms[1]}`;
+  if (Array.isArray(forms) && forms[0] && forms[1]) return `${n} ${n === 1 ? forms[0] : forms[1]}`;
   return `${n} ${n === 1 ? word : many}`;
 }
 

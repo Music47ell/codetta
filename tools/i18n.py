@@ -19,7 +19,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT / "src" / "codetta"
 CATALOGS = SRC / "web" / "static" / "i18n"
-SKIP_FILES = {"cli", "tests"}
+SKIP_FILES = {"cli", "tests", "genretree.py", "surround.py"}
 SKIP_CALLS = {"debug", "info", "warning", "error", "exception", "critical", "getLogger", "compile", "match", "search",
               "sub", "split", "startswith", "endswith", "strftime", "strptime", "get", "pop", "setdefault", "getenv",
               "environ", "Query", "Field", "open", "encode", "decode", "join", "replace", "fullmatch", "findall"}
@@ -27,13 +27,17 @@ SKIP_CALLS = {"debug", "info", "warning", "error", "exception", "critical", "get
 
 def sentence(s: str) -> bool:
     t = s.strip()
-    if len(t) < 3 or not re.search(r"[A-Za-z]{2}", t) or t.startswith(("<", "/", "http", "%")):
+    if len(t) < 3 or not re.search(r"[A-Za-z]{2}", t) or t.startswith(("<", "/", "http", "%", "Bearer ")):
         return False
     if "\n" in t and len(t) > 400:
         return False
     if not re.search(r"\s", t):
         return False  # single words are mostly keys; the page has its labels
-    return bool(re.match(r"[A-Z“\"'(0-9]", t)) and not re.search(r"[{}]|\\[dws]|\$\(|SELECT |CREATE |PRAGMA |INSERT |UPDATE |DELETE |^BEGIN |^COMMIT|^ROLLBACK", t)
+    if re.search(r"^(?:AND|OR) \(| IS NULL\b|^LIMIT \d+$|^DROP |^ALTER ", t):
+        return False
+    if re.search(r"\b(?:SELECT|CREATE|PRAGMA|INSERT|UPDATE|DELETE|DROP|ALTER|VACUUM|ROLLBACK|COMMIT)\b", t):
+        return False
+    return bool(re.match(r"[A-Z“\"'(0-9]", t)) and not re.search(r"[{}]|\\[dws]|\$\(|^BEGIN ", t)
 
 
 def fstring_key(node: ast.JoinedStr) -> str:
@@ -77,6 +81,8 @@ def server_strings() -> dict[str, list[str]]:
             else:
                 continue
             key = key.strip()
+            if key in {"Artist name", "Search hint"}:  # MusicBrainz's own type values
+                continue
             if sentence(re.sub(r"\{[^}]+\}", "x", key)):
                 found.setdefault(key, set()).add(str(f.relative_to(SRC)))
     # Single-word labels the page shows from the server: the editor's fields, Library health's checks.
