@@ -4134,6 +4134,9 @@
   "That folder isn't there any more. Choose another one.": "ذلك المجلد لم يعد موجودًا. اختر مجلدًا آخر.",
   "Couldn't open the folder picker.": "تعذّر فتح منتقي المجلدات.",
   "No folder picker is available on this computer. Open Codetta with the folder instead: Codetta /path/to/music": "لا يتوفر منتقي مجلدات على هذا الجهاز. افتح Codetta مع المجلد بدلاً من ذلك: Codetta /path/to/music",
-  "Change music folder…": "تغيير مجلد الموسيقى…"
+  "Change music folder…": "تغيير مجلد الموسيقى…",
+  "Next up": "التالي",
+  "Smart": "ذكي",
+  "Standard replaces what plays next each time. Smart keeps the order you chose songs in: first chosen plays first.": "القياسي يستبدل ما سيُشغَّل تاليًا في كل مرة. الذكي يحافظ على الترتيب الذي اخترت به الأغاني: أول أغنية اخترتها تُشغَّل أولًا."
  }
 }

@@ -1658,6 +1658,9 @@ credits, Download); so does holding or right-clicking the cover or the pill.
   Go to album, Edit tags, your stars, and more. **Select** picks several at
   once, to play next, add to a playlist or Favourites, or remove, and **⋯** saves
   the whole list as a playlist or clears it.
+  **Settings → Listening → Next up** chooses how **Play next** lines songs up:
+  **Standard** puts the newest choice next, replacing the last one; **Smart**
+  keeps them in the order you chose them, first chosen first.
 - **Lyrics:** synced lyrics (LRC) follow the song line by line, with the line
   being sung in the middle, and word by word within it, karaoke style: each
   word fills as it's sung. Lyrics that time every word themselves (enhanced

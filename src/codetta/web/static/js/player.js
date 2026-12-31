@@ -164,6 +164,16 @@ function extendQueue() {
 // ---- How Autoplay (and smart shuffle) picks songs ---------------------------------------------------
 // "mix" is Codetta's own blend; the others go by one thing only (server: core/autoplay.py MODES).
 // AudioMuse is only offered while it's connected. Remembered in this browser.
+export const NEXT_MODES = { standard: "Standard", smart: "Smart" };
+export function nextUpMode() {
+  try { return localStorage.getItem("codetta-next-up") === "smart" ? "smart" : "standard"; } catch { return "standard"; }
+}
+export function setNextUpMode(mode) {
+  const m = mode === "smart" ? "smart" : "standard";
+  if (m === nextUpMode()) return;
+  try { localStorage.setItem("codetta-next-up", m); } catch { /* private mode */ }
+}
+
 export const AUTOPLAY_MODES = { mix: "Codetta Mix", audiomuse: "AudioMuse", artist: "Same artist", genre: "Same genre" };
 export const AUTOPLAY_MODE_NOTES = {
   mix: "Artist, everyone featured, similar artists, era and genre together.",
@@ -307,13 +317,29 @@ export function queueJump(qi) {
   if (pos > player.pos) playPos(pos);
 }
 
-/** Bring waiting songs up so they play straight after this one, in the order they were waiting in. */
+/** Where Play next puts songs: straight after the one playing (Standard), or after the songs
+ *  already lined up with Play next, in the order they were chosen (Smart). */
+function nextInsertIndex() {
+  if (nextUpMode() !== "smart") return player.pos + 1;
+  let k = player.pos + 1;
+  while (k < player.order.length && player.queue[player.order[k]].nxt) k++;
+  return k;
+}
+
+/** Bring waiting songs up so they play straight after this one (Standard), or after the songs
+ *  already queued with Play next in the order they were chosen (Smart). */
 export function queueToNext(qis) {
   const want = new Set(qis);
   const picked = waiting().filter((qi) => want.has(qi));
   if (!picked.length) return;
-  for (const qi of picked) player.queue[qi].auto = false; // chosen by you now, not by Autoplay
-  player.order = [...player.order.slice(0, player.pos + 1), ...picked, ...waiting().filter((qi) => !want.has(qi))];
+  const rest = waiting().filter((qi) => !want.has(qi));
+  let at = 0;
+  if (nextUpMode() === "smart") while (at < rest.length && player.queue[rest[at]].nxt) at++;
+  for (const qi of picked) {
+    player.queue[qi].auto = false; // chosen by you now, not by Autoplay
+    player.queue[qi].nxt = true;
+  }
+  player.order = [...player.order.slice(0, player.pos + 1), ...rest.slice(0, at), ...picked, ...rest.slice(at)];
   queueChanged();
 }
 
@@ -825,13 +851,12 @@ export function queueTracks(list, next = false) {
   const fresh = list.filter((x) => !x.error && canPlay(x));
   if (!fresh.length) { const t = list.find((x) => !x.error); if (t) cantPlay(t); return; }
   if (!player.track) { playAll(fresh); return; }
-  let at = player.pos + 1;
+  let at = next ? nextInsertIndex() : player.order.length;
   if (!next) {
-    at = player.order.length;
     for (let k = player.pos + 1; k < player.order.length; k++) if (player.queue[player.order[k]].auto) { at = k; break; }
   }
   for (const x of fresh) {
-    player.queue.push({ ...x, auto: false });
+    player.queue.push({ ...x, auto: false, nxt: next });
     player.order.splice(at++, 0, player.queue.length - 1);
   }
   queueChanged();

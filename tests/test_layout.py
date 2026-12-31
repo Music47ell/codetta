@@ -1472,6 +1472,73 @@ def test_album_colours_work_in_home_and_library_and_off_clears(look_page):
     assert c["one"][0] > 180 and c["one"][1] < 120 and c["base"][0] > c["base"][1] + 20
 
 
+@pytest.mark.parametrize("mode", ["standard", "smart"])
+@pytest.mark.parametrize("page", ["phone"], indirect=True)
+def test_play_next_can_replace_or_keep_the_order_chosen(page, mode):
+    """Standard: a second Play next replaces the first as next. Smart: Play next keeps the order chosen,
+    first one next; both also apply to moving waiting songs up with Play next."""
+    page.evaluate("(mode) => localStorage.setItem('codetta-next-up', mode)", mode)
+    res = page.evaluate("""async () => {
+      const base = document.querySelector('script[type=module]').src.replace(/app\\.js.*/, '');
+      const { state } = await import(base + 'js/state.js');
+      const m = await import(base + 'js/player.js');
+      m.pausePlayback();
+      const track = (name) => state.folder.tracks.find((t) => t.path.endsWith('/' + name));
+      const waiting = () => m.player.order.slice(m.player.pos + 1).map((qi) => m.player.queue[qi].path.split('/').pop());
+      m.queueTracks([track('09 Song 9.flac')], true);
+      m.queueTracks([track('08 Song 8.flac')], true);
+      const added = waiting();
+      const qi = m.player.order.find((i, k) => k > m.player.pos && m.player.queue[i].path.endsWith('/07 Song 7.flac'));
+      m.queueToNext([qi]);
+      return [added, waiting()];
+    }""")
+    added, moved = res
+    if mode == "standard":
+        assert added[:2] == ["08 Song 8.flac", "09 Song 9.flac"]
+        assert moved[:3] == ["07 Song 7.flac", "08 Song 8.flac", "09 Song 9.flac"]
+    else:
+        assert added[:2] == ["09 Song 9.flac", "08 Song 8.flac"]
+        assert moved[:3] == ["09 Song 9.flac", "08 Song 8.flac", "07 Song 7.flac"]
+
+
+@pytest.mark.parametrize("look_page", ["phone", "desktop"], indirect=True)
+def test_new_design_album_page_keeps_a_widescreen_cover_shape(look_page):
+    """A cover wider than square is shown whole on its Home album page in the new design,
+    centered and edge to edge, not cropped to a square."""
+    pg = look_page
+    from io import BytesIO
+    from PIL import Image
+    buf = BytesIO(); Image.new("RGB", (160, 100), (120, 40, 160)).save(buf, format="PNG"); png = buf.getvalue()
+    pg.route("**/api/art?*", lambda route: route.fulfill(body=png, content_type="image/png"))
+    aid = pg.evaluate("(f) => fetch(`/api/yours/album-of?path=${encodeURIComponent(f)}`).then((r) => r.json()).then((d) => d.id)", ALBUM)
+    pg.evaluate("(id) => { location.hash = `#yours/album/${id}`; }", aid)
+    pg.locator(".yours-album-actions .btn.primary").wait_for()
+
+    def cover_ratio():
+        return pg.evaluate("""() => {
+          const box = document.querySelector('.yours-album-cover'), r = box.getBoundingClientRect();
+          return r.width / r.height;
+        }""")
+
+    for mode in ("center", "wide"):
+        pg.evaluate("(mode) => localStorage.setItem('codetta-album-cover', mode)", mode)
+        pg.evaluate("""async () => {
+          const base = document.querySelector('script[type=module]').src.replace(/app\\.js.*/, '');
+          const { state } = await import(base + 'js/state.js');
+          const tools = await import(base + 'js/tools.js');
+          state.folder.yours.album.cover = { path: 'probe.flac', hash: 'probe' };
+          tools.renderFolderHead();
+        }""")
+        pg.locator(".yours-album-cover.cover-shape img").wait_for()
+        pg.wait_for_timeout(200)
+        if mode == "wide" and pg.layout == "desktop":
+            # Edge to edge on a computer, the cover fills a wide hero: contain keeps the whole
+            # artwork at its own shape instead of cropping it.
+            assert pg.locator(".yours-album-cover img").evaluate("(i) => getComputedStyle(i).objectFit") == "contain"
+        else:
+            assert abs(cover_ratio() - 1.6) < 0.06, mode
+
+
 @pytest.mark.parametrize("page", ["phone"], indirect=True)
 def test_the_music_server_you_pick_is_the_one_saved(page):
     """The kind of server is a drop-down: picking one asks for its own sign-in, and that kind is saved."""

@@ -7325,9 +7325,9 @@ html.look-home .topbar:not(:has(.bar-title.shown)) .lib-toggle { color: inherit;
 html.look-home .topbar:not(:has(.bar-title.shown)) .lib-toggle span:first-child { background: rgb(255 255 255 / 0.92); color: #1b1e24; }
 
 html.look-album .yours-album-head { display: block; text-align: start; margin: 0 0 16px; }
-html.look-album .yours-album-head > .yours-album-cover, html.look-album .yours-album-head > .yours-album-cover.cover-shape { display: block; width: calc(100% + 32px); height: auto; aspect-ratio: 1; margin: 0 -16px; border-radius: 0; box-shadow: none; background: none; pointer-events: none;
+html.look-album .yours-album-head > .yours-album-cover, html.look-album .yours-album-head > .yours-album-cover.cover-shape { display: block; width: calc(100% + 32px); height: auto; aspect-ratio: var(--ar, 1); margin: 0 -16px; border-radius: 0; box-shadow: none; background: none; pointer-events: none;
   -webkit-mask-image: linear-gradient(#000 48%, transparent 98%); mask-image: linear-gradient(#000 48%, transparent 98%); }
-html.look-album .yours-album-head > .yours-album-cover :is(img, video) { width: 100%; height: 100%; object-fit: cover; border-radius: 0; }
+html.look-album .yours-album-head > .yours-album-cover :is(img, video) { width: 100%; height: 100%; object-fit: contain; border-radius: 0; }
 html.look-album .yours-album-text { position: relative; margin-top: -76px; padding: 0 4px; }
 html.look-album .yours-album-text h1 { font-size: clamp(34px, 11.4vw, 48px); line-height: 1; font-weight: 800; letter-spacing: -0.045em; text-wrap: balance; }
 html.look-album .yours-album-artist { margin-top: 8px; font-size: 18px; }
@@ -7629,7 +7629,7 @@ html.look .editor h2 { font-weight: 800; letter-spacing: -0.03em; }
 @media (max-width: 760px) { html.look.st-editor :is(.now-playing, .resume-pill) { display: none; } }
 
 /* An album's page with its cover in the middle, round corners and all (Settings → What you see → Album pages). */
-html.look-center .yours-album-head > .yours-album-cover, html.look-center .yours-album-head > .yours-album-cover.cover-shape { width: min(72%, 320px); margin: calc(var(--look-top) + 10px) auto 0; border-radius: 14px; overflow: hidden;
+html.look-center .yours-album-head > .yours-album-cover, html.look-center .yours-album-head > .yours-album-cover.cover-shape { width: min(72%, calc(320px * var(--ar, 1))); margin: calc(var(--look-top) + 10px) auto 0; border-radius: 14px; overflow: hidden;
   -webkit-mask: none; mask: none; animation: none; box-shadow: 0 22px 44px -18px rgb(0 0 0 / 0.55), 0 4px 12px rgb(0 0 0 / 0.18); }
 html.look-center .yours-album-head > .yours-album-cover::after { content: none; }
 html.look-center .yours-album-text { margin-top: 22px; text-align: center; }
@@ -7906,7 +7906,7 @@ html.look-lite :is(.look-tiles, .yours-album-cover) { animation: none !important
     -webkit-mask-image: linear-gradient(90deg, #000 34%, rgb(0 0 0 / 0.92) 46%, rgb(0 0 0 / 0.7) 60%, rgb(0 0 0 / 0.36) 76%, rgb(0 0 0 / 0.1) 90%, transparent 98%); mask-image: linear-gradient(90deg, #000 34%, rgb(0 0 0 / 0.92) 46%, rgb(0 0 0 / 0.7) 60%, rgb(0 0 0 / 0.36) 76%, rgb(0 0 0 / 0.1) 90%, transparent 98%); }
   html.look.desk.look-album.look-split:not(.look-center) .yours-album-cover :is(img, video) { -webkit-mask-image: linear-gradient(#000 46%, transparent 90%); mask-image: linear-gradient(#000 46%, transparent 90%); }
   html.look.desk.look-album.look-split .yours-album-text { right: 0; bottom: calc(var(--foot) + 8px); }
-  html.look.desk.look-center .yours-album-head > .yours-album-cover.yours-album-cover { inset: auto; left: var(--pl); right: 0; top: 96px; width: min(46vh, calc(100% - var(--pl) - 20px)); height: auto; aspect-ratio: 1; margin: 0 auto; }
+  html.look.desk.look-center .yours-album-head > .yours-album-cover.yours-album-cover { inset: auto; left: var(--pl); right: 0; top: 96px; width: min(calc(100% - var(--pl) - 20px), calc(46vh * var(--ar, 1))); height: auto; aspect-ratio: var(--ar, 1); margin: 0 auto; }
   /* The cover, then the words, one under the other: a long title takes its room from the cover instead of lying on it. */
   html.look.desk.look-album.look-center:not(.look-beside) .folder-head { min-height: 0; }
   html.look.desk.look-album.look-center:not(.look-beside) .yours-album-head { position: relative; inset: auto; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; gap: 26px; padding: 96px calc(var(--pr) + 20px) 22px var(--pl); }
@@ -7922,7 +7922,7 @@ html.look-lite :is(.look-tiles, .yours-album-cover) { animation: none !important
   html.look.desk.look-album.look-center.look-beside .folder-head { min-height: 0; padding: 96px calc(var(--pr) + 8px) 30px var(--pl); }
   html.look.desk.look-album.look-center.look-beside .yours-album-head { position: relative; inset: auto; display: flex; align-items: center; gap: 34px; }
   html.look.desk.look-album.look-center.look-beside .yours-album-head:has(.bio-open) { align-items: flex-start; }
-  html.look.desk.look-album.look-center.look-beside .yours-album-head > .yours-album-cover.yours-album-cover { position: relative; inset: auto; flex: none; width: clamp(200px, 23vw, 320px); height: auto; margin: 0; aspect-ratio: 1; }
+  html.look.desk.look-album.look-center.look-beside .yours-album-head > .yours-album-cover.yours-album-cover { position: relative; inset: auto; flex: none; width: min(clamp(200px, 23vw, 320px), calc(46vh * var(--ar, 1))); height: auto; margin: 0; aspect-ratio: var(--ar, 1); }
   html.look.desk.look-album.look-center.look-beside .yours-album-text { position: static; flex: 1; min-width: 0; text-align: start; }
   html.look.desk.look-album.look-center.look-beside .yours-album-text h1 { font-size: clamp(32px, 3.3vw, 54px); line-height: 1.05; letter-spacing: -0.04em; }
   html.look.desk.look-album.look-center.look-beside .yours-album-text h1.long { font-size: clamp(26px, 2.4vw, 38px); }

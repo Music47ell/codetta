@@ -21,7 +21,7 @@ import { consoleLook, openConsole, setConsoleLook } from "./console.js";
 import { ALBUM_COVERS, ALBUM_TAGS, albumCover, setAlbumCover, HOME_PARTS, MARK_PLACES, homeOrder, lookNow, markPlace, setHomeOrder, setLook, setMarkPlace, setShows, setTasksAtHome, shows, tasksAtHome } from "./shown.js";
 import { qualityBadge } from "./yours.js";
 import { folderCache } from "./browse.js";
-import { AUTOPLAY_MODES, autoplayMode, autoplayModes, autoplayOn, bitPerfect, bringBackPlays, setAutoplay, setAutoplayMode, setBitPerfect, setBringBackPlays } from "./player.js";
+import { AUTOPLAY_MODES, NEXT_MODES, autoplayMode, autoplayModes, autoplayOn, bitPerfect, bringBackPlays, nextUpMode, setAutoplay, setAutoplayMode, setBitPerfect, setBringBackPlays, setNextUpMode } from "./player.js";
 import { MOTION_MODES, motionMode, motionModes, setMotionMode } from "./motion.js";
 import { syncAccountSettings, syncAccountTiles } from "./account.js";
 import { confidenceChooser, connectionOn, loadConnections, renderConnections } from "./setup.js";
@@ -230,6 +230,10 @@ function drawListening() {
       row("How Autoplay picks", "Codetta Mix weighs artist, era and genre together. Smart shuffle picks the same way.",
         pickOne("How Autoplay picks", autoplayModes().map((m) => [m, AUTOPLAY_MODES[m]]), autoplayMode(), setAutoplayMode),
         { keys: "autoplay mode codetta mix audiomuse same artist same genre smart shuffle radio" })),
+    group("Queue",
+      row("Next up", "Standard replaces what plays next each time. Smart keeps the order you chose songs in: first chosen plays first.",
+        pickOne("Next up", Object.entries(NEXT_MODES), nextUpMode(), setNextUpMode),
+        { keys: "next up play next queue order standard smart click replace fifo lifo" })),
     appLook() ? group("The small player",
       row("Play when it's brought back", "Swipe the player down to close it, and up from the bar at the bottom to bring it back. It comes back paused.",
         toggle(bringBackPlays(), setBringBackPlays), { keys: "swipe up down close bring back resume pill mini player paused" })) : null,

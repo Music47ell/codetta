@@ -5102,6 +5102,9 @@
   "That folder isn't there any more. Choose another one.": "Esa carpeta ya no está. Elige otra.",
   "Couldn't open the folder picker.": "No se pudo abrir el selector de carpetas.",
   "No folder picker is available on this computer. Open Codetta with the folder instead: Codetta /path/to/music": "No hay un selector de carpetas disponible en este equipo. Abre Codetta con la carpeta: Codetta /ruta/a/musica",
-  "Change music folder…": "Cambiar carpeta de música…"
+  "Change music folder…": "Cambiar carpeta de música…",
+  "Next up": "A continuación",
+  "Smart": "Inteligente",
+  "Standard replaces what plays next each time. Smart keeps the order you chose songs in: first chosen plays first.": "Normal reemplaza lo que suena a continuación cada vez. Inteligente mantiene el orden en que elegiste las canciones: la primera elegida suena primero."
  }
 }
