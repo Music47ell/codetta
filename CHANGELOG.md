@@ -142,6 +142,7 @@ All notable changes to Codetta. Versions follow [Semantic Versioning](https://se
 
 ### Your library
 
+- **Faster batch edits and Undo.** Large tag changes and taking them back now write up to eight songs at once, each still with its own safe copy, check and swap, and still one Undo for the batch.
 - **Organize uses your saved library patterns.** Preview a mixed selection with each library's own naming rules, or choose one custom pattern for that run. Disc prefixes also work when the disc count is in a separate tag, and track and disc numbers in old ID3 text tags work too. ([#77](https://github.com/gavndev/codetta/issues/77))
 - **Standardize ID3 track and disc numbers.** Preview moving legacy number tags into the standard ID3 fields under Actions. Conflicting numbers stay as they are, and Activity can undo the change.
 - **Fixed:** a tag action run in one tab no longer overwrites a song that was edited in another tab while the preview was open, and a failed Organize preview resets its button instead of leaving “Moving…”.

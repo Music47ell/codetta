@@ -49,6 +49,7 @@ from pathlib import Path
 from codetta.core.atomicwrite import atomic_write
 from codetta.core.engine import (
     SUPPORTED_EXTENSIONS,
+    WRITE_WORKERS,
     MetadataEngine,
     MetadataError,
     TagValue,
@@ -235,7 +236,7 @@ def apply_preset(
 
         items = list(enumerate(paths, start=1))
         if len(items) > 8 and not dry_run:  # like a batch edit: a few files at once
-            with ThreadPoolExecutor(max_workers=4, thread_name_prefix="codetta-write") as pool:
+            with ThreadPoolExecutor(max_workers=WRITE_WORKERS, thread_name_prefix="codetta-write") as pool:
                 return list(pool.map(one, items))
         return [one(i) for i in items]
 

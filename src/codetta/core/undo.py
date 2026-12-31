@@ -35,7 +35,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from codetta.core.atomicwrite import atomic_write
-from codetta.core.engine import MetadataEngine, MetadataError
+from codetta.core.engine import WRITE_WORKERS, MetadataEngine, MetadataError
 
 
 def sha256(data: bytes) -> str:
@@ -145,7 +145,7 @@ def undo_change(
     items = list(record.get("files", {}).items())
     with engine.batch() as wb:  # each folder is flushed once, at the end
         if len(items) > 8:  # like a batch edit: a few files at once (each still its own safe write)
-            with ThreadPoolExecutor(max_workers=4, thread_name_prefix="codetta-undo") as pool:
+            with ThreadPoolExecutor(max_workers=WRITE_WORKERS, thread_name_prefix="codetta-undo") as pool:
                 done = list(pool.map(one, items))
         else:
             done = [one(i) for i in items]

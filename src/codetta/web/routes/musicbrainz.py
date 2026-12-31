@@ -20,7 +20,7 @@ from codetta.core.artwork import sniff_image_type
 from codetta.core.catalogs import Catalogs, catalog_link_id, catalog_raw_ok, is_catalog_id
 from codetta.core.editions import FORMATS as EDITION_FORMATS
 from codetta.core.editions import edition_fit, padded_date
-from codetta.core.engine import MetadataError, TrackMetadata
+from codetta.core.engine import WRITE_WORKERS, MetadataError, TrackMetadata
 from codetta.core.library import LibraryPathError, audio_files
 from codetta.core.health import MB_RELEASE_KEYS
 from codetta.core.library import is_special
@@ -1129,7 +1129,7 @@ def register(app, shared) -> None:
         with engine.batch() as wb:  # each folder is flushed once, at the end
             files = proposal["files"]
             if len(files) > 4:  # most of a safe write is waiting for the disk: a few at once
-                with ThreadPoolExecutor(max_workers=4, thread_name_prefix="codetta-write") as pool:
+                with ThreadPoolExecutor(max_workers=WRITE_WORKERS, thread_name_prefix="codetta-write") as pool:
                     results = [r for r in pool.map(write, files) if r is not None]
             else:
                 results = [r for r in map(write, files) if r is not None]

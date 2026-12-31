@@ -12,7 +12,7 @@ from fastapi.responses import Response
 from codetta.core.hidden import PerView
 from codetta.core.artwork import is_damaged, sniff_image_type
 from codetta.core.covers import CoverCache
-from codetta.core.engine import MetadataError
+from codetta.core.engine import WRITE_WORKERS, MetadataError
 from codetta.core.health import IMAGE_EXT
 from codetta.core.inbox import DISC_FOLDER
 from codetta.core.index import parse_query
@@ -189,7 +189,7 @@ def register(app, shared) -> None:
             if len(paths) >= 2:
                 # Most of a safe write is waiting for the disk, so a few at once is ~1.6x faster
                 # (more on hard drives). Each file still has its own lock and its own safe write.
-                with ThreadPoolExecutor(max_workers=4, thread_name_prefix="codetta-write") as pool:
+                with ThreadPoolExecutor(max_workers=WRITE_WORKERS, thread_name_prefix="codetta-write") as pool:
                     results = list(pool.map(write, paths))
             else:
                 results = [write(rel) for rel in paths]
@@ -365,7 +365,7 @@ def register(app, shared) -> None:
 
         with engine.batch() as wb:  # each album folder is flushed once, before the change is logged
             if len(paths) >= 2:
-                with ThreadPoolExecutor(max_workers=4, thread_name_prefix="codetta-art") as pool:
+                with ThreadPoolExecutor(max_workers=WRITE_WORKERS, thread_name_prefix="codetta-art") as pool:
                     outcomes = list(pool.map(apply_one, paths))
             else:
                 outcomes = [apply_one(rel) for rel in paths]

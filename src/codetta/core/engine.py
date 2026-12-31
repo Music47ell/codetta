@@ -51,6 +51,10 @@ from codetta.core import surround
 from codetta.core.atomicwrite import fsync_dir
 from codetta.core.tagmap import HIDDEN_ALIASES, ID3_FORMATS, is_tag_supported, tag_view, tidy_values
 
+# Safe writes wait on the disk, so a few at once overlap that wait. Eight is about the point
+# where extra workers stop helping on an SSD and start thrashing a hard drive.
+WRITE_WORKERS = min(8, max(4, os.cpu_count() or 4))
+
 __all__ = [
     "SUPPORTED_EXTENSIONS",
     "Artwork",

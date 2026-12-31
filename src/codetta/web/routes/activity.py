@@ -8,7 +8,7 @@ from typing import Literal
 from fastapi import HTTPException, Query
 
 from codetta.core.library import is_special
-from codetta.core.engine import MetadataError
+from codetta.core.engine import WRITE_WORKERS, MetadataError
 from codetta.core.library import DELETED, LibraryPathError
 from codetta.core.undo import undo_change
 
@@ -50,7 +50,7 @@ def register(app, shared) -> None:
         items = list(per_file.items())
         with engine.batch() as wb:  # each folder is flushed once, at the end
             if len(items) >= 2:
-                with ThreadPoolExecutor(max_workers=4, thread_name_prefix="codetta-write") as pool:
+                with ThreadPoolExecutor(max_workers=WRITE_WORKERS, thread_name_prefix="codetta-write") as pool:
                     results = list(pool.map(one, items))
             else:
                 results = [one(i) for i in items]

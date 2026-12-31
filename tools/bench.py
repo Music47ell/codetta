@@ -121,8 +121,27 @@ def main() -> None:
         app = create_app(Settings(music_dir=music, config_dir=config, auth=False), fetch_mb=fake, fetch_art=lambda url: None)
         with TestClient(app) as c:
             idx = app.state.index
+            def rescan():
+                before = idx._last_scan
+                idx.request_rescan(force=True)
+                wait(c, lambda: idx._last_scan != before and not idx.status().scanning)
+
             timed("first scan (search index)", lambda: wait(c, lambda: idx.status().ready), f"{n:,} files, {os.cpu_count()} CPUs")
-            timed("rescan, nothing changed", lambda: (idx.mark_dirty([""]), time.sleep(0.2), wait(c, lambda: idx.status().ready)))
+            timed("rescan, nothing changed", rescan)
+            changes = music / "Bench Changes"
+            data = (FIX / "sample.flac").read_bytes()
+
+            def add_changes():
+                changes.mkdir()
+                for i in range(100):
+                    (changes / f"{i:03d}.flac").write_bytes(data)
+                rescan()
+            timed("library change: add 100 files + rescan", add_changes)
+
+            def remove_changes():
+                shutil.rmtree(changes)
+                rescan()
+            timed("library change: remove 100 files + rescan", remove_changes)
 
             # --- Browsing ---------------------------------------------------------------------
             album = album_path(0)
