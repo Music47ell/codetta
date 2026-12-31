@@ -1679,3 +1679,55 @@ def test_rtl_a_long_press_menu_takes_the_next_tap(rtl_page):
     item.wait_for()
     item.tap()
     pg.locator(".selection-bar:not([hidden])").wait_for(timeout=3000)
+
+
+@pytest.mark.parametrize("page", ["desktop"], indirect=True)
+def test_track_number_suggestion_counts_each_disc(page):
+    """On a multi-disc album in one folder, Track suggests the song's place on its own disc."""
+    page.evaluate("""async () => {
+      const at = (file) => new URL(file, document.querySelector('script[type=module]').src).href;
+      const { state } = await import(at('js/state.js'));
+      state.folder.tracks.forEach((t, i) => { t.partial = false; t.tags = { ...t.tags, discnumber: [String(i < 7 ? 1 : 2)] }; });
+      await (await import(at('js/editor.js'))).openEditor([state.folder.tracks[7].path]);
+    }""")
+    track = page.locator("#f-tracknumber")
+    track.wait_for()
+    track.focus()
+    page.locator(".suggest-item").first.wait_for()
+    assert page.locator(".suggest-item .suggest-value").first.text_content() == "1/7"
+    assert page.locator(".suggest-item .suggest-note").first.text_content() == "Position on disc 2"
+
+
+@pytest.mark.parametrize("page", ["phone", "desktop"], indirect=True)
+def test_organize_previews_and_applies_saved_patterns_by_default(page):
+    applied = []
+
+    def preview(route):
+        custom = route.request.post_data_json.get("pattern")
+        dst = "One-time/Song.flac" if custom == "One-time/{title}" else "Saved/Song.flac"
+        route.fulfill(json={"counts": {"move": 1, "same": 0}, "extras": 0, "retag": 0,
+                            "pattern_revision": None if custom else "saved-patterns",
+                            "moves": [{"src": f"{ALBUM}/song.flac", "dst": dst, "status": "move", "companions": []}]})
+
+    def apply(route):
+        applied.append(route.request.post_data_json)
+        route.fulfill(json={"moved": 1, "retagged": 0, "results": []})
+
+    page.route("**/api/organize/preview", preview)
+    page.route("**/api/organize/apply", apply)
+    page.evaluate("""async () => {
+      const src = document.querySelector('script[type=module]').src.replace(/app\\.js.*/, 'js/library.js');
+      await (await import(src)).openOrganize();
+    }""")
+    box = page.locator("#organize-dialog")
+    assert box.locator("#org-pattern").is_hidden()
+    box.get_by_text("Saved/Song.flac", exact=False).wait_for()
+    custom = box.get_by_role("checkbox", name="Use one custom pattern for this run")
+    custom.check()
+    box.locator("#org-pattern").fill("One-time/{title}")
+    box.get_by_text("One-time/Song.flac", exact=False).wait_for()
+    custom.uncheck()
+    box.get_by_text("Saved/Song.flac", exact=False).wait_for()
+    box.locator("#org-go").click()
+    box.wait_for(state="hidden")
+    assert applied == [{"folder": ALBUM, "recursive": False, "pattern_revision": "saved-patterns"}]
