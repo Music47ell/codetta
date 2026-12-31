@@ -98,7 +98,7 @@ function personRow(p, redraw) {
 }
 
 function addForm(redraw) {
-  const name = h("input", { type: "text", maxlength: "64", required: true, autocomplete: "off", autocapitalize: "off", spellcheck: "false", "aria-label": "Name" });
+  const name = h("input", { type: "text", maxlength: "64", required: true, dir: "auto", autocomplete: "off", autocapitalize: "off", spellcheck: "false", "aria-label": "Name" });
   const pass = passwordInput("First password");
   const err = h("div", { class: "error-box", role: "alert", hidden: true });
   const form = h("form", { class: "set-card people-add" },
